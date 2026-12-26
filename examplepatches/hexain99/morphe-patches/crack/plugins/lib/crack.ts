@@ -146,6 +146,13 @@ interface ButtonProps extends Spacing {
   onPress(): void;
 }
 
+/** A pill to press, 36 high. Crack's filters are a row of them: "primary" is the chosen one and "outline" the others. */
+interface ChipProps extends Accessibility, Pick<AccessibilityProps, 'accessibilityState'> {
+  label: string;
+  variant: 'primary' | 'outline';
+  onPress(): void;
+}
+
 interface SwitchProps extends Accessibility {
   value: boolean;
   onValueChange(value: boolean): void;
@@ -460,6 +467,7 @@ interface DesignSystem {
     }
   >;
   Badge?: Component<BadgeProps>;
+  Chip?: Component<ChipProps>;
   RadioGroup?: Component<RadioGroupProps>;
   RadioItem?: Component<RadioItemProps>;
   IconButton?: Component<IconButtonProps>;

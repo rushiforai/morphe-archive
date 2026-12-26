@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.gameservices
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -10,7 +10,7 @@ private const val NOP = 0xd503201f.toInt()
 private const val ADD_WIDGET = 0xd63f0100.toInt() // blr x8 (Widget::AddWidget)
 
 @Suppress("unused")
-val removePlayGamesButtonsPatch = resourcePatch(
+val removePlayGamesButtonsPatch = patch(
     name = "Remove Play Games buttons",
     description = "Hides the Google Play Games buttons from the menus. " +
         "Only the arm64-v8a library is kept."

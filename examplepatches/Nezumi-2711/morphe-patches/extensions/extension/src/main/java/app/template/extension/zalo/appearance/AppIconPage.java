@@ -43,7 +43,7 @@ public final class AppIconPage {
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese) {
         SearchIndex.Entry entry = SearchIndex.of("app_icon");
         String title = entry.title(vietnamese);
-        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "more_grid", darkMode), true, darkMode, null);
+        View row = SearchIndex.row(context, entry, true, darkMode);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> {
             ZaloUi.setRowNote(label, title, CustomIcon.NAMES[safeSelected(context)], darkMode);
@@ -57,7 +57,7 @@ public final class AppIconPage {
     private static View nameRow(Context context, boolean darkMode, boolean vietnamese) {
         SearchIndex.Entry entry = SearchIndex.of("app_name");
         String title = entry.title(vietnamese);
-        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "edit", darkMode), true, darkMode, null);
+        View row = SearchIndex.row(context, entry, true, darkMode);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, nameLabel(context, safeAltSelected(context)), darkMode);
         update.run();

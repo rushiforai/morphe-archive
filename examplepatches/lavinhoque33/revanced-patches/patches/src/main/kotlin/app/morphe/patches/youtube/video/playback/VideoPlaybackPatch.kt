@@ -97,6 +97,7 @@ import app.morphe.util.updatePatchStatus
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -200,6 +201,31 @@ private fun BytecodePatchContext.hookQualityListDragHandle() {
     val addDragHandle = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->addDragHandle(Landroid/view/View;)V"
 
     match.method.addInstruction(viewIndex + 1, "invoke-static { v$viewRegister }, $addDragHandle")
+}
+
+/**
+ * The older sheets of the app, such as the list of the qualities, are as wide as the screen on phones.
+ * In landscape they get the width of the newer sheets of the player.
+ */
+private fun BytecodePatchContext.hookOldSheetWidth() {
+    val match = OldSheetWindowLayoutFingerprint.matchOrNull()
+    val layoutIndex = match?.instructionMatches?.last()?.index
+    if (match == null || layoutIndex == null) {
+        printWarn("The list of the video qualities is as wide as the screen in landscape: its code was not found.")
+        return
+    }
+
+    val layout = match.method.getInstruction<FiveRegisterInstruction>(layoutIndex)
+    val getSheetWidth = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->" +
+        "getSheetWidth(Landroid/view/Window;I)I"
+
+    match.method.addInstructions(
+        layoutIndex,
+        """
+            invoke-static { v${layout.registerC}, v${layout.registerD} }, $getSheetWidth
+            move-result v${layout.registerD}
+        """
+    )
 }
 
 @Suppress("unused")
@@ -761,6 +787,7 @@ val videoPlaybackPatch = bytecodePatch(
 
         hookQualityListStyle()
         hookQualityListDragHandle()
+        hookOldSheetWidth()
 
         // endregion
 

@@ -1,0 +1,12 @@
+{
+  "name": "snapchat",
+  "author": "caltcoder",
+  "created_at": "2026-12-25T23:07:58",
+  "description": "Snapchat Morphe patches with media downloader, stealth mode, adblock, tracking cleaner, and AMOLED theme.",
+  "download_url": "https://github.com/caltcoder/snapchat/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "page_url": "https://github.com/caltcoder/snapchat/releases/tag/v1.0.0",
+  "bundle_icon_url": "https://raw.githubusercontent.com/caltcoder/snapchat/main/patches-bundle.png",
+  "public_key": "/64yRfHjB4lxATpny4hHRbj1r3S8LfE0Ky3QcSz8+xc=",
+  "signature_download_url": "",
+  "version": "1.0.0"
+}

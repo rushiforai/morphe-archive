@@ -95,6 +95,8 @@ public final class RamblerFlagRuntime {
             "jetson_max_session_duration_seconds";
     public static final String TIMEOUT_WARNING_FLAG = "jetson_timeout_warning_seconds";
     public static final String JETSON_IN_TOOLBAR_FLAG = "enable_jetson_in_toolbar";
+    public static final String LITE_SKIP_CLEANUP_THRESHOLD_FLAG =
+            "jetson_lite_skip_cleanup_byte_threshold";
 
     // Writing Tools V2 ("AI Write")
     public static final String WRITING_TOOLS_ENABLE_V2_FLAG = "enable_writing_tools_v2";
@@ -154,6 +156,7 @@ public final class RamblerFlagRuntime {
             // Keep caller context as fallback.
         }
         applicationContext = resolved;
+        VoiceFirstRuntime.seedApplicationContext(resolved);
         attachDefaultPrefsListenerIfNeeded(resolved);
     }
 
@@ -206,13 +209,28 @@ public final class RamblerFlagRuntime {
                 return;
             }
             SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-                if (RamblerEnhancementsSettings.isLiveToggleKey(key)
+                if ((RamblerEnhancementsSettings.isLiveToggleKey(key)
+                        || VoiceFirstRuntime.PREF_KEY_VERBATIM_MODE.equals(key))
                         && !Boolean.TRUE.equals(SUPPRESS_PREF_LISTENER_REFRESH.get())) {
                     refreshLiveFlags();
                 }
             };
             livePrefListener = listener;
             defaultPrefs.registerOnSharedPreferenceChangeListener(listener);
+            try {
+                Context deContext = context.isDeviceProtectedStorage()
+                        ? context
+                        : context.createDeviceProtectedStorageContext();
+                if (deContext != null) {
+                    SharedPreferences dePrefs =
+                            android.preference.PreferenceManager.getDefaultSharedPreferences(deContext);
+                    if (dePrefs != null && dePrefs != defaultPrefs) {
+                        dePrefs.registerOnSharedPreferenceChangeListener(listener);
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Best-effort live listener on Device-Protected default SharedPreferences.
+            }
         } catch (Throwable ignored) {
             // Best-effort live listener for fallback default SharedPreferences.
         }
@@ -784,6 +802,16 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 return isMinimizeKeyboardButtonEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case LITE_SKIP_CLEANUP_THRESHOLD_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_VERBATIM_MODE) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Long && VoiceFirstRuntime.isVerbatimModeEnabled()) {
+                    return Long.valueOf(Long.MAX_VALUE);
+                }
+                return rawValue;
 
             default:
                 if (!RamblerBaseFeatures.isBaseFlag(flagName)) {

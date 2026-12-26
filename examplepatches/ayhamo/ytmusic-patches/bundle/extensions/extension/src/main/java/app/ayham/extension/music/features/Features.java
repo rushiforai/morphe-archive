@@ -2,7 +2,6 @@ package app.ayham.extension.music.features;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -14,11 +13,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.Objects;
 import java.util.Properties;
 
 /**
@@ -57,11 +52,6 @@ public final class Features {
         Log.i(TAG, "switch " + key + " -> " + on + " (from the player)");
     }
 
-    /** A Morphe switch with its own default. */
-    static boolean flag(String key, boolean def) {
-        return appContext == null ? def : appContext.getSharedPreferences("morphe_prefs", Context.MODE_PRIVATE).getBoolean("ayham_" + key, def);
-    }
-
     static boolean switchOn(String key) {
         return appContext != null && appContext.getSharedPreferences("morphe_prefs", Context.MODE_PRIVATE).getBoolean("ayham_" + key, true);
     }
@@ -71,14 +61,20 @@ public final class Features {
         cachedAt = 0;
     }
 
+    /** The app's context, also before its first activity (playback started by a headset or a car). */
+    static Context context() throws ReflectiveOperationException {
+        if (appContext == null) appContext = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+        return appContext;
+    }
+
     /** One spike.properties value (for the automix package), or null. */
     public static String prop(String key) {
         return props().getProperty(key);
     }
 
     static synchronized Properties props() {
-        long now = System.currentTimeMillis();
-        if (now - cachedAt < 2000) return cachedProps;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (cachedAt != 0 && now - cachedAt < 2000) return cachedProps;
         cachedAt = now;
         cachedProps = readProps();
         return cachedProps;
@@ -187,6 +183,7 @@ public final class Features {
                 MusicVideoType.migrateAutoSong(appContext);
                 startLyricsPoll();
                 EqPresets.register(appContext);
+                SettingsBackup.watch(appContext);
                 watchLifecycle(activity.getApplication());
                 OfflineIndex.start(appContext); // downloads: old lyrics handed to Morphe, removed songs' files, unfinished ones
             }
@@ -208,8 +205,6 @@ public final class Features {
     public static int overrideCrossfadeDurationMs(int morpheMs) {
         int result = morpheMs;
         try {
-            long fade = longProp("fadeMs");
-            if (fade > 0) result = (int) fade;
             long blend = app.ayham.extension.music.automix.Automix.crossfadeMs();
             if (blend > 0) result = (int) blend;
             else if (blend < 0) result = 0; // No transition: Morphe's crossfade is off for this pair
@@ -249,23 +244,6 @@ public final class Features {
                     + " seekAccess=" + (player instanceof SeekAccess)
                     + " pos=" + position(player));
             if (app.ayham.extension.music.automix.Automix.onIncomingPlayerReady(player)) return;
-            Properties p = props();
-            long seekMs = Long.parseLong(p.getProperty("seekMs", "0").trim());
-            float speed = Float.parseFloat(p.getProperty("speed", "1").trim());
-
-            if (seekMs > 0 && player instanceof SeekAccess) {
-                ((SeekAccess) player).ayham_seekTo(seekMs);
-                Log.i(TAG, "seeked incoming to " + seekMs + ", pos now=" + position(player));
-                main.postDelayed(() -> Log.i(TAG, "incoming pos +1s=" + position(player)), 1000);
-            }
-            if (speed != 1f) {
-                setSpeed(player, speed);
-                Log.i(TAG, "incoming speed set to " + speed);
-                main.postDelayed(() -> {
-                    setSpeed(player, 1f);
-                    Log.i(TAG, "incoming speed back to 1.0, pos=" + position(player));
-                }, 8000);
-            }
         } catch (Throwable t) {
             Log.e(TAG, "onIncomingPlayerReady failed", t);
         }
@@ -276,16 +254,6 @@ public final class Features {
             return (long) player.getClass().getMethod("patch_getCurrentPosition").invoke(player);
         } catch (Throwable t) {
             return -1;
-        }
-    }
-
-    private static void setSpeed(Object player, float speed) {
-        try {
-            // Added to the same class by Morphe's playback speed patch.
-            player.getClass().getMethod("patch_setPlaybackParameters", float.class, float.class)
-                    .invoke(player, speed, 1f);
-        } catch (Throwable t) {
-            Log.e(TAG, "setSpeed failed", t);
         }
     }
 
@@ -348,8 +316,7 @@ public final class Features {
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
-                LyricsGuard.listen();
-                main.postDelayed(this, 2000);
+                if (!LyricsGuard.listen()) main.postDelayed(this, 2000);
             }
         }, 500);
     }
@@ -394,6 +361,11 @@ public final class Features {
         return PlayerScreen.tapPaused();
     }
 
+    /** YT's play button was tapped after [uptime]. While the next song loads that is a pause, whatever its session says. */
+    public static boolean ytPlayTappedSince(long uptime) {
+        return PlayerScreen.tappedSince(uptime);
+    }
+
     /** For automix: the extension's music-video rule (no loop mix over a video's own intro/outro). */
     public static boolean isMusicVideo(String videoId) {
         return videoId != null && MusicVideoType.musicVideo(videoId);
@@ -411,8 +383,14 @@ public final class Features {
 
     // ---- Item 7: player page hook ----
 
-    private static int rehides;
     private static volatile TextView overlayView;
+
+    private static volatile int startedActivities;
+
+    /** One of the app's screens is up. */
+    static boolean onScreen() {
+        return startedActivities > 0;
+    }
 
     /** The app's activities: in the background the canvas clip stops; a destroyed one is let go by our views. */
     private static void watchLifecycle(android.app.Application app) {
@@ -420,7 +398,9 @@ public final class Features {
             @Override
             public void onActivityStopped(Activity a) {
                 try {
+                    if (startedActivities > 0) startedActivities--;
                     AnimatedCover.background();
+                    ArtistHeader.pause(true);
                 } catch (Throwable t) {
                     Log.w(TAG, "canvas pause failed", t);
                 }
@@ -444,6 +424,7 @@ public final class Features {
 
             @Override
             public void onActivityStarted(Activity a) {
+                startedActivities++;
             }
 
             @Override
@@ -557,7 +538,7 @@ public final class Features {
                 // miniplayer when the player is collapsed. Follow where the page sits on screen.
                 if (overlay[0] != null) {
                     int[] at = new int[2];
-                    page.getLocationOnScreen(at);
+                    page.getLocationInWindow(at);
                     boolean expanded = page.isShown() && at[1] < decor.getHeight() / 2;
                     View box = (View) overlay[0].getParent();
                     try {
@@ -569,8 +550,8 @@ public final class Features {
                     View art = decor.findViewById(activity.getResources().getIdentifier("player_view_pager_container", "id", pkg));
                     if (want == View.VISIBLE && art != null && art.getHeight() > 0) {
                         int[] a = new int[2], b = new int[2];
-                        art.getLocationOnScreen(a);
-                        box.getLocationOnScreen(b);
+                        art.getLocationInWindow(a);
+                        box.getLocationInWindow(b);
                         float y = box.getTranslationY() + (a[1] + art.getHeight() - 24 - box.getHeight()) - b[1];
                         if (Math.abs(box.getTranslationY() - y) > 1) box.setTranslationY(y);
                     }
@@ -578,40 +559,6 @@ public final class Features {
                         box.setVisibility(want);
                         Log.i(TAG, "player " + (expanded ? "expanded" : "collapsed") + ": pageY=" + at[1]
                                 + " shown=" + page.isShown() + " -> overlay " + (expanded ? "shown" : "hidden"));
-                    }
-                }
-                if ("2".equals(props().getProperty("move"))) {
-                    // Keep YT's chips row in its own parent; only draw it lower, under the controls.
-                    View bar = decor.findViewById(barId);
-                    // Target: just above the seek bar, where no other view overlaps it.
-                    View controls = decor.findViewById(activity.getResources()
-                            .getIdentifier("time_bar", "id", pkg));
-                    if (bar != null && controls != null && bar.getHeight() > 0) {
-                        int[] b = new int[2];
-                        int[] c = new int[2];
-                        bar.getLocationOnScreen(b);
-                        controls.getLocationOnScreen(c);
-                        float shift = (c[1] - bar.getHeight() - 16) - (b[1] - bar.getTranslationY());
-                        if (Math.abs(bar.getTranslationY() - shift) > 1) {
-                            bar.setTranslationY(shift);
-                            rehides++;
-                            Log.i(TAG, "shifted video_action_bar by " + shift + "px (time #" + rehides
-                                    + ", children=" + (bar instanceof ViewGroup ? ((ViewGroup) bar).getChildCount() : -1) + ")");
-                        }
-                    }
-                }
-                if ("1".equals(props().getProperty("move")) && overlay[0] != null) {
-                    // Move YT's real chips row into our container (under our label), not a copy.
-                    View bar = decor.findViewById(barId);
-                    ViewGroup container = (ViewGroup) overlay[0].getParent();
-                    if (bar != null && bar.getParent() != container && bar.getParent() instanceof ViewGroup) {
-                        ViewGroup from = (ViewGroup) bar.getParent();
-                        from.removeView(bar);
-                        container.addView(bar, new android.widget.LinearLayout.LayoutParams(
-                                1200, ViewGroup.LayoutParams.WRAP_CONTENT));
-                        rehides++;
-                        Log.i(TAG, "moved video_action_bar from " + from.getClass().getName()
-                                + " into our container (time #" + rehides + ")");
                     }
                 }
             } catch (Throwable t) {

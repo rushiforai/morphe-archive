@@ -7,6 +7,8 @@ import android.view.inputmethod.InputConnection;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import dev.jason.gboardpatches.extension.editing.EditGuardRuntime;
+
 /**
  * Helper for KeyShortcut special actions (ordinal 1–0x17).
  * These are dispatched via {@link GboardLongPressQuickActionsPolicy#ROUTE_SHORTCUT_HELPER}.
@@ -68,6 +70,13 @@ public final class KeyShortcutHelper {
             boolean isKeyUp) {
         if (connection == null) {
             return false;
+        }
+        if (specialActionCode == 10
+                && EditGuardRuntime.tryRestoreWholeCut(connection, null)) {
+            return true;
+        }
+        if (specialActionCode != 10) {
+            EditGuardRuntime.onNonUndoKey();
         }
         try {
             int keyCode = mapSpecialActionToKeyCode(specialActionCode);

@@ -2706,6 +2706,56 @@ public class AmoledBlackTest {
         assertEquals(PAGE, color(strip));
     }
 
+    /**
+     * #56: a screen holding two black sheets is taken out of the window in one go. Each sheet still
+     * looked open to the other on its way out, so the strip was painted black as they left and Home
+     * kept a black strip until its bar next drew.
+     */
+    @Test public void blackSheetsLeavingTogetherGiveTheStripItsColorBack() {
+        Settings.BLACK_PIN_MENU.save(true);
+        Settings.BLACK_SHEETS.save(true);
+        AmoledStrip.gestureStrip = STRIP;
+        LinearLayout bar = bar(true);
+        FrameLayout window = window(bar);
+        View strip = window.findViewById(STRIP);
+        FrameLayout screen = new FrameLayout(bar.getContext());
+        FrameLayout menu = sheet(true, "modal_header", "modal_container");
+        FrameLayout drawer = pinDetails(true);
+        AmoledBlack.pinMenu(menu);
+        AmoledBlack.pinDetails(drawer);
+        screen.addView(menu);
+        screen.addView(drawer);
+        window.addView(screen);
+        menu.layout(0, 0, 320, 480);
+        drawer.layout(0, 0, 320, 480);
+        assertEquals(Color.BLACK, color(strip));
+        window.removeView(screen);
+        assertEquals("two sheets leaving together left the strip black", PAGE, color(strip));
+    }
+
+    /**
+     * #56: Pinterest hides a black sheet and keeps it in the window. Nothing left the window, so the
+     * strip kept the sheet's black over the page until the bar next drew.
+     */
+    @Test public void aBlackSheetHiddenInItsWindowGivesTheStripItsColorBackOnTheNextFrame() {
+        Settings.BLACK_PIN_MENU.save(true);
+        AmoledStrip.gestureStrip = STRIP;
+        LinearLayout bar = bar(true);
+        FrameLayout window = window(bar);
+        View strip = window.findViewById(STRIP);
+        FrameLayout menu = sheet(true, "modal_header", "modal_container");
+        AmoledBlack.pinMenu(menu);
+        window.addView(menu);
+        menu.layout(0, 0, 320, 480);
+        assertEquals(Color.BLACK, color(strip));
+        menu.setVisibility(View.GONE);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("a hidden sheet kept the strip black", PAGE, color(strip));
+        menu.setVisibility(View.VISIBLE);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("shown again, with no layout pass", Color.BLACK, color(strip));
+    }
+
     /** Pinterest gives the strip each page's own color, and the color it had under the sheet isn't that page's. */
     @Test public void aStripPinterestRecoloredSinceItWasPaintedKeepsPinterestsColor() {
         Settings.BLACK_PIN_MENU.save(true);

@@ -61,6 +61,7 @@ public final class ZaloVoiceDspStudio {
 
     public static boolean isEnabled(Context context) {
         return context != null
+            && app.zaxor.extension.zalo.chat.MessageMenuRegistry.isVoiceDspPatchApplied()
             && !ZaxorPrefs.isMasterPaused(context)
             && ZaxorPrefs.bool(context, ZaxorPrefs.VOICE_DSP_ENABLED, false);
     }

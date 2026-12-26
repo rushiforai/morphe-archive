@@ -40,7 +40,7 @@ public final class DisableRerouteAutoAcceptPatch {
                 return timerType;
             }
 
-            postponeNativeFallbackTimer();
+            WazeConfig.setLong("CONFIG_VALUE_REROUTE_SUGGESTION_FALLBACK_TIMER_SECONDS", FALLBACK_TIMER_SECONDS);
 
             // The converter creates no timeout at all for UNRECOGNIZED,
             // so neither button counts down. (NONE would still give a timer bar.)
@@ -48,20 +48,6 @@ public final class DisableRerouteAutoAcceptPatch {
         } catch (Throwable t) {
             Log.e(TAG, "Could not remove the reroute prompt timer", t);
             return timerType;
-        }
-    }
-
-    private static void postponeNativeFallbackTimer() {
-        try {
-            Object config = Class.forName("com.waze.config.ConfigValues")
-                    .getField("CONFIG_VALUE_REROUTE_SUGGESTION_FALLBACK_TIMER_SECONDS")
-                    .get(null);
-            Class<?> managerClass = Class.forName("com.waze.ConfigManager");
-            Object manager = managerClass.getMethod("getInstance").invoke(null);
-            managerClass.getMethod("setConfigValueLong", config.getClass(), long.class)
-                    .invoke(manager, config, FALLBACK_TIMER_SECONDS);
-        } catch (Throwable t) {
-            Log.e(TAG, "Could not postpone the native fallback timer", t);
         }
     }
 

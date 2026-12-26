@@ -285,7 +285,7 @@ internal val likedPostBridgePatch = bytecodePatch {
 
 /**
  * Makes Tumblr's `Post` implement the extension's `HushPostIds`, so Hide repeated reblogs can tell
- * which post a reblog goes back to. Found by reading Tumblr 47.6.0.109 (2026-12-21), where
+ * which post a reblog goes back to. Found by reading Tumblr 47.7.0.108 (2026-12-25), where
  * reblogged_root_id is `N0()` and reblogged_from_id is `I0()`.
  */
 internal val postIdBridgePatch = bytecodePatch {
@@ -299,7 +299,7 @@ internal val postIdBridgePatch = bytecodePatch {
 /**
  * Makes Tumblr's photo block and its sizes implement the extension's `HushPhotoBlock` and
  * `HushPhotoFile`, so Download all photos can read a post's photos. Found by reading Tumblr
- * 47.6.0.109 (2026-12-21).
+ * 47.7.0.108 (2026-12-25).
  */
 internal val photoBridgePatch = bytecodePatch {
     dependsOn(tumblrExtensionPatch)

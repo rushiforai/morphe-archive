@@ -219,62 +219,47 @@ val networkOptimizationPatch = patch(
             val method = match.method
             val insns = method.instructions.toList()
 
-            // 1. Guard addQuicHint(String host, int port, int alternatePort) cleanly via
+            // 1. Guard every addQuicHint(String host, int port, int alternatePort) call cleanly via
             //    PerformanceEngine.shouldAllowQuicHint(host) instead of mutating host strings to "".
-            val addHintIdx = insns.indexOfFirst { insn ->
+            val addHintSites = insns.indices.filter { idx ->
+                val insn = insns[idx]
                 (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                     insn.getReference<MethodReference>()?.let {
                         it.definingClass == "Lorg/chromium/net/ExperimentalCronetEngine\$Builder;" &&
                             it.name == "addQuicHint"
                     } == true
             }
-            if (addHintIdx >= 0) {
+            for (addHintIdx in addHintSites.asReversed()) {
                 val hintInsn = insns[addHintIdx]
-                val hostReg = when (hintInsn) {
-                    is FiveRegisterInstruction -> hintInsn.registerD
-                    is RegisterRangeInstruction -> hintInsn.startRegister + 1
-                    else -> -1
+                val (builderReg, hostReg, portReg, altPortReg) = when (hintInsn) {
+                    is FiveRegisterInstruction -> listOf(
+                        hintInsn.registerC,
+                        hintInsn.registerD,
+                        hintInsn.registerE,
+                        hintInsn.registerF,
+                    )
+                    is RegisterRangeInstruction -> (0..3).map { hintInsn.startRegister + it }
+                    else -> continue
                 }
-                if (hostReg >= 0) {
-                    // Use the builder's unused return value (addQuicHint is chained only as statement inside loop)
-                    // and reuse v0 or find a scratch register: actually replace addQuicHint with a static wrapper!
-                    val builderReg = when (hintInsn) {
-                        is FiveRegisterInstruction -> hintInsn.registerC
-                        is RegisterRangeInstruction -> hintInsn.startRegister
-                        else -> -1
-                    }
-                    val portReg = when (hintInsn) {
-                        is FiveRegisterInstruction -> hintInsn.registerE
-                        is RegisterRangeInstruction -> hintInsn.startRegister + 2
-                        else -> -1
-                    }
-                    val altPortReg = when (hintInsn) {
-                        is FiveRegisterInstruction -> hintInsn.registerF
-                        is RegisterRangeInstruction -> hintInsn.startRegister + 3
-                        else -> -1
-                    }
-                    if (builderReg >= 0 && portReg >= 0 && altPortReg >= 0 &&
-                        builderReg <= 15 && hostReg <= 15 && portReg <= 15 && altPortReg <= 15
-                    ) {
-                        val nextIsMoveResult = addHintIdx + 1 < insns.size &&
-                            insns[addHintIdx + 1].opcode == Opcode.MOVE_RESULT_OBJECT
-                        if (nextIsMoveResult) {
-                            method.replaceInstruction(
-                                addHintIdx,
-                                "invoke-static { v$builderReg, v$hostReg, v$portReg, v$altPortReg }, $PERF_ENGINE_DESCRIPTOR->maybeAddQuicHintReturn(Ljava/lang/Object;Ljava/lang/String;II)Ljava/lang/Object;",
-                            )
-                        } else {
-                            method.replaceInstruction(
-                                addHintIdx,
-                                "invoke-static { v$builderReg, v$hostReg, v$portReg, v$altPortReg }, $PERF_ENGINE_DESCRIPTOR->maybeAddQuicHint(Ljava/lang/Object;Ljava/lang/String;II)V",
-                            )
-                        }
+                if (builderReg <= 15 && hostReg <= 15 && portReg <= 15 && altPortReg <= 15) {
+                    val nextIsMoveResult = addHintIdx + 1 < insns.size &&
+                        insns[addHintIdx + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+                    if (nextIsMoveResult) {
+                        method.replaceInstruction(
+                            addHintIdx,
+                            "invoke-static { v$builderReg, v$hostReg, v$portReg, v$altPortReg }, $PERF_ENGINE_DESCRIPTOR->maybeAddQuicHintReturn(Ljava/lang/Object;Ljava/lang/String;II)Ljava/lang/Object;",
+                        )
+                    } else {
+                        method.replaceInstruction(
+                            addHintIdx,
+                            "invoke-static { v$builderReg, v$hostReg, v$portReg, v$altPortReg }, $PERF_ENGINE_DESCRIPTOR->maybeAddQuicHint(Ljava/lang/Object;Ljava/lang/String;II)V",
+                        )
                     }
                 }
             }
 
-            // 2. Upgrade Cronet's HTTP_CACHE_DISK_NO_HTTP (2, 0L) into HTTP_CACHE_DISK (3, 8-32 MB)
-            //    so thumbnails and static metadata reuse disk cache across sessions.
+            // 2. Preserve Cronet's HTTP_CACHE_DISK_NO_HTTP (2, 0L) through PerformanceEngine so QUIC/0-RTT
+            //    server info stays cached on disk without forcing HTTP_CACHE_DISK (3) onto /videoplayback range requests.
             val httpCacheIdx = method.instructions.indexOfFirst { insn ->
                 (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                     insn.getReference<MethodReference>()?.let {

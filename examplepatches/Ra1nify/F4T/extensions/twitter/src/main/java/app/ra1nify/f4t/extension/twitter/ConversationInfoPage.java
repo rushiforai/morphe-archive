@@ -1045,6 +1045,17 @@ final class ConversationInfoPage implements HarpyPage {
                 }), topMargin(conversation.isGroup || safe(conversation.peerUserId).isEmpty()
                 ? dp(6) : 0));
 
+        card.addView(buildActionRow(HarpyIcons.Icon.DELETE,
+                HarpyI18n.t("dm.delete_conversation", "delete conversation"),
+                null,
+                theme.error,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        confirmDeleteConversation();
+                    }
+                }), topMargin(dp(6)));
+
         card.addView(buildActionRow(HarpyIcons.Icon.OPEN_EXTERNAL,
                 HarpyI18n.t("dm.open_in_x", "open in X"),
                 null,
@@ -1103,13 +1114,95 @@ final class ConversationInfoPage implements HarpyPage {
         new HarpyDialog.Builder(activity, theme)
                 .title(HarpyI18n.t("dm.leave_group", "leave group"))
                 .message(HarpyI18n.t("dm.leave_group_confirm",
-                        "open this group conversation in X to confirm leaving?"))
+                        "leave this group? you will stop receiving new messages."))
                 .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
-                .positiveButton(HarpyI18n.t("dm.open_in_x", "open in X"), true,
+                .positiveButton(HarpyI18n.t("dm.leave_group", "leave group"), true,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                NavIntents.openUrl(activity, messagesUrl());
+                                HarpyBackend.get().dm().leaveGroup(convId,
+                                        new BackendTypes.Callback<Boolean>() {
+                                            @Override
+                                            public void onSuccess(Boolean ok) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.left_group",
+                                                                        "left group"), false);
+                                                        if (host != null) {
+                                                            host.onConversationBlocked();
+                                                        }
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(final BackendTypes.Error err) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String msg = err != null && err.message != null
+                                                                && !err.message.isEmpty()
+                                                                ? err.message
+                                                                : HarpyI18n.t("common.failed",
+                                                                        "action failed");
+                                                        HarpyToast.show(activity, theme, msg, true);
+                                                    }
+                                                });
+                                            }
+                                        });
+                            }
+                        })
+                .show();
+    }
+
+    private void confirmDeleteConversation() {
+        new HarpyDialog.Builder(activity, theme)
+                .title(HarpyI18n.t("dm.delete_conversation", "delete conversation"))
+                .message(HarpyI18n.t("dm.delete_conversation_confirm",
+                        "delete this conversation for your account?"))
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("common.delete", "delete"), true,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                HarpyBackend.get().dm().deleteConversation(convId,
+                                        new BackendTypes.Callback<Boolean>() {
+                                            @Override
+                                            public void onSuccess(Boolean ok) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.conversation_deleted",
+                                                                        "conversation deleted"), false);
+                                                        if (host != null) {
+                                                            host.onConversationBlocked();
+                                                        }
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(final BackendTypes.Error err) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String msg = err != null && err.message != null
+                                                                && !err.message.isEmpty()
+                                                                ? err.message
+                                                                : HarpyI18n.t("common.failed",
+                                                                        "action failed");
+                                                        HarpyToast.show(activity, theme, msg, true);
+                                                    }
+                                                });
+                                            }
+                                        });
                             }
                         })
                 .show();

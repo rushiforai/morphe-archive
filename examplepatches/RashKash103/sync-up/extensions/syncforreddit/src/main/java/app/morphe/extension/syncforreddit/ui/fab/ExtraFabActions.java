@@ -41,33 +41,12 @@ import com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.ActionsBottomSh
  * @noinspection unused
  */
 public final class ExtraFabActions {
-    /** How many actions can stand beside the button. */
-    public static final int SLOTS = 3;
 
     /**
      * Sync's own setting for what its button is for, which is now chosen out of everything
      * rather than the three it offered.
      */
     private static final String ITS_OWN_SETTING = "main_fab_action";
-
-    /**
-     * Where our actions begin in that setting. The three Sync already meant keep the numbers
-     * they had, and ours follow straight on: Sync looks the number up in its own list of names
-     * by position, so anything past the end of it is a crash rather than a number it ignores.
-     */
-    private static final int OURS_START_AT = 3;
-
-    /**
-     * The actions offered for the button itself, in the order they are offered in, which is what
-     * turns the number stored into the number the action is known by.
-     *
-     * <p>Two are left out: Hide read, which the button already does by itself, and Sort, which
-     * has a name and an icon but is never dispatched, so choosing it did nothing. This has to
-     * match the list the settings are built from.
-     */
-    private static final int[] OFFERED = {
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-    };
 
     private static final String SLOT = "sync_up_fab_slot_";
     private static final String ORIENTATION = "sync_up_fab_orientation";
@@ -117,7 +96,7 @@ public final class ExtraFabActions {
         }
         try {
             SyncUpSettings.report("fab", ITS_OWN_SETTING, SLOT + "1", SLOT + "2", SLOT + "3",
-                    ORIENTATION, SEPARATORS);
+                    SLOT + "4", SLOT + "5", ORIENTATION, SEPARATORS);
             rebuild(fab);
             watch(fab);
             listen(fab);
@@ -264,13 +243,7 @@ public final class ExtraFabActions {
 
     /** @return What the button's own part carries, or NOTHING to leave it as Sync set it. */
     private static int mainAction() {
-        int held = SyncUpSettings.number(ITS_OWN_SETTING, NOTHING);
-        int at = held - OURS_START_AT;
-        if (at < 0 || at >= OFFERED.length) {
-            // One of Sync's own three, or nothing set: the button keeps doing what it did.
-            return NOTHING;
-        }
-        return OFFERED[at];
+        return FabButtons.mainAction();
     }
 
     /**
@@ -281,14 +254,8 @@ public final class ExtraFabActions {
      * the reverse of the order they are set in.
      */
     private static List<Integer> chosen() {
-        List<Integer> actions = new ArrayList<>();
-        for (int slot = SLOTS; slot >= 1; slot--) {
-            int action = SyncUpSettings.number(SLOT + slot, NOTHING);
-            if (action == NOTHING || actions.contains(action)) {
-                continue;
-            }
-            actions.add(action);
-        }
+        List<Integer> actions = FabButtons.chosen();
+        java.util.Collections.reverse(actions);
         return actions;
     }
 
@@ -761,6 +728,7 @@ public final class ExtraFabActions {
     }
 
     private static void carryOut(View view, int action) {
+        app.morphe.extension.syncforreddit.ui.haptics.Haptics.button(view);
         Context context = view.getContext();
         try {
             BaseActivity activity = t7.j.a(context);
@@ -851,6 +819,14 @@ public final class ExtraFabActions {
         }
 
         showItWhereSyncWillNot(fab);
+
+        // A button Sync has taken away altogether (Show FAB off) is laid out at nothing in the
+        // corner, so the checks below would return before the surface is told, and it was left
+        // drawn over the status bar in the top corner.
+        if (surface != null && fab.getVisibility() == View.GONE) {
+            if (surface.getVisibility() != View.GONE) surface.setVisibility(View.GONE);
+            return;
+        }
 
         if (surface == null || surface.getWidth() == 0 || fab.getWidth() == 0) {
             return;

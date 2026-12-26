@@ -1,5 +1,7 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.parseMinutesOfDay;
+
 import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,8 +42,6 @@ public final class TdtuScheduleAnalytics {
             Pattern.compile("^(?:phong|p\\.|room)\\s+", Pattern.CASE_INSENSITIVE);
     private static final Pattern ROOM_CODE_PATTERN =
             Pattern.compile("^([A-Za-z])[\\s._-]?(\\d{3,4})(?:$|[^0-9].*)");
-    private static final Pattern TIME_HM_PATTERN =
-            Pattern.compile("(\\d{1,2})\\s*[:hHgG]\\s*(\\d{2})");
     private static final Pattern COLOR_KEY_PATTERN =
             Pattern.compile("^[A-Za-z0-9._-]+$");
     private static final Pattern SECOND_FINAL_PATTERN =
@@ -590,14 +590,18 @@ public final class TdtuScheduleAnalytics {
         public final int endHour;
         public final List<ExamGridBlock> blocks;
         public final List<TdtuM3eModels.ExamItem> datelessExams;
+        /** Exams dated in this week whose time cannot be plotted. */
+        public final List<TdtuM3eModels.ExamItem> untimedExams;
 
         public ExamTimeGridLayout(
                 List<String> dayIsos,
                 int startHour,
                 int endHour,
                 List<ExamGridBlock> blocks,
-                List<TdtuM3eModels.ExamItem> datelessExams
+                List<TdtuM3eModels.ExamItem> datelessExams,
+                List<TdtuM3eModels.ExamItem> untimedExams
         ) {
+            this.untimedExams = Collections.unmodifiableList(new ArrayList<>(untimedExams));
             this.dayIsos = dayIsos != null
                     ? Collections.unmodifiableList(new ArrayList<>(dayIsos))
                     : Collections.emptyList();
@@ -647,8 +651,9 @@ public final class TdtuScheduleAnalytics {
         }
 
         List<TdtuM3eModels.ExamItem> dateless = new ArrayList<>();
+        List<TdtuM3eModels.ExamItem> untimed = new ArrayList<>();
         if (exams == null || exams.isEmpty()) {
-            return new ExamTimeGridLayout(dayIsos, 7, 18, Collections.<ExamGridBlock>emptyList(), dateless);
+            return new ExamTimeGridLayout(dayIsos, 7, 18, Collections.<ExamGridBlock>emptyList(), dateless, untimed);
         }
 
         Map<Integer, List<RawExamGridEntry>> byDay = new LinkedHashMap<>();
@@ -670,6 +675,7 @@ public final class TdtuScheduleAnalytics {
             }
             int[] range = examTimeRangeMinutes(exam);
             if (range == null) {
+                untimed.add(exam);
                 continue;
             }
             int dayIdx = dayIdxObj;
@@ -745,7 +751,7 @@ public final class TdtuScheduleAnalytics {
             }
         }
 
-        return new ExamTimeGridLayout(dayIsos, startHour, endHour, blocks, dateless);
+        return new ExamTimeGridLayout(dayIsos, startHour, endHour, blocks, dateless, untimed);
     }
 
     private static void flushExamGridCluster(
@@ -1376,26 +1382,6 @@ public final class TdtuScheduleAnalytics {
             end = start + exam.durationMin;
         }
         return end > start ? new int[]{start, end} : null;
-    }
-
-    private static int parseMinutesOfDay(String raw) {
-        if (isBlank(raw)) {
-            return -1;
-        }
-        Matcher m = TIME_HM_PATTERN.matcher(raw.trim());
-        if (!m.find()) {
-            return -1;
-        }
-        try {
-            int hour = Integer.parseInt(m.group(1));
-            int minute = Integer.parseInt(m.group(2));
-            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-                return -1;
-            }
-            return hour * 60 + minute;
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
     }
 
     private static String formatMinutesHm(int totalMinutes) {

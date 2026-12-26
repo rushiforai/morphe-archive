@@ -163,13 +163,17 @@ internal object TrapBottomSheetOnStartFingerprint : Fingerprint(
 )
 
 // TrapBannerDelegate (blocks promotional mini banners under video player)
-// In VK 10.0 the delegate moved to Lxsna/ae51; the old 6/8-param Compose methods in this source
-// file are unrelated UI functions, so only the concrete delegate's boolean check is patched.
+// The concrete delegate (uq51 in 10.4) and the Compose helper in the same source file both expose
+// a boolean c(L...)Z check; the delegate's argument is the clips ListItem, not a Compose runtime.
+// The Compose helper is unrelated UI, so it is excluded by the parameter type check.
 internal object TrapBannerDelegateCFingerprint : Fingerprint(
     custom = { method, classDef ->
-        classDef.type == "Lxsna/ae51;" &&
-        method.name == "c" &&
-        method.returnType == "Z"
+        classDef.sourceFile == "TrapBannerDelegate.kt" &&
+            !classDef.type.contains("\$") &&
+            method.name == "c" &&
+            method.returnType == "Z" &&
+            method.parameterTypes.size == 1 &&
+            !method.parameterTypes[0].toString().startsWith("Landroidx/compose/")
     },
     returnType = "Z",
     parameters = listOf("L")
@@ -365,14 +369,35 @@ BackgroundRestrictionProviderBFingerprint.methodOrNull?.apply {
             )
         }
 
-        TrapBottomSheetOnStartFingerprint.methodOrNull?.apply {
-            addInstructions(
-                0,
-                """
-                    invoke-virtual { p0 }, Lcom/vk/core/ui/bottomsheet/ModalBottomSheet;->dismissAllowingStateLoss()V
-                    return-void
-                """
-            )
+        TrapBottomSheetOnStartFingerprint.methodOrNull?.let { method ->
+            // ModalBottomSheet is obfuscated (com.vk.core.ui.bottomsheet.c in 10.4, not
+            // .../ModalBottomSheet), so resolve dismissAllowingStateLoss in the matched class'
+            // superclass chain instead of hardcoding a class name that R8 renames each release.
+            var cls = classDefByOrNull(method.definingClass)
+            var dismissOwner: String? = null
+            while (cls != null) {
+                if (cls.methods.any {
+                        it.name == "dismissAllowingStateLoss" &&
+                            it.parameterTypes.isEmpty() &&
+                            it.returnType == "V"
+                    }
+                ) {
+                    dismissOwner = cls.type
+                    break
+                }
+                cls = cls.superclass?.let { classDefByOrNull(it) }
+            }
+            if (dismissOwner == null) {
+                println("WARNING: dismissAllowingStateLoss not found in ${method.definingClass} hierarchy; TrapBottomSheet left untouched")
+            } else {
+                method.addInstructions(
+                    0,
+                    """
+                        invoke-virtual { p0 }, $dismissOwner->dismissAllowingStateLoss()V
+                        return-void
+                    """
+                )
+            }
         }
 
         TrapBannerDelegateCFingerprint.methodOrNull?.apply {

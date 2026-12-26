@@ -246,7 +246,7 @@ object SystemEmoji {
      */
     private fun registerFamily(typeface: Typeface) {
         try {
-            val manager = Class.forName("qo.c")
+            val manager = Class.forName("so.c")
             val instance = manager.getField("e").get(null)
             val customField = manager.getDeclaredField("b")
             customField.isAccessible = true

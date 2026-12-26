@@ -30,7 +30,7 @@ type galleryPostsResponse struct {
 // changed TWITTER_BOOKMARKER_DIR and bookmarks saved while the server runs are
 // both visible without a restart (PRD-2 §39, §80.22).
 func (s *server) handleGalleryCollections(w http.ResponseWriter, _ *http.Request) {
-	reader, err := gallery.NewFromConfig(s.log)
+	reader, err := s.galleryReader()
 	if err != nil {
 		s.writeGalleryInternalError(w, "gallery collections", err)
 		return
@@ -57,7 +57,7 @@ func (s *server) handleGalleryCollections(w http.ResponseWriter, _ *http.Request
 
 // handleGalleryPosts serves one page of a single collection.
 func (s *server) handleGalleryPosts(w http.ResponseWriter, r *http.Request) {
-	reader, err := gallery.NewFromConfig(s.log)
+	reader, err := s.galleryReader()
 	if err != nil {
 		s.writeGalleryInternalError(w, "gallery posts", err)
 		return

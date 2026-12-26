@@ -154,11 +154,13 @@ Disable analytics	분석 사용 안 함
 Firebase and Google Analytics collection is turned off	Firebase와 Google 애널리틱스 수집이 꺼져 있어요
 Hide advertising ID	광고 ID 숨기기
 Sanitize sharing links	공유 링크에서 추적 정보 제거
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	사진 위치 정보 제거
 Remove ad tracking permissions	광고 추적 권한 제거
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	이제 Tumblr는 Google의 광고 ID 권한이나 Android의 광고 서비스를 사용할 수 없어요. 패치할 때 설정된 항목이에요. 되돌리려면 이 패치를 빼고 다시 패치하세요.
 Tumblr's access to the ad ID and Android's ad services is removed	Tumblr가 광고 ID와 Android 광고 서비스에 접근하지 못해요
 Spoof signature for Google sign-in	Google 로그인용 서명 위장
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	이 앱이 원본 Tumblr라고 Android에 알려서 microG-RE나 XSpoofSignatures 모듈로 Google 로그인을 할 수 있게 해요. 기본 Google Play 서비스에는 효과가 없어요. 패치할 때 설정된 항목이에요. 없애려면 이 패치를 빼고 다시 패치하세요.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	이 앱이 원본 Tumblr라고 Android에 알려서 Morphe MicroG나 XSpoofSignatures 모듈로 Google 로그인을 할 수 있게 해요. 기본 Google Play 서비스에는 효과가 없어요. 패치할 때 설정된 항목이에요. 없애려면 이 패치를 빼고 다시 패치하세요.
 Tumblr's original signature is added to the app	Tumblr의 원본 서명이 앱에 추가됐어요
 %1$s (%2$s to %3$s)	%1$s(이전: %2$s, 변경: %3$s)
 Your choice is saved, but this build doesn't include the patch for it.	선택한 내용은 저장했지만, 이 빌드에는 해당 패치가 없어요.
@@ -217,6 +219,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	푸시 알림
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Android 설정에서 광고 ID를 삭제한 것처럼, Tumblr와 앱 안의 광고 회사에는 빈 광고 ID와 광고 추적 제한 상태만 보여요.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	공유하거나 복사하는 링크에서 Tumblr가 붙이는 공유 식별 정보를 빼요. 링크를 열면 똑같은 포스트가 나와요.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	올리는 JPEG 사진에서 촬영 위치, 카메라 일련번호, 제조사 메모를 빼고 업로드해요. 사진 방향은 그대로이고, 휴대전화에 있는 사진은 바뀌지 않아요.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Tumblr 계정의 이메일과 Tumblr 비밀번호를 사용하세요. 패치된 앱은 다른 키로 서명돼 있어서 Google 로그인이 안 될 수 있어요. 푸시 알림은 아직 테스트하지 않았어요.
 # context: the Feed page and its Hide ads switch.
 Feed	피드
@@ -252,6 +256,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	움직이는 아바타 멈추기
 Shows a still picture for blogs with a moving avatar.	움직이는 아바타를 쓰는 블로그를 정지된 이미지로 보여 줘요.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	이름 옆 배지 숨기기
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	포스트, 댓글, 메시지에서 블로그 이름 뒤의 배지를 숨겨요. 블로그 페이지에서는 배지가 그대로 보여요.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	텍스트 크기
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	기기의 글꼴 크기 설정에 따른 것보다 Tumblr 텍스트를 더 크거나 작게 만들어요. 크기는 아래에서 고르세요.
@@ -266,6 +273,24 @@ Fix hard-to-read text	읽기 어려운 텍스트 개선
 Plain post text	포스트 텍스트 단순하게 표시
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	포스트 텍스트를 작성자가 고른 필기체, 세리프, 채팅 글꼴과 색상 대신 앱의 글꼴과 색상으로 보여 줘요. 링크와 코드는 그대로예요.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Y/N 채우기
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	드림 소설의 Y/N을 아래에서 정한 이름으로 보여 줘요. 화면만 바뀌고, 복사하거나 리블로그하거나 편집하는 글에는 Y/N이 그대로 남아요.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Y/N에 넣을 이름
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	이름
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	포스트 글에서 따로 쓰인 Y/N, y/n, (Y/N)을 이 이름으로 보여 줘요. 비워 두면 꺼져요.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	한 줄, 40자 이내로 입력하세요.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	이름이 없어서 Y/N이 그대로 보여요. 탭해서 이름을 정하세요.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/N을 %1$s(으)로 표시
+# context: a toast after the name for Y/N is saved.
+Name saved	이름 저장됨
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	텍스트를 크게 하면 Tumblr에서 반쯤 잘리는 인기 주제 아래의 관련 태그를 다 보이게 맞춰요. 포스트 아래 숫자는 자리가 부족하면 조금 작게 해서 한 줄로 유지하고, 끝자리가 다음 줄로 넘어가지 않게 해요. 블로그 내 검색창에도 음영을 넣어서 밝은 헤더 위에서도 글자가 보여요. 화면 위쪽의 탭 줄은 탭 이름이 다 들어가지 않으면 높아져요.
 Dark search bar and Follow button	검색창과 팔로우 버튼 어둡게
@@ -370,6 +395,10 @@ Hide posts with these words	특정 단어가 있는 포스트 숨기기
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	아래에서 선택한 항목에 숨길 단어가 있으면 그 포스트를 피드에서 숨겨요.
 Hide filtered posts	필터링된 포스트 숨기기
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	필터링한 태그와 단어 때문에 Tumblr가 가려 놓은 포스트를 피드에서 숨겨요.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	필터링된 포스트에 태그 보이기
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	필터 때문에 Tumblr가 포스트에 씌우는 덮개에 그 포스트의 태그를 일치한 것부터 보여줘요. 필터링된 포스트 숨기기가 꺼져 있을 때 작동해요.
+Tags on this post: %s	이 포스트의 태그: %s
 Words to hide	숨길 단어
 One word or phrase a line	한 줄에 단어나 문구 하나씩
 Changes are saved only when you tap Save.	‘저장’을 탭해야만 변경사항이 저장돼요.
@@ -394,6 +423,10 @@ Reorder the bottom bar	하단 바 순서 바꾸기
 Puts the bottom bar's tabs in the order set below.	하단 바의 탭을 아래에서 정한 순서로 배치해요.
 Start on another tab	다른 탭에서 시작
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	아이콘으로 Tumblr를 시작하면 아래에서 고른 탭을 열어요. 링크와 알림은 원래대로 해당 화면을 열어요.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	대시보드 위치 복원
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Android나 강제 중지로 Tumblr가 종료되면 ‘팔로잉’이 맨 위 대신 읽던 포스트에서 열려요. 그 포스트의 ID만 휴대폰에 저장돼요.
+Couldn't find your place, so Following starts at the top.	읽던 위치를 찾지 못해 ‘팔로잉’을 맨 위부터 보여 줘요.
 Start tab	시작 탭
 Couldn't save the tab. Try again.	탭을 저장하지 못했어요. 다시 시도해 주세요.
 Tab order	탭 순서
@@ -467,6 +500,18 @@ Nothing to clear yet.	아직 지울 내용이 없어요.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	이 기기에서 본 것으로 표시한 포스트 %1$s개의 기록을 지워요.
 Seen posts cleared. Tap again to put them back.	본 포스트 기록을 지웠어요. 되돌리려면 다시 탭하세요.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	이미 리블로그한 포스트 표시
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	이 기기에서 리블로그한 포스트와 같은 포스트의 다른 리블로그는 리블로그 버튼이 강조되고, TalkBack이 이미 리블로그했다고 읽어 줘요. 목록은 이 기기에만 남고 최대 5,000개예요.
+Hide posts you already reblogged	이미 리블로그한 포스트 숨기기
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	‘이미 리블로그한 포스트 표시’가 켜져 있을 때 다음에 대시보드를 불러오면 빠져요. 내 포스트와 리블로그는 그대로 있어요.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	리블로그한 포스트 기록 지우기
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	이 기기에서 리블로그한 것으로 표시한 포스트 %1$s개의 기록을 지워요.
+Reblogged posts forgotten. Tap again to put them back.	리블로그한 포스트 기록을 지웠어요. 되돌리려면 다시 탭하세요.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	이미 리블로그함
 Hide liked posts	좋아요한 포스트 숨기기
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	이미 좋아요를 누른 포스트를 대시보드에서 숨겨요. 내 좋아요 목록과 Tumblr의 다른 곳에서는 계속 보여요.
 Hide followed blogs in For you	‘내 취향’에서 팔로우하는 블로그 숨기기
@@ -595,6 +640,9 @@ Couldn't save the length. Try again.	길이를 저장하지 못했어요. 다시
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	긴 텍스트 펼치기
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	‘계속 보기’나 ‘View post’ 대신 포스트 전체를 보여 줘요. 블로그 설명, Tumblr TV 캡션, 댓글 미리보기도 전체 텍스트로 보여 줘요.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	포스트 텍스트 선택
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	포스트의 단어를 길게 눌러 선택한 다음, 핸들을 드래그해 텍스트를 복사하거나 공유하거나 번역할 수 있어요.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	동영상 링크 공유
 Copy video link	동영상 링크 복사
@@ -610,6 +658,12 @@ Download all photos	모든 사진 다운로드
 Quick tags	빠른 태그
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	포스트에 태그를 다는 화면에 내 태그 세트 줄을 추가해요. 한 번만 탭하면 세트 전체가 포스트에 들어가요.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	질문자 태그
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	질문에 답할 때 빠른 태그 줄에 질문자의 블로그 이름도 태그로 보여 줘요. 익명 질문에는 아무것도 보여 주지 않아요.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	질문자 %1$s 태그 추가
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	내 태그 세트
 # context: that row's summary with nothing in it.
@@ -660,6 +714,18 @@ your folder	내 폴더
 This phone has no folder picker, so files keep going to Downloads.	이 기기에는 폴더 선택기가 없어서 파일이 계속 다운로드에 저장돼요.
 Couldn't open the folder picker. Try again.	폴더 선택기를 열지 못했어요. 다시 시도해 주세요.
 Couldn't use that folder. Try another one.	이 폴더를 사용할 수 없었어요. 다른 폴더를 골라 보세요.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	설정 자동 내보내기
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	고른 폴더에 설정 사본을 두고 바꿀 때마다 업데이트해서, 앱을 삭제해도 설정이 남아요. 탭해서 폴더를 고르세요.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	바꿀 때마다 설정이 %1$s에 %2$s 파일로 복사돼요. 변경하려면 탭하세요.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	이제 Tumblr가 %1$s에 쓸 수 없어서 설정이 복사되지 않아요. 탭해서 폴더를 다시 고르세요.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	%1$s에 마지막 사본을 저장하지 못했어요. 폴더가 아직 있는지 확인하거나 탭해서 다른 폴더를 고르세요.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	이 기기에는 폴더 선택기가 없어서 설정을 복사할 폴더를 고를 수 없어요.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	사진 %1$d장 모두 다운로드
 # context: %1$s is a folder's name.
@@ -688,6 +754,8 @@ tabs across the top	화면 위쪽의 탭
 opening a cut post in place	잘린 포스트를 그 자리에서 펼치기
 LiveRamp at launch	시작할 때 실행되는 LiveRamp
 Crashlytics at launch	시작할 때 실행되는 Crashlytics
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	Tumblr 자체 이벤트 로그
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	포스트로 시험해 보기
 Nothing you type here is saved.	여기에 입력한 내용은 저장되지 않아요.
@@ -773,6 +841,13 @@ Don't count photos	사진은 길이에서 제외
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	긴 포스트를 접을 때 사진을 길이에 포함하지 않고 텍스트 길이만으로 잘라요.
 Open replies without the keyboard	키보드 없이 댓글 열기
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	키보드를 내린 상태로 포스트의 댓글을 열어요. 입력하려면 댓글 입력란을 탭하세요.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	댓글 정렬 기억하기
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	모든 포스트의 댓글을 매번 ‘인기순’으로 열지 않고 마지막으로 고른 정렬로 열어요.
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	정확한 리블로그 열기
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	포스트 헤더에서 리블로그해 온 블로그를 탭하면 그 블로그의 최신 포스트 대신 그 리블로그가 열려요.
 Hide the For you tab	‘내 취향’ 탭 숨기기
 Takes For you out of the tabs at the top of your dashboard.	대시보드 상단의 탭에서 ‘내 취향’을 빼요.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

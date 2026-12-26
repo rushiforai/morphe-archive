@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 
 /** Reads the linked refresh payload and its hooks as ARM64 instruction words. */
 internal object RefreshCode {
-    const val PAYLOAD = 0x129e3c4
+    const val PAYLOAD = 0x129e954
     val payloadEdit = RefreshEdits.edits.single { it.offset == 68 }
     val payload = payloadEdit.bytes
     val addresses = PAYLOAD until PAYLOAD + payload.size step 4

@@ -417,6 +417,11 @@ public final class ZaxorPrefs {
     public static final String INLINE_TRANSLATOR = "inline_translator";
     /** Preferred target language code for Inline Message Translator (vi, en, zh-CN, ja, ko, fr, de, th). */
     public static final String INLINE_TRANSLATOR_LANG = "inline_translator_lang";
+    public static final String HIDE_ONLINE_DOTS = "hide_online_dots";
+    public static final String COLLAPSE_CHAT_HEADER = "collapse_chat_header";
+    public static final String OSM_LOCATION_PICKER = "osm_location_picker";
+    /** Notify when a friend leaves the local friend list. */
+    public static final String UNFRIEND_ALERT = "unfriend_alert";
     /** Chat voice note playback speed in percent (100, 125, 150, 200); default 100. */
     public static final String VOICE_PLAYBACK_SPEED_PCT = "voice_playback_speed_pct";
     /** Enable Local Message Bookmarks in message menu & Chat Info; default on. */
@@ -467,7 +472,7 @@ public final class ZaxorPrefs {
     public static final String CHAT_FOCUS_OFFSET_Y_DP = "chat_focus_offset_y_dp";
     /** Show Google Photos / system photo picker button next to gallery in Wall/Timeline comments; default on. */
     public static final String WALL_COMMENT_GOOGLE_PHOTOS = "wall_comment_google_photos";
-    /** Wave V: Require two-tap confirmation before unfriend, leave group, or chat wipe; default on. */
+    /** Wave V: Require confirmation before unfriend, leave group, or chat wipe; opt-in. */
     public static final String WAVE_V_CONFIRM_UNFRIEND_LEAVE = "wave_v_confirm_unfriend_leave";
     /** Wave V: Remember last non-default voice message playback speed across notes; default on. */
     public static final String WAVE_V_VOICE_SPEED_MEMORY = "wave_v_voice_speed_memory";

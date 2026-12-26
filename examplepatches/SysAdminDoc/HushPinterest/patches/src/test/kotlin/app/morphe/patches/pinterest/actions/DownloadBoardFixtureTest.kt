@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -96,7 +97,46 @@ class DownloadBoardFixtureTest {
             assertTrue(build.name, refs("titleResource").any { it.endsWith("->$PLAIN_TEXT:I") })
             assertTrue(build.name, refs("boardId").any { it.startsWith("${board.presenter}->") && it.endsWith(":Ljava/lang/String;") })
             assertTrue(build.name, refs("dismissMenu").any { it == "${board.dismiss.definingClass}->${board.dismiss.name}(${board.dismiss.parameterTypes.single()})V" })
+            assertTrue(build.name, refs("dismissPage").containsAll(listOf(board.bus, "${board.dismiss.definingClass}->${board.dismiss.name}(${board.bus})V")))
             assertEquals("${build.name}: row title, index and text", listOf(0, 1, 4), listOf(board.title, board.index, board.text))
+
+            // The board page's own menu: both handlers that build it, each with its own list of options,
+            // take the board where they read it and the menu beside their event bus.
+            assertEquals("${build.name}: board page menu handlers", 2, board.pages.size)
+            for (page in board.pages) {
+                val was = page.method.implementation!!.instructions.toList()
+                val now = patched(context, page.method)
+                val where = "${build.name}: ${page.method.definingClass}"
+                assertEquals("$where: four instructions go in", was.size + 4, now.size)
+                val shifted = page.insert + 1
+                assertEquals("$where: everything else stays", was.map { it.opcode },
+                    now.filterIndexed { at, _ -> at != page.read && at !in shifted until shifted + 3 }.map { it.opcode })
+                assertEquals(where, Opcode.IGET_OBJECT, was[page.read - 1].opcode)
+                assertEquals(where, page.board, (was[page.read - 1] as OneRegisterInstruction).registerA)
+                assertEquals(where, Opcode.INVOKE_STATIC_RANGE, now[page.read].opcode)
+                assertEquals(where, BOARD_PAGE_BOARD_HOOK, (now[page.read] as ReferenceInstruction).reference.toString())
+                assertEquals("$where: the board hook reads the board", page.board, (now[page.read] as RegisterRangeInstruction).startRegister)
+                assertEquals(where, 1, (now[page.read] as RegisterRangeInstruction).registerCount)
+                assertEquals(where, board.group, ((was[page.insert - 2] as ReferenceInstruction).reference as MethodReference).returnType)
+                assertEquals(where, page.menu, (was[page.insert - 1] as OneRegisterInstruction).registerA)
+                assertEquals(where, BOARD_PAGE_MENU_HOOK, (now[shifted] as ReferenceInstruction).reference.toString())
+                assertEquals("$where: the menu hook reads the menu and the event bus", listOf(page.menu, page.events), registers(now[shifted]))
+                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, now[shifted + 1].opcode)
+                assertEquals(where, page.menu, (now[shifted + 1] as OneRegisterInstruction).registerA)
+                assertEquals(where, board.group, ((now[shifted + 2] as ReferenceInstruction).reference as TypeReference).type)
+                println("$where->${page.method.name}: board hook at ${page.read} on v${page.board}, " +
+                    "menu hook at ${page.insert} {v${page.menu}, v${page.events}}")
+            }
+
+            // Shuffle boards: its stubs only read Pinterest's paged list and move rows through the list's own move.
+            assertEquals("${build.name}: boardShuffle", 1, flag(context, "boardShuffle"))
+            val list = context.asCurrent { pagedList() }
+            val shuffle = context.mutableClassDefBy(BOARD_SHUFFLE).methods.associateBy { it.name }
+            fun shuffleRefs(name: String) = shuffle.getValue(name).implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertTrue(build.name, shuffleRefs("rows").contains("${list.type}->${list.rows.name}()Ljava/util/List;"))
+            assertTrue(build.name, shuffleRefs("waiting").contains("${list.type}->${list.queue.name}:Ljava/util/ArrayDeque;"))
+            assertTrue(build.name, shuffleRefs("move").contains("${list.type}->${list.move.name}(II)V"))
+            println("${build.name}: Shuffle moves rows through ${list.type}->${list.move.name}(II)V")
         }
     }
 
@@ -201,16 +241,16 @@ class DownloadBoardFixtureTest {
             for (owner in dex.classes) {
                 val texts = owner.methods.filter { it.name == "toString" }.flatMap { it.texts() }
                 val keep = owner.type == MODAL_CONTAINER ||
-                    texts.any { it in HOLDER_TEXT || it == GROUP_TEXT || it == "OptionItem(titleRes=" } ||
+                    texts.any { it in HOLDER_TEXT || it == GROUP_TEXT || it == "OptionItem(titleRes=" || it == SHOW_BOARD_OPTIONS } ||
                     owner.fields.any { it.name == PLAIN_TEXT } ||
                     (owner.superclass == "Ljava/lang/Enum;" && owner.fields.any { it.name == "PreviewBoard" }) ||
-                    owner.methods.any { it.postsShape() || BOARD_ID_EXTRA in it.texts() }
+                    owner.methods.any { it.postsShape() || BOARD_ID_EXTRA in it.texts() || "queueOperation" in it.texts() || it.handlesEvents() }
                 if (keep && owner.type !in wanted) wanted[owner.type] = ImmutableClassDef.of(owner)
             }
         }
         val group = wanted.values.single { owner -> owner.methods.any { it.name == "toString" && GROUP_TEXT in it.texts() } }.type
-        // Whatever an id holder calls for an option group from a list of options and a handler.
-        val builders = wanted.values.filter { owner -> owner.methods.any { BOARD_ID_EXTRA in it.texts() } }.flatMap { owner ->
+        // Whatever an id holder or an event handler calls for an option group from a list of options and a handler.
+        val builders = wanted.values.filter { owner -> owner.methods.any { BOARD_ID_EXTRA in it.texts() || it.handlesEvents() } }.flatMap { owner ->
             owner.methods.flatMap { method -> method.implementation?.instructions?.toList().orEmpty() }
         }.mapNotNull { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call ->
@@ -221,7 +261,9 @@ class DownloadBoardFixtureTest {
             }?.definingClass
         }
         val events = wanted.getValue(MODAL_CONTAINER).methods.flatMap { it.parameterTypes.map(CharSequence::toString) }
-        wanted += FixtureDex.classes(build, (builders + events).toSet() - wanted.keys)
+        // The event bus each dismiss helper takes, which the board page's menu closes through.
+        val buses = wanted.values.flatMap { it.methods }.filter { it.postsShape() }.map { it.parameterTypes.single().toString() }
+        wanted += FixtureDex.classes(build, (builders + events + buses).toSet() - wanted.keys)
         return Build(build.name, wanted.values.toList())
     }
 
@@ -230,6 +272,19 @@ class DownloadBoardFixtureTest {
         const val GROUP_TEXT = "OptionGroup(label="
 
         fun Method.texts() = implementation?.instructions?.toList().orEmpty().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+
+        /**
+         * An instance method that tells an event apart by its class, casts it and builds an option group
+         * from a list of options and a handler, as the board page's menu handlers do.
+         */
+        fun Method.handlesEvents() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
+            implementation?.instructions?.toList()?.let { code ->
+                code.any { it.opcode == Opcode.INSTANCE_OF } && code.any { it.opcode == Opcode.CHECK_CAST } && code.any { instruction ->
+                    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    instruction.opcode == Opcode.INVOKE_STATIC && call != null && call.parameterTypes.size >= 2 &&
+                        call.parameterTypes[0].toString() == "Ljava/util/List;" && call.parameterTypes[1].toString() == "Lkotlin/jvm/functions/Function1;"
+                }
+            } == true
 
         /** A static helper of four instructions that starts by making something and takes one object. */
         fun Method.postsShape() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && parameterTypes.size == 1 &&

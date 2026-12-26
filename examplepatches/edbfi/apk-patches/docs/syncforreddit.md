@@ -46,7 +46,7 @@ RedReader user shares:
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
 
-After a client change, the app keeps its old logged-out token for up to an hour.
+After a client change, the app gets a new logged-out token by itself.
 
 ## Imgur
 

@@ -5,6 +5,7 @@
 package app.morphe.extension.shared.diagnostics;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -151,5 +152,49 @@ public class HookStatusTest {
         HookStatus.invoked(null);
         HookStatus.invoked("");
         assertEquals(Arrays.asList(": invoked 1, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /**
+     * "It's on and nothing happened" (#774): a family ran once a hook of its own was reached or
+     * counted a decision, under its name or a longer name of its own. A lookup that found what it
+     * wanted, or one that missed, is not a run.
+     */
+    @Test
+    public void aFamilyRanOnlyOnceAHookOfItsOwnRanUnderAnyOfItsNames() {
+        assertFalse(HookStatus.ran("Download any story"));
+        HookStatus.bound("Download any story", "player sources");
+        HookStatus.missingViewId("Download any story", "button");
+        assertFalse("bound and missing, but never invoked", HookStatus.ran("Download any story"));
+        HookStatus.invoked("Download any story (player sources)");
+        assertTrue("a longer name of its own counts", HookStatus.ran("Download any story"));
+        HookStatus.invoked("Hide Reelsy");
+        assertFalse("another name that starts the same isn't its", HookStatus.ran("Hide Reels"));
+        HookStatus.counted("Hide Reels", "left out");
+        assertTrue("a counted decision is a run", HookStatus.ran("Hide Reels"));
+        assertFalse(HookStatus.ran(null));
+    }
+
+    /**
+     * Which form of each screen this account was served (#774, #772, #701, #691, #724): the words
+     * the code knows each form by, in the order first seen, unknown for one it didn't recognize, and
+     * nothing for a screen not reached. Facebook builds a screen once, so a clear keeps them.
+     */
+    @Test
+    public void screenFormsKeepTheirWordsAndSayUnknownForOneNotRecognized() {
+        HookStatus.forgetScreenForms();
+        assertEquals("", HookStatus.screenForms("Search"));
+        HookStatus.screenForm("Search", null);
+        assertEquals("unknown", HookStatus.screenForms("Search"));
+        HookStatus.screenForm("Search", "wrapped rows");
+        HookStatus.screenForm("Search", "server page");
+        HookStatus.screenForm("Search", "wrapped rows");
+        HookStatus.screenForm("Search", null);
+        assertEquals("wrapped rows, server page", HookStatus.screenForms("Search"));
+        HookStatus.clear();
+        assertEquals("wrapped rows, server page", HookStatus.screenForms("Search"));
+        assertEquals("", HookStatus.screenForms("Tab bar"));
+        HookStatus.screenForm(null, "classic");
+        HookStatus.forgetScreenForms();
+        assertEquals("", HookStatus.screenForms("Search"));
     }
 }

@@ -559,7 +559,7 @@ public final class PromptConfigStore {
 
     public static List<PresetPrompt> readQuickPresets(Context context) {
         String translateLang = readTranslateLanguage(context);
-        List<PresetPrompt> list = new ArrayList<PresetPrompt>(6);
+        List<PresetPrompt> list = new ArrayList<PresetPrompt>(7);
         list.add(new PresetPrompt(
                 "formal",
                 "Formal",
@@ -580,6 +580,10 @@ public final class PromptConfigStore {
                 "emojify",
                 "Emojify",
                 "Rewrite naturally and add a few fitting emojis without overdoing it."));
+        list.add(new PresetPrompt(
+                "emoji",
+                "Emoji",
+                "Rewrite the message as fitting emojis or add expressive emojis that keep the meaning clear."));
         list.add(new PresetPrompt(
                 "translate",
                 "Translate (" + translateLang + ")",

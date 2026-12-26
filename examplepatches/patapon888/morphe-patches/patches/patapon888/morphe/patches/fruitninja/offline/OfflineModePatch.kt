@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.offline
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.NOP
@@ -15,7 +15,7 @@ import patapon888.morphe.patches.fruitninja.native.patchGameLibrary
  * the same with or without network access, including on a first start with no saved data.
  */
 @Suppress("unused")
-val offlineModePatch = resourcePatch(
+val offlineModePatch = patch(
     name = "Offline mode",
     description = "Lets the game start and play without network access, also on a first start: " +
         "no privacy, sign-in, Play Games or cloud save pop-ups, and the profile, inbox and leaderboard buttons are hidden. " +
@@ -75,6 +75,8 @@ val offlineModePatch = resourcePatch(
         )
         // The weekly leaderboards are online only, empty without an account: the main menu button
         // and the panel on the results screens start hidden.
-        deactivateGameObjects(listOf("LeaderBoardsEntryPoint", "LeaderboardPostGame"))
+        // So is the settings' "Manage profile" button: its pop-up only has the Play Games sign-in,
+        // the account deletion and the online user ID.
+        deactivateGameObjects(listOf("LeaderBoardsEntryPoint", "LeaderboardPostGame", "ManageProfile"))
     }
 }

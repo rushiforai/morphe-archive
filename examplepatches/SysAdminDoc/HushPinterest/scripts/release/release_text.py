@@ -371,7 +371,7 @@ def notes(args) -> None:
 
 
 def catalog_facts(root: Path, version: str) -> tuple[int, str, int]:
-    """The patch count, the one declared Pinterest build and its version code."""
+    """The patch count, the one declared Pinterest version and its newest build's version code."""
     data = json.loads(read(root / "patches-list.json")[0])
     if data.get("version") != f"v{version}":
         fail(f"patches-list.json is {data.get('version')}, not v{version}. Run the prepare stage first.")
@@ -386,11 +386,13 @@ def catalog_facts(root: Path, version: str) -> tuple[int, str, int]:
                     continue
                 for code in (target.get("versionCodes") or {}).values():
                     builds.add((target["version"], int(code)))
-    if len(builds) != 1:
-        fail("patches-list.json has to declare exactly one Pinterest build for a release, and it declares "
+    versions = {name for name, _ in builds}
+    if len(versions) != 1:
+        fail("patches-list.json has to declare exactly one Pinterest version for a release, and it declares "
              + (", ".join(f"{v} ({c})" for v, c in sorted(builds)) or "none") + ".")
-    (target, code), = builds
-    return len(patches), target, code
+    (target,) = versions
+    # Pinterest can put one version out more than once. The bug form's example names the newest build.
+    return len(patches), target, max(code for _, code in builds)
 
 
 def manager_floor(root: Path) -> str:

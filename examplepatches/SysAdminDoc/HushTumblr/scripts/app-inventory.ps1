@@ -19,7 +19,7 @@
     line, which the difference leaves out.
 
 .EXAMPLE
-    scripts/app-inventory.ps1 -Apk $env:HUSHTUMBLR_FIXTURE_DIR/tumblr-47.6.0.109-1470600109.apk
+    scripts/app-inventory.ps1 -Apk $env:HUSHTUMBLR_FIXTURE_DIR/tumblr-47.7.0.108-1470700108.apk
     scripts/app-inventory.ps1 -Apk new.apk -BaseApk old.apk -Priority Idle
 #>
 [CmdletBinding()]

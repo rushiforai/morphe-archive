@@ -415,6 +415,7 @@ public class FileCheckTest {
             assertEquals(1800, found.get(0).height);
             assertEquals(2_000_000L, found.get(0).bytes);
             assertTrue("the media host had the original", found.get(0).original);
+            assertEquals("the supplied copy is a .jpg", "PNG", found.get(0).type);
             assertEquals(Collections.singletonList(ORIGINALS + ".png"), addresses());
         }
     }

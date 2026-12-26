@@ -41,6 +41,7 @@ import android.view.View;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
@@ -91,6 +92,7 @@ public final class LocketViewfinderDrawer {
     public static final int BTN_MIC = 4;
     public static final int BTN_DRAFTS = 5;
     public static final int BTN_DRAWER = 6;
+    public static final int BTN_DUAL = 7;
 
     public static final String STYLE_THIRDS = "thirds";
     public static final String STYLE_GRID4 = "grid4";
@@ -428,6 +430,9 @@ public final class LocketViewfinderDrawer {
                                     } else if (iconId == BTN_DRAFTS) {
                                         mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.drafts"),
                                                 true, () -> handleTap(BTN_DRAFTS));
+                                    } else if (iconId == BTN_DUAL) {
+                                        mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.dual_camera"),
+                                                true, () -> handleTap(BTN_DUAL));
                                     }
                                     LocketComposeBridge.emitBox(mod, composer);
                                 });
@@ -655,12 +660,19 @@ public final class LocketViewfinderDrawer {
      * {@code [Grid, Timer, Mic, Drafts]}.
      */
     public static int[] resolveVisibleIcons() {
-        return resolveVisibleIcons(LocketSettings.isViewfinderDrawerPatchApplied(), LocketSettings.isPaused(),
+        int[] icons = resolveVisibleIcons(LocketSettings.isViewfinderDrawerPatchApplied(), LocketSettings.isPaused(),
                 LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(), LocketSettings.CAMERA_GRID_OVERLAY.isApplied(),
                 LocketSettings.DRAWER_SHOW_GRID.get(), LocketSettings.CAMERA_TIMER_ENABLED.isApplied(),
                 LocketSettings.DRAWER_SHOW_TIMER.get(), LocketSettings.RECORD_VIDEO.isApplied(),
                 LocketSettings.DRAWER_SHOW_MIC.get(),
                 LocketSettings.MOMENT_DRAFTS.isActive(), LocketSettings.DRAWER_SHOW_DRAFTS.get());
+        if (!LocketSettings.isViewfinderDrawerPatchApplied() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()
+                || !LocketSettings.DUAL_CAMERA.isActive()) {
+            return icons;
+        }
+        int[] withDual = Arrays.copyOf(icons, icons.length + 1);
+        withDual[icons.length] = BTN_DUAL;
+        return withDual;
     }
 
     /**
@@ -1268,6 +1280,9 @@ public final class LocketViewfinderDrawer {
             }
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
             LocketComposeBridge.notifyCameraChanged();
+        } else if (btn == BTN_DUAL) {
+            toggleExpanded(false);
+            LocketDualCamera.open(activity);
         } else if (btn == BTN_DRAFTS) {
             toggleExpanded(false);
             if (isAlive(activity)) {
@@ -1633,6 +1648,8 @@ public final class LocketViewfinderDrawer {
                             drawDrawerMicItem(canvas, slot, d, micEffectiveOn, iconAlpha);
                         } else if (iconId == BTN_DRAFTS) {
                             drawDrawerDraftsItem(canvas, slot, d, context, draftCount, iconAlpha);
+                        } else if (iconId == BTN_DUAL) {
+                            drawDrawerDualItem(canvas, slot, d, iconAlpha);
                         }
                     }
                 }
@@ -1745,6 +1762,28 @@ public final class LocketViewfinderDrawer {
             if (glyphScale > 0f && glyphScale < 0.999f) {
                 canvas.scale(glyphScale, glyphScale, cx, cy);
             }
+        }
+
+        private void drawDrawerDualItem(Canvas canvas, float[] rect, float d, float alphaFactor) {
+            float cx = (rect[0] + rect[2]) * 0.5f;
+            float cy = (rect[1] + rect[3]) * 0.5f;
+            float radius = (rect[2] - rect[0]) * 0.5f;
+            canvas.save();
+            float scale = 0.86f + 0.14f * alphaFactor;
+            canvas.scale(scale, scale, cx, cy);
+            btnFillPaint.setColor(withAlpha(COLOR_BTN_BG_OFF, alphaFactor));
+            canvas.drawCircle(cx, cy, radius, btnFillPaint);
+            btnStrokePaint.setColor(withAlpha(COLOR_BTN_STROKE_OFF, alphaFactor));
+            btnStrokePaint.setStrokeWidth(0.9f * d);
+            canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
+            btnIconPaint.setColor(withAlpha(COLOR_BTN_ICON_OFF, alphaFactor));
+            btnIconPaint.setStrokeWidth(1.3f * d);
+            scratchRectF.set(cx - 7f * d, cy - 7f * d, cx + 7f * d, cy + 7f * d);
+            canvas.drawRoundRect(scratchRectF, 2.4f * d, 2.4f * d, btnIconPaint);
+            scratchRectF.set(cx - 4.6f * d, cy - 4.6f * d, cx - 0.2f * d, cy - 0.2f * d);
+            canvas.drawRoundRect(scratchRectF, 1.2f * d, 1.2f * d, btnIconPaint);
+            canvas.restore();
         }
 
         private void drawDrawerGridItem(Canvas canvas, float[] rect, float d, boolean gridEnabled,

@@ -130,8 +130,13 @@ public class ImageSizeLineTest {
         return line(module).getText().toString().replace(String.valueOf(ISOLATE_START), "").replace(String.valueOf(ISOLATE_END), "");
     }
 
+    /** The line for a copy whose address ends in .jpg, as every pin here comes with unless it says otherwise. */
     private static String size(String dimensions, String megapixels) {
-        return dimensions.replace('x', TIMES) + " " + DOT + " " + megapixels + " MP";
+        return size(dimensions, megapixels, "JPEG");
+    }
+
+    private static String size(String dimensions, String megapixels, String type) {
+        return dimensions.replace('x', TIMES) + " " + DOT + " " + megapixels + " MP" + (type == null ? "" : " " + DOT + " " + type);
     }
 
     private static final String LARGEST = "https://i.pinimg.com/736x/aa/bb/cc/aabbcc.jpg";
@@ -178,13 +183,31 @@ public class ImageSizeLineTest {
         assertTrue(report, report.contains("image size shown"));
     }
 
+    /** The type comes from the address alone: nothing is asked, and an address that doesn't tell adds nothing. */
+    @Test public void theLineNamesTheTypeThePicturesAddressGives() {
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        String[][] types = {{"jpeg", "JPEG"}, {"png", "PNG"}, {"webp", "WebP"}, {"gif", "GIF"}, {"PNG?x=1.gif", "PNG"}};
+        for (String[] type : types) {
+            Map<String, Object> large = image("736x", 736, 1104);
+            large.put("url", "https://i.pinimg.com/736x/aa/bb/cc/aabbcc." + type[0]);
+            Pin pin = new Pin();
+            pin.images = Collections.singletonMap("736x", large);
+            LinearLayout module = module();
+            PostedDate.showSize(module, pin);
+            assertEquals(size("736 x 1104", "0.8", type[1]), shown(module));
+        }
+        assertTrue("nothing waits to be asked", asks.isEmpty());
+        assertEquals(size("736 x 1104", "0.8", null), plain(PostedDate.sizeLine(new int[] {736, 1104}, null, "", -1)));
+    }
+
     @Test public void aTinyImageLeavesOutTheMegapixels() {
         Settings.SHOW_IMAGE_SIZE.save(true);
         Pin pin = new Pin();
         pin.images = Collections.singletonMap("75x", image("75x", 75, 75));
         LinearLayout module = module();
         PostedDate.showSize(module, pin);
-        assertEquals("75 x 75".replace('x', TIMES), shown(module));
+        assertEquals("75 x 75".replace('x', TIMES) + " " + DOT + " JPEG", shown(module));
     }
 
     @Test public void itSitsBesideThePostedDateInEitherOrder() {
@@ -278,14 +301,14 @@ public class ImageSizeLineTest {
         PostedDate.showSize(module, picture());
         assertNull("no line until the size is known", line(module));
         FileSizesForTests.runAsks(asks);
-        assertEquals("246 kB", shown(module));
+        assertEquals("JPEG " + DOT + " 246 kB", shown(module));
         assertEquals(Collections.singletonList(LARGEST), FileSizesForTests.ASKED);
         String report = String.join(" ", HookStatus.report());
         assertTrue(report, report.contains("file size shown"));
 
         LinearLayout again = module();
         PostedDate.showSize(again, picture());
-        assertEquals("a known size shows right away", "246 kB", shown(again));
+        assertEquals("a known size shows right away", "JPEG " + DOT + " 246 kB", shown(again));
         assertTrue("and isn't asked for again", asks.isEmpty());
     }
 
@@ -409,7 +432,7 @@ public class ImageSizeLineTest {
      */
     @Test public void theOriginalChoiceShowsTheFileADownloadSaves() {
         Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
-        files.put(LARGEST, FileSizesForTests.checked(4000, 6000, 8_100_000L, true));
+        files.put(LARGEST, FileSizesForTests.checked(4000, 6000, 8_100_000L, true, "PNG"));
         FileSizesForTests.answerFiles(files, asks);
         Settings.SHOW_IMAGE_SIZE.save(true);
         PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);
@@ -417,7 +440,8 @@ public class ImageSizeLineTest {
         PostedDate.showSize(module, picture());
         assertEquals("the served copy until the check answers", size("736 x 1104", "0.8"), shown(module));
         FileSizesForTests.runAsks(asks);
-        assertEquals("Original " + size("4000 x 6000", "24.0") + " " + DOT + " 8.1 MB", shown(module));
+        assertEquals("the saved file's own type", "Original " + size("4000 x 6000", "24.0", "PNG") + " " + DOT + " 8.1 MB",
+                shown(module));
         assertEquals(1, FileSizesForTests.CHECKED.size());
         assertTrue("no plain file size lookup", FileSizesForTests.ASKED.isEmpty());
         String report = String.join(" ", HookStatus.report());
@@ -425,7 +449,7 @@ public class ImageSizeLineTest {
 
         LinearLayout again = module();
         PostedDate.showSize(again, picture());
-        assertEquals("a checked file shows right away", "Original " + size("4000 x 6000", "24.0") + " " + DOT + " 8.1 MB",
+        assertEquals("a checked file shows right away", "Original " + size("4000 x 6000", "24.0", "PNG") + " " + DOT + " 8.1 MB",
                 shown(again));
         assertTrue("and isn't checked again", asks.isEmpty());
     }
@@ -433,7 +457,7 @@ public class ImageSizeLineTest {
     /** #67: with no original on the media host, a download saves the supplied size, so the line isn't marked. */
     @Test public void theOriginalChoiceWithoutAnOriginalShowsTheSavedCopyUnmarked() {
         Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
-        files.put(LARGEST, FileSizesForTests.checked(736, 1104, 98_765L, false));
+        files.put(LARGEST, FileSizesForTests.checked(736, 1104, 98_765L, false, "JPEG"));
         FileSizesForTests.answerFiles(files, asks);
         Settings.SHOW_IMAGE_SIZE.save(true);
         PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);
@@ -446,7 +470,7 @@ public class ImageSizeLineTest {
     /** #67: a check that fails, or that answers after the switch went off or the module took another pin, changes nothing. */
     @Test public void theOriginalChoiceKeepsTheServedCopyWhenTheCheckFailsOrComesLate() {
         Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
-        files.put(OTHER, FileSizesForTests.checked(2000, 3000, 1_000_000L, true));
+        files.put(OTHER, FileSizesForTests.checked(2000, 3000, 1_000_000L, true, "JPEG"));
         FileSizesForTests.answerFiles(files, asks);
         Settings.SHOW_IMAGE_SIZE.save(true);
         PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);

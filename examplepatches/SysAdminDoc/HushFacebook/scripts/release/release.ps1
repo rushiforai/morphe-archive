@@ -140,7 +140,6 @@ function Invoke-Gradle {
         # The checkout to build: this one, or the worktree the rebuild stage made.
         [string]$ProjectDir = $root
     )
-    Set-GitHubPackagesCredential
     $wrapper = $env:HUSHFACEBOOK_BUILD_WRAPPER
     if ($wrapper -and -not (Test-Path -LiteralPath $wrapper -PathType Leaf)) {
         throw "HUSHFACEBOOK_BUILD_WRAPPER names $wrapper, which is not there."
@@ -194,9 +193,9 @@ function Get-TestCount([string[]]$Directories) {
 
 # The hook imports these from the user's registry the same way: a shell opened before they were
 # set doesn't have them. What this run sets or imports is put back at the end, so the shell isn't
-# left at release priority or holding a token it didn't have.
+# left at release priority.
 $touched = @('HUSHFACEBOOK_FIXTURE_DIR', 'HUSHFACEBOOK_BUILD_WRAPPER', 'HUSHFACEBOOK_DESKTOP_JAR', 'HUSHFACEBOOK_WORKDIR',
-    'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY', 'GITHUB_ACTOR', 'GITHUB_TOKEN')
+    'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY')
 $before = @{}
 foreach ($name in $touched) { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -452,7 +451,7 @@ try {
                     throw ("The whole-app walk doesn't back the staged $($builtNames[0]), so nothing was tagged: $($walked.Reason). " +
                         'Patch an APK from this bundle, run scripts/device-audit.ps1 on a release phone or an emulator, and pass its walk-receipt.json as -Walk.')
                 }
-                Step "walked on $($walked.Receipt.device): $($walked.Receipt.familiesRan) of $($walked.Receipt.families) hook families ran, no crash"
+                Step "walked on $($walked.Receipt.device): $($walked.Receipt.familiesRan) of $($walked.Receipt.families) hook families ran, no crash; $($walked.Receipt.power.verdict)"
                 # Nor anything the Android verifier rejects. A method that fails it assembles and
                 # applies without a word and breaks whichever screen reaches its class first.
                 $verified = Test-VerifierReceipt -Path $Verifier -PatchBuild $bundleBuild

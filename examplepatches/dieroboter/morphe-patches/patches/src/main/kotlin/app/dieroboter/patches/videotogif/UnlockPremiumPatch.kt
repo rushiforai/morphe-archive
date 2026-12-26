@@ -1,6 +1,7 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
@@ -30,7 +31,15 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
-        IsPremiumFingerprint.method.addInstructions(
+        val isPremium = IsPremiumFingerprint.method
+        // The prepended block writes v0; it must exist.
+        if ((isPremium.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "IsPremiumFingerprint anchor failed: ${isPremium.definingClass}->${isPremium.name} " +
+                    "has no registers for the v0 write"
+            )
+        }
+        isPremium.addInstructions(
             0,
             """
                 const/4 v0, 0x1

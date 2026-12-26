@@ -102,6 +102,15 @@ class TdtuSkillsLogicTest {
     }
 
     @Test
+    void resolveSkillsAssetUrlPreservesUnicodeNextToPercentEscapes() {
+        String base = "https://elearning-ability.tdtu.edu.vn/Uploads/";
+        assertEquals(base + "B%C3%A1o%20c%C3%A1o%20100%25.pdf",
+                TdtuSkillsModels.resolveSkillsAssetUrl("Uploads/Báo cáo 100%.pdf"));
+        assertEquals(base + "%F0%9F%93%9D%20nh%C3%B3m.pdf",
+                TdtuSkillsModels.resolveSkillsAssetUrl("Uploads/📝%20nhóm.pdf"));
+    }
+
+    @Test
     void resolveSkillsAssetUrlNormalizesSlashesStripsWwwrootAndRejectsUnsafePaths() {
         assertEquals(
                 "https://elearning-ability.tdtu.edu.vn/images/homepage/L00019.png",

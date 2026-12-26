@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 
 // -------------------------------------------------------------------------------------
-// MicroG-RE (MorpheApp/MicroG-RE, pkg app.revanced.android.gms) support — Google sign-in.
+// Morphe MicroG (MorpheApp/MicroG-RE, pkg app.morphe.android.gms) support — Google sign-in.
 //
 // Poke Genie v8.19.3 signs in through Firebase Auth. SignInActivity first tries the Android
 // Credential Manager ("Sign in with Google"), which demands a SYSTEM credential provider —
@@ -25,10 +25,10 @@ import org.w3c.dom.Element
 //
 // This patch:
 //   1. Rewrites GMS package / action / authority / permission / capability strings
-//      "com.google[...]" -> "app.revanced[...]" app-wide, using Morphe's own GmsCore-support
-//      string tables. MicroG-RE renames Google's action strings to app.revanced.*, so the
+//      "com.google[...]" -> "app.morphe[...]" app-wide, using Morphe's own GmsCore-support
+//      string tables. Morphe MicroG renames Google's action strings to app.morphe.*, so the
 //      legacy sign-in bind (com.google.android.gms.auth.api.signin.service.START) must be
-//      rewritten to app.revanced.android.gms.auth.api.signin.service.START or microG answers
+//      rewritten to app.morphe.android.gms.auth.api.signin.service.START or microG answers
 //      "service not found". Adds the signature-verifier / availability bypasses and the
 //      SPOOFED_PACKAGE_SIGNATURE metadata so microG reports Poke Genie's ORIGINAL cert.
 //   2. Pins performGoogleSignIn() to the legacy path, bypassing Credential Manager. microG
@@ -38,12 +38,12 @@ import org.w3c.dom.Element
 //
 // Credit: string tables adapted from Morphe's GmsCoreSupportPatch (via hoo-dles/morphe-patches).
 //
-// REQUIRES: MicroG-RE (app.revanced.android.gms) installed, your Google account added INSIDE
+// REQUIRES: Morphe MicroG 8.0+ (app.morphe.android.gms) installed, your Google account added INSIDE
 // it, and device registration/checkin enabled there.
 // -------------------------------------------------------------------------------------
 
-private const val VENDOR         = "app.revanced"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val VENDOR         = "app.morphe"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
 private const val STOCK_PACKAGE  = "com.cjin.pokegenie.standard"
 private const val STOCK_CERT_SHA1 = "1cf64f6952e7b27f05f4856715c9e3869b87dab3"
 
@@ -51,7 +51,7 @@ private const val SIGNATURE_VERIFIER = "Lcom/google/android/gms/common/GoogleSig
 private const val AVAILABILITY_LIGHT = "Lcom/google/android/gms/common/GoogleApiAvailabilityLight;"
 private const val SIGN_IN_ACTIVITY   = "Lcom/canjin/pokegenie/signIn/SignInActivity;"
 
-// GMS strings that MicroG-RE answers under the app.revanced.* vendor prefix. Adapted from
+// GMS strings that Morphe MicroG answers under the app.morphe.* vendor prefix. Adapted from
 // Morphe's GmsCore-support Constants (hoo-dles/morphe-patches).
 private val GMS_CAPABILITIES = setOf(
     "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
@@ -333,7 +333,8 @@ private val gmsCoreManifestPatch = patch {
             )
             meta("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", STOCK_PACKAGE)
             meta("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", STOCK_CERT_SHA1)
-            meta("$VENDOR.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
+            // This key kept its old prefix: MicroG 8 reads it to tell which apps still need MicroG 7.
+            meta("app.revanced.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
             meta("$MICROG_PACKAGE.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
         }
     }
@@ -342,9 +343,9 @@ private val gmsCoreManifestPatch = patch {
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "microG-RE support (Google sign-in)",
-    description = "Routes Google Play Services to MicroG-RE (app.revanced.android.gms) and pins " +
+    description = "Routes Google Play Services to Morphe MicroG 8.0+ (app.morphe.android.gms) and pins " +
         "Poke Genie's legacy sign-in path so Google sign-in works on the re-signed app. Install " +
-        "MicroG-RE, add your account there. Minimal: no push/FCM.",
+        "Morphe MicroG, add your account there. Minimal: no push/FCM.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_POKEGENIE)
@@ -352,7 +353,7 @@ val gmsCoreSupportPatch = patch(
 
     execute {
         // 1. Rewrite GMS package / action / authority / permission / capability strings to the
-        //    app.revanced.* vendor so binds resolve to MicroG-RE. commonTransform mirrors
+        //    app.morphe.* vendor so binds resolve to Morphe MicroG. commonTransform mirrors
         //    Morphe's GmsCore-support patch; contentUrisTransform handles content:// authorities.
         fun commonTransform(s: String): String? = when (s) {
             "com.google",
@@ -418,7 +419,7 @@ val gmsCoreSupportPatch = patch(
             }
         }
 
-        // 2. Accept MicroG-RE as if it were Google-signed.
+        // 2. Accept Morphe MicroG as if it were Google-signed.
         mutableClassDefBy(SIGNATURE_VERIFIER).methods
             .filter {
                 it.returnType == "Z" && it.name in setOf(

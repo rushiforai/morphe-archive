@@ -20,7 +20,7 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
 
 /**
  * Asked first thing by the launch hooks of Tumblr's ad SDKs (Google Mobile Ads, Meta Audience
- * Network, Vungle, Nimbus) and of LiveRamp, and by Tumblr's own launch setup right before it turns
+ * Network, Vungle, Nimbus, display.io) and of LiveRamp, and by Tumblr's own launch setup right before it turns
  * Crashlytics collection on. Most start from a content provider or an androidx
  * startup initializer, so they run on the main thread after the application's attachBaseContext
  * and before its onCreate, which is where HushTumblr's settings normally get ready. Waiting there
@@ -70,6 +70,14 @@ public final class SdkStartup {
     /** Nimbus's startup initializer. Null skips the SDK's start; otherwise the same context. */
     public static Context nimbus(Context context) {
         return skip(context, AD, "Nimbus") ? null : context;
+    }
+
+    /**
+     * display.io's Controller init, which Tumblr's RootActivity calls first thing in onCreate on
+     * every launch, whatever its ad flags say. Null skips the SDK's start; otherwise the same context.
+     */
+    public static Context displayIo(Context context) {
+        return skip(context, AD, "display.io") ? null : context;
     }
 
     /**

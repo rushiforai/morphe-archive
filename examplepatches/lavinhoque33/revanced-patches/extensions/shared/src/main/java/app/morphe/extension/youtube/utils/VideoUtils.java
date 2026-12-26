@@ -798,7 +798,14 @@ public class VideoUtils extends IntentUtils {
             listView.setLayoutParams(listViewParams);
             mainLayout.addView(listView);
 
-            LinearLayout wrapperLayout = new LinearLayout(context);
+            // The list scrolls its qualities when they do not all fit, such as in landscape.
+            LinearLayout wrapperLayout = new LinearLayout(context) {
+                @Override
+                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                    super.onMeasure(widthMeasureSpec,
+                            ExtendedUtils.limitSlideDialogHeight(this, heightMeasureSpec));
+                }
+            };
             wrapperLayout.setOrientation(LinearLayout.VERTICAL);
             wrapperLayout.setPadding(dip8, 0, dip8, 0);
             wrapperLayout.addView(mainLayout);

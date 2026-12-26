@@ -1,4 +1,6 @@
 /* In-app mode: the editor is the whole screen, no device frame or desktop panels. */
+@property --app-bg { syntax: "*"; inherits: false; } /* (only the page itself paints it: passed down, every part was styled again) */
+html.inapp body { --app-bg: inherit; }
 html.inapp, html.inapp body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--app-bg, transparent); } /* until the page knows its colour: the WebView's own, which the app sets to YouTube's (a dark #0f0f0f here flashed on a light YouTube) */
 html.inapp #devwrap { width: 100% !important; height: 100% !important; transform: none !important; }
 html.inapp #phone { width: 100% !important; height: 100% !important; transform: none !important; border-radius: 0; box-shadow: none; border: 0; }
@@ -16,7 +18,7 @@ html.inapp.menupage .appbar:not(.barmorph) > .menutitle { display: block; }
 html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none; }
 html.inapp.menupage #pickScrim { display: none; }
 html.inapp.menupage .editor { content-visibility: hidden; }
-html.inapp #picker { left: 0; right: 0; top: var(--abh, 56px); bottom: 0; max-height: none; border-radius: 0; box-shadow: none; background: var(--m-bg); padding: 8px 12px 12px; transform: none; display: flex; flex-direction: column; overscroll-behavior: contain; }
+html.inapp #picker { left: 0; right: 0; top: var(--abh, 56px); bottom: 0; max-height: none; border-radius: 0; box-shadow: none; background: var(--page, var(--m-bg)); padding: 8px 12px 12px; transform: none; display: flex; flex-direction: column; overscroll-behavior: contain; }
 html.inapp #picker.open { transform: none; }
 html.inapp #pickGrid { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
 html.inapp #pickGrid .pg.pvis { gap: 8px; grid-template-columns: 1fr 1fr; }
@@ -61,7 +63,7 @@ html.inapp #pickGrid .pick { will-change: opacity; }
 html.inapp #picker[data-still], html.inapp #picker[data-still] *, html.inapp.peekreset .editor { transition: none !important; }
 html.inapp.peekback #picker { z-index: 20; transition: none; pointer-events: none; will-change: transform; }
 html.inapp.peekback #pickScrim { display: none; }
-html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--m-bg); will-change: transform; }
+html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--page, var(--m-bg)); will-change: transform; }
 
 /* turned sideways (the card menu was poorly laid out in landscape): three cards a line (four
    without groups), so the cards take two short lines and the rows under them follow (fitMenu reads the columns) */
@@ -72,7 +74,7 @@ html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--m
 /* a card growing into its screen (app-post.js cardGrow): the screen above the menu, the menu still under it
    (in the glass design the growing screen carries the glass backdrop, glass.css, not a flat colour that
    turned into the backdrop when it ended) */
-html.inapp.cardgrow .editor { z-index: 45; overflow: hidden; background: var(--m-bg); will-change: transform; }
+html.inapp.cardgrow .editor { z-index: 45; overflow: hidden; background: var(--page, var(--m-bg)); will-change: transform; }
 html.inapp.cardgrow #picker { opacity: 1; transition: none; visibility: visible; }
 html.inapp.cardgrow #picker .pick { opacity: 1; transform: none; transition: none; }
 /* the growing screen covers the menu (GROWN_AT): the menu is put away, so a frame the WebView draws without the
@@ -97,8 +99,8 @@ html.inapp .appbar > .secpill, html.inapp .appbar > #btnReset, html.inapp .appba
 html.inapp.cardgrow .phone .editor { background: none !important; }
 /* (on a part of its own, as big as the screen and with straight edges, cut by the content's round corners: painted on
    #scroller itself the corners were part of its picture, and the whole screen was painted again when they go square) */
-html.inapp.cardgrow #scroller::before { content: ""; position: absolute; inset: 0; z-index: -1; will-change: transform; background: var(--m-bg); }
-html.inapp.cardgrow .phone.theme-glass #scroller::before { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
+html.inapp.cardgrow #scroller::before { --page: inherit; content: ""; position: absolute; inset: 0; z-index: -1; will-change: transform; background: var(--page, var(--m-bg)); }
+html.inapp.cardgrow .phone.theme-glass #scroller::before { background-color: var(--page, var(--g-bg)); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
 html.inapp.cardgrow .phone.theme-glass .app > .editor > #scroller::before { --g-art-y: calc(var(--g-art-top, 0px) + var(--abh, 56px)); } /* (--g-art-y is not inherited, glass.css) */
 html.inapp.cardgrow .phone.theme-glass .app.barhidden > .editor > #scroller::before { --g-art-y: var(--g-art-top, 0px); }
 

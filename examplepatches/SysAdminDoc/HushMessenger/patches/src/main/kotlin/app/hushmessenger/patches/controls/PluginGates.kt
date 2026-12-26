@@ -177,13 +177,16 @@ internal var activeStringTables: Map<String, Map<Int, String>> = emptyMap()
 
 /** The string the call at [at] looks up in a [redexStringTables] table by a constant key loaded right before it, if it is one. */
 internal fun List<Instruction>.tableLookupAt(at: Int, tables: Map<String, Map<Int, String>>): String? {
+    // The shape goes first, so a walk spells out only a one-register invoke-static fed by a constant.
     val call = getOrNull(at) as? FiveRegisterInstruction ?: return null
-    val table = tables[(call as? ReferenceInstruction)?.reference?.toString()] ?: return null
+    if (tables.isEmpty() || call.opcode != Opcode.INVOKE_STATIC || call.registerCount != 1) return null
     val key = getOrNull(at - 1) ?: return null
-    return if (call.opcode != Opcode.INVOKE_STATIC || call.registerCount != 1 ||
-        key.opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) || (key as? OneRegisterInstruction)?.registerA != call.registerC) null
-    else table[(key as? NarrowLiteralInstruction)?.narrowLiteral]
+    if (key.opcode !in TABLE_KEY_LOADS || (key as? OneRegisterInstruction)?.registerA != call.registerC) return null
+    val table = tables[(call as? ReferenceInstruction)?.reference?.toString()] ?: return null
+    return table[(key as? NarrowLiteralInstruction)?.narrowLiteral]
 }
+
+private val TABLE_KEY_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 
 /** The index of the instruction that loads [value]: its literal, or the call that looks it up in a string table. */
 internal fun List<Instruction>.indexOfAnchor(value: String, tables: Map<String, Map<Int, String>> = activeStringTables): Int =

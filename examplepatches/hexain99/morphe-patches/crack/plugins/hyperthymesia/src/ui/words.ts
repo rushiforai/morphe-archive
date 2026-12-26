@@ -9,6 +9,14 @@ export const KINDS: Record<string, string> = {
   report: '전해 들은 일',
 };
 
+/** The phases of a promise. */
+export const PHASES: Record<string, string> = {
+  open: '아직 지키지 않음',
+  due: '지킬 때가 됨',
+  fulfilled: '지킴',
+  abandoned: '그만둠',
+};
+
 export const ROLE_NAMES: Record<string, string> = {
   actor: '한 사람',
   recipient: '받는 사람',

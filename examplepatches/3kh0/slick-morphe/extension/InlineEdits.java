@@ -10,7 +10,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -19,7 +18,8 @@ public final class InlineEdits {
   private static final Map<Object, Binding> bindings = new WeakHashMap<>();
 
   private static final class Binding {
-    WeakReference<Object> model;
+    String scope, channel, ts, current;
+    int revision;
     final WeakReference<TextView> text;
 
     Binding(TextView text) {
@@ -27,7 +27,7 @@ public final class InlineEdits {
     }
   }
 
-  public static void bind(Object holder, Object model) {
+  public static void bind(Object binder, Object holder, Object model) {
     try {
       Object root = Host.get(holder, "itemView");
       String type = root.getClass().getName();
@@ -46,6 +46,11 @@ public final class InlineEdits {
         content.addView(text, 0, new LinearLayout.LayoutParams(-1, -2));
         bindings.put(holder, binding = new Binding(text));
       }
+      // A recycled holder must never show a previous message's asynchronous result.
+      binding.revision++;
+      binding.scope = null;
+      text.setVisibility(View.GONE);
+      text.setText("");
       TextView body = null;
       try {
         body = (TextView) Host.get(holder, "messageText");
@@ -64,24 +69,57 @@ public final class InlineEdits {
         text.setLetterSpacing(body.getLetterSpacing());
         text.setIncludeFontPadding(body.getIncludeFontPadding());
       }
-      binding.model = new WeakReference<>(model);
-      update(binding, true);
+      if (!Settings.enabled("message_logger")
+          || InlineHistory.isDeleted(model)
+          || Boolean.TRUE.equals(Host.get(model, "fromHiddenUser"))) return;
+      Object message = Host.persisted(Host.get(model, "pmo"));
+      boolean edited = Host.get(message, "edited") != null;
+      String position = Host.string(model, "splitPosition");
+      if (position.equals("LAST") || position.startsWith("MIDDLE")) return;
+      Object header = Host.get(binder, "messageHeaderBinder");
+      if (type.endsWith("MessageDetailsLayout")) header = Host.get(header, "messageHeaderBinder");
+      binding.channel = Host.string(model, "channelId");
+      binding.ts = Host.string(message, "ts");
+      String raw = Host.string(message, "text");
+      binding.current = raw.substring(0, Math.min(4000, raw.length()));
+      String scope = Accounts.scope(Host.get(header, "loggedInUser"));
+      if (Archive.timestamp(binding.ts) == 0 || binding.channel.isEmpty()) return;
+      Archive.displayed(scope, binding.channel, message, edited);
+      if (!edited) return;
+      binding.scope = scope;
+      update(binding);
     } catch (ReflectiveOperationException | RuntimeException e) {
       Archive.failed(e);
     }
   }
 
-  private static void update(Binding binding, boolean rebind) throws ReflectiveOperationException {
-    TextView text = binding.text.get();
-    Object model = binding.model == null ? null : binding.model.get();
-    if (text == null) return;
-    List<String> versions =
-        model == null ? Collections.emptyList() : InlineHistory.editTexts(model);
-    if (versions == null && !rebind) return;
-    CharSequence history = historyText(versions == null ? Collections.emptyList() : versions);
-    if (!android.text.TextUtils.equals(text.getText(), history)) text.setText(history);
-    int v = history.length() == 0 ? View.GONE : View.VISIBLE;
-    if (text.getVisibility() != v) text.setVisibility(v);
+  private static final android.os.Handler main =
+      new android.os.Handler(android.os.Looper.getMainLooper());
+
+  private static void update(Binding binding) {
+    int request = ++binding.revision;
+    if (!Settings.enabled("message_logger")) {
+      TextView view = binding.text.get();
+      if (view != null) {
+        view.setText("");
+        view.setVisibility(View.GONE);
+      }
+      return;
+    }
+    Archive.revisions(
+        binding.scope,
+        binding.channel,
+        binding.ts,
+        binding.current,
+        versions ->
+            main.post(() -> {
+              TextView view = binding.text.get();
+              if (view == null
+                  || request != binding.revision
+                  || !Settings.enabled("message_logger")) return;
+              view.setText(historyText(versions));
+              view.setVisibility(versions.isEmpty() ? View.GONE : View.VISIBLE);
+            }));
   }
 
   static CharSequence historyText(List<String> versions) {
@@ -101,13 +139,11 @@ public final class InlineEdits {
     text.setSpan(what, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
   }
 
-  static void refresh() {
+  static void refresh(String scope, String channel) {
     for (Binding b : new ArrayList<>(bindings.values())) {
-      try {
-        update(b, false);
-      } catch (ReflectiveOperationException | RuntimeException e) {
-        Archive.failed(e);
-      }
+      if (b.scope != null
+          && (scope == null || scope.equals(b.scope))
+          && (channel == null || channel.equals(b.channel))) update(b);
     }
   }
 }

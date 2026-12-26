@@ -786,9 +786,10 @@ function Test-ManifestDelta {
         Remove ad tracking permissions may drop only its three permissions and the application's
         ad services configuration property. Spoof signature for Google sign-in may add only its three
         application metadata entries, and only to a manifest that has none of them. GmsCore support adds
-        the same three, moves every com.google.android.c2dm. name to app.revanced.android.c2dm., and
-        adds a package query for app.revanced.android.gms to the first query block. Download pins
-        may add only its unexported share preview provider, under the package's own authority.
+        the same three, moves every com.google.android.c2dm. name to the vendor its MicroG version
+        option names, app.revanced or app.morphe, and adds a package query for each one's
+        android.gms to the first query block. Download pins may add only its unexported share
+        preview provider, under the package's own authority.
         Change package name may give the build a package of its own. Every permission asked for
         under the stock package then moves under the new one wherever a declaration names it, as
         does every provider authority under the stock package. The application and each activity
@@ -987,42 +988,54 @@ function Test-ManifestDelta {
     if ($gmsCore) {
         # Firebase messaging's c2dm names move to microG-RE's wherever the input has them: the
         # permission Pinterest asks for, the one its receiver demands of a sender, and the action
-        # it listens for. microG-RE's package joins the first query block, which may be new.
-        $google = 'com.google.android.c2dm.'; $microG = 'app.revanced.android.c2dm.'
-        $gmsPackage = 'app.revanced.android.gms'
-        function Move-C2dm($node) {
+        # it listens for. Both microG-RE packages join the first query block, which may be new. The
+        # allowlist holds the names of either version the patch's option takes, and only the one
+        # this build was patched for is expected in it.
+        $google = 'com.google.android.c2dm.'
+        $vendors = @('app.revanced', 'app.morphe')
+        $picked = if ($Patched.permissions -ccontains 'app.morphe.android.c2dm.permission.RECEIVE') { 'app.morphe' } else { 'app.revanced' }
+        function Move-C2dm($node, [string]$microG) {
             foreach ($attribute in @($node.attributes.PSObject.Properties | Where-Object { $null -ne $_ })) {
                 $value = [string]$attribute.Value
                 if ($value.StartsWith($google, [StringComparison]::Ordinal)) { $attribute.Value = $microG + $value.Substring($google.Length) }
             }
-            foreach ($child in @($node.children)) { if ($null -ne $child) { Move-C2dm $child } }
+            foreach ($child in @($node.children)) { if ($null -ne $child) { Move-C2dm $child $microG } }
         }
         foreach ($field in $fields) {
-            if (@($Stock.$field | Where-Object { $_.Contains($microG) -or $_.Contains('"' + $gmsPackage + '"') }).Count -gt 0) {
-                return Fail "The stock manifest already names microG-RE in $field."
+            foreach ($vendor in $vendors) {
+                if (@($Stock.$field | Where-Object { $_.Contains("$vendor.android.c2dm.") -or $_.Contains('"' + "$vendor.android.gms" + '"') }).Count -gt 0) {
+                    return Fail "The stock manifest already names microG-RE in $field."
+                }
             }
         }
         if ($Stock.permissions -cnotcontains ($google + 'permission.RECEIVE')) {
             return Fail "GmsCore support needs a stock manifest that asks for $($google)permission.RECEIVE."
         }
         foreach ($permission in @($Stock.permissions | Where-Object { $_.StartsWith($google, [StringComparison]::Ordinal) })) {
-            $moved = $microG + $permission.Substring($google.Length)
-            $policies.Add("permission-removed $permission"); $policies.Add("permission-added $moved")
-            [void]$expected.permissions.Remove($permission); $expected.permissions.Add($moved)
+            $policies.Add("permission-removed $permission")
+            [void]$expected.permissions.Remove($permission)
+            foreach ($vendor in $vendors) {
+                $moved = "$vendor.android.c2dm." + $permission.Substring($google.Length)
+                $policies.Add("permission-added $moved")
+                if ($vendor -ceq $picked) { $expected.permissions.Add($moved) }
+            }
         }
         foreach ($pair in @(@('component', 'components'), @('metadata', 'metadata'), @('filter', 'intentFilters'))) {
             foreach ($entry in @($Stock.($pair[1]))) {
-                $parsed = $entry | ConvertFrom-Json
-                if ($pair[1] -ceq 'components') {
-                    Move-C2dm $parsed
-                    $moved = ConvertTo-ManifestDeclaration -Node $parsed
-                } else {
-                    Move-C2dm $parsed.declaration
-                    $moved = ConvertTo-ManifestDeclaration -Node $parsed.declaration -Owner ([string]$parsed.owner)
+                foreach ($vendor in $vendors) {
+                    $parsed = $entry | ConvertFrom-Json
+                    if ($pair[1] -ceq 'components') {
+                        Move-C2dm $parsed "$vendor.android.c2dm."
+                        $moved = ConvertTo-ManifestDeclaration -Node $parsed
+                    } else {
+                        Move-C2dm $parsed.declaration "$vendor.android.c2dm."
+                        $moved = ConvertTo-ManifestDeclaration -Node $parsed.declaration -Owner ([string]$parsed.owner)
+                    }
+                    if ($moved -ceq $entry) { continue }
+                    $policies.Add("$($pair[0])-removed $entry"); $policies.Add("$($pair[0])-added $moved")
+                    if ($vendor -cne $picked) { continue }
+                    [void]$expected.($pair[1]).Remove($entry); $expected.($pair[1]).Add($moved)
                 }
-                if ($moved -ceq $entry) { continue }
-                $policies.Add("$($pair[0])-removed $entry"); $policies.Add("$($pair[0])-added $moved")
-                [void]$expected.($pair[1]).Remove($entry); $expected.($pair[1]).Add($moved)
             }
         }
         $container = ConvertTo-ManifestDeclaration -Owner 'queries#0' -Node (Node 'queries' @{})
@@ -1031,8 +1044,10 @@ function Test-ManifestDelta {
                 $expected.queries -cnotcontains $container) {
             $expected.queries.Add($container)
         }
-        $package = ConvertTo-ManifestDeclaration -Owner 'queries#0' -Node (Node 'package' @{ 'android:name' = $gmsPackage })
-        $policies.Add("query-added $package"); $expected.queries.Add($package)
+        foreach ($vendor in $vendors) {
+            $package = ConvertTo-ManifestDeclaration -Owner 'queries#0' -Node (Node 'package' @{ 'android:name' = "$vendor.android.gms" })
+            $policies.Add("query-added $package"); $expected.queries.Add($package)
+        }
     }
     if ($copy) {
         # Change package name renames the manifest last, after every other patch made its changes

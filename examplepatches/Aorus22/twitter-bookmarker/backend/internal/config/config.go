@@ -96,6 +96,28 @@ const (
 	// so a test can point the server at a missing directory on purpose and
 	// observe the degraded behaviour.
 	EnvWebDir = "TWITTER_BOOKMARKER_WEB_DIR"
+
+	// EnvDBDriver selects the database backend: "sqlite" (default, local file
+	// inside StorageDir) or "libsql" (remote SQLite-compatible server such as
+	// Turso, configured with EnvDatabaseURL and EnvDatabaseToken).
+	EnvDBDriver = "TWITTER_BOOKMARKER_DB_DRIVER"
+
+	// EnvDatabaseURL holds the remote database URL when EnvDBDriver is not
+	// "sqlite" (e.g. libsql://your-db.turso.io).
+	EnvDatabaseURL = "TWITTER_BOOKMARKER_DATABASE_URL"
+
+	// EnvDatabaseToken holds the authentication token for a remote database.
+	EnvDatabaseToken = "TWITTER_BOOKMARKER_DATABASE_TOKEN"
+
+	// EnvTrustLoopback controls whether direct loopback peers skip token and
+	// basic-auth checks. It defaults to true so local/VPS installs keep working
+	// unchanged; serverless deployments should set it to false.
+	EnvTrustLoopback = "TWITTER_BOOKMARKER_TRUST_LOOPBACK"
+
+	// EnvServeStatic controls whether the Go handler serves the built SPA from
+	// WebDir. It defaults to true for single-process installs; serverless
+	// deployments that serve web/dist from a CDN can set it to false.
+	EnvServeStatic = "TWITTER_BOOKMARKER_SERVE_STATIC"
 )
 
 // DefaultAddr returns the loopback address used when $TWITTER_BOOKMARKER_ADDR
@@ -266,6 +288,12 @@ func WebDir() (string, bool) {
 	return resolveWebDir(os.Getenv(EnvWebDir), cwd, exeDir)
 }
 
+// ResolveWebDir resolves the SPA directory given an explicit env value, cwd,
+// and executable directory. Exported for tests in tests/unit/config.
+func ResolveWebDir(rawEnv, cwd, exeDir string) (string, bool) {
+	return resolveWebDir(rawEnv, cwd, exeDir)
+}
+
 // resolveWebDir is WebDir's pure core: it takes the raw environment value and
 // the two base directories so the precedence can be tested without chdir and
 // without depending on where the test binary happens to live.
@@ -327,3 +355,42 @@ func EnsureStorageDir() (string, error) {
 
 // DBPath is the database file inside dir, e.g. "/data/tw-bookmarker.db".
 func DBPath(dir string) string { return filepath.Join(dir, DBName) }
+
+// DBDriver returns the configured database driver name, lowercased.
+// Defaults to "sqlite" when unset.
+func DBDriver() string {
+	if v := strings.TrimSpace(os.Getenv(EnvDBDriver)); v != "" {
+		return strings.ToLower(v)
+	}
+	return "sqlite"
+}
+
+// DatabaseURL returns the configured remote database URL, or "" when unset.
+func DatabaseURL() string { return strings.TrimSpace(os.Getenv(EnvDatabaseURL)) }
+
+// DatabaseToken returns the configured remote database token, or "" when unset.
+func DatabaseToken() string { return strings.TrimSpace(os.Getenv(EnvDatabaseToken)) }
+
+// TrustLoopback reports whether loopback peers bypass auth checks.
+// Defaults to true for backwards compatibility with local/VPS deployments.
+func TrustLoopback() bool {
+	return parseBoolEnv(os.Getenv(EnvTrustLoopback), true)
+}
+
+// ServeStatic reports whether the HTTP handler should serve the built SPA.
+// Defaults to true for backwards compatibility with single-process deployments.
+func ServeStatic() bool {
+	return parseBoolEnv(os.Getenv(EnvServeStatic), true)
+}
+
+func parseBoolEnv(raw string, fallback bool) bool {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return fallback
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return fallback
+	}
+	return parsed
+}

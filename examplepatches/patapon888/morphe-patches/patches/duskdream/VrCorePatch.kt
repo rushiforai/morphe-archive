@@ -1,8 +1,8 @@
 package duskdream
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.PatchException
 
 private const val NOTIFICATION_MANAGER = "Landroid/app/NotificationManager;"
@@ -11,7 +11,7 @@ private const val NATIVE_CALLBACKS = "Lcom/google/vr/vrcore/controller/api/Nativ
 private const val PAIRING = "Lcom/google/vr/vrcore/daydream/PairingActivity;"
 private const val HEAD_TRACKING = "Lcom/google/vr/vrcore/tracking/HeadTrackingService;"
 
-private val vrCoreNativePatch = resourcePatch {
+private val vrCoreNativePatch = patch {
     execute {
         fixShaders(
             "assets/lullaby/shaders/color_aa.fplshader",
@@ -43,7 +43,7 @@ private val vrCoreNativePatch = resourcePatch {
             )
         )
         // 6DoF: SixDof runs ARCore in vrcore's process, and ARCore reads these from the app's manifest.
-        val manifest = get("AndroidManifest.xml")
+        val manifest = resourceFile("AndroidManifest.xml")
         val text = manifest.readText()
         val close = text.lastIndexOf("</application>")
         if (close < 0) throw PatchException("AndroidManifest.xml has no application tag")
@@ -57,7 +57,7 @@ private val vrCoreNativePatch = resourcePatch {
 }
 
 @Suppress("unused")
-val vrCorePatch = bytecodePatch(
+val vrCorePatch = patch(
     name = "DuskDream (VR Services)",
     description = "Runs Google VR Services on any arm64 phone without root."
 ) {
@@ -102,7 +102,7 @@ val vrCorePatch = bytecodePatch(
         method("Ldkh;", "a", listOf(NOTIFICATION_MANAGER, "Landroid/app/AutomaticZenRule;")).returnConstant(false)
 
         // Recentering and controller service.
-        method("Lckk;", "c", listOf("Ljava/lang/String;")).addInstructionsWithLabels(
+        method("Lckk;", "c", listOf("Ljava/lang/String;")).addInstructions(
             0,
             """
                 if-nez p1, :ok
@@ -155,7 +155,7 @@ val vrCorePatch = bytecodePatch(
 }
 
 /** Shared by the two apps that talk to the controller service. */
-internal fun app.morphe.patcher.patch.BytecodePatchContext.controllerClientHooks(bridge: String, nativeCallbacks: String) {
+internal fun controllerClientHooks(bridge: String, nativeCallbacks: String) {
     listOf("onServiceFailed", "onServiceUnavailable", "onServiceDisconnected").forEach {
         method(nativeCallbacks, it).returnNothing()
     }

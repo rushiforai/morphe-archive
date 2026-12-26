@@ -150,17 +150,9 @@ public final class WallCommentPhotoPicker {
     private static final ThreadLocal<Deque<PendingAttachment>> PENDING_IMAGE_COMMENT = new ThreadLocal<>();
     private static final ThreadLocal<Deque<PendingAttachment>> PENDING_STATUS_COMPOSER = new ThreadLocal<>();
 
-    @SuppressWarnings("unchecked")
-    private static final WeakReference<Object>[] ACTIVE_SURFACE_REFS = new WeakReference[SURFACE_COUNT];
-    @SuppressWarnings("unchecked")
-    private static final WeakReference<Object>[] LATEST_ATTACHED_REFS = new WeakReference[SURFACE_COUNT];
-
-    static {
-        for (int i = 0; i < SURFACE_COUNT; i++) {
-            ACTIVE_SURFACE_REFS[i] = new WeakReference<>(null);
-            LATEST_ATTACHED_REFS[i] = new WeakReference<>(null);
-        }
-    }
+    // UI-thread only. Rebinding a recycled picker invalidates its previous owner.
+    private static final java.util.WeakHashMap<View, WeakReference<Object>> PICKER_OWNERS =
+            new java.util.WeakHashMap<>();
 
     private WallCommentPhotoPicker() { }
 
@@ -347,7 +339,6 @@ public final class WallCommentPhotoPicker {
         if (hostView == null || root == null) return;
         Context ctx = root.getContext();
         if (ctx == null || !isEnabled(ctx)) return;
-        rememberLatestAttachedHost(surfaceMode, hostView);
 
         try {
             int btnGalleryId = ctx.getResources().getIdentifier("btnGallery", "id", ctx.getPackageName());
@@ -363,7 +354,6 @@ public final class WallCommentPhotoPicker {
 
     private static void attachToStatusComposer(Object statusView) {
         if (statusView == null) return;
-        rememberLatestAttachedHost(SURFACE_STATUS_COMPOSER, statusView);
 
         try {
             View anchor = null;
@@ -423,17 +413,17 @@ public final class WallCommentPhotoPicker {
         ViewGroup parent = (ViewGroup) rawParent;
 
         final WeakReference<Object> hostRef = new WeakReference<>(hostView);
+        PICKER_OWNERS.put(anchorButton, hostRef);
         View existing = parent.findViewWithTag(BUTTON_TAG);
         if (existing instanceof ImageView) {
             // Rebind click listener and refresh theme contrast on layout rebuilds
             ImageView existingBtn = (ImageView) existing;
             existingBtn.setImageDrawable(buildPhotosBadgeDrawable(ctx, anchorButton));
             existingBtn.setOnClickListener(v -> {
-                Object target = resolveLiveHost(surfaceMode, hostRef);
-                if (target != null) {
-                    launchPickerForSurface(surfaceMode, target, v.getContext(), allowMultiple);
-                }
+                launchPickerForSurface(surfaceMode, anchorButton, hostRef, allowMultiple);
             });
+            anchorButton.setOnLongClickListener(v ->
+                    launchPickerForSurface(surfaceMode, anchorButton, hostRef, allowMultiple));
             return;
         }
 
@@ -477,19 +467,10 @@ public final class WallCommentPhotoPicker {
         parent.addView(photosBtn, insertIndex, newLp);
 
         photosBtn.setOnClickListener(v -> {
-            Object target = resolveLiveHost(surfaceMode, hostRef);
-            if (target != null) {
-                launchPickerForSurface(surfaceMode, target, v.getContext(), allowMultiple);
-            }
+            launchPickerForSurface(surfaceMode, anchorButton, hostRef, allowMultiple);
         });
-        anchorButton.setOnLongClickListener(v -> {
-            Object target = resolveLiveHost(surfaceMode, hostRef);
-            if (target != null) {
-                launchPickerForSurface(surfaceMode, target, v.getContext(), allowMultiple);
-                return true;
-            }
-            return false;
-        });
+        anchorButton.setOnLongClickListener(v ->
+                launchPickerForSurface(surfaceMode, anchorButton, hostRef, allowMultiple));
 
         Hits.wallCommentGooglePhotosPicker();
     }
@@ -886,29 +867,34 @@ public final class WallCommentPhotoPicker {
 
     /** Launches single-photo picker for {@code QuickCommentView} (backward-compatible entrypoint). */
     public static void launchPicker(Object quickCommentView, Context context) {
-        launchPickerForSurface(SURFACE_QUICK_COMMENT, quickCommentView, context, false);
+        if (!(quickCommentView instanceof View)) return;
+        View anchor = (View) quickCommentView;
+        if (unwrapActivity(context) != unwrapActivity(anchor.getContext())) return;
+        WeakReference<Object> owner = new WeakReference<>(quickCommentView);
+        PICKER_OWNERS.put(anchor, owner);
+        launchPickerForSurface(SURFACE_QUICK_COMMENT, anchor, owner, false);
     }
 
     @SuppressWarnings("deprecation")
-    static void launchPickerForSurface(int surfaceMode, Object hostView, Context context, boolean allowMultiple) {
-        Activity activity = unwrapActivity(context);
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (surfaceMode <= 0 || surfaceMode >= SURFACE_COUNT) return;
-
-        ACTIVE_SURFACE_REFS[surfaceMode] = new WeakReference<>(hostView);
+    private static boolean launchPickerForSurface(int surfaceMode, View anchor,
+            WeakReference<Object> owner, boolean allowMultiple) {
+        Activity activity = unwrapActivity(anchor.getContext());
+        if (activity == null || surfaceMode <= 0 || surfaceMode >= SURFACE_COUNT) return false;
+        PickerTarget target = new PickerTarget(activity, anchor, owner, surfaceMode);
+        if (target.resolve() == null) return false;
         FragmentManager fm = null;
         WallCommentPickerFragment frag = null;
         try {
             fm = activity.getFragmentManager();
             Fragment existing = fm.findFragmentByTag(FRAGMENT_TAG);
-            if (existing != null) {
-                fm.beginTransaction().remove(existing).commitAllowingStateLoss();
-            }
+            if (existing != null) return false;
             frag = WallCommentPickerFragment.newInstance(surfaceMode, allowMultiple);
+            frag.target = target;
             fm.beginTransaction().add(frag, FRAGMENT_TAG).commitAllowingStateLoss();
             fm.executePendingTransactions();
             Intent intent = buildPickerIntent(activity, Build.VERSION.SDK_INT, allowMultiple);
             frag.startActivityForResult(intent, REQUEST_CODE_PICK_PHOTO);
+            return true;
         } catch (Throwable error) {
             if (fm != null && frag != null) {
                 try {
@@ -920,24 +906,66 @@ public final class WallCommentPhotoPicker {
             Toast.makeText(activity,
                     vi ? "Không thể mở trình chọn ảnh." : "Could not open photo picker.",
                     Toast.LENGTH_SHORT).show();
+            return false;
         }
     }
 
-    private static void rememberLatestAttachedHost(int surfaceMode, Object hostView) {
-        if (surfaceMode > 0 && surfaceMode < SURFACE_COUNT && hostView != null) {
-            LATEST_ATTACHED_REFS[surfaceMode] = new WeakReference<>(hostView);
+    static boolean samePickerOwner(Object requested, Object current, String account, String activeAccount) {
+        return sameBinding(requested, current) && account != null && !account.isEmpty()
+                && !"0".equals(account) && !"default".equals(account) && account.equals(activeAccount);
+    }
+
+    static boolean sameBinding(Object expected, Object current) {
+        return expected != null && expected == current;
+    }
+
+    private static Object deliveryOwner(int surface, Object host) {
+        if (host == null) return null;
+        if (surface == SURFACE_STATUS_COMPOSER) return host;
+        String name = switch (surface) {
+            case SURFACE_QUICK_COMMENT -> bakedPresenterFieldName();
+            case SURFACE_FEED_DETAIL -> bakedDetailPresenterFieldName();
+            case SURFACE_IMAGE_COMMENT -> bakedImagePresenterFieldName();
+            default -> "";
+        };
+        if (name.isEmpty()) return null;
+        try {
+            Field field = findDeclaredField(host.getClass(), name);
+            if (field == null || java.lang.reflect.Modifier.isStatic(field.getModifiers())) return null;
+            field.setAccessible(true);
+            return field.get(host);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            return null;
         }
     }
 
-    private static Object resolveLiveHost(int surfaceMode, WeakReference<Object> preferredRef) {
-        Object target = preferredRef != null ? preferredRef.get() : null;
-        if (target != null) return target;
-        if (surfaceMode > 0 && surfaceMode < SURFACE_COUNT) {
-            target = ACTIVE_SURFACE_REFS[surfaceMode].get();
-            if (target != null) return target;
-            return LATEST_ATTACHED_REFS[surfaceMode].get();
+    private static final class PickerTarget {
+        final WeakReference<Activity> activity;
+        final WeakReference<View> anchor;
+        final WeakReference<Object> owner;
+        final WeakReference<Object> receiver;
+        final String account;
+        final int surface;
+
+        PickerTarget(Activity activity, View anchor, WeakReference<Object> owner, int surface) {
+            this.activity = new WeakReference<>(activity);
+            this.anchor = new WeakReference<>(anchor);
+            this.owner = owner;
+            this.surface = surface;
+            receiver = new WeakReference<>(deliveryOwner(surface, owner.get()));
+            account = ZaloEnv.currentAccount(Patch.WALL_COMMENT_GOOGLE_PHOTOS_PICKER);
         }
-        return null;
+
+        Object resolve() {
+            Activity a = activity.get();
+            View v = anchor.get();
+            if (a == null || v == null || a.isFinishing() || a.isDestroyed() || !v.isAttachedToWindow()
+                    || unwrapActivity(v.getContext()) != a || !isEnabled(a)) return null;
+            String active = ZaloEnv.currentAccount(Patch.WALL_COMMENT_GOOGLE_PHOTOS_PICKER);
+            Object expected = receiver.get();
+            return samePickerOwner(owner, PICKER_OWNERS.get(v), account, active)
+                && sameBinding(expected, deliveryOwner(surface, owner.get())) ? expected : null;
+        }
     }
 
     private static Activity unwrapActivity(Context context) {
@@ -1106,7 +1134,7 @@ public final class WallCommentPhotoPicker {
         }
     }
 
-    private static void importSelectedUris(Context appContext, List<Uri> uris, int surfaceMode) {
+    private static void importSelectedUris(Context appContext, List<Uri> uris, PickerTarget target) {
         if (appContext == null || uris == null || uris.isEmpty()) return;
         final List<Uri> safeBatch = new ArrayList<>(uris.size());
         for (Uri uri : uris) {
@@ -1142,7 +1170,16 @@ public final class WallCommentPhotoPicker {
                 });
                 return;
             }
-            MAIN_HANDLER.post(() -> deliverMediaPaths(surfaceMode, copiedPaths));
+            MAIN_HANDLER.post(() -> {
+                Object receiver = target.resolve();
+                if (receiver == null) {
+                    COPY_EXECUTOR.execute(() -> {
+                        for (String path : copiedPaths) new File(path).delete();
+                    });
+                    return;
+                }
+                deliverMediaPaths(target.surface, receiver, copiedPaths);
+            });
         });
     }
 
@@ -1205,55 +1242,44 @@ public final class WallCommentPhotoPicker {
     // Multi-Surface Delivery (Comments + New Wall Posts)
     // -------------------------------------------------------------------------
 
-    private static void deliverMediaPaths(int surfaceMode, List<String> localPaths) {
+    private static void deliverMediaPaths(int surfaceMode, Object receiver, List<String> localPaths) {
         if (localPaths == null || localPaths.isEmpty()) return;
         if (surfaceMode <= 0 || surfaceMode >= SURFACE_COUNT) return;
-        Object host = resolveLiveHost(surfaceMode, ACTIVE_SURFACE_REFS[surfaceMode]);
-        if (host == null) return;
+        if (receiver == null) return;
 
         if (surfaceMode == SURFACE_STATUS_COMPOSER) {
-            deliverMediaPathsToStatusComposer(host, localPaths);
+            deliverMediaPathsToStatusComposer(receiver, localPaths);
         } else {
-            deliverMediaPathToCommentPresenter(surfaceMode, host, localPaths.get(0));
+            deliverMediaPathToCommentPresenter(surfaceMode, receiver, localPaths.get(0));
         }
     }
 
-    private static void deliverMediaPathToCommentPresenter(int surfaceMode, Object host, String localPath) {
-        if (host == null || localPath == null || localPath.isEmpty()) return;
+    private static void deliverMediaPathToCommentPresenter(int surfaceMode, Object presenter, String localPath) {
+        if (presenter == null || localPath == null || localPath.isEmpty()) return;
 
-        final String presenterField;
         final String methodName;
         switch (surfaceMode) {
             case SURFACE_QUICK_COMMENT:
-                presenterField = bakedPresenterFieldName();
                 methodName = bakedPresenterOnMediaMethodName();
                 break;
             case SURFACE_FEED_DETAIL:
-                presenterField = bakedDetailPresenterFieldName();
                 methodName = bakedDetailPresenterOnMediaMethodName();
                 break;
             case SURFACE_IMAGE_COMMENT:
-                presenterField = bakedImagePresenterFieldName();
                 methodName = bakedImagePresenterOnMediaMethodName();
                 break;
             default:
                 return;
         }
-        if (presenterField.isEmpty() || methodName.isEmpty()) {
+        if (methodName.isEmpty()) {
             ZaxorLog.w(Patch.WALL_COMMENT_GOOGLE_PHOTOS_PICKER, TAG,
                     "Missing baked presenter metadata for surface=" + surfaceMode);
             return;
         }
         try {
-            Object mediaItem = constructZaloMediaItem(host.getClass().getClassLoader(), localPath);
+            Object mediaItem = constructZaloMediaItem(presenter.getClass().getClassLoader(), localPath);
             ArrayList<Object> items = new ArrayList<>(1);
             items.add(mediaItem);
-
-            Field pf = findDeclaredField(host.getClass(), presenterField);
-            if (pf == null) return;
-            pf.setAccessible(true);
-            Object presenter = pf.get(host);
-            if (presenter == null) return;
 
             Method cb = findMediaCallbackMethod(presenter.getClass(), methodName);
             if (cb == null) return;
@@ -1360,6 +1386,7 @@ public final class WallCommentPhotoPicker {
     public static final class WallCommentPickerFragment extends Fragment {
         private int surfaceMode = SURFACE_QUICK_COMMENT;
         private boolean allowMultiple = false;
+        private PickerTarget target;
 
         static WallCommentPickerFragment newInstance(int surfaceMode, boolean allowMultiple) {
             WallCommentPickerFragment f = new WallCommentPickerFragment();
@@ -1392,12 +1419,16 @@ public final class WallCommentPhotoPicker {
         @Override
         public void onActivityResult(int requestCode, int resultCode, Intent data) {
             super.onActivityResult(requestCode, resultCode, data);
+            if (requestCode != REQUEST_CODE_PICK_PHOTO) return;
             Activity act = getActivity();
+            PickerTarget requested = target;
+            target = null;
             try {
-                if (requestCode == REQUEST_CODE_PICK_PHOTO && resultCode == Activity.RESULT_OK && act != null) {
+                if (resultCode == Activity.RESULT_OK && act != null && requested != null &&
+                        requested.activity.get() == act && requested.resolve() != null) {
                     List<Uri> uris = extractSelectedUris(data, allowMultiple);
                     if (!uris.isEmpty()) {
-                        importSelectedUris(act.getApplicationContext(), uris, surfaceMode);
+                        importSelectedUris(act.getApplicationContext(), uris, requested);
                     }
                 }
                 // User cancellation (RESULT_CANCELED) or empty result exits cleanly without errors or temp files.

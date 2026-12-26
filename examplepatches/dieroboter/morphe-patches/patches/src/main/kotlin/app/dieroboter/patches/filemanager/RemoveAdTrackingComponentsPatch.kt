@@ -39,24 +39,42 @@ private val TELEMETRY_RECEIVERS = setOf(
 
 private fun Element.androidName() = getAttribute("android:name")
 
-/** Removes every element with the given tag whose android:name is in [names]; returns the count. */
-private fun removeNamed(document: Document, tag: String, names: Set<String>): Int {
+/**
+ * Collects the elements with the given tag whose android:name is in
+ * [names], asserting each expected name matched exactly once: a
+ * count-only check would let a duplicate mask a renamed or dropped
+ * component. Nothing is removed here; the caller validates every tag
+ * first, so a failed anchor cannot leave earlier tags already removed
+ * when the document writes back on close. [expected] defaults to
+ * [names]; the sdk-23 permission pass expects only the AD_ID subset.
+ */
+private fun collectNamed(
+    document: Document,
+    tag: String,
+    names: Set<String>,
+    expected: Set<String> = names
+): List<Node> {
     val nodes = document.getElementsByTagName(tag)
     val dead = mutableListOf<Node>()
+    val counts = names.associateWith { 0 }.toMutableMap()
     for (i in 0 until nodes.length) {
         val element = nodes.item(i) as Element
-        if (element.androidName() in names) dead += element
+        val name = element.androidName()
+        if (name in names) {
+            dead += element
+            counts[name] = counts.getValue(name) + 1
+        }
     }
-    dead.forEach { it.parentNode?.removeChild(it) }
-    return dead.size
-}
-
-private fun expect(what: String, actual: Int, expected: Int) {
-    if (actual != expected) {
+    val wrong = counts.filter { (name, count) ->
+        count != if (name in expected) 1 else 0
+    }
+    if (wrong.isNotEmpty()) {
         throw PatchException(
-            "File Manager manifest anchor failed: removed $actual $what (expected $expected)."
+            "File Manager manifest anchor failed: $tag counts $wrong " +
+                "(expected each of $expected exactly once)."
         )
     }
+    return dead
 }
 
 /**
@@ -81,7 +99,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
  * in this app is dead anyway (its event sinks are disabled by the
  * analytics patch, and the FirebaseInitProvider removal stops auto-init).
  *
- * Every removal is counted and asserted, so a manifest that no longer
+ * Every removal asserts its exact name set first, so a manifest that no longer
  * matches the analyzed 3.8.7 shape fails the patch instead of silently
  * half-applying.
  */
@@ -98,33 +116,23 @@ val removeAdTrackingComponentsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            expect(
-                "tracking permissions",
-                removeNamed(document, "uses-permission", TRACKING_PERMISSIONS),
-                TRACKING_PERMISSIONS.size
-            )
+            // Validate every tag before removing anything, so a failed
+            // anchor cannot leave earlier removals written back on close.
+            val dead = mutableListOf<Node>()
+            dead += collectNamed(document, "uses-permission", TRACKING_PERMISSIONS)
             // AD_ID is declared a second time as uses-permission-sdk-23;
-            // removing only the plain element leaves it granted.
-            expect(
-                "sdk-23 tracking permissions",
-                removeNamed(document, "uses-permission-sdk-23", TRACKING_PERMISSIONS),
-                1
+            // removing only the plain element leaves it granted. It is
+            // the only tracking permission with the sdk-23 form in 3.8.7.
+            dead += collectNamed(
+                document,
+                "uses-permission-sdk-23",
+                TRACKING_PERMISSIONS,
+                expected = setOf("com.google.android.gms.permission.AD_ID")
             )
-            expect(
-                "init providers",
-                removeNamed(document, "provider", INIT_PROVIDERS),
-                INIT_PROVIDERS.size
-            )
-            expect(
-                "telemetry services",
-                removeNamed(document, "service", TELEMETRY_SERVICES),
-                TELEMETRY_SERVICES.size
-            )
-            expect(
-                "telemetry receivers",
-                removeNamed(document, "receiver", TELEMETRY_RECEIVERS),
-                TELEMETRY_RECEIVERS.size
-            )
+            dead += collectNamed(document, "provider", INIT_PROVIDERS)
+            dead += collectNamed(document, "service", TELEMETRY_SERVICES)
+            dead += collectNamed(document, "receiver", TELEMETRY_RECEIVERS)
+            dead.forEach { it.parentNode?.removeChild(it) }
         }
     }
 }

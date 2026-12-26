@@ -590,7 +590,7 @@ TARGETS = {
     #   IMDb keeps its own class and method names (com.imdb.*), so the fingerprints pin
     #   those class/method anchors directly and fail loudly if a future build renames one.
     #   The Play services availability check is the exception: its class/method are
-    #   Minified GMS internals, so GmsCore support anchors it on the public static
+    #   Minified GMS internals, so GmsCore support anchors it on the
     #   (Context, int)I signature plus a unique log string; STRINGS below checks that
     #   literal.
     "IMDb": {
@@ -1087,6 +1087,12 @@ STRINGS = {
     # SnoreLab: the premium-status fingerprint finds the class through its
     # `toString()` literal because the obfuscated class name changes with every build.
     "SnoreLab": {
+        " requires Google Play services, but their signature is invalid.":
+            "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
+        "androidx.credentials.TYPE_CLEAR_RESTORE_CREDENTIAL":
+            "GmsCore support: CredentialProviderFactoryFingerprint signature + string anchor",
+        "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;":
+            "GmsCore support: CredentialProviderVersionCheckFingerprint class",
         "SnoreLabPremiumStatus(subscriptionPremium=":
             "Enable Premium: SnoreLabPremiumStatus class anchor",
     },
@@ -1120,8 +1126,24 @@ STRINGS = {
             "Disable telemetry: ad-mediation config fetch anchor",
     },
     "IMDb": {
-        "The Google Play services resources were not found. Check your project configuration to ensure that the resources are included.":
+        " requires Google Play services, but their signature is invalid.":
             "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
+    },
+    "Chess.com": {
+        " requires Google Play services, but their signature is invalid.":
+            "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
+        "androidx.credentials.TYPE_CLEAR_RESTORE_CREDENTIAL":
+            "GmsCore support: CredentialProviderFactoryFingerprint signature + string anchor",
+        "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;":
+            "GmsCore support: CredentialProviderVersionCheckFingerprint class",
+    },
+    "Duolingo": {
+        " requires Google Play services, but their signature is invalid.":
+            "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
+        "androidx.credentials.TYPE_CLEAR_RESTORE_CREDENTIAL":
+            "GmsCore support: CredentialProviderFactoryFingerprint signature + string anchor",
+        "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;":
+            "GmsCore support: CredentialProviderVersionCheckFingerprint class",
     },
 }
 

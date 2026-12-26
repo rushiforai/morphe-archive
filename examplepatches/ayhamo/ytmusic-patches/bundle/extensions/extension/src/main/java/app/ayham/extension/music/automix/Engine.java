@@ -202,7 +202,7 @@ final class Engine {
         android.content.Context c = Automix.context();
         if (c != null) Automix.prefs(c).edit().putLong(KEY_SEEK_LEAD, l).apply();
     }
-    private int seeks, nudges;
+    private int seeks;
     private boolean steady;
     private long lastErr = Long.MIN_VALUE;
     private boolean aligned;
@@ -1173,7 +1173,7 @@ final class Engine {
             if (now - lastSeekCheck > 100) {
                 lastSeekCheck = now;
                 long p = Automix.position(outPlayer);
-                if (p >= 0 && Math.abs(p - ytSongAt(m.takeoverSong, mix, ytRate()) * 1000) > 1500) {
+                if (outSeekWatch.read(p, now)) {
                     byListener = true;
                     abort("the playing song was seeked", true);
                     return;
@@ -1182,12 +1182,31 @@ final class Engine {
         }
         if (pressesNext(tookOver, asked, skipSeen, mix, m.askAt)) {
             asked = true;
+            askedUptime = SystemClock.uptimeMillis();
+            loadWatch.asked(SystemClock.elapsedRealtime());
             if (inPlayer == null) {
                 Log.i(TAG, String.format(Locale.US, "mix %.2f s: YT moves to the next song", mix));
                 mediaNext();
             }
         }
         if (asked && inPlayer == null) pollIncoming();
+        if (asked && !handedOver && nextLoads() && Double.isNaN(fadeFrom)) {
+            // the copy plays on while the next song loads: the listener's pause and skip end it all the same
+            // (YT's session says paused by itself then, with its button still offering a pause)
+            if (app.ayham.extension.music.features.Features.ytPlayTappedSince(askedUptime)) {
+                Automix.pausedWhileLoading(true);
+                return;
+            }
+            String id = Automix.currentId();
+            if (inPlayer == null && id != null) {
+                String left = leftWhileLoading(id, m.outId, m.inId, inIdSeen);
+                if (left != null) {
+                    abort(left, false);
+                    return;
+                }
+                if (id.equals(m.inId)) inIdSeen = id;
+            }
+        }
         if (inPlayer != null && !handedOver) {
             checkSong();
             if (!Double.isNaN(fadeFrom)) return;
@@ -1202,19 +1221,35 @@ final class Engine {
                 }
                 if (ip >= 0) lastInP = ip;
             }
-            if (Double.isNaN(handoverAt)) align(mix);
+            if (seekWatch.read(ip, SystemClock.elapsedRealtime())) {
+                keepSpot = true;
+                byListener = true;
+                abort("the listener seeked the next song during the mix", true);
+                return;
+            }
+            if (Double.isNaN(handoverAt)) {
+                if (loadWatch.read(ip, Automix.hasData(inPlayer), SystemClock.elapsedRealtime(), mix)) {
+                    // it plays again after loading, late by that long: one more seek for it
+                    seeks = Math.min(seeks, 2);
+                    measuredSinceSeek = true;   // the loading isn't the seek's own latency (learnLead)
+                    Log.i(TAG, String.format(Locale.US, "mix %.2f s: the next song's player has loaded and plays", mix));
+                }
+                // (never back to the deck while the listener's seek is being told)
+                if (!seekWatch.away()) align(mix);
+            }
         }
         // hand over once the player is in time (or as late as the decoded audio allows)
         // ...but never mid-nudge: putting YT's speed back at the handover re-plans its audio as it is
         // unmuted, heard as a short cut (phone, 2026-11-17: x0.994 -> x1.000 2 ms before the unmute).
         // A nudge ends (silent) within NUDGE_MAX_MS, then the speed settles 300 ms.
         boolean speedSettled = nudgeUntil == 0 && SystemClock.elapsedRealtime() - speedSetAt >= 300;
-        boolean ready = aligned && speedSettled && mix >= m.elementAt - 0.3
+        double from = Math.max(m.elementAt, loadWatch.playsFrom);   // (a player that came late gets its time from there)
+        boolean ready = aligned && !loadWatch.loading() && speedSettled && mix >= m.elementAt - 0.3
                 // the stream deck lines up (silently) after the last nudge: up to 3 s for it
-                && (deck == null || deck.inStep() || mix >= m.elementAt + 3)
+                && (deck == null || deck.inStep() || mix >= from + 3)
                 // ...and so does the addon's player for the next song
-                && (!addonIn || AddonDirect.inStep(inPlayer) || mix >= m.elementAt + 3);
-        if (!handedOver && Double.isNaN(handoverAt) && inPlayer != null && (ready || mix >= Math.min(m.elementAt + 8, deadline))) {
+                && (!addonIn || AddonDirect.inStep(inPlayer) || mix >= from + 3);
+        if (!handedOver && Double.isNaN(handoverAt) && inPlayer != null && (ready || mix >= forceAt(m.elementAt, deadline, loadWatch.loading(), loadWatch.playsFrom))) {
             // Only the stream deck taking the song splices (its samples follow ours exactly). A player
             // is crossfaded: its volume reaches the speaker 40 ms after the mixer only on average, and
             // a late one left a hole between the deck's 25 ms fade and the player's sound (phone,
@@ -1279,7 +1314,8 @@ final class Engine {
             Log.i(TAG, String.format(Locale.US, "HANDOVER%s at mix %.3f s: YT at %.0f ms, deck at %.3f s (splice error %+.0f ms, last median %s ms, YT's volume %.3f); alignment:%s",
                     Double.isNaN(soft) ? "" : " (crossfaded)", mix, yt, m.in.trackAt(mix), yt - m.in.trackAt(mix) * 1000, lastErr == Long.MIN_VALUE ? "-" : String.valueOf(lastErr), ytVolume(inPlayer), alignLog));
         }
-        if (!handedOver && inPlayer == null && mix >= deadline) {
+        if (!handedOver && inPlayer == null && mix >= Math.min(deadline, m.elementAt + LOAD_WAIT_SEC)) {
+            Automix.goOnAt(m.inId, incomingSpotMs(m, mix), outPlayer);
             abort("YT's player for the next song never came", false);
             return;
         }
@@ -1302,17 +1338,23 @@ final class Engine {
      * the right place instead of jumping (a short gap instead of a jump into the middle).
      */
     private void rescueOffHandover() {
-        if (lastErr == Long.MIN_VALUE || Math.abs(lastErr) <= 1000) return;
+        // (one that still loads was last sent where the deck was when it came: it would repeat all since)
+        boolean loads = loadWatch.loading();
+        if (!offTheDeck(lastErr, loads)) return;
         try {
-            Object p = PlayerTap.current();
+            Object p = loads ? inPlayer : PlayerTap.current();
             if (p == null) p = inPlayer;
             long target = Math.round(m.in.trackAt(handoverAt) * 1000);
             if (p instanceof SeekAccess) ((SeekAccess) p).ayham_seekTo(target);
             if (p != inPlayer) inPlayer = p;
-            Log.w(TAG, "handover " + lastErr + " ms off: YT's player seeked to the deck, " + target + " ms");
+            Log.w(TAG, "handover " + (loads ? "while it loads" : lastErr + " ms off") + ": YT's player seeked to the deck, " + target + " ms");
         } catch (Throwable t) {
             Log.w(TAG, "handover rescue failed", t);
         }
+    }
+
+    static boolean offTheDeck(long lastErr, boolean loads) {
+        return loads || lastErr != Long.MIN_VALUE && Math.abs(lastErr) > 1000;
     }
 
     /** No incoming player from Morphe's crossfade: YT moved on in the same player, or another one is playing. */
@@ -1409,6 +1451,12 @@ final class Engine {
             setSpeed = home;
             speed(inPlayer, home);
         }
+    }
+
+    /** The listener changed what plays next, before our Next: ended, and the playing song planned again. */
+    void callOff(String why) {
+        byListener = true;
+        abort(why, true);
     }
 
     /** Ends the mix early: the deck fades out quickly and YT's players are let go. */
@@ -1555,7 +1603,7 @@ final class Engine {
             long to = incomingSpotMs(m, at);
             ((SeekAccess) inPlayer).ayham_seekTo(to);
             Log.i(TAG, "the incoming song left paused at " + to + " ms, where the mix was (YT's player at " + Automix.position(inPlayer) + " ms)");
-        }
+        } else if (asked && inPlayer == null && !Double.isNaN(at)) Automix.goOnAt(m.inId, incomingSpotMs(m, at), outPlayer);
         if (track == null || offsetFrames == Long.MIN_VALUE) {
             finish(false, why);
             return;
@@ -1619,6 +1667,136 @@ final class Engine {
                 return false;
             }
             return nowMs - since >= STALL_MS;
+        }
+    }
+
+    /** How long past the mix the deck plays on while YT's player for the next song still loads. */
+    static final double LOAD_WAIT_SEC = 20;
+
+    /**
+     * The mix second the hand-over is forced at, the player lined up or not. A player that plays gets 8 s
+     * past the mix ([elementAt]), or past [playsFrom], where it began after loading. One that still loads
+     * has nothing to hand over to: the deck plays on, LOAD_WAIT_SEC at most. Never past [deadline].
+     */
+    static double forceAt(double elementAt, double deadline, boolean loading, double playsFrom) {
+        double last = elementAt + LOAD_WAIT_SEC;
+        return Math.min(deadline, loading ? last : Math.max(elementAt, Math.min(playsFrom, last)) + 8);
+    }
+
+    private final LoadWatch loadWatch = new LoadWatch();
+    private final SeekWatch seekWatch = new SeekWatch(3000, 1000);
+    /** The playing song's own player under the decks: one that stalls falls behind them, which is no seek. */
+    private final SeekWatch outSeekWatch = new SeekWatch(1500, 0);
+    private long askedUptime;
+
+    /**
+     * Why the queue's song [id] ends the mix while the next one has no player yet, or null: another song is
+     * the listener's skip, the outgoing one after the queue [seen] the incoming one their Previous.
+     */
+    static String leftWhileLoading(String id, String outId, String inId, String seen) {
+        if (id.equals(inId)) return null;
+        if (!id.equals(outId)) return "the song was skipped while it loaded";
+        return inId.equals(seen) ? "the listener went back to the playing song while the next one loaded" : null;
+    }
+
+    /** YT was asked for the next song, and its player isn't there yet or still loads. */
+    boolean nextLoads() {
+        return asked && (inPlayer == null || loadWatch.loading());
+    }
+
+    /**
+     * The listener's seek on a player during the mix: its position over [farMs] from where it can
+     * have played to, for [holdMs]. Our own seeks aren't: from one on, its target counts, and the place
+     * before it too until it lands (some seeks don't).
+     */
+    static final class SeekWatch {
+        private final long farMs, holdMs;
+        private long at = -1, atMs, before = -1, beforeMs, farSince = -1;
+
+        SeekWatch(long farMs, long holdMs) {
+            this.farMs = farMs;
+            this.holdMs = holdMs;
+        }
+
+        void seeked(long target, long now) {
+            before = Math.max(0, at);
+            beforeMs = atMs;
+            at = target;
+            atMs = now;
+            farSince = -1;
+        }
+
+        /** Far from where it can be, but not for long enough yet. */
+        boolean away() {
+            return farSince >= 0;
+        }
+
+        boolean read(long pos, long now) {
+            if (pos < 0) return false;
+            if (at < 0 || near(pos, at, now - atMs)) {
+                at = pos;
+                atMs = now;
+                before = farSince = -1;
+                return false;
+            }
+            if (before >= 0 && near(pos, before, now - beforeMs)) {
+                farSince = -1;
+                return false;
+            }
+            if (farSince < 0) farSince = now;
+            return now - farSince >= holdMs;
+        }
+
+        private boolean near(long pos, long from, long ms) {
+            return pos >= from - farMs && pos <= from + ms * 1.5 + farMs;
+        }
+    }
+
+    /** Whether the held player of the next song plays or still loads: it has data and its position moves on. */
+    static final class LoadWatch {
+        /** Standing still this long is loading (some streams move their position only every ~250 ms). */
+        static final long STILL_MS = 700;
+        /** Loading this long or more, the song gets its time to line up anew. */
+        static final long LATE_MS = 1500;
+        private long last = -1, movedAt = -1;
+        private boolean loading = true;
+        /** The mix second it began to play after loading for LATE_MS or more. */
+        double playsFrom = Double.NEGATIVE_INFINITY;
+
+        boolean loading() {
+            return loading;
+        }
+
+        /** YT was asked for the song: the time until its player comes is loading too. */
+        void asked(long now) {
+            movedAt = now;
+        }
+
+        /** Our own seek: the jump to its target isn't playing. */
+        void seeked() {
+            last = -1;
+        }
+
+        /** Its position [pos] and whether it [hasData] at [now] ms, mix second [mix]. True once when it plays after loading for LATE_MS or more. */
+        boolean read(long pos, boolean hasData, long now, double mix) {
+            if (movedAt < 0) movedAt = now;
+            if (pos < 0) return false;
+            if (!hasData) {
+                loading = true;
+                last = pos;
+                return false;
+            }
+            boolean moved = last >= 0 && pos > last;
+            last = pos;
+            if (!moved) {
+                if (now - movedAt >= STILL_MS) loading = true;
+                return false;
+            }
+            boolean late = loading && now - movedAt >= LATE_MS;
+            loading = false;
+            movedAt = now;
+            if (late) playsFrom = mix;
+            return late;
         }
     }
 
@@ -1829,7 +2007,6 @@ final class Engine {
         speedSetAt = now;
         nudgeUntil = now + dur;
         nudgeEnds.put(inPlayer, nudgeUntil);
-        nudges++;
         alignLog.append(String.format(Locale.US, " err %d ms -> x%.3f for %d ms;", err, sp, dur));
     }
 
@@ -1879,6 +2056,8 @@ final class Engine {
         aligned = false;
         lastP = -1;
         alignLog.append(" seek ").append(target).append(" (lead ").append(lead).append(')');
+        loadWatch.seeked();
+        seekWatch.seeked(target, now);
         // our own seek isn't the listener's Previous (restarted)
         lastInP = -1;
         restartWatchFrom = now + 1500;

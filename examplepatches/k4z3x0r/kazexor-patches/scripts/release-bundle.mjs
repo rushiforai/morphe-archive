@@ -21,11 +21,36 @@ export function analyzeCommits(_, { branch, commits }) {
   }
 }
 
-export function generateNotes(_, { env, options, nextRelease: { gitTag } }) {
+const APPS = ['zalo', 'locket', 'photos', 'netflix', 'capcut'];
+
+// Records, per app, the last version that changed it. Installed apps prompt only for their own entry or core.
+export function appVersions(previous, files, version) {
+  const touched = new Set();
+  for (const file of files) {
+    if (!/^(extensions|patches\/src\/main)\//.test(file) || file.includes('/src/test/')) continue;
+    const app = /^(?:extensions|patches\/src\/main\/(?:kotlin\/app\/zaxor\/patches|resources))\/([^/]+)\//.exec(file)?.[1];
+    touched.add(APPS.includes(app) ? app : 'core');
+  }
+  return Object.fromEntries([...APPS, 'core'].map(app =>
+    [app, !previous || touched.has(app) ? version : previous[app] ?? version]));
+}
+
+// Commit footers "Changelog-vi: <text>" become the Vietnamese section shown first in the app.
+export function vietnameseNotes(commits = []) {
+  const lines = commits.flatMap(({ message }) => {
+    const scope = /^\w+\(([^)]+)\)/.exec(message)?.[1];
+    return [...message.matchAll(/^Changelog-vi:[ \t]*(\S.*?)\s*$/gim)]
+      .map(match => '* ' + (scope ? '**' + scope + ':** ' : '') + match[1]);
+  });
+  return lines.length ? ['### Tiếng Việt', '', ...lines, ''] : [];
+}
+
+export function generateNotes(_, { env, options, commits, nextRelease: { gitTag } }) {
   const repository = env.GITHUB_REPOSITORY ?? /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(options.repositoryUrl)?.[1];
   if (!repository) return;
   const base = `https://github.com/${repository}/blob/${encodeURIComponent(gitTag)}`;
   return [
+    ...vietnameseNotes(commits),
     '### Nguồn mã của bản phát hành / Release credits',
     '',
     `[Bảng ghi công tiếng Việt](${base}/docs/PATCH_CREDITS.md) · [English credits](${base}/docs/PATCH_CREDITS.en.md) · [NOTICE](${base}/NOTICE)`,
@@ -107,7 +132,7 @@ export function recordRelease(state, release, commit, bytes, branch, pr = null) 
 }
 
 // Keep the public download pointer on the previous version until GitHub has published the asset.
-export function success(_, { cwd, env, nextRelease, branch }) {
+export function success(_, { cwd, env, nextRelease, branch, lastRelease }) {
   const { version, gitTag, notes } = nextRelease;
   if (gitTag !== 'v' + version || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) {
     throw new Error('Incomplete bundle metadata');
@@ -129,7 +154,11 @@ export function success(_, { cwd, env, nextRelease, branch }) {
   if (existsSync(key)) manifest.public_key = readFileSync(key, 'utf8').trim();
   writeFileSync(join(cwd, 'patches-bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
-  const files = ['patches-bundle.json'];
+  const files = ['patches-bundle.json', 'app-changes.json'];
+  const appsPath = join(cwd, 'app-changes.json');
+  const previous = lastRelease?.gitTag && existsSync(appsPath) ? JSON.parse(readFileSync(appsPath, 'utf8')) : null;
+  const changed = previous ? git('diff', '--name-only', lastRelease.gitTag, gitTag).split('\n') : [];
+  writeFileSync(appsPath, JSON.stringify(appVersions(previous, changed, version), null, 2) + '\n');
   const statePath = 'engineering/RELEASE_STATE.json';
   if (existsSync(join(cwd, statePath))) {
     const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/' + env.GITHUB_REPOSITORY + '/' + path],

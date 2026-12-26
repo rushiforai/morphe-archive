@@ -120,7 +120,6 @@ public class WindowLimitsTest {
 
     private static Planner.Plan picked(double conf, String override) {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         Analysis a = PlannerTest.song("a", 120, 150, conf), b = PlannerTest.song("b", 120, 150, conf);
         return Planner.plan(s, "a", "b", a, b, a.durationSec, 20, 24.5, null, MixOverride.fromJson(Json.parse(override)));
     }

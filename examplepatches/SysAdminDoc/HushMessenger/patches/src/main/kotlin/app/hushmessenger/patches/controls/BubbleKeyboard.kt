@@ -91,15 +91,20 @@ internal fun Method.bubbleKeyboardSite(): BubbleKeyboardSite? {
     return BubbleKeyboardSite(view, rect, register, height + 2)
 }
 
-private fun ClassDef.bubbleKeyboardLoadsThread() = methods.any { method ->
-    method.implementation?.instructions?.any {
-        it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as? StringReference)?.string == BUBBLE_KEYBOARD_THREAD
-    } == true
+private fun Method.loadsBubbleKeyboardThread() = implementation?.instructions?.any {
+    it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as? StringReference)?.string == BUBBLE_KEYBOARD_THREAD
+} == true
+
+/** The classes that name the detector's thread, from findControls' walk: its string index first, then the plain const-string. */
+internal val bubbleKeyboardClasses = ClassCheck {
+    val thread = StringMatch(BUBBLE_KEYBOARD_THREAD)
+    val test: MethodTest = { _, method -> thread.inCode(method) && method.loadsBubbleKeyboardThread() }
+    test
 }
 
 /** The detector's measure step in the class that names the detector's thread. Exactly one on each supported build (ControlProfiles.kt). */
 internal fun findBubbleKeyboard(classes: Iterable<ClassDef>): List<Method> =
-    classes.filter { it.bubbleKeyboardLoadsThread() }.flatMap { cls -> cls.methods.filter { it.bubbleKeyboardSite() != null } }
+    bubbleKeyboardClasses.classes(classes).flatMap { cls -> cls.methods.filter { it.bubbleKeyboardSite() != null } }
 
 internal fun Method.validateBubbleKeyboard(): BubbleKeyboardSite = bubbleKeyboardSite()
     ?: throw PatchException("Messenger controls: the keyboard check in ${hookId()} differs from the tested build")

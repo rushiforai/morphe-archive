@@ -124,6 +124,7 @@ private fun rewriteExtensionStub(className: String, name: String, locals: Int, b
  * [registerChatInfoRowFeature] from their execute block.
  */
 internal val chatInfoRowsPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

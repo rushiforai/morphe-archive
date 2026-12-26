@@ -96,9 +96,9 @@ private object TabFragmentFactoryFingerprint : Fingerprint(
     filters = listOf(
         string("IgTabHostFragmentFactory.loadTabFragment"),
         string("fragment_feed_switcher"),
-        methodCall(parameters = listOf("L"), returnType = "L", opcode = Opcode.INVOKE_STATIC),
+        methodCall(parameters = listOf("L"), returnType = FRAGMENT, opcode = Opcode.INVOKE_STATIC),
         opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
-        methodCall(parameters = listOf("L"), returnType = "L", opcode = Opcode.INVOKE_STATIC),
+        methodCall(parameters = listOf("L"), returnType = FRAGMENT, opcode = Opcode.INVOKE_STATIC),
         opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
     ),
 )
@@ -177,7 +177,7 @@ private fun installStartupFeeds() {
         definingClass = createHome.definingClass,
         name = createHome.name,
         parameters = createHome.parameterTypes.map(CharSequence::toString),
-        returnType = createHome.returnType.toString(),
+        returnType = FRAGMENT,
         filters = listOf(
             methodCall(parameters = listOf(USER_SESSION_CLASS), returnType = "Z", opcode = Opcode.INVOKE_VIRTUAL),
             opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),

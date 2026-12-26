@@ -8,7 +8,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.vibrator.VibratorEnvelopeEffectInfo;
-import android.provider.Settings;
 
 import androidx.annotation.Nullable;
 
@@ -106,8 +105,7 @@ final class Glide {
         }
         if (now - state.playedAt < EVERY_MS) return;
         try {
-            if (Settings.System.getInt(context.getContentResolver(),
-                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
+            if (!Shaped.touchFeedbackOn(context)) {
                 return;
             }
             float took = Math.max(1, now - state.at) / 1000f;
@@ -142,8 +140,7 @@ final class Glide {
                             within(HOLD_MS, shortest, longest))
                     .addControlPoint(0f, clamp(ahead), within(FADE_MS, shortest, longest))
                     .build();
-            motor.vibrate(effect,
-                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+            Shaped.send(motor, effect);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "haptics: could not glide: " + ex);
             supported = false;

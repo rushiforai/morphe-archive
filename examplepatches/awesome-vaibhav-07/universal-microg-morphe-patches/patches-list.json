@@ -1,0 +1,108 @@
+{
+  "version": "1.0.5",
+  "patches": [
+    {
+      "name": "Redirect Play Services to MicroG",
+      "description": "Redirects Google Play Services permissions, actions, providers, package references, and availability checks to MicroG / GmsCore so any compatible app can use MicroG instead. Pair with \"Clone app\" if you want to install alongside the original app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "gmsVendorGroupId",
+          "title": "MicroG vendor group ID",
+          "description": "Base package prefix of your MicroG / GmsCore install (e.g. app.revanced, app.morphe, or org.microg).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE / ReVanced (app.revanced)": "app.revanced",
+            "Morphe GmsCore (app.morphe)": "app.morphe",
+            "Standard MicroG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "gmsPackageName",
+          "title": "MicroG package name",
+          "description": "Full package name of MicroG / GmsCore. Default uses org.microg.gms for org.microg, or <vendor>.android.gms otherwise.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Default",
+          "values": {
+            "Default (auto from vendor)": "Default"
+          }
+        },
+        {
+          "key": "redirectAccountType",
+          "title": "Redirect Google account type",
+          "description": "Replaces exact \"com.google\" string literals with the MicroG vendor ID so AccountManager targets MicroG accounts.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bypassAvailabilityChecks",
+          "title": "Bypass availability checks",
+          "description": "Stubs GooglePlayServicesUtilLight availability checks (when present) so the app treats Play Services as available instead of failing or crashing.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "patchManifest",
+          "title": "Patch AndroidManifest.xml",
+          "description": "Redirects known GMS permissions, intent actions, C2DM categories, and provider authorities in AndroidManifest.xml, and adds a <queries> entry for MicroG on Android 11+.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "addSpoofingMetadata",
+          "title": "Add MicroG spoofing metadata",
+          "description": "Declares SPOOFED_PACKAGE_NAME (original package name) and MICROG_PACKAGE_NAME metadata entries recognized by MicroG-RE.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "spoofedPackageSignature",
+          "title": "Spoofed package signature (optional)",
+          "description": "Original APK signing certificate SHA-1 hex string (40 hex chars; colons allowed). Leave blank to extract it automatically from the APK when adding spoofing metadata.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof install source",
+      "description": "Makes the app think it was installed from a specific store (default: Google Play). Useful when an app blocks features or shows errors because it detects it was not installed from the Play Store.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "installerPackageName",
+          "title": "Store to impersonate",
+          "description": "Most apps only check for the Google Play Store, so the default is usually correct.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.android.vending",
+          "values": {
+            "Google Play Store": "com.android.vending",
+            "Samsung Galaxy Store": "com.sec.android.app.samsungapps",
+            "Huawei AppGallery": "com.huawei.appmarket",
+            "Amazon Appstore": "com.amazon.venezia",
+            "Xiaomi GetApps": "com.xiaomi.mipicks",
+            "F-Droid": "org.fdroid.fdroid"
+          }
+        }
+      ]
+    }
+  ]
+}

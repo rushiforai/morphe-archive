@@ -42,7 +42,7 @@ public final class ImageClientTest {
         OkHttpClient.Builder builder = new OkHttpClient.Builder().addInterceptor(reddit);
         if (tenor) {
             // As TenorImages.addTo adds it, with a Tenor that answers here.
-            builder.addInterceptor(new TenorImages((method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+            builder.addInterceptor(new TenorImages((method, url, headers, body, timeoutMs, maxBytes) -> {
                 tenorAsked.add(url);
                 return new Http.Reply(200,
                         ("{\"thumbnail_url\":\"" + STILL + "\"}").getBytes(StandardCharsets.UTF_8), Collections.emptyMap());

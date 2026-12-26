@@ -26,11 +26,14 @@ public class RedditVideosTest {
             "http://v.redd.it/38pfkygj7t8i1/",
             "https://v.redd.it/38pfkygj7t8i1/DASHPlaylist.mpd?a=1",
             "https://www.reddit.com/video/38pfkygj7t8i1",
+            // What rif's lookup makes of a v.redd.it link and of the one above.
+            "https://www.reddit.com/video/38pfkygj7t8i1/.json?limit=1",
+            "https://api.reddit.com/video/38pfkygj7t8i1/.json?limit=1",
             "https://reddit.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player",
             "https://old.reddit.com/link/1ypsg3x/video/38pfkygj7t8i1",
         };
         for (String link : links) {
-            JSONObject metadata = new JSONObject(RedditVideos.metadata(link));
+            JSONObject metadata = new JSONObject(RedditVideos.metadata(link, false));
             assertEquals(link, "https://v.redd.it/38pfkygj7t8i1/DASHPlaylist.mpd", metadata.getString("dash_url"));
             assertEquals(link, "https://v.redd.it/38pfkygj7t8i1/HLSPlaylist.m3u8", metadata.getString("hls_url"));
             assertFalse(link, metadata.getBoolean("is_gif"));
@@ -55,7 +58,7 @@ public class RedditVideosTest {
             "https://www.reddit.com/link/19ufld69v60sl/image/38pfkygj7t8i1",
         };
         for (String other : others) {
-            assertNull(other, RedditVideos.metadata(other));
+            assertNull(other, RedditVideos.metadata(other, false));
             assertNull(other, RedditVideos.playlist(other));
         }
     }

@@ -19,9 +19,11 @@ import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 import java.lang.ref.WeakReference;
@@ -151,8 +153,16 @@ public final class VoiceModeAccessibility {
     }
 
     public static void attachToActivity(Activity activity) {
-        if (activity == null || activity.getWindow() == null) return;
-        attachToRoot(activity.getWindow().getDecorView());
+        if (activity == null) return;
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            Window window = activity.getWindow();
+            // This is an optional observer. Do not create host window content during resume.
+            if (window != null) attachToRoot(window.peekDecorView());
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.swallowedOnce(Patch.CORE, "VoiceModeAccessibility",
+                "resumed activity window unavailable", failure);
+        }
     }
 
     public static void attachToRoot(final View root) {

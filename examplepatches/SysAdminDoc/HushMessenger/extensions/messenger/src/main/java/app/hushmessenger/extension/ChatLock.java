@@ -41,8 +41,8 @@ import java.util.function.Predicate;
  */
 public final class ChatLock {
     static final String KEY = "chat_lock";
-    /** "HU" and a 6, next to the other rows of ours in the chat menu. */
-    static final int ROW_ID = 0x48550006;
+    /** "HU" and a 7, next to the other rows of ours in the chat menu. Export chat has the 6. */
+    static final int ROW_ID = 0x48550007;
     static final String SAVED = "locked_chat_keys_";
     /** Marks a notification this already emptied, so the sweep leaves it alone. */
     static final String HIDDEN_MARK = "hush.chat_lock";

@@ -19,14 +19,9 @@ final class YtFadeIn {
     private float last = Float.NaN;
     private boolean over;
 
-    /** YT's volume [v] at [now]: the level to follow, or NaN while YT's ramp runs. */
-    float follow(long now, float v) {
-        return follow(now, v, 1f);
-    }
-
     /**
-     * As {@link #follow(long, float)}, with silence counted against [ref], the outgoing song's YT level
-     * (1 when unknown, 0 or not finite).
+     * YT's volume [v] at [now]: the level to follow, or NaN while YT's ramp runs. Silence counts against
+     * [ref], the outgoing song's YT level (1 when unknown, 0 or not finite).
      */
     float follow(long now, float v, float ref) {
         if (firstAt == Long.MIN_VALUE) firstAt = now;

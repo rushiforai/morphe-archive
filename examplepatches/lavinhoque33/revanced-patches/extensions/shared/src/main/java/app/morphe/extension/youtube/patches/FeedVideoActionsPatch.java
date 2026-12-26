@@ -53,6 +53,7 @@ import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.StringRef;
@@ -182,6 +183,9 @@ public final class FeedVideoActionsPatch {
     private static final Runnable updateRootsRunnable = FeedVideoActionsPatch::updateRoots;
 
     private static WeakReference<ViewGroup> gestureHostRef = new WeakReference<>(null);
+    /** Card that Litho mounts whole for its menu, see {@link #mountMenuButton}. */
+    private static WeakReference<ViewGroup> wholeCardRef = new WeakReference<>(null);
+    private static final Rect visibleRect = new Rect();
     private static int gestureMode = GESTURE_NONE;
     @Nullable
     private static ThumbnailQueueButton pressedQueueButton;
@@ -851,22 +855,77 @@ public final class FeedVideoActionsPatch {
         return false;
     }
 
+    /**
+     * @return The mounted menu button of a Litho card that shows a single video, or null if none.
+     */
+    @Nullable
+    private static View findVideoMenuButton(ComponentHost host) {
+        // Multi-image posts can have the same shape as a video and a similar menu button.
+        if (!isVideoShaped(host) || FeedVideoCardsPatch.hasHorizontalList(host)) {
+            return null;
+        }
+        String learned = getLearnedPattern(host);
+        View menuButton = findMenuButton(host, learned);
+        // Until the menu button is learned, buttons are found only by their shape,
+        // which posts with an image also have, so only videos with a badge are used.
+        return menuButton != null && learned.isEmpty() && !hasVideoBadge(host) ? null : menuButton;
+    }
+
+    /**
+     * @return If the bottom of a Litho card that is shaped like a video is below the screen edge
+     *         or covered, where the row with the menu button is. Litho mounts only what is visible.
+     */
+    private static boolean isBottomHidden(ViewGroup host) {
+        return host instanceof ComponentHost litho && !(host instanceof NativeFeedCard.Owner)
+                && isVideoShaped(litho) && !FeedVideoCardsPatch.hasHorizontalList(host)
+                && host.getLocalVisibleRect(visibleRect) && visibleRect.bottom < host.getHeight();
+    }
+
+    /**
+     * Mounts the menu button of a video whose details are below the screen edge, so its menu can open.
+     * Litho mounts the whole view while it has transient state, which animations need.
+     * The card stays whole until the next touch of a feed card, see {@link #releaseWholeCard},
+     * as the menu is positioned at its button.
+     *
+     * @return The menu button, or null if the card is not a video.
+     */
+    @Nullable
+    private static View mountMenuButton(ViewGroup host) {
+        if (!isBottomHidden(host)) {
+            return null;
+        }
+        host.setHasTransientState(true);
+        View menuButton = findVideoMenuButton((ComponentHost) host);
+        if (menuButton == null) {
+            host.setHasTransientState(false);
+            Logger.printDebug(() -> "No menu to open: the whole card " + host.getWidth() + "x" + host.getHeight()
+                    + " has no menu button, video badge " + hasVideoBadge((ComponentHost) host));
+            return null;
+        }
+        wholeCardRef = new WeakReference<>(host);
+        return menuButton;
+    }
+
+    /**
+     * Lets Litho again mount only the visible part of the card mounted by {@link #mountMenuButton}.
+     */
+    private static void releaseWholeCard() {
+        ViewGroup host = wholeCardRef.get();
+        if (host != null) {
+            wholeCardRef = new WeakReference<>(null);
+            host.setHasTransientState(false);
+        }
+    }
+
     @Nullable
     private static VideoCard updateCard(ViewGroup host) {
         VideoCard card = cards.get(host);
         View menuButton = null;
-        // Multi-image posts can have the same shape as a video and a similar menu button.
         if (host instanceof NativeFeedCard.Owner) {
             NativeFeedCard nativeCard = NativeFeedCard.get(host);
             if (nativeCard != null && (WATCH_LATER_BUTTON || nativeCard.hasMenu())) menuButton = host;
-        } else if (isVideoShaped((ComponentHost) host) && !FeedVideoCardsPatch.hasHorizontalList(host)) {
-            String learned = getLearnedPattern(host);
-            menuButton = findMenuButton((ComponentHost) host, learned);
-            // Until the menu button is learned, buttons are found only by their shape,
-            // which posts with an image also have, so only videos with a badge are used.
-            if (menuButton != null && learned.isEmpty() && !hasVideoBadge((ComponentHost) host)) {
-                menuButton = null;
-            }
+        } else {
+            menuButton = findVideoMenuButton((ComponentHost) host);
         }
 
         if (menuButton == null) {
@@ -1062,6 +1121,7 @@ public final class FeedVideoActionsPatch {
                     if (gestureEnded) {
                         resetGesture();
                     } else if (action == MotionEvent.ACTION_MOVE && hasMoved(host, event)) {
+                        Logger.printDebug(() -> "Long press cancelled: the finger or the card moved");
                         resetGesture();
                     }
                     return false;
@@ -1082,6 +1142,7 @@ public final class FeedVideoActionsPatch {
 
     private static boolean onTouchDown(ViewGroup host, MotionEvent event) {
         resetGesture();
+        releaseWholeCard();
 
         if (QUEUE_BUTTON) {
             ThumbnailQueueButton button = queueButtons.get(host);
@@ -1102,6 +1163,15 @@ public final class FeedVideoActionsPatch {
             // The host may show another video since its last layout.
             card = updateCard(host);
             if (card == null) {
+                // Litho does not mount a menu button that is below the screen edge.
+                // Mounting it is left to the long press, so a tap or a scroll costs nothing.
+                if (LONG_PRESS_MENU && isBottomHidden(host)) {
+                    recordTouchDown(host, event);
+                    gestureMode = GESTURE_LONG_PRESS_PENDING;
+                    handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT_MS);
+                } else {
+                    logNoVideoActions(host);
+                }
                 return false;
             }
         }
@@ -1121,6 +1191,22 @@ public final class FeedVideoActionsPatch {
             handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT_MS);
         }
         return false;
+    }
+
+    /**
+     * A card of a video that has no actions is the first thing to know for a report, so the debug log says why.
+     */
+    private static void logNoVideoActions(ViewGroup host) {
+        if (!BaseSettings.DEBUG.get()) return;
+        if (host instanceof NativeFeedCard.Owner) {
+            NativeFeedCard.log(host, "No video actions");
+        } else if (isVideoShaped((ComponentHost) host) && !FeedVideoCardsPatch.hasHorizontalList(host)) {
+            String learned = getLearnedPattern(host);
+            // Litho draws the menu button only while the row below the thumbnail is on screen.
+            Logger.printDebug(() -> "No video actions: no menu button is drawn in the card "
+                    + host.getWidth() + "x" + host.getHeight() + ", learned description '" + learned
+                    + "', video badge " + hasVideoBadge((ComponentHost) host));
+        }
     }
 
     private static void recordTouchDown(ViewGroup host, MotionEvent event) {
@@ -1191,12 +1277,31 @@ public final class FeedVideoActionsPatch {
             if (host == null || gestureMode != GESTURE_LONG_PRESS_PENDING) {
                 return;
             }
-            VideoCard card = cards.get(host);
-            View menuButton = card == null ? null : card.getMenuButton();
             // The feed can still move without new touch events, such as after a fling.
-            if (menuButton == null || hasHostMoved(host)) {
+            if (hasHostMoved(host)) {
+                Logger.printDebug(() -> "Long press cancelled: the card moved");
                 resetGesture();
                 return;
+            }
+            VideoCard card = cards.get(host);
+            View mountedButton = card == null ? null : card.getMenuButton();
+            final boolean wholeCard = mountedButton == null;
+            View menuButton = wholeCard ? mountMenuButton(host) : mountedButton;
+            if (menuButton == null) {
+                Logger.printDebug(() -> "Long press cancelled: the card has no menu button");
+                resetGesture();
+                return;
+            }
+            NativeFeedCard nativeCard = null;
+            if (host instanceof NativeFeedCard.Owner) {
+                nativeCard = NativeFeedCard.get(host);
+                // The card has the Watch later button, but no menu was found in it.
+                // The touch stays with the app, as nothing would open.
+                if (nativeCard == null || !nativeCard.hasMenu()) {
+                    NativeFeedCard.log(host, "No menu to open");
+                    resetGesture();
+                    return;
+                }
             }
 
             // The rest of the gesture is not given to the children,
@@ -1205,9 +1310,10 @@ public final class FeedVideoActionsPatch {
             cancelChildrenTouch(host);
 
             host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            if (host instanceof NativeFeedCard.Owner) {
-                NativeFeedCard nativeCard = NativeFeedCard.get(host);
-                if (nativeCard == null) return;
+            Logger.printDebug(() -> "Opening the menu of the card: " + (host instanceof NativeFeedCard.Owner
+                    ? NativeFeedCard.id(host) : menuButton.getContentDescription())
+                    + (wholeCard ? " (menu button below the screen edge)" : ""));
+            if (nativeCard != null) {
                 dispatchingCancel = true;
                 try {
                     nativeCard.openMenu(host);

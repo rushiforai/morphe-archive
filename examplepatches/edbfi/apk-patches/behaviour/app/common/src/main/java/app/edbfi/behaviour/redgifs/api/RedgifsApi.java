@@ -35,32 +35,31 @@ public final class RedgifsApi {
     }
 
     /**
-     * Redgifs' reply for one gif, {@code {"gif":{…}}}, whatever its status. A token Redgifs rejects (401) is renewed
-     * once. {@code id} must be a lowercase ID ({@link RedgifsGifs#id}).
+     * Redgifs' reply for one gif, whatever its status: {@code {"gif":{…}}} for a 200, else without a body. A token Redgifs
+     * rejects (401) is renewed once. {@code id} must be a lowercase ID ({@link RedgifsGifs#id}).
      */
     public Http.Reply gif(String id) throws Exception {
         if (id == null || !id.equals(RedgifsGifs.id(id))) throw new IllegalArgumentException("Not a Redgifs ID: " + id);
         String sent = session(null).token;
-        Http.Reply reply = get(GIF_URL + id, headers(sent), true);
+        Http.Reply reply = get(GIF_URL + id, headers(sent));
         // A token is bound to the address it was issued to, and may have been revoked early. Lookups running at once
         // share one renewal.
         if (reply.status == 401) {
             String renewed = session(sent).token;
-            reply = get(GIF_URL + id, headers(renewed), true);
+            reply = get(GIF_URL + id, headers(renewed));
         }
         return reply;
     }
 
     private RedgifsTokens.Session issue() throws Exception {
-        // Not followed: a redirect would take the token request elsewhere.
-        Http.Reply reply = get(TOKEN_URL, headers(null), false);
+        Http.Reply reply = get(TOKEN_URL, headers(null));
         if (reply.status != 200) throw new IllegalStateException("Redgifs token request returned " + reply.status);
         return RedgifsTokens.session(reply.body);
     }
 
     /** One GET of Redgifs' API. Too large a body is Redgifs' answer, not a lost connection ({@link Http#answer}). */
-    private Http.Reply get(String url, Map<String, String> headers, boolean followRedirects) throws IOException {
-        return Http.answer(transport, "GET", url, headers, followRedirects, timeoutMs, MAX_RESPONSE_BYTES);
+    private Http.Reply get(String url, Map<String, String> headers) throws IOException {
+        return Http.answer(transport, "GET", url, headers, timeoutMs, MAX_RESPONSE_BYTES);
     }
 
     /** The headers of a request to Redgifs' API, with the token when there is one. */

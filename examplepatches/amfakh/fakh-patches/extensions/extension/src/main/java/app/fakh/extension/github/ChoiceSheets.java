@@ -89,7 +89,7 @@ final class ChoiceSheets {
         return NAV_TABS.equals(key) || NAV_POSITION.equals(key) || DOWNLOAD_LOCATION.equals(key)
                 || OVERRIDE_TAB_WIDTH.equals(key) || HOME_HEADER_TEXT.equals(key) || PIN_RECENT_BRANCHES.equals(key)
                 || THEME.equals(key) || START_PAGE.equals(key) || SEARCH_DEFAULT.equals(key) || FONT_SIZE.equals(key)
-                || FONT_STYLE.equals(key) || REPOSITORY_MENU.equals(key);
+                || FONT_STYLE.equals(key) || FontStyle.MONO_KEY.equals(key) || REPOSITORY_MENU.equals(key);
     }
 
     /** The Settings fragment, which the sheets are shown from. */
@@ -113,6 +113,7 @@ final class ChoiceSheets {
             else if (SEARCH_DEFAULT.equals(key)) openSearchDefault();
             else if (FONT_SIZE.equals(key)) openFontSize();
             else if (FONT_STYLE.equals(key)) openFontStyle();
+            else if (FontStyle.MONO_KEY.equals(key)) openFontStyle(true);
             else if (REPOSITORY_MENU.equals(key)) openRepositoryMenu();
             else if (THEME.equals(key)) PatchMenu.openPage(from, THEME_PAGE);
             else openPosition();
@@ -1006,6 +1007,11 @@ final class ChoiceSheets {
 
     /** The sheet of the font style: the app's own font, the system's or a font file, chosen with a tap, which also closes it. */
     private static void openFontStyle() {
+        openFontStyle(false);
+    }
+
+    /** Opens the font choices for prose or code. */
+    private static void openFontStyle(boolean mono) {
         Activity from = activity.get();
         if (from == null) return;
         int[] colors = colors(from);
@@ -1013,29 +1019,29 @@ final class ChoiceSheets {
         String[] labels = new String[styles.length];
         int chosen = 0;
         for (int i = 0; i < styles.length; i++) {
-            labels[i] = FontStyle.choice(styles[i]);
-            if (styles[i].equals(FontStyle.style())) chosen = i;
+            labels[i] = FontStyle.choice(styles[i], mono);
+            if (styles[i].equals(FontStyle.style(mono))) chosen = i;
         }
         TabSheet[] sheet = new TabSheet[1];
         View rows = TabSheet.radioRows(from, labels, chosen, colors[1], colors[3], colors[2], index -> {
             if (FontStyle.CUSTOM.equals(styles[index])) {
                 // A tap on the font file always asks for a file, so it also replaces the one kept.
                 if (sheet[0] != null) sheet[0].close();
-                FontStyle.pick(from, () -> {
-                    refreshSummary(FONT_STYLE);
+                FontStyle.pick(from, mono, () -> {
+                    refreshSummary(mono ? FontStyle.MONO_KEY : FONT_STYLE);
                     MaterialYou.showRestartBar(from);
                 });
                 return;
             }
-            boolean changed = !styles[index].equals(FontStyle.style());
-            Features.setText(FONT_STYLE, styles[index]);
+            boolean changed = !styles[index].equals(FontStyle.style(mono));
+            Features.setText(mono ? FontStyle.MONO_KEY : FONT_STYLE, styles[index]);
             if (sheet[0] != null) sheet[0].close();
             if (!changed) return;
-            refreshSummary(FONT_STYLE);
+            refreshSummary(mono ? FontStyle.MONO_KEY : FONT_STYLE);
             MaterialYou.showRestartBar(from);
         });
-        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Font style"),
-                I18n.tr("The font of the text in the app: its own, your system font or a font file you pick. Code keeps its monospace font."), colors[0], colors[1],
+        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr(mono ? "Monospace font style" : "Font style"),
+                I18n.tr(mono ? "The font used for code." : "The font of the text in the app: its own, your system font or a font file you pick. Code keeps its monospace font."), colors[0], colors[1],
                 colors[2], rows, null);
     }
 
@@ -1121,6 +1127,7 @@ final class ChoiceSheets {
         if (SEARCH_DEFAULT.equals(key)) return SearchDefault.choice(SearchDefault.category());
         if (FONT_SIZE.equals(key)) return FontSize.choice(FontSize.percent());
         if (FONT_STYLE.equals(key)) return FontStyle.choice(FontStyle.style());
+        if (FontStyle.MONO_KEY.equals(key)) return FontStyle.choice(FontStyle.style(true), true);
         if (HOME_HEADER_TEXT.equals(key)) {
             String mode = HomeHeaderText.mode();
             if (HomeHeaderText.MODE_NAME.equals(mode)) return I18n.tr("Name");

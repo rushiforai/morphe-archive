@@ -25,6 +25,10 @@ public final class GboardTopRowSwipeRuntime {
         return originalMetadata != null ? originalMetadata : keyMetadata;
     }
 
+    public static java.util.List<SnippetStarts.Snippet> findSnippetOffers(String typed, java.util.List<SnippetStarts.Snippet> snippets) {
+        return SnippetStarts.find(typed, snippets);
+    }
+
     public static void inheritPatchedMetadataForPatchInterop(Object source, Object target) {
         if (source == null || target == null || source == target) {
             return;

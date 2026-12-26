@@ -16,8 +16,8 @@ import android.widget.TextView;
 import app.noam.extension.chesscom.Utils;
 
 /**
- * The older (View-based) screens: their colours come from fixed resources, so AMOLED and the
- * accent colour are applied to the views themselves, every time a screen lays out new views.
+ * The older (View-based) screens: their colors come from fixed resources, so AMOLED and the
+ * accent color are applied to the views themselves, every time a screen lays out new views.
  */
 public final class Recolor {
     private Recolor() {}
@@ -34,7 +34,7 @@ public final class Recolor {
             View decor = window.getDecorView();
             decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> recolor(decor, amoled, accent));
         } catch (Throwable throwable) {
-            Utils.logError("Recolouring failed", throwable);
+            Utils.logError("Recoloring failed", throwable);
         }
     }
 

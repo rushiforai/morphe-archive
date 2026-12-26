@@ -6,6 +6,7 @@
 package app.fakh.patches.dodo
 
 import app.fakh.patches.dodo.shared.Constants.COMPATIBILITY_DODO
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
@@ -26,8 +27,8 @@ private const val DODO_SIGNATURE = "7dd6724c683c33fbe5cb0d3332d4e5204a938c14"
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Sign in with Google\" work by signing in through microG RE (GmsCore) instead of Google Play " +
-        "services, so your collection and playlists saved to your Google account come back. Needs microG RE " +
+    description = "Makes \"Sign in with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google Play " +
+        "services, so your collection and playlists saved to your Google account come back. Needs Morphe MicroG (or legacy ReVanced MicroG) " +
         "installed and signed in to a Google account.",
     default = true,
 ) {
@@ -35,10 +36,11 @@ val gmsCoreSupportPatch = patch(
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(DODO_PACKAGE, DODO_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(DODO_PACKAGE, DODO_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(DODO_SIGNATURE)
+        redirectToGmsCore(DODO_SIGNATURE, provider)
         warnWithoutGmsCore(
             "Lapp/fakh/extension/dodo/GmsCore;->require()V",
             "Lcom/google/android/gms/auth/api/identity/Identity;" to "getSignInClient",

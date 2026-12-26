@@ -38,7 +38,7 @@ const notice = new Store<string | undefined>(undefined);
 /** Shows what a request was told: why it failed, or how it went. */
 export function say(result: Result) {
   // a message on success says how it went, as "Added 3 of 10 songs"
-  if (!result.ok) notice.set(result.message ?? "That didn't work.");
+  if (!result.ok) notice.set(result.message ?? "That didn’t work.");
   else if (result.message) notice.set(result.message);
   return result.ok;
 }
@@ -105,10 +105,10 @@ function usePermission(platform: Platform, capability: string | string[]) {
   const why = allowed
     ? undefined
     : self && state && !state.participants.includes(self)
-      ? "HuddleFM doesn't see you in the huddle yet."
+      ? "HuddleFM hasn’t seen you join yet."
       : hostId && hostId !== self
         ? `Ask ${host} to let you ${ability}.`
-        : `You can't ${ability} in this session.`;
+        : `You can’t ${ability} in this session.`;
   return { allowed, why };
 }
 
@@ -521,10 +521,10 @@ function Start(props: { platform: Platform; presence: string }) {
 
   const text =
     presence === "incompatible"
-      ? "This HuddleFM needs a newer version of the plugin."
+      ? "Update the HuddleFM plugin to continue."
       : presence === "offline"
-        ? "Join a huddle to play music in it."
-        : "HuddleFM isn't in this huddle.";
+        ? "Join a huddle to play music."
+        : "HuddleFM isn’t in this huddle.";
   // the chosen user, even when the search doesn't turn it up
   const options = [
     ...(users ?? []),
@@ -554,13 +554,12 @@ function Start(props: { platform: Platform; presence: string }) {
                 value={chosen ?? ""}
                 onChange={(id) => id && huddleFM.choose(id)}
               />
-              <kit.Hint>More than one user is named HuddleFM.</kit.Hint>
+              <kit.Hint>Several users are named HuddleFM.</kit.Hint>
             </div>
           )}
           {users && !options.length && (
             <kit.Alert>
-              Couldn't find a user named HuddleFM. Invite it with the huddle's
-              Invite people.
+              Couldn’t find HuddleFM. Try the huddle’s Invite people button.
             </kit.Alert>
           )}
           <kit.Button
@@ -574,7 +573,7 @@ function Start(props: { platform: Platform; presence: string }) {
               setStarting(false);
               if (!ok)
                 setProblem(
-                  "Couldn't invite HuddleFM. Invite it with the huddle's Invite people.",
+                  "Couldn’t invite HuddleFM. Try the huddle’s Invite people button.",
                 );
             }}
           >
@@ -651,7 +650,7 @@ function NowPlaying(props: {
       </div>
       {state.session.communism ? (
         <div className="huddlefm-host">
-          <span>☭ Communism mode: everyone can do everything.</span>
+          <span>☭ Communism mode · Everyone has full control.</span>
         </div>
       ) : (
         !state.session.hostId && (
@@ -1180,11 +1179,9 @@ function Discover(props: { platform: Platform; back: () => void }) {
   };
 
   const empty: Record<DiscoverTab, string> = {
-    recommended:
-      "Nothing to recommend yet. Add some songs, and HuddleFM learns what you like.",
+    recommended: "Add songs to get recommendations.",
     recent: "Songs you add show up here.",
-    discover:
-      "Nothing new to try yet. Add some songs, and HuddleFM finds more.",
+    discover: "Nothing new yet. Add songs to discover more.",
   };
   const list = (kind: DiscoverTab) => {
     if (!lists) return <kit.Hint>Finding songs…</kit.Hint>;
@@ -1252,9 +1249,7 @@ function Discover(props: { platform: Platform; back: () => void }) {
 function openSlack(platform: Platform, tab?: "you" | "session" | "host") {
   return platform.openSlackSettings?.(tab).then((opened) => {
     if (!opened)
-      notice.set(
-        "Couldn't open Slack's settings. Use Settings on HuddleFM's message.",
-      );
+      notice.set("Can’t open settings here. Try Settings on the Slack player.");
   });
 }
 
@@ -1279,7 +1274,7 @@ function Queue(props: {
   // another; it goes first instead, to play once it's ready.
   const playNow = async (track: Track, index: number) => {
     if (track.status === "failed") {
-      notice.set(`${track.title} couldn't be downloaded.`);
+      notice.set(`${track.title} couldn’t be downloaded.`);
       return;
     }
     if (
@@ -1347,8 +1342,8 @@ function Queue(props: {
                     title: "Clear the queue?",
                     body:
                       queued === 1
-                        ? "This removes the song waiting to play."
-                        : `This removes all ${queued} songs waiting to play.`,
+                        ? "This removes the queued song."
+                        : `This removes all ${queued} queued songs.`,
                     confirmText: "Clear",
                     danger: true,
                   })
@@ -1554,8 +1549,8 @@ function Settings(props: {
     group.title === "Host" && state.session.communism && (
       <div key="communism" className="huddlefm-field">
         <kit.Hint>
-          Communism mode is active. Everyone in the huddle can do everything,
-          and nobody can take over as host, until the session ends.
+          Communism mode is on. Everyone has full control. Nobody can take over
+          as host until the session ends.
         </kit.Hint>
       </div>
     ),
@@ -1591,8 +1586,8 @@ function Settings(props: {
         </div>
         <kit.Hint>
           {you?.jellyfin
-            ? "Search it from the search box, under Jellyfin."
-            : "Play from your own Jellyfin server. Linking shows a code to approve, so it happens in Slack, where only you see it."}
+            ? "Choose Jellyfin in search."
+            : "Link your server in Slack. Only you can see the approval code."}
         </kit.Hint>
       </div>
     ),
@@ -1607,7 +1602,7 @@ function Settings(props: {
               if (
                 await kit.confirm({
                   title: "Start communism mode?",
-                  body: "Everyone in the huddle will be able to do everything, and nobody will be able to take over as host. It can't be turned off: it lasts until the session ends.",
+                  body: "Everyone gets full control. Nobody can take over as host. This stays on until the session ends.",
                   confirmText: "Start",
                   danger: true,
                 })
@@ -1685,7 +1680,7 @@ function EndSession(props: { platform: Platform; back: () => void }) {
   const [name, setName] = React.useState("");
   const [block, setBlock] = React.useState(false);
   const options = [
-    { value: "none", label: "Don't save" },
+    { value: "none", label: "Don’t save" },
     { value: "channel", label: "Save to this channel" },
     { value: "user", label: "Save to my account" },
   ];
@@ -1695,10 +1690,7 @@ function EndSession(props: { platform: Platform; back: () => void }) {
         <kit.IconButton label="Back" icon="arrow-left" onClick={props.back} />
         <span>{ours ? "End our session?" : "End session?"}</span>
       </header>
-      <p className="huddlefm-end__text">
-        This stops the music and ends {ours ? "our" : "the"} session for
-        everyone.
-      </p>
+      <p className="huddlefm-end__text">Playback stops for everyone.</p>
       <div className="huddlefm-field">
         <div className="huddlefm-field__label">Save for next time</div>
         <kit.Select
@@ -1709,8 +1701,8 @@ function EndSession(props: { platform: Platform; back: () => void }) {
           onChange={setSave}
         />
         <kit.Hint>
-          Saves the queue and settings, not permissions. Anyone here can load a
-          channel save; only you can load one in your account.
+          Saves the queue and settings without permissions. Anyone here can load
+          a channel save. Only you can load an account save.
         </kit.Hint>
       </div>
       {save !== "none" && (
@@ -1719,10 +1711,11 @@ function EndSession(props: { platform: Platform; back: () => void }) {
           <kit.TextInput
             value={name}
             onChange={setName}
-            placeholder="Named for its first song, if left empty"
+            placeholder="Defaults to the first song"
           />
           <kit.Hint>
-            Saving under a name you have used before replaces that save.
+            Reusing a name replaces the existing save, even if someone else
+            saved it.
           </kit.Hint>
         </div>
       )}
@@ -1734,8 +1727,8 @@ function EndSession(props: { platform: Platform; back: () => void }) {
           label="Keep HuddleFM out of this huddle"
         />
         <kit.Hint>
-          Until this huddle ends, only channel managers can bring HuddleFM back.
-          Your next huddle here can have it again.
+          Only channel managers and workspace admins can lift the block before
+          this huddle ends.
         </kit.Hint>
       </div>
       <div className="huddlefm-settings__footer">
@@ -1832,7 +1825,7 @@ function LoadSave(props: { platform: Platform; back: () => void }) {
         <kit.Hint>Finding saved sessions…</kit.Hint>
       ) : !saves.length ? (
         <p className="huddlefm-end__text">
-          There are no saved sessions to load. Save one when you end a session.
+          No saved sessions. Save one when you end a session.
         </p>
       ) : (
         <>
@@ -1866,9 +1859,7 @@ function LoadSave(props: { platform: Platform; back: () => void }) {
               </ul>
             </div>
           ))}
-          <kit.Hint>
-            Adds its songs to the queue and applies its settings.
-          </kit.Hint>
+          <kit.Hint>Queues the songs and applies the saved settings.</kit.Hint>
           {save?.deletable && (
             <kit.Checkbox
               checked={forget}
@@ -1994,11 +1985,7 @@ function Lyrics(props: { platform: Platform; state: SessionState }) {
 
   if (!lyrics) return <kit.Hint>Finding lyrics…</kit.Hint>;
   if (lyrics === "none")
-    return (
-      <p className="huddlefm-lyrics__none">
-        There are no lyrics for this song.
-      </p>
-    );
+    return <p className="huddlefm-lyrics__none">No lyrics for this song.</p>;
   return (
     <div
       ref={box}

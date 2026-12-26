@@ -241,7 +241,6 @@ final class M3eScheduleFullscreenGrid {
                 self.activeFsScroll.removeCallbacks(self.pendingFsScrollRestore);
                 self.pendingFsScrollRestore = null;
             }
-            self.fsScrollY = self.activeFsScroll.getScrollY();
             self.activeFsScroll = null;
         }
         if (self.fullscreenToolbarBlur != null) {
@@ -361,6 +360,11 @@ final class M3eScheduleFullscreenGrid {
 
         ScrollView fsScroll = new ScrollView(self.ctx);
         self.activeFsScroll = fsScroll;
+        fsScroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            if (self.activeFsScroll == v) {
+                self.fsScrollY = y;
+            }
+        });
         fsScroll.setVerticalScrollBarEnabled(false);
         fsScroll.setFillViewport(false);
         fsScroll.setClipToPadding(false);

@@ -63,6 +63,7 @@ const P = {
   reload: "M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
   link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
   speed: "M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z",
+  history: "M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   clock: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z",
   plist: "M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z",
   save: "M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z",
@@ -171,7 +172,7 @@ const SECTIONS = [
   { id: "watch", icon: "like", title: "Watch page", scopes: [["PLAYER", "morphe_action_buttons_screen"], ["PLAYER", "morphe_hide_description_components_screen"]] },
   { id: "fullscreen", icon: "full", title: "Fullscreen", scopes: [["SWIPE_CONTROLS", null], ["PLAYER", "morphe_disable_fullscreen_gestures"]] },
   { id: "feed", icon: "home", title: "Home feed", scopes: [["FEED", null], ["FEED", "morphe_hide_filter_bar_screen"]] },
-  { id: "shorts", icon: "shorts", title: "Shorts", scopes: [["SHORTS", null], ["SHORTS", "morphe_shorts_player_screen"]] },
+  { id: "shorts", icon: "shorts", title: "Shorts", scopes: [["SHORTS", null], ["SHORTS", "morphe_shorts_player_screen"], ["SHORTS_PLAYER", null]] }, // (Morphe 2.8 puts a row on the Shorts player screen itself)
   { id: "nav", icon: "layout", title: "Navigation", scopes: [["GENERAL", "morphe_navigation_bar_screen"], ["GENERAL", "morphe_toolbar_screen"]] },
   { id: "comments", icon: "comment", title: "Comments", scopes: [["PLAYER", "morphe_comments_screen"], ["PLAYER", "morphe_live_chat_screen"], ["PLAYER", "morphe_live_chat_translate_screen"],
     ["TRANSLATION", null]] }, // (Morphe 2.7's own screen for what was live chat, flying comments and post translation)
@@ -221,7 +222,9 @@ const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't kn
 // (Dec 11, Max on Show search bar in settings: "we don't have this design in morphe redesign so this will have
 // to be the first setting that should be omitted from our redesign"). The redesign leaves them out entirely: no
 // card, no New entry, no search hit, no count; Morphe's own screen (Disable redesign) still has them.
-const REDESIGN_OMITS = new Set(["morphe_settings_search_bar"]);
+// Liquid glass (Morphe 2.8) opens a pop-up with a preview of its own: "we should bypass the official one and use our
+// lovely previews" (Max, Dec 25), so its settings are cards here (catalogue "via") and the row that opens it goes
+const REDESIGN_OMITS = new Set(["morphe_settings_search_bar", "morphe_liquid_glass_settings"]);
 function omitFromRedesign(cat) {
   if (!cat) return;
   cat.preferences = (cat.preferences || []).filter(p => !REDESIGN_OMITS.has(p.key));
@@ -336,7 +339,7 @@ def("feed", "style", "feed_glass_badges");
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
-def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot hide_you_button");
+def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button show_downloads_button show_history_button hide_navigation_new_content_dot hide_you_button");
 def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
@@ -479,8 +482,11 @@ function stockOf(k) {
   if (p.type === "boolean") return false;
   return defaults[k];
 }
+// The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
 const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
+// What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
+const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
 // Settings Morphe gives no parent although the part one hides sits inside the part another hides, so
 // with that one hidden the other can never show (read from Morphe's filters). The editor locks them under
 // it like a sub-setting (Subscribe button did nothing while Channel and Subscribe button was
@@ -617,7 +623,7 @@ const ROW_TOGGLES = {};
 // turning their wheel redraws nothing and flashes nothing (each step stuttered the preview)
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
-  const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
+  const c = cleanOf(k), on = !!state[k], [l0, l1] = c.labels, cur = on ? l1 : l0;
   // (Off / On in that order; a pair written the other way round is turned; two choices, Create / Notifications, keep theirs)
   const [left, right] = NEG_WORD.has(l0) || !NEG_WORD.has(l1) ? [l0, l1] : [l1, l0];
   return `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${cur === left ? "l" : "r"}" data-tone="${NEG_WORD.has(cur) ? "neg" : "pos"}" aria-label="${esc(c.title)}: ${cur}"><i></i><span>${left}</span><span>${right}</span></button>`;
@@ -691,7 +697,7 @@ export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, groupe
   hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected,
   setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
   isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
+  changedOnly, isHideKey, stockOf, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
   classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
   ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
@@ -711,16 +717,17 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS,
   LS_STATE: () => LS_STATE, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
-  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
-  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
-  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
-  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
-  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
-  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
-  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
-  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, mine: () => mine,
+  COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
+  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
+  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
+  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
+  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
+  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
+  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
+  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
+  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), omitFromRedesign: v => (omitFromRedesign = v), newFresh: v => (newFresh = v),
   newOf: v => (newOf = v), newSince: v => (newSince = v), hintFailed: v => (hintFailed = v),

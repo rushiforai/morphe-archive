@@ -19,6 +19,7 @@ body:
       options:
         - Pingo
         - Chessbook
+        - Collegia
         - Any app (universal patch)
     validations:
       required: true

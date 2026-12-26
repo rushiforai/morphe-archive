@@ -34,26 +34,27 @@ no-call Landroid/content/pm/ShortcutManager;->removeAllDynamicShortcuts()V outsi
 # its capability column when the family changes bytecode too (Change package name does).
 family|hideAds|Hide ads|feedAds,adViews,googleAds,metaAds,interstitialAds
 family|hideAiPins|Hide AI-labeled pins|feedAiPins,aiLabel,aiLabelFirst,blurAiPins
-family|hideShopping|Hide shopping and product pins|feedShopping,closeupShopping
+family|hideShopping|Hide shopping and product pins|feedShopping,closeupShopping,dealBoardTab
 family|filterFeed|Filter feed|feedVideoPins,feedMutedWords,feedSavedPins,feedSavedSearch,feedSavedRelated,feedSeenPins,feedHomeSuggestions,feedbackFlyout,feedBlockedPeople,boardsOpenOnSaves,blurFilteredPins
 family|keepHomeFeed|Keep Home feed|homeFeed,homeBack,refreshPill
 family|disableAnalytics|Disable analytics|analyticsTasks,analyticsUploads
 family|stripLinkTracking|Strip link tracking|linkTracking,plainPinLinks
 family|hideAdvertisingId|Hide advertising ID|advertisingId,browserId
+family|hideRecentsPreview|Hide recent apps preview|
 family|likeCommentHistory|Like and comment history|likeHistory,earlierLikes,commentHistory,historyReturn
 family|removeAdTrackingPermissions|Remove ad tracking permissions|
 family|spoofSignature|Spoof signature for Google sign-in|
 family|gmsCoreSupport|GmsCore support|signInFailure
 family|changePackageName|Change package name|
 family|downloadPins|Download pins|pinDownloads,copyImage,shareImage,saveAndDownload,downloadReturn
-family|downloadBoard|Download board|boardMenu,boardPins
+family|downloadBoard|Download board|boardMenu,boardPins,boardShuffle
 family|longPressDownload|Long-press download|longPressMenu,longPressChoices,longPressView,longPressCopy,longPressDelete,longPressStays,longPressSeeMore,longPressList
 family|externalBrowser|Open links in your browser|visitLinks
 family|systemShare|System share sheet|pinShare
 family|hideScreenshotShare|No screenshot share menu|screenshotShare
-family|hideAssistant|Hide Assistant|assistantEntries
+family|hideAssistant|Hide Assistant|assistantEntries,aiTips
 family|hideSearchHistory|Hide search history|searchHistory,recentSearchRows,recentSearchHeading,searchLanding,searchSuggestions
-family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab,messagesTab
+family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab,messagesTab,searchBarTop
 family|hideHeaderButtons|Hide header buttons|headerButtons,creatorHub
 family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar,pinUnderStatusBar,pagesUnderStatusBar
 family|hideCloseupButtons|Hide closeup buttons|closeupButtons,closeupSearchLabel,closeupActionBar,closeupRemix,closeupShuffles,closeupRemixedFrom,closeupVisitSite,closeupSaveButton
@@ -77,14 +78,14 @@ family|hideVisualSearchThumbnails|Hide visual search thumbnails|visualSearchThum
 family|foldRelatedPins|Fold related pins|relatedPinsFold
 family|letScreenSleep|Let the screen sleep|screenSleep
 family|customSaveSound|Custom save sound|saveSound,boardSaveSound,silentSaveTaps
-family|customSplashLogo|Custom splash logo|
+family|customSplashLogo|Custom splash logo|holidayLaunch
 family|customFont|Custom font|
 family|boardTabs|Customize board tabs|boardTabHeader,boardTabCovers
 family|hideSaveToasts|Hide save toasts|saveToasts,downloadToasts
 family|originalImages|Original-quality images|imageChooser,closeupImage,pageImage,originalRetry
 family|showPostedDate|Show posted date|postedDate
 family|hideSuggestedBoards|Hide suggested boards|suggestedBoards
-family|expandBoardList|Expand board list|boardListHeight,boardSavePause
+family|expandBoardList|Expand board list|boardListHeight,boardSavePause,boardSearch
 family|boardOrderWhenSaving|Board order when saving|boardPickerSort,alwaysAskForBoard
 family|pinVideoPlayback|Pin video playback|pinVideoAutoplay,pinVideoSound
 family|pinchToZoomOnly|Pinch to zoom only|pinchZoomViewer
@@ -109,7 +110,7 @@ mutation|likeHistory|likeHistory|Lapp/hushpinterest/extension/pinterest/privacy/
 mutation|commentHistory|commentHistory|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->commentPosted(Ljava/lang/String;Ljava/lang/String;)V|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->replyPosted(Ljava/lang/String;Ljava/lang/String;)V
 mutation|earlierLikes|earlierLikes|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->pinOpened(Ljava/lang/Object;)V
 mutation|pinDownloads,copyImage,shareImage|downloads|Lapp/hushpinterest/extension/pinterest/actions/PinDownloads;->attach(Ljava/lang/Object;)V|Lcom/pinterest/feature/gridactions/modal/view/PinOverflowMenuModalImpl;
-mutation|boardMenu|boardMenu|Lapp/hushpinterest/extension/pinterest/actions/BoardDownloads;->menu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+mutation|boardMenu,boardShuffle|boardMenu|Lapp/hushpinterest/extension/pinterest/actions/BoardDownloads;->menu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/actions/BoardDownloads;->pageBoard(Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/actions/BoardDownloads;->pageMenu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 mutation|longPressMenu|longPress|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->show(Ljava/lang/Object;Ljava/lang/Object;)V|Lcom/pinterest/ui/menu/ContextMenuView;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeItems(Ljava/util/ArrayList;Ljava/lang/Object;)Ljava/util/ArrayList;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeClick(Ljava/lang/Object;Ljava/lang/Object;)Z
 mutation|longPressChoices|longPressChoices|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->buttonKind(Ljava/lang/Object;)I
 mutation|longPressView|longPressView|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->viewItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeViewIconAndLabel(I)Ljava/lang/Object;
@@ -140,7 +141,7 @@ mutation|blackSaveSheet|saveSheet|Lapp/hushpinterest/extension/pinterest/ui/Amol
 mutation|blackSheets|blackSheets|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->gestaltSheet(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->legoModal(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->pinDetails(Landroid/view/View;)V
 mutation|blackBoards|blackBoards|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->boardToolBar(Landroid/view/View;)V|Lcom/pinterest/feature/board/detail/floatingtoolbar/FloatingToolbarView;|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->profileFilters(Landroid/view/View;)V|Lcom/pinterest/feature/profile/pills/view/PillView;|Lcom/pinterest/feature/profile/filters/FilterBarView;|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->boardHeader(Landroid/view/View;)V|Lcom/pinterest/feature/board/headerimage/BoardHeaderImageView;
 mutation|suggestedBoards|suggestedBoard|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->suggestedBoard(Ljava/util/Collection;Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->suggestedBoardNames(Ljava/util/List;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->suggestedBoardNameCount(I)I
-mutation|boardListHeight|boardListHeight|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveSheetHeight(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSheetState(Ljava/lang/Object;I)I
+mutation|boardListHeight|boardListHeight|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveSheetHeight(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSheetState(Ljava/lang/Object;I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveSheetView(Landroid/view/View;)V
 mutation|boardSavePause|boardSavePause|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSavePause(J)J
 mutation|boardPickerSort|boardOrder|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardPickerSort(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->profileBoardSort(Ljava/lang/String;)V
 # Always ask for a board: the save router hands the Save to sheet's opener to the extension in front of its
@@ -155,6 +156,7 @@ mutation|comments|comments|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->c
 mutation|suggestedReplies|views|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->suggestedRepliesVisibility(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->suggestedRepliesMeasureSpec(I)I|Lcom/pinterest/activity/pin/view/unifiedcomments/CommentsQuickReplies;
 mutation|commentPreviews|views|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->commentPreviewsVisibility(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->commentPreviewsMeasureSpec(I)I|Lcom/pinterest/activity/pin/view/unifiedcomments/CommentPreviewView;
 mutation|closeupShopping|closeupModule|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->closeupShoppingVisibility(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->closeupShoppingMeasureSpec(I)I|STELA_PRODUCTS|Lcom/pinterest/activity/pin/view/modules/PinCloseupBaseModule;
+mutation|dealBoardTab|dealBoardTab|Lapp/hushpinterest/extension/pinterest/ads/Shopping;->withoutDealBoards(Ljava/util/List;)Ljava/util/List;|HomeFeedTabsResponse(tabs=
 mutation|topicSuggestions|topicSuggestions|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->topicSuggestions(Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->topicSuggestionsMeasureSpec(Landroid/view/View;I)I
 mutation|inboxUpdates|inboxUpdates|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->hideInboxUpdates()Z|news_hub/feed/|addDataSources
 mutation|recentSearchRows|recentSearchRows|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->recentSearchRow(Landroid/view/View;Z)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->recentSearchRowMeasureSpec(Landroid/view/View;I)I
@@ -205,7 +207,7 @@ mutation|blackSettingsCard|blackSettingsCard|Lapp/hushpinterest/extension/pinter
 mutation|blackSearchBubbles|blackSearchBubbles|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->searchBubble(Landroid/view/View;)V
 mutation|homeTabs|homeTabs|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->homeTabsHeight(Landroid/view/View;II)I
 mutation|searchLanding|searchLanding|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchLanding(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchBarBelow(I)I
-mutation|pullToDismiss,profilePhotoSheet,videoSizeCap,transparentGestureBar,longPressSeeMore,longPressList|experimentGroup|Lapp/hushpinterest/extension/pinterest/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;
+mutation|pullToDismiss,profilePhotoSheet,videoSizeCap,transparentGestureBar,longPressSeeMore,longPressList,boardSearch,aiTips,searchBarTop|experimentGroup|Lapp/hushpinterest/extension/pinterest/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;
 mutation|pinPageArrows|pinPageArrows|Lapp/hushpinterest/extension/pinterest/ui/PinPageArrows;->pager(Landroid/view/View;)V|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;
 mutation|volumeKeys|volumeKeys|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->down(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->up(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lcom/pinterest/activityLibrary/activity/task/activity/MainActivity;
 mutation|loadAhead|loadAhead|Lapp/hushpinterest/extension/pinterest/ui/LoadAhead;->limit(Landroid/view/View;I)I|Landroidx/viewpager/widget/ViewPager;|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;
@@ -226,8 +228,9 @@ mutation|changePackageName|reportedPackage|Lapp/hushpinterest/extension/pinteres
 # read of Android's default fonts to the extension's stand-ins.
 mutation|customFont|fontResource|Lapp/hushpinterest/extension/pinterest/ui/CustomFont;->resourceFont(Landroid/graphics/Typeface;I)Landroid/graphics/Typeface;
 # Custom splash logo hands each answer of Pinterest's holiday launch check to the extension right
-# at its return, which answers no while the switch is on, so the holiday animation never plays.
-mutation|customSplashLogo|holidayLaunch|Lapp/hushpinterest/extension/pinterest/ui/SplashLogo;->holidayLaunch(I)I
+# at its return, which answers no while that switch or Hide holiday animation is on, so the holiday
+# animation never plays. A build without the check has no capability and no Hide holiday animation.
+mutation|holidayLaunch|holidayLaunch|Lapp/hushpinterest/extension/pinterest/ui/SplashLogo;->holidayLaunch(I)I
 # Transparent status bar clears the bar from AMOLED black's start-up, which the settings entry
 # already runs and which watches each activity as it starts. Each pin page hands its view over
 # first thing in its own onViewCreated, before Pinterest pads it for the status bar, so the pin

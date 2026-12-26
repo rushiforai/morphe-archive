@@ -116,8 +116,8 @@ export type SettingsContext = {
 
 const autoplayDescriptions: Record<AutoplayMode, string> = {
   off: "Do not queue recommendations",
-  related: "Continue from songs requested in this huddle",
-  huddle: "Mix what people in this huddle listen to",
+  related: "Play songs like those requested here",
+  huddle: "Mix the group’s listening history",
 };
 // Video mode's autoplay is on or off: it only ever follows on with related
 // videos.
@@ -129,25 +129,25 @@ const videoAutoplayLabels: Record<VideoAutoplayMode, string> = {
 };
 const videoAutoplayDescriptions: Record<VideoAutoplayMode, string> = {
   off: "Do not queue videos",
-  related: "Play a video related to what people queued",
+  related: "Play videos related to the queue",
 };
 const loopDescriptions: Record<LoopMode, string> = {
   off: "Do not repeat",
-  track: "Restart the current song when it ends",
-  queue: "Move finished songs back to the end of the queue",
+  track: "Repeat the current song",
+  queue: "Send finished songs to the back of the queue",
 };
 const mediaModeLabels: Record<MediaMode, string> = {
   music: "Music",
   video: "Video",
 };
 const mediaModeDescriptions: Record<MediaMode, string> = {
-  music: "Listen together, with autoplay, lyrics and crossfades",
-  video: "Watch YouTube videos together on a screen share",
+  music: "Music with autoplay, lyrics and crossfades",
+  video: "Watch videos on a shared screen",
 };
 const duckingDescriptions: Record<DuckingMode, string> = {
   off: "Keep playing at full volume",
-  gentle: "Dip the music under the conversation",
-  strong: "Drop the music well back while people talk",
+  gentle: "Lower the music a little while people talk",
+  strong: "Lower the music a lot while people talk",
 };
 export const huddleMixSourceLabels: Record<HuddleMixSource, string> = {
   added: "Songs I've added or liked",
@@ -276,7 +276,7 @@ const entries: Entry[] = [
     id: "autoplay",
     tab: "session",
     label: "Autoplay",
-    hint: "Play recommendations when the queue is empty",
+    hint: "Play recommendations when the queue runs out",
     optional: true,
     requires: "configure",
     kind: "select",
@@ -310,7 +310,7 @@ const entries: Entry[] = [
     id: "loop",
     tab: "session",
     label: "Loop",
-    hint: "Repeat the current track or cycle the queue",
+    hint: "Repeat a track or the whole queue",
     optional: true,
     requires: "configure",
     kind: "select",
@@ -333,7 +333,7 @@ const entries: Entry[] = [
     id: "ducking",
     tab: "session",
     label: "Auto-duck",
-    hint: "Lower the music while someone is speaking",
+    hint: "Lower the music while people talk",
     requires: "configure",
     kind: "select",
     visible: music,
@@ -402,7 +402,7 @@ const entries: Entry[] = [
     id: "companion_channels",
     tab: "you",
     label: "Controls channels",
-    hint: "When HuddleFM can't post in a huddle's channel, it adds the people in the huddle to a private channel with the player. Turned off, you can still mention HuddleFM in the huddle's thread to control the music, or with nothing else to be added for that huddle.",
+    hint: "If HuddleFM can’t post in the huddle thread, it puts the player in a private channel. If you opt out, mention HuddleFM in the thread with a command, or without one to join for that huddle.",
     optional: true,
     requires: "self",
     kind: "toggle",
@@ -414,7 +414,7 @@ const entries: Entry[] = [
     id: "huddle_mix",
     tab: "you",
     label: "Include in huddle mix",
-    hint: "Only used while you're in the huddle, and never shown as yours. Untick everything to opt out of the mix.",
+    hint: "Only used while you’re in the huddle. Your picks aren’t labelled as yours. Untick all to opt out.",
     optional: true,
     requires: "self",
     kind: "multi",
@@ -458,7 +458,7 @@ const entries: Entry[] = [
     id: "scrobble_own_tracks",
     tab: "you",
     label: "Songs you add",
-    hint: "When scrobbling asks first, songs you add to the queue are scrobbled without asking.",
+    hint: "If you choose to be asked, songs you queue still scrobble automatically.",
     optional: true,
     requires: "self",
     kind: "toggle",

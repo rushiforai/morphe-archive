@@ -29,6 +29,7 @@ import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -67,7 +68,14 @@ public final class BlurredPins {
     private static final LinkedHashMap<String, String> MARKS = capped();
     /** The pins shown with a tap since Pinterest started. */
     private static final LinkedHashMap<String, String> SHOWN_PINS = capped();
-    /** Whether any pin was ever marked, so a cell's draw costs nothing more until one is. */
+    /** How many pins a person's own page shows clear are remembered, oldest going first. */
+    static final int CLEAR_LIMIT = 1_000;
+    /**
+     * The pins a blocked or muted person's own page shows clear, by the very object, since the same pin
+     * on Home is another object and stays blurred. Guarded by {@link #MARKS}.
+     */
+    private static final ArrayDeque<WeakReference<Object>> CLEAR = new ArrayDeque<>();
+    /** Whether any pin was ever marked or shown clear, so a cell's draw costs nothing more until one is. */
     private static volatile boolean marked;
 
     /** The cell a press on a blurred pin started on, and that pin, so only a tap ending there shows it. */
@@ -139,6 +147,7 @@ public final class BlurredPins {
             // A video pin's player sits on top of its cell and would play over the blur, so it still goes.
             if (id == null || VideoPins.isVideo(item)) return false;
             synchronized (MARKS) {
+                CLEAR.removeIf(clear -> clear.get() == item);
                 MARKS.remove(id);
                 MARKS.put(id, family);
             }
@@ -157,8 +166,24 @@ public final class BlurredPins {
             String id = id(item);
             if (id == null) return;
             synchronized (MARKS) {
+                CLEAR.removeIf(clear -> clear.get() == item);
                 MARKS.remove(id);
             }
+        } catch (Throwable t) {
+            HookStatus.threw(reporter(), "blur unmark", t);
+        }
+    }
+
+    /** Shows [item], a pin on its person's own page that nothing else takes out, clear there. Never throws. */
+    static void showClear(Object item) {
+        try {
+            if (id(item) == null) return;
+            synchronized (MARKS) {
+                CLEAR.removeIf(clear -> clear.get() == item);
+                CLEAR.addLast(new WeakReference<>(item));
+                if (CLEAR.size() > CLEAR_LIMIT) CLEAR.removeFirst();
+            }
+            marked = true;
         } catch (Throwable t) {
             HookStatus.threw(reporter(), "blur unmark", t);
         }
@@ -183,12 +208,17 @@ public final class BlurredPins {
     @Nullable
     private static String[] blurred(@Nullable Object cell) {
         if (!marked || !(cell instanceof View)) return null;
-        String id = id(pin(cell));
+        Object pin = pin(cell);
+        String id = id(pin);
         if (id == null) return null;
         String family;
         synchronized (MARKS) {
             if (SHOWN_PINS.containsKey(id)) return null;
             family = MARKS.get(id);
+            if (family == null) return null;
+            for (WeakReference<Object> clear : CLEAR) {
+                if (clear.get() == pin) return null;
+            }
         }
         return blurs(family) ? new String[]{id, family} : null;
     }
@@ -471,6 +501,7 @@ public final class BlurredPins {
         synchronized (MARKS) {
             MARKS.clear();
             SHOWN_PINS.clear();
+            CLEAR.clear();
         }
         marked = false;
         pressed = null;

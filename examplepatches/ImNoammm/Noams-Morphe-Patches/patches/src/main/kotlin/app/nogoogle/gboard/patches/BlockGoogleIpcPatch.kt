@@ -190,7 +190,6 @@ val blockGoogleIpcPatch = bytecodePatch(
         }
 
         var redirected = 0
-        var wrapped = 0
         for ((classDef, methods) in pending) {
             val mutableClass = mutableClassDefBy(classDef)
             for ((method, edits) in methods) {
@@ -217,14 +216,12 @@ val blockGoogleIpcPatch = bytecodePatch(
                                     move-result-object $r
                                 """,
                             )
-                            wrapped++
                         }
                     }
                 }
             }
         }
         if (redirected == 0) throw PatchException("No IPC call sites found")
-        println("Block Google IPC: redirected $redirected call sites, wrapped $wrapped contexts")
     }
 }
 
@@ -233,7 +230,7 @@ val disableGooglePlayServicesPatch = bytecodePatch(
     name = "Disable Google Play services",
     description = "Makes Gboard's Play services availability check always report " +
         "SERVICE_MISSING, so GMS-backed code paths (Clearcut logging, Phenotype, federated " +
-        "learning, sign-in, feedback) are skipped instead of retried.",
+        "learning, sign-in, feedback) are skipped instead of retried, and no notification asks to install them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -270,6 +267,37 @@ val disableGooglePlayServicesPatch = bytecodePatch(
                 ExternalLabel("stock", m.getInstruction(0)),
             )
         }
+
+        // Gboard's own switch for this (GCoreUtils), which it only uses when Play services look unsafe: it then creates
+        // no loggers for Google and leaves "Rate us" and "Help & feedback", which only lead there, out of its settings.
+        val gcore = classDefBy { cd ->
+            cd.methods.any { m ->
+                m.name == "<clinit>" && m.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                        "com/google/android/libraries/inputmethod/gcore/GCoreUtils"
+                } == true
+            }
+        }
+        val safe = mutableClassDefBy(gcore).methods.single { it.returnType == "Z" && it.parameterTypes.isEmpty() }
+        safe.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, Lapp/nogoogle/gboard/FlagOverrides;->gmsAvailability()I
+                move-result v0
+                if-ltz v0, :stock
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("stock", safe.getInstruction(0)),
+        )
+
+        // On a phone without Play services Gboard asks for them in a notification every time it starts.
+        fun Method.asks() = implementation?.instructions?.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                "GMS core API Availability. ConnectionResult=%s, methodKey=%d, tag=%s"
+        } == true
+        mutableClassDefBy(classDefBy { cd -> cd.methods.any { it.asks() } }).methods.single { it.asks() }
+            .addInstructions(0, "return-void")
     }
 }
 

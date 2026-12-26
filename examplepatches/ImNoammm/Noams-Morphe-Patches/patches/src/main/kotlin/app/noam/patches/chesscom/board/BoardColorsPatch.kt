@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val BOARD_COLORS = "${Constants.EXTENSION_PACKAGE}/board/BoardColors;"
 
-/** toString() of the board theme (background, coordinate colours, highlight colours, pieces). */
+/** toString() of the board theme (background, coordinate colors, highlight colors, pieces). */
 internal object ChessBoardThemeToStringFingerprint : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
@@ -25,7 +25,7 @@ internal object ChessBoardThemeToStringFingerprint : Fingerprint(
     strings = listOf("ChessBoardTheme(background="),
 )
 
-/** toString() of the plain-colour board background. */
+/** toString() of the plain-color board background. */
 internal object DarkAndLightSquaresToStringFingerprint : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",

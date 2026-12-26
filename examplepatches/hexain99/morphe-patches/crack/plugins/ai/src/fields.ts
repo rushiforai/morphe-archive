@@ -5,9 +5,12 @@ import type { CodexTokens } from './codex.ts';
 import { credentialOf } from './credentials.ts';
 import type { Credential, CredentialOf, Provider } from './credentials.ts';
 
-/** The fields of a provider's credential that a row edits. A sign-in's are set by signing in. */
+/** The fields of a provider's credential that a row edits. A sign-in's are set by signing in, and a debug token is issued. */
 type FieldKeyOf<P extends Provider> = P extends Provider
-  ? Exclude<keyof CredentialOf<P>, 'id' | 'provider' | keyof CodexTokens | keyof AntigravityTokens>
+  ? Exclude<
+      keyof CredentialOf<P>,
+      'id' | 'provider' | 'firebaseDebugToken' | keyof CodexTokens | keyof AntigravityTokens
+    >
   : never;
 type FieldKey = FieldKeyOf<Provider>;
 

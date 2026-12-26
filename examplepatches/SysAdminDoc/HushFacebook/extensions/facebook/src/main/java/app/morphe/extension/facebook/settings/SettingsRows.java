@@ -367,6 +367,40 @@ final class SettingsRows {
         }
     }
 
+    /**
+     * A card with a button that does what it says and a Hide button, side by side as the reel
+     * queue's are. The row itself answers no tap, so the card's two buttons are the only things a
+     * tap can reach.
+     */
+    static final class CardRow extends Preference {
+        private final Runnable open;
+        private final Runnable hide;
+
+        CardRow(Context context, Runnable open, Runnable hide) {
+            super(context);
+            this.open = open;
+            this.hide = hide;
+            setPersistent(false);
+            setSelectable(false);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setScreenReaderFocusable(true);
+            android.view.ViewGroup frame = view.findViewById(android.R.id.widget_frame);
+            if (frame == null) return;
+            frame.removeAllViews();
+            Button first = queueButton(view, L10n.t("Open"), null);
+            first.setOnClickListener(ignored -> open.run());
+            Button second = queueButton(view, L10n.t("Hide"), L10n.t("Hide this card for good"));
+            second.setOnClickListener(ignored -> hide.run());
+            twoButtons(frame, first, second);
+        }
+    }
+
     /** A button styled as a running save's Cancel is, at least 48 dp each way. */
     private static Button queueButton(View row, String text, @Nullable String description) {
         Button button = new Button(row.getContext());
@@ -571,6 +605,48 @@ final class SettingsRows {
             showAllText(view);
             ScreenColors.row(view, this);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+    }
+
+    /**
+     * Keep a backup file. A switch whose tap asks for the folder first: it goes on once Android's
+     * folder picker hands one over, and a tap while it's on turns it off at once. It stores nothing
+     * itself; {@link BackupFile} keeps the switch and the folder, and turns the row off when the
+     * folder can't be reached any more.
+     */
+    static final class BackupFileRow extends SwitchPreference {
+        private final HushfacebookPreferenceFragment page;
+
+        BackupFileRow(HushfacebookPreferenceFragment page, Context context) {
+            super(context);
+            this.page = page;
+            setKey(BackupFile.ROW);
+            setPersistent(false);
+            setTitle(L10n.t("Keep a backup file"));
+            setSummary(L10n.t("Pick a folder once, and your settings are saved to a file there a few seconds after any "
+                    + "change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it."));
+            setChecked(BackupFile.on());
+            BackupFile.showing(this);
+        }
+
+        @Override
+        protected void onClick() {
+            if (BackupFile.on()) {
+                BackupFile.turnOff(getContext());
+                setChecked(false);
+            } else {
+                SettingsBackupPreference.pickFolder(page);
+            }
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            View knob = view.findViewById(android.R.id.switch_widget);
+            if (knob != null) knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
 

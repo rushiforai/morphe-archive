@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-25T17:30:06",
+  "description": "## [1.2.0](https://github.com/markgyoni/beeper-patches/compare/v1.1.1...v1.2.0) (2026-12-25)\n\n### ✨ New Features\n\n* Add `Disable telemetry` patch for Beeper ([f5d273c](https://github.com/markgyoni/beeper-patches/commit/f5d273c3f760216001150222ee839b4fabc6f658))\n* Add `Hide merge suggestions` patch for Beeper ([c04c617](https://github.com/markgyoni/beeper-patches/commit/c04c6170f47fce656459d6e75b50925a9df88f0e))\n* Add `Hide rating and update popups` patch for Beeper ([95413bf](https://github.com/markgyoni/beeper-patches/commit/95413bf5f19611c443119ce05ea0ccab850b065e))\n\n### 🚀 Updated App Support\n\n* Support Beeper 4.70.3 ([8654885](https://github.com/markgyoni/beeper-patches/commit/86548858f128308f0e9ac3c275376584eb2f440c))",
+  "download_url": "https://github.com/markgyoni/beeper-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "version": "1.2.0"
+}

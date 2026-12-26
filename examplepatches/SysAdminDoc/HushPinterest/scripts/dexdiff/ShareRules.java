@@ -82,8 +82,92 @@ abstract class ShareRules extends ImageRules {
                     else remove(m, at, at + 3);
                 }
             }
+            found = boardPages(c, group) && found;
         }
         capability(c.callee, found);
+    }
+
+    static final String SHOW_BOARD_OPTIONS = "ShowBoardOptions(board=";
+
+    /**
+     * The board page's own menu, which no presenter builds. Each handler of the show-board-options
+     * event (found by its toString, taken by its interface) that reads the event's board and builds
+     * the board menu from it gets the board hook right after that read, on the board's register by
+     * a range call, and the page menu hook right after the built menu is moved into its register,
+     * with the menu and the handler's event bus, read from a field of its own and untouched since,
+     * its answer cast back to the option group. False when any handler isn't hooked so.
+     */
+    boolean boardPages(Contract c, String group) {
+        String boardHook = c.strings.get(1), menuHook = c.strings.get(2);
+        List<Method> shown = new ArrayList<>();
+        for (Method m : clean.holding(SHOW_BOARD_OPTIONS)) if (m.getName().equals("toString")) shown.add(m);
+        Method described = unique(shown, "board page menu event");
+        ClassDef event = described == null ? null : clean.classes.get(described.getDefiningClass());
+        if (event == null) return false;
+        List<Field> carried = new ArrayList<>();
+        for (Field f : event.getFields()) if (!AccessFlags.STATIC.isSet(f.getAccessFlags())) carried.add(f);
+        if (carried.size() != 1) { fail("the board page menu event holds " + carried.size() + " fields, expected its board alone"); return false; }
+        Field board = carried.get(0);
+        Set<String> taken = new HashSet<>(event.getInterfaces());
+        taken.add(event.getType());
+        int pages = 0;
+        boolean all = true;
+        for (ClassDef owner : clean.classes.values()) for (Method h : owner.getMethods()) {
+            if (h.getImplementation() == null || AccessFlags.STATIC.isSet(h.getAccessFlags()) || !h.getReturnType().equals("V")) continue;
+            boolean takes = false;
+            for (CharSequence p : h.getParameterTypes()) takes |= taken.contains(p.toString());
+            if (!takes) continue;
+            List<Instruction> was = instructions(h);
+            int read = -1, reads = 0, call = -1, calls = 0;
+            for (int at = 0; at < was.size(); at++) {
+                Instruction i = was.get(at);
+                if (i.getOpcode() == Opcode.IGET_OBJECT && reference(i) instanceof FieldReference f && f.getDefiningClass().equals(board.getDefiningClass())
+                        && f.getName().equals(board.getName()) && f.getType().equals(board.getType())) { read = at; reads++; }
+                if ((i.getOpcode() == Opcode.INVOKE_STATIC || i.getOpcode() == Opcode.INVOKE_STATIC_RANGE) && reference(i) instanceof MethodReference r
+                        && r.getReturnType().equals(group) && takesOptions(r) && boardBuilder(r.getDefiningClass(), group)) { call = at; calls++; }
+            }
+            if (reads == 0 || calls == 0) continue;
+            pages++;
+            if (reads != 1 || calls != 1 || read > call || call + 2 >= was.size() || was.get(call + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) {
+                fail("the board page menu handler " + h + " no longer reads its board once and keeps the menu built from it");
+                all = false;
+                continue;
+            }
+            int held = firstRegister(was.get(read)), menu = firstRegister(was.get(call + 1));
+            // The event bus: registers the handler's own fields were read into before the build and kept until the hook.
+            Set<Integer> buses = new HashSet<>();
+            for (int at = 0; at < call; at++) {
+                Instruction i = was.get(at);
+                if (i.getOpcode() == Opcode.IGET_OBJECT && reference(i) instanceof FieldReference f && f.getDefiningClass().equals(h.getDefiningClass())) {
+                    int into = firstRegister(i);
+                    boolean kept = true;
+                    for (int later = at + 1; later <= call + 1; later++) kept &= !writes(was.get(later), into);
+                    if (kept) buses.add(into);
+                }
+            }
+            Method m = actual(h);
+            List<Integer> boards = calls(m, boardHook, 1), menus = calls(m, menuHook, 1);
+            boolean hooked = false;
+            if (m != null && boards.size() == 1 && menus.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int b = boards.get(0), at = menus.get(0);
+                List<Integer> passed = at < body.size() ? arguments(body.get(at)) : List.of();
+                hooked = b == read + 1 && body.get(b).getOpcode() == Opcode.INVOKE_STATIC_RANGE && arguments(body.get(b)).equals(List.of(held))
+                        && at == call + 3 && at + 3 < body.size() && passed.size() == 2 && passed.get(0) == menu && buses.contains(passed.get(1))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && firstRegister(body.get(at + 1)) == menu
+                        && body.get(at + 2).getOpcode() == Opcode.CHECK_CAST && firstRegister(body.get(at + 2)) == menu
+                        && group.equals(String.valueOf(reference(body.get(at + 2))))
+                        && onlyFrom(m, b, b - 1) && onlyFrom(m, b + 1, b) && onlyFrom(m, at, at - 1) && onlyFrom(m, at + 3, at + 2);
+                if (hooked) {
+                    remove(m, b, b + 1);
+                    remove(m, at, at + 3);
+                }
+            }
+            if (!hooked) fail(boardHook + " and " + menuHook + " do not take the board, the built menu and the event bus, in place, in " + m);
+            all &= hooked;
+        }
+        if (pages == 0) fail("nothing builds the board page's menu from its event's board");
+        return pages > 0 && all;
     }
 
     /**

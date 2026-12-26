@@ -1,3 +1,126 @@
+## [0.0.14](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.13...v0.0.14) (2026-12-26)
+
+### 🚀 Updated App Support
+
+* **Discord - 359.24 Stable Port (218 patches):** Christmas release targeting Discord `359.24 - Stable` (`359024`) with 218 Morphe patches, updated HBC98 prelude offsets, privacy targets, Metro module IDs, and 29-locale i18n parity
+
+### ✨ New Features
+
+* **Discord - Phoenix Runtime & 32 QuickJS-NG Plugins (Opt-In):** Universal 4-ABI QuickJS-NG runtime (`default = false`) with draggable `MainPhoenix`-only BC Hub pill, animated 3-tab Hub sheet, and 32 starter plugins (adds 15 new plugins including Zalgo cleaner, Unicode confusables, invite sanitizer, ping guard, markdown table hint, extra shortcodes, hidden-chars strip, tone indicators, scam-link guard, calc, unit convert, dice roll, color hex preview, md decode, and spoiler count hint)
+* **Discord - 18 New Patches & Hub Overhaul:** Added 18 new patches bringing the total to 218, upgraded `FeaturePageShell` with color-coded filter bar and `ExtensionsStudio`, upgraded 12 settings pages with plain-English descriptions, added real Live Hub Pill, and wired live hooks (`readMoreCollapse`, `betterPolls`, `alwaysOnline`, `typingSpoofer`, `autoReact`, `quickEditLast`, `showPronouns`, `dynamicPill`)
+* **Discord - Stay on Classic Discord (Opt-In):** Added opt-in **Stay on classic Discord** patch (`default = false`) to force the classic React Native client without silently blocking the Phoenix Runtime lab patch (credit `@Deoxizn`, PR `#90`)
+
+### 🐛 Bug Fixes
+
+* **Discord - 359.24 MessageViewReplyPreview & Label Fixes:** Fixed `359.24` `MessageViewReplyPreview` crash, 15 missing option keys, 16 row icons, `segKeys`, and `bcName` labels (`lab82`)
+* **Discord - Bettercord Lock, Biometrics & Voice DSP:** Fixed `USE_BIOMETRIC` permission crash, declared `biometricManifest` before `bettercordSettings`, hardened launch/resume with Keyguard fallback, synced `voiceChanger` DSP, fixed 5 stale UI screens, and quieted RN 0.86 worklet logs
+* **Discord - Hard Desktop Quest Logout Block (`#45`, `#57`):** Fixed background desktop Quest heartbeats revoking mobile tokens by intentionally blocking desktop-only quests (`PLAY_ON_DESKTOP*`, `STREAM_ON_DESKTOP*`, desktop-only `PLAY_ACTIVITY`) on Android
+* **Discord - Message Highlights, Gemini Nano & Issue `#92`:** Fixed `#84` stale gutter width lookup, `#79` Gemini Nano preview fallback (PR `#83`, `@KuroZantetsuken`), `#92` fix, `quickEditRemember` undeclared identifier, and Hermes record cloning crashes
+
+### 🔧 Improvements
+
+* **Discord - Christmas Release Notes & Known Limitations:** This Christmas release is not fully tested across every device or toggle yet; desktop-only quests remain intentionally blocked on Android to protect logins, Voice Changer is EQ-only for now, and `#50` Display Name Style font preview, `#88` SFX, and Vice City theme fixes are still pending
+* **Discord - Credits & Thanks:** Thanks to `@Deoxizn` (PR `#90` Stay on classic Discord), `@KuroZantetsuken` (PR `#83` Gemini Nano fallback), QuickJS-NG (MIT), and `sunbird-tools` (`sunbird` EUPL-1.2 / `morphe-patches` GPL-3.0) for Phoenix lifecycle notes and reference patterns
+
+## [0.0.14-beta.5](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.4...v0.0.14-beta.5) (2026-12-24)
+
+### ✨ New Features
+
+* **Discord - Phoenix Runtime & BC Hub v2 (Opt-In Beta, 189 patches):** Adds universal 4-ABI QuickJS-NG (`v0.9.0`, 16 KB page-aligned) runtime (`default = false`, opt-in in Morphe), a `MainPhoenix`-only draggable BC Hub pill with edge-snap and saved position, animated 3-tab Hub sheet (`Plugins` with Enable All/Disable All, `Tools`, Material You accent, BC Hub Diagnostics banner), and **17 starter QuickJS plugins** (anti-tracking headers, clean links, code fence lang, event logger, fix embeds, format helpers, link preview hint, no typing notice, quick replies, reveal masked links, silent messages, smart quotes, split messages, spoiler guard, text macros, timestamp builder, word filter). Classic `MainActivity` is untouched
+* **Discord - 120 Hz Motion Presets & Diagnostics:** Added 120 Hz Motion Preset chips (`Instant`, `Snappy Spring`, `Crisp 0.7x`, `Balanced`, `Silky`), unified `isPhoenixAct` detection (`phoenix` / `nativeapp`) with Project Phoenix notice banner, last-auth forensic recorder (`--- Last Auth / Logout Event ---`), and `app.morphe.manager` `<queries>` package visibility for Android 11–17 (`morphe=unknown` fix)
+
+### 🐛 Bug Fixes
+
+* **Discord - Hard Desktop Quest Logout Block (`#45`, `#57`):** Fixed the remaining HTTP 401 logout root cause where background `POST .../quests/.../heartbeat` requests revoked mobile tokens. `questTask()` now unconditionally filters `PLAY_ON_DESKTOP*` and desktop-only `PLAY_ACTIVITY`, and `questRequest()` hard-blocks `desktop=true` heartbeats even when Safe Mode is off. Mobile `WATCH_VIDEO` quests verified `200 OK` 3/3 with zero logout
+* **Discord - Message Highlights Bar Width (`#84`):** Fixed the stale `357.17` hardcoded `GUTTER_WIDTH_DIMEN` (`0x7f070377`) with dynamic `message_gutter_width` lookup on `359.20`
+* **Discord - Display Name Style Fonts (`#50`):** Fixed custom Nitro Display Name Style font visibility regression introduced after `0.0.12` (`lab57`)
+* **Discord - Gemini Nano Preview Fallback (`#79`, PR `#83`):** Fixed `status=0` unavailable devices by falling back to Gemini Nano preview model variants
+* **Discord - Fake Nitro, `revealMaskedLinks` & `sendOps`:** Fixed `revealMaskedLinks` rewriting Fake Nitro Discord CDN emoji/sticker links (`isDiscordMediaCdnUrl`), reordered `sendOps` so text/link transforms run before Fake Nitro and splitting, removed duplicate `_sendMessage` hook, and swapped `Object.assign({})` calls to `cloneRecord` in hot paths
+* **Discord - Boot Warnings & PiP Diagnostics (`#32`):** Fixed `createParserState`, `expandBarHeights`, and Zod `default` hook warning noise via `bcWarnOnce`, replaced 8 raw `global.__r` calls with `safeRequire`, synced `QUEST_WEB_UA` to Chrome/148, and upgraded `BackgroundMedia.kt` PiP `Log.WARN` diagnostics
+
+### 🔧 Improvements
+
+* **Discord - Troubleshooting Docs & CI Hygiene (PR `#85`):** Added `TROUBLESHOOTING.md` (including the `#74`/`#76` `.apkx` + **Optimize for device architecture** workaround for `AppState TurboModule not found`), CI `concurrency`, and `retention-days: 7` artifact retention
+* **Discord - Hub UI Polish & Diagnostics:** Polished Hub UI layout (`lab57`), added `Diagnostics.kt` ABI/Phoenix/auth summary improvements, and cleaned up stray EOF lines
+
+## [0.0.14-beta.4](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.3...v0.0.14-beta.4) (2026-12-19)
+
+### 🚀 Updated App Support
+
+* **Discord - 359.20 Stable Port (188 patches):** Updated HBC98 prelude offsets, all 105 privacy targets, Metro module IDs, R8 DEX fingerprints, and Phoenix diagnostics (`MainPhoenix`, 6 `Rn*` classes, `libkrisp_module.so`, and 5 Hermes flags)
+* **Discord - Russian Localization (`#61`):** Expanded `ru.json` to 4,244 keys (extra keys haven't all been reviewed on-screen yet)
+
+### 🐛 Bug Fixes
+
+* **Discord - Orion-Style Desktop-Only Quest Skip:** Fixed Web Quest Runner to immediately skip `PLAY_ON_DESKTOP`, `PLAY_ON_DESKTOP_V2`, `STREAM_ON_DESKTOP`, and `STREAM_ON_DESKTOP_V2` with zero heartbeats or `api#` probes (avoiding HTTP 401 / code 40001 and logout risk), excludes desktop-only quests from auto-enroll, and removes the **Open Web Quest Runner** prompt on desktop-only quest menus — use official Discord Desktop for those
+* **Discord - Web Quest Runner Reliability (`#64`):** Fixed REST detection, validates `st.api` once during preflight and locks `fetchApi` on failure, shares a bounded bad-candidate cache across concurrent quests and repeat runs, lowers fallback probe timeouts from 12s to 3s, and clarifies HTTP 401/403 skip messages (main Discord login unaffected)
+* **Discord - Auth Safety & Logout Hardening (`#68`):** Fixed logout/auth edge cases with shared `handleAutomationFailure` / `badgePausedForAuth()` guards to pause automation cleanly on 401/403/Safe Mode, added Safe Mode gating for quest executable lookups, stopped repeated `/activities` calls for 404'd games via a bounded `Set` cleared on logout, and updated Badge pause messaging
+* **Discord - Crash & Stability Fixes (`#67`, `#65`, `#62`, `#63`, `#57`, `#32`, `#59`):** Fixed crashes by removing `global.__c()` wipe crashes, fixed Badges Safe Mode bypass, hardened Hide Ignored/Blocked and Account Switcher, added Android 17 PiP `TextureView` fallback, and cleared stale RPC on `CONNECTION_OPEN`
+
+### 🔧 Improvements
+
+* **Discord - Known Bug (Instant Logout with Complete Quests Automatically):** Even in `0.0.14-beta.4`, turning on **Complete Quests automatically** can still trigger an instant logout on launch (Discord rejects a Play/Activity session request, and Quests now pauses Play/Activity quests with *"Paused Play/Activity Quests after session rejection to protect your login"*) — keep **Complete Quests automatically** turned off if you hit logouts while we investigate the remaining background path
+* **Discord - Read First (Pre-release Note):** Sorry for any bugs — I haven't had much time to test every feature on-device, so please expect some rough edges and attach a Troubleshooting log if something breaks
+* **Discord - Account Safety Warnings:** Automation features (Quests, Badges, and similar tools) stay off by default and carry account risk; keep **Safe Mode** handy if Discord behaves unexpectedly
+* **Discord - Fake-Nitro Sticker Warning (`#69`):** Fake-nitro stickers (`freeNitro`) now carry a **Server Caution** label — repeated sticker links can trigger spam strikes (one user reported a 1-day mute/strike in a server), so keep that in mind before using them in servers
+* **Discord - Hub UI, Risk Labels & Accessibility (`#69`):** Replaced overlapping risk badges with clean Caution / Local-only filters and themed status colors, prevented chip clipping, improved Hub tile wrapping, and added accessibility labels
+* **Discord - Diagnostics & Logging:** Added `classic-fallback` Phoenix reporting, filtered noisy Fresco/Metric Monitor/PlayAssetDelivery logcat lines, chunked `patched in:` / `turned on:` boot headers, and refreshed JS boot breadcrumbs cleanly while preserving real crash records
+* **Discord - Not Fully Tested & Known Limitations:** Verified via CI checks and a single-device Android spot-test; video/activity quest completions, long-running Badges / auth-stop paths, and varied Android versions/toggles aren't fully verified yet; optional hooks across 21 shifted `359.20` IDs (including `ZodType`, `createParserState`, and `expand message bar` worklets) safely bail out instead of guessing module IDs
+* **Discord - Thanks:** Big thanks to `@PopSmokeThe2nd`, `@A1692jk`, `@PittePat`, `@ilickft`, `@AbsentS0ul`, `@turtlelua`, `@Obegg`, `@Hailey319` (for reporting the fake-nitro sticker strike on `#69`), and everyone who tested builds, sent logs, and reported issues
+
+## [0.0.14-beta.3](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.2...v0.0.14-beta.3) (2026-12-18)
+
+### ✨ New Features
+
+* **Discord - Quest Claim-Timing Jitter (`#60`):** Wrapped Orbs auto-claim (1,200 ms) and claim-all spacing (900 ms) in `questClaimDelayMs()` when Human-like mode is enabled, scaled by `questsHumanPacing` (brisk ×0.75, balanced ×1.0, cautious ×1.35), plus up to 2 retries over ~10 seconds on failed Orbs auto-claim (OFF mode unchanged)
+* **Discord - Stronger Crash & Phoenix Diagnostics:** Added a single shared build stamp (`0.0.14-beta.3`), getter-safe persistent JS crash breadcrumbs (`bettercord-breadcrumbs.json`) shown above Logcat, a crash-log freshness filter (`[FRESH]` / `[STALE]`), cleaned `.so` matching (dropped bare `|rn|`), and a settled post-React (6,000 ms) `--- Phoenix ---` `.so` snapshot saved to `phoenix_diag.txt` on `MainActivity` resume
+
+### 🐛 Bug Fixes
+
+* **Discord - Chat Swipe & Row `cloneRecord` Crash Fix:** Fixed row and user record modifiers stripping Static Hermes prototype methods when cloning Discord message, user, member, and channel records (including `nitroThemeHasNitro` in `20_social_voice_emoji.js`), preventing crashes when opening or swiping chats
+* **Discord - Boot & Background Metro Crash Fix:** Fixed automatic early-boot Metro and lazy-getter probes (`global.__r`, `Object.keys`, and post-boot timer) that triggered `Requiring unknown module` crashes a few seconds after launch, and moved `labBuild` inside the lazy `$core()` scope
+* **Discord - Theme & Shop Preview Fixes:** Fixed custom, Nitro, and AMOLED theme handling and Shop preview consistency
+
+### 🔧 Improvements
+
+* **Discord - Pre-release Testing Note:** Most changes haven't been thoroughly tested on-device yet — clean boot, themes, and Quest Web Runner on one quest were confirmed on one device, while `#57`, `#50`, `#32`, Quest Web Runner across all quest types, and live Project Phoenix probing are not 100% confirmed across every device or case yet
+* **Discord - Known Issue (Vice City Theme):** The Vice City theme is currently not working in this beta and is tracked for investigation in a follow-up update
+* **Discord - CI, Docs & Contributor DX:** Added hard Metro CI guardrails, pinned Node via `.nvmrc`, refreshed `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FUNDING.yml`, and issue templates, and added `paths-ignore` to `build.yml` for docs-only commits
+
+## [0.0.14-beta.2](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.1...v0.0.14-beta.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Discord - Nitro Gradient Themes (`#47`):** Fixed the Nitro theme selector so unlocked gradient themes open and stay saved properly without snapping back or showing the upsell screen (thanks `@XXXTofig`)
+* **Discord - Quest Web Runner Fixes:** Fixed video quests getting stuck with no progress credited, stopped the runner from picking the wrong internal Discord module, kept progress bars tied to real server progress, and prevented accidental double-starts (not every quest type is guaranteed 100% yet)
+* **Discord - Theme Swatches, Shop Avatars & Startup Warnings:** Fixed core Discord color swatch readability across custom/AMOLED/Material You themes, missing profile avatars on Shop decorations, and 4 Discord 357.17 startup warnings
+
+### 🔧 Improvements
+
+* **Discord - Smoother Quest Progress & Controls:** Added a smooth 1-second timer between server updates, a cleaner summary header, clearer Running/Done/Failed badges, safer Reload resets, and helpful progress checkpoints in logs
+* **Discord - Better Look & Feel on All Phones:** Updated Hub, filter bar, AI quick chips, Read All button, and Quest Web Runner to match Light, Dark, Darker, and AMOLED themes, bumped small text for readability, enlarged tap targets, and improved wrapping on narrow screens and larger font sizes
+* **Discord - Cleaner Diagnostics & Cache Tool:** Added report section toggles, filtered noisy Android system spam out of troubleshooting logs, and added a button to clear disk and Fresco image caches without logging out (thanks `@XXXTofig`, `@pohir88-lang`, `@PittePat`, `@kamadotanjirodemonlayerhashira-web` for testing and reports)
+
+## [0.0.14-beta.1](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.13...v0.0.14-beta.1) (2026-12-16)
+
+### ✨ New Features
+
+* **Discord - Material 3 `YouBar` & Native Sheet Unification (`youBarSettings`):** Added an `openAlert` fallback in `openSimpleSheet`, unified `YouBar` button resolution via `resolveYouBarParts()`, themed the `YouBar` badge via `useThemed`, and added a long-press Quick Sheet on `YouBarSettingsButton`
+* **Discord - Project Phoenix Resilience (`betaFeatures` / `#55` / `#53`):** Enabled passive `phoenixBridge.probe()`, `SETTING_RENDERER_CONFIG` / `SettingsList` lazy export-shape fallbacks, `YouBar` fallback rendering, and `openSettings()` sheet fallback without requiring `betaFeatures` opt-in (`#55`, `#53`, thanks `@ilickft`, `@AbsentS0ul`, `@VinceDQL`)
+
+### 🐛 Bug Fixes
+
+* **Discord - Logged-Out `isStaff` Login Fix (`accountSwitcher`):** Fixed `hookIsStaffForMultiAccount` overriding `isStaff` when no user is logged in (`!currentUser()`), resolving infinite loading on login and passkey flows
+* **Discord - Picture-in-Picture Surface Teardown (`backgroundMedia`):** Fixed PiP overlay surface teardown by adding verified `357.17` `Les/x1;` surface clear calls (`s(TextureView)` / `R(SurfaceView)`) in `BackgroundMedia.restorePipSurface()` (`#32`, thanks `@HUE-Stern`)
+* **Discord - Custom Wallpaper Transparent Bar (`customWallpaper`):** Fixed custom wallpaper transparent bar under the channel title by removing hardcoded `72px` top and `84px` bottom dark scrim overlay bars from `customWallpaperRenderLayer` and `CustomWallpaperAppShell` (`#54`, thanks `@xMO6x`)
+* **Discord - Display Name Style Fonts (`hideCosmetics` / `cleanUsernames`):** Fixed Display Name Style font changes being hidden by decoupling `getDisplayNameFontIdForMobileUser` (`#12069`) behind an opt-in `hideCosmeticsDisplayNameFonts` toggle (default `false`) (`#50`, thanks `@masterwukong`)
+* **Discord - Quest Auto-Logout & Nitro Gradient Themes (`quests`, `nitroThemes`):** Fixed Quest auto-logout and `store.quests.values` / `store.quest.value` errors via `questEntries()`/`questVals()` (`#45`, `#57`, thanks `@pohir88-lang`, `@PittePat`) and fixed Nitro theme gradient persistence under `nitroThemeData` (`#47`, thanks `@XXXTofig`, `@undashdawn`)
+
+### 🔧 Improvements
+
+* **Discord - Morphe Defaults & Chat Translation (`DiscordPatches.kt`):** Added 59 safe `bundledPlugin` JS patches (`#52`, thanks `@Obegg`) plus `"translate"` and `"translateOutgoing"` (`#56`, thanks `@RELIHR`) to `recommendedDefaults`, and deduplicated `knownRuntimeFeatures`
+* **Discord - CI & Pre-Release Automation (`build.yml`):** Added `dev` branch CI triggers, `*-beta*`/`*-dev*`/`*-alpha*`/`*-rc*` `--prerelease --latest=false` publishing, and `port_check.py --self-check` / `audit_all_patches.cjs` gates
+
 ## [0.0.13](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.12...v0.0.13) (2026-12-15)
 
 ### ✨ New Features

@@ -1,7 +1,5 @@
 package app.morphe.patches.deeptotv.ad
 
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.CpuArchitecture
 import app.morphe.patches.all.library.keepArmNativeLibraryPatch
@@ -20,53 +18,48 @@ val hideAdsPatch =
     ) {
         compatibleWith(COMPATIBILITY_DEEPTOTV)
 
+        @Suppress("SpreadOperator")
         dependsOn(
             keepArmNativeLibraryPatch,
             extractMetadataPatch,
-            hexPatch(
-                block = {
-                    when (packageMetadata.versionCode.toInt()) {
-                        204 -> {
-                            cpuArchitectures.forEach { arch ->
-                                var lib = "$NATIVE_LIBRARY_DIRECTORY/${arch.arch}/libapp.so"
+            *Array(2) {
+                hexPatch(
+                    block = {
+                        cpuArchitectures.forEach { arch ->
+                            var lib = "$NATIVE_LIBRARY_DIRECTORY/${arch.arch}/libapp.so"
 
-                                // package:core_models/src/content_model.dart -> ContentModel.fromJson
-                                // ad_campaign -> ads
-                                when (arch) {
-                                    CpuArchitecture.ARMEABI_V7A -> {
-                                        """
-                                            09 2a 85 e2
-                                            13 29 92 e5
-                                        """ asPatternTo """
-                                            0d 2a 85 e2
-                                            7b 26 92 e5
-                                        """ inFile lib
-                                    }
-
-                                    CpuArchitecture.ARM64_V8A -> {
-                                        // ADD X2, X27, #0x11,LSL#12 -> ADD X2, X27, #0x18,LSL#12
-                                        // LDR X2, [X2,#0x520] -> LDR X2, [X2,#0xB48]
-                                        """
-                                            62 47 40 91
-                                            42 90 42 f9
-                                        """ asPatternTo """
-                                            62 63 40 91
-                                            42 a4 45 f9
-                                        """ inFile lib
-                                    }
-
-                                    else -> {}
+                            // package:core_models/src/content_model.dart -> ContentModel.fromJson
+                            // ad_campaign -> ads
+                            when (arch) {
+                                CpuArchitecture.ARMEABI_V7A -> {
+                                    // ADD R2, R5, #0xA000 -> ADD R2, R5, #0xE000
+                                    // LDR R2, [R2,#0x187] -> LDR R2, [R2,#0x10B]
+                                    """
+                                        0a 2a 85 e2
+                                        87 21 92 e5
+                                    """ asPatternTo """
+                                        0e 2a 85 e2
+                                        0b 21 92 e5
+                                    """ inFile lib
                                 }
+
+                                CpuArchitecture.ARM64_V8A -> {
+                                    // ADD X2, X27, #0x12,LSL#12 -> ADD X2, X27, #0x1A,LSL#12
+                                    // LDR X2, [X2,#0x598] -> LDR X2, [X2,#0x70]
+                                    """
+                                        62 4b 40 91
+                                        42 cc 42 f9
+                                    """ asPatternTo """
+                                        62 6b 40 91
+                                        42 38 40 f9
+                                    """ inFile lib
+                                }
+
+                                else -> {}
                             }
                         }
-
-                        else -> {
-                            throw PatchException(
-                                "Unsupported version: ${packageMetadata.versionName}",
-                            )
-                        }
-                    }
-                },
-            ),
+                    },
+                )
+            },
         )
     }

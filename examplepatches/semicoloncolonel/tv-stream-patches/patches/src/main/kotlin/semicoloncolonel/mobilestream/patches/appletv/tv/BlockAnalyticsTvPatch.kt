@@ -59,6 +59,7 @@ val blockAnalyticsTvPatch = resourcePatch(
             "The app also stops downloading updates to its screens between app updates.",
     default = false,
 ) {
+    category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)
 
     execute {

@@ -232,7 +232,10 @@ public final class ExpressiveSheets {
         listener[0] = () -> {
             boolean done;
             try {
-                done = dress(view.getRootView(), top);
+                View root = view.getRootView();
+                Spinners.dress(root, ExpressiveConfig.styled() && ExpressiveConfig.loading,
+                        ExpressiveLook.dark(), root.getResources().getDisplayMetrics().density);
+                done = dress(root, top);
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "expressive: could not dress a sheet: " + ex);
                 done = true;
@@ -811,6 +814,7 @@ public final class ExpressiveSheets {
                     decor.getViewTreeObserver().removeOnPreDrawListener(listening[0]);
                     return true;
                 }
+                Spinners.dress(decor, ExpressiveConfig.loading, true, density);
                 View options = decor.findViewById(ExpressiveLook.id(PEEK_OPTIONS));
                 View image = decor.findViewById(ExpressiveLook.id(PEEK_IMAGE));
                 if (options == null) return true;

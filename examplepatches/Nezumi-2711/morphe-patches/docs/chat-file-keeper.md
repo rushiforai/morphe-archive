@@ -377,7 +377,9 @@ The **Backup vault** row shows in a few words whether the backup is healthy, and
 the dashboard, which never shows keys or passphrases:
 
 - **Overview**: whether something is wrong and what to do about it, server and bucket, network (red when it holds uploads back), files this phone uploaded and messages
-  backed up, each with its last time. **Back up now** does a whole run at once: it backs up messages (when **Back up
+  backed up, each with its last time. **Gone before backup** counts files queued in the last 30 days that Zalo expired
+  before they could be uploaded (green 0 when there are none), and **Missed scan** the files the last scan added ("—"
+  before the first scan). **Back up now** does a whole run at once: it backs up messages (when **Back up
   messages** is on), looks for missed files since Chat File Keeper was turned on (30 days at most), retries every
   waiting file and asks Zalo again for downloads that stopped. The button counts the files left, for up to an hour, and
   a message says how it ended while the page is open. With "Wi-Fi only" on and no Wi-Fi it asks whether this run may

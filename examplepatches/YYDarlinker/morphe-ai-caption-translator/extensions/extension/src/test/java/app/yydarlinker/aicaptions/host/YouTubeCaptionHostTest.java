@@ -426,18 +426,118 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void sourceOnlyKeepsOfficialSecondaryTrackOutOfTheAiStack() {
+    public void sourceOnlyUsesActualAuthoredLanguageAndLoadsOriginalOrThirdTrack() {
         enableOfficialMirror();
         install(true);
         regular(FIRST);
+        var online = new java.util.concurrent.atomic.AtomicInteger();
+        ReflectionHelpers.setStaticField(AuxOnlineWindow.class, "client",
+                new AuxOnlineClient(() -> 0, (url, body, timeout, call) -> {
+                    online.incrementAndGet();
+                    return new AuxOnlineClient.Response(503, "", 0);
+                }));
         setDual(true);
         Manager manager = new Manager(FIRST);
         Track primary = source(FIRST, "fr");
-        manager.tracks = List.of(primary, asr(FIRST, "ja"));
+        manager.tracks = List.of(primary, asr(FIRST, "es"), source(FIRST, "de"));
         commitAuthoredTarget(manager, primary, Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
-        assertFalse(auxiliaryReady());
-        assertEquals(0, sourceRequests.stream().filter(url -> url.contains("lang=ja")).count());
+        await(() -> ORIGINAL.equals(auxiliaryText()), "Spanish original despite Spanish carrier");
+        setSecondary("de", true);
+        await(() -> sourceRequests.stream().anyMatch(url -> url.contains("lang=de"))
+                && ORIGINAL.equals(auxiliaryText()), "authored secondary");
+        setSecondary("fr", true);
+        await(() -> !auxiliaryReady(), "same language retracted");
+        assertEquals(0, online.get());
+        assertEquals(0, provider.getRequestCount());
+    }
+
+    @Test
+    public void directTrackPublishesWhilePausedForOnlineSecondary() {
+        enableOfficialMirror();
+        install(true);
+        regular(FIRST);
+        Manager manager = new Manager(FIRST);
+        Track primary = source(FIRST, "en");
+        manager.tracks = List.of(primary);
+        commit(manager, primary, Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        VideoState.current = VideoState.PAUSED;
+        var requests = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        ReflectionHelpers.setStaticField(AuxOnlineWindow.class, "client",
+                new AuxOnlineClient(() -> 0, (url, body, timeout, call) -> {
+                    requests.add(url);
+                    return new AuxOnlineClient.Response(200, "[[[\"Hallo!\"]]]", 0);
+                }));
+        setSecondary("de", true);
+        await(() -> "Hallo!".equals(auxiliaryText()), "online direct secondary");
+        assertTrue(requests.get(0).endsWith("&sl=en&tl=de&q=Hello+world."));
+        setSecondary("off", true);
+        await(() -> !auxiliaryReady(), "off");
+        assertTrue(shows(ORIGINAL));
+        assertEquals(0, provider.getRequestCount());
+    }
+
+    @Test
+    public void directAsrUsesEdgeAfterThrottleAndCanSwitchToModel() {
+        shortAsr = true;
+        enableOfficialMirror();
+        install(true);
+        regular(FIRST);
+        Manager manager = new Manager(FIRST);
+        Track primary = asr(FIRST, "en");
+        manager.tracks = List.of(primary);
+        var requests = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        ReflectionHelpers.setStaticField(AuxOnlineWindow.class, "client",
+                new AuxOnlineClient(() -> 0, (url, body, timeout, call) -> {
+                    requests.add(url);
+                    if (url.contains("googleapis")) return new AuxOnlineClient.Response(429, "", 0);
+                    return new AuxOnlineClient.Response(200,
+                            "[{\"translations\":[{\"to\":\"de\",\"text\":\"Hallo!\"}]}]", 0);
+                }));
+        setSecondary("de", false);
+        commit(manager, primary, Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        assertTrue(requests.isEmpty());
+        assertEquals("", ReflectionHelpers.getStaticField(CaptionOverlay.class, "auxiliaryLanguage"));
+        setSecondary("de", true);
+        await(() -> "Hallo!".equals(auxiliaryText()), "ASR reading page through Edge");
+        assertEquals(2, requests.size());
+        assertTrue(requests.get(0).contains("sl=en&tl=de&q=Hello+world."));
+        assertTrue(requests.get(1).contains("edge.microsoft.com"));
+        assertEquals(0, provider.getRequestCount());
+        setSecondary("off", true);
+        commit(manager, translated(FIRST, "fr"), Origin.PREFERRED_TRACK, 1);
+        awaitCaption(FRENCH);
+        assertNull(auxiliaryText());
+        commit(manager, primary, Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        assertNull(auxiliaryText());
+        assertEquals(2, requests.size());
+    }
+
+    @Test
+    public void contiguousDirectEventsNeverSubmitAnIntermediateBlank() {
+        contiguous = true;
+        install(true);
+        regular(FIRST);
+        VideoInformation.speed = 2;
+        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        time(5920);
+        var writes = new java.util.ArrayList<String>();
+        caption().addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                writes.add(s.toString());
+            }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+        VideoInformation.position = 6080;
+        // Force a periodic surface scan to coincide with this boundary.
+        ReflectionHelpers.setStaticField(CaptionOverlay.class, "lastScan", -3000L);
+        awaitCaption(NEXT_CUE);
+        assertFalse(writes.toString(), writes.contains(""));
     }
 
     @Test
@@ -624,7 +724,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void automaticPositionProjectsTheCurrentNativeWindowAndRejectsThePreviousVisit() {
+    public void automaticBottomAnchorIgnoresNativeMotionAcrossVisits() {
         enableOfficialMirror();
         install(true);
         regular(FIRST);
@@ -633,20 +733,17 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         commit(new Manager(FIRST), source(FIRST, "fr"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         frames();
-        View host = (View) anchor().getParent();
-        int[] nativeScreen = new int[2], hostScreen = new int[2];
-        window.getLocationOnScreen(nativeScreen);
-        host.getLocationOnScreen(hostScreen);
-        float expected = nativeScreen[1] - hostScreen[1] + window.getHeight() / 2f;
         Rect viewport = CaptionUiGeometryFixture.bounds;
-        assertEquals(expected, NativeCaptionBridge.nativeCaptionCenter(host, viewport), 1f);
-        assertEquals(expected, anchor().getY() + anchor().getHeight() / 2f, 1f);
+        int height = viewport.height();
+        int expected = viewport.top + height * 15 / 200 + (height * 85 / 100) * 95 / 100;
+        assertEquals(expected, anchor().getY() + anchor().getHeight(), 1f);
+        window.setTranslationY(20f);
+        frames();
+        assertEquals(expected, anchor().getY() + anchor().getHeight(), 1f);
         regular(SECOND);
         commit(new Manager(SECOND), source(SECOND, "fr"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
-        assertTrue(Float.isNaN(NativeCaptionBridge.nativeCaptionCenter((View) anchor().getParent(), viewport)));
-        assertEquals(viewport.top + viewport.height() * .82f,
-                anchor().getY() + anchor().getHeight() / 2f, 1f);
+        assertEquals(expected, anchor().getY() + anchor().getHeight(), 1f);
     }
 
     @Test
@@ -968,6 +1065,10 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         VideoInformation.videoId = FIRST;
         try {
             VideoInformation.onReadTime = () -> assertFalse(Thread.holdsLock(CaptionPlayer.class));
+            assertTrue(CaptionPlayer.clock(FIRST).available);
+            VideoInformation.onReadTime = () -> { throw new IllegalStateException(); };
+            assertSame(TranslationRuntime.ClockSample.UNAVAILABLE, CaptionPlayer.clock(FIRST));
+            VideoInformation.onReadTime = null;
             assertTrue(CaptionPlayer.clock(FIRST).available);
             VideoInformation.onReadTime = CaptionPlayer::resetClock;
             assertSame(TranslationRuntime.ClockSample.UNAVAILABLE, CaptionPlayer.clock(FIRST));
@@ -1888,6 +1989,25 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         assertEquals(sources, sourceRequests.size());
     }
 
+    @Test public void diagnosticRingsKeepSurfaceEvidenceAcrossStreamingBursts() {
+        var context = org.robolectric.RuntimeEnvironment.getApplication();
+        CaptionDiagnostics.clear(context);
+        CaptionDiagnostics.mark(context, "VISIT_OPEN", "visit=42");
+        CaptionDiagnostics.display(1, "state=MINIPLAYER;mask=false");
+        for (int i = 0; i < 1000; i++) {
+            CaptionDiagnostics.layout(i, 42, "SHOWN", "BOTTOM", 700, 680, i, 80, 700 - i, 40);
+            CaptionDiagnostics.mark(context, "REBUILD_UNIT_MODE", "count=" + i);
+        }
+        String history = CaptionDiagnostics.history(context);
+        assertTrue(history.contains("VISIT_OPEN visit=42"));
+        assertTrue(history.contains("DISPLAY\n"));
+        assertTrue(history.contains("state=MINIPLAYER;mask=false"));
+        assertTrue(history.contains("LAYOUT\ndropped=616"));
+        assertTrue(history.contains("frame=999;visit=42"));
+        CaptionDiagnostics.clear(context);
+        assertFalse(CaptionDiagnostics.history(context).contains("frame=999"));
+    }
+
     @Test
     public void diagnosticSummarySurvivesTheRingBuffer() {
         var context = org.robolectric.RuntimeEnvironment.getApplication();
@@ -2124,6 +2244,97 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
                 .toList();
         assertEquals(List.of("callback=fixtureCallback;exception=java.lang.IllegalStateException;method=firstMethod"),
                 failures);
+    }
+
+    @Test public void sourceMiniCommit() { checkMiniCommit(false, false); }
+    @Test public void uploadedMiniCommit() { checkMiniCommit(true, false); }
+    @Test public void modelMiniCommit() { checkMiniCommit(false, true); }
+
+    private void checkMiniCommit(boolean uploaded, boolean model) {
+        enableOfficialMirror();
+        twoCues = true;
+        install(true);
+        regular(FIRST);
+        VideoState.current = VideoState.PAUSED;
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        if (uploaded) commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
+        else commit(manager, model ? translated(FIRST, "fr") : source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
+        String first = model ? FRENCH : ORIGINAL;
+        awaitCaption(first);
+        window.assertMasked();
+        CaptionUiGeometryFixture.bounds = new Rect(520, 600, 900, 830);
+        CaptionUiGeometryFixture.miniplayer = true;
+        type(WATCH_WHILE_MINIMIZED);
+        assertFalse(shows(first));
+        window.assertRestored(Color.BLUE);
+        awaitCaption(first);
+        window.assertMasked();
+        time(5100);
+        assertFalse(shows(first));
+        window.assertMasked();
+        time(6500);
+        awaitCaption(model ? NEXT_FRENCH : NEXT_CUE);
+        window.assertMasked();
+        type(WATCH_WHILE_MAXIMIZED);
+        window.assertRestored(Color.BLUE);
+        if (!model) assertTrue(modelRequests.isEmpty());
+    }
+
+    @Test public void previousShortsExitDoesNotBlockMiniCommit() {
+        enableOfficialMirror();
+        install(true);
+        regular(FIRST);
+        shorts(true, true);
+        shorts(false, false);
+        regular(SECOND);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(SECOND), source(SECOND, "fr"), Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        CaptionUiGeometryFixture.miniplayer = true;
+        type(WATCH_WHILE_MINIMIZED);
+        assertEquals(CaptionPlayer.MINIPLAYER, CaptionPlayer.state());
+        assertFalse(CaptionPlayer.shortsExitBlocked());
+        awaitCaption(ORIGINAL);
+        window.assertMasked();
+    }
+
+    @Test public void missingPlayerTypeCannotExposeAnUnmaskedCaption() {
+        enableOfficialMirror();
+        install(true);
+        current = null;
+        video(FIRST);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), source(FIRST, "fr"), Origin.PREFERRED_TRACK, 1);
+        await(CaptionRuntimePorts::sessionOwnsDisplay, "source available");
+        frames();
+        assertEquals(CaptionPlayer.UNKNOWN, CaptionPlayer.state());
+        assertFalse(shows(ORIGINAL));
+        window.assertRestored(Color.BLUE);
+        type(WATCH_WHILE_MAXIMIZED);
+        awaitCaption(ORIGINAL);
+        window.assertMasked();
+    }
+
+    @Test public void automaticBaselineSurvivesRepeatedRelayout() {
+        enableOfficialMirror();
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        window.setTranslationY(140f);
+        commit(new Manager(FIRST), source(FIRST, "fr"), Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        frames();
+        float top = anchor().getY();
+        window.requestLayout();
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(top, anchor().getY(), 1f);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(top, anchor().getY(), 1f);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(top, anchor().getY(), 1f);
+        frames();
+        assertEquals(top, anchor().getY(), 1f);
     }
 
     @Test

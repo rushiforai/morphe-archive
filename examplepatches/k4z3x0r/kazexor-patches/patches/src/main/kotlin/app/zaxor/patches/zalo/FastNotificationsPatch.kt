@@ -14,13 +14,13 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import org.w3c.dom.Element
 
-private object FastNotifFcmMessageFingerprint : Fingerprint(
+internal object FastNotifFcmMessageFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/service/ZaloFirebaseMessagingService;",
     returnType = "V",
     parameters = listOf("Lcom/google/firebase/messaging/RemoteMessage;"),
 )
 
-private object FastNotifSocketReconnectFingerprint : Fingerprint(
+internal object FastNotifSocketReconnectFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "I"),
     filters = listOf(
@@ -30,7 +30,7 @@ private object FastNotifSocketReconnectFingerprint : Fingerprint(
     ),
 )
 
-private object FastNotifSocketCheckReconnectFingerprint : Fingerprint(
+internal object FastNotifSocketCheckReconnectFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
     filters = listOf(
@@ -48,6 +48,7 @@ private val REQUIRED_FAST_NOTIF_PERMISSIONS = listOf(
 
 /** Idempotently ensures required permissions and declares the opt-in specialUse Keep-Alive service. */
 private val fastNotificationsManifestPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     execute {
         document("AndroidManifest.xml").use { doc ->
             val manifest = doc.documentElement
@@ -89,9 +90,9 @@ private val fastNotificationsManifestPatch = patch {
 }
 
 internal val fastNotificationsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, fastNotificationsManifestPatch)
+    dependsOn(fastNotificationsManifestPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

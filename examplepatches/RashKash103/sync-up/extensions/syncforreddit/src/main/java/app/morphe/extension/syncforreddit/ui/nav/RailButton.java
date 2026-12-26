@@ -61,6 +61,12 @@ public final class RailButton {
         return fab != null && railOf.get(fab) != null;
     }
 
+    /** Whether the reader has chosen the button in the side bar, read from the settings alone. */
+    public static boolean chosen() {
+        return FloatingBar.floating() && SyncUpSettings.flag(FloatingBar.BESIDE, true)
+                && SyncUpSettings.flag(IN_THE_RAIL, true);
+    }
+
     /** What the reader has chosen: the button in the side bar where there is one. */
     private static boolean wanted(View fab) {
         if (!FloatingBar.floating() || !SyncUpSettings.flag(FloatingBar.BESIDE, true)

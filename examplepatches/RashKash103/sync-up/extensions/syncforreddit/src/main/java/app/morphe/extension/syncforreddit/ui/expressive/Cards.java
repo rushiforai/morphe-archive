@@ -352,6 +352,7 @@ final class Cards {
             boolean feed = inPostsList(strip);
             boolean wanted = on && (feed ? ExpressiveConfig.viewSlides : ExpressiveConfig.threadPost);
             Kept kept = slides.get(right);
+            if (!wanted) roundSlide(strip, false, dark, density);
             if (!wanted) {
                 if (kept != null) {
                     slides.remove(right);
@@ -415,6 +416,7 @@ final class Cards {
                 }
                 trailing(strip, kept, dark, density);
                 chips(kept, dark, density);
+                roundSlide(strip, feed && ExpressiveConfig.roundSlides, dark, density);
                 for (View chip : kept.chips.keySet()) {
                     if (chip instanceof android.widget.TextView) {
                         android.widget.TextView words = (android.widget.TextView) chip;
@@ -427,6 +429,170 @@ final class Cards {
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "expressive: could not draw a slide's controls: " + ex);
             }
+        }
+    }
+
+    /**
+     * Each slide's row, by the row, with its margins, outline, clipping, and ground before it was
+     * made a rounded card, and the ground and color it was given (issue #88).
+     */
+    private static final Map<View, Object[]> slideRows =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * A slide as a rounded card on the container, set in from the edges and a little apart from
+     * the next, as Cards' posts are. The row is the one under the posts list that holds the
+     * slide's strip; it is recycled, so what it had is noted and given back where it stops being
+     * a slide or the switch is turned off, and its ground is put on again where Sync paints the
+     * row as it binds it.
+     */
+    private static void roundSlide(View strip, boolean wanted, boolean dark, float density) {
+        View row = strip;
+        while (row.getParent() instanceof View && !(row.getParent() instanceof
+                androidx.recyclerview.widget.RecyclerView)) {
+            row = (View) row.getParent();
+        }
+        if (!(row.getParent() instanceof androidx.recyclerview.widget.RecyclerView)) return;
+        Object[] had = slideRows.get(row);
+        if (!wanted) {
+            if (had == null) return;
+            slideRows.remove(row);
+            row.setOutlineProvider((ViewOutlineProvider) had[1]);
+            row.setClipToOutline((Boolean) had[2]);
+            if (row.getBackground() == had[4]) row.setBackground((Drawable) had[3]);
+            if (had[6] != null && had[7] != null) cornerPainter(had[6], had[7]);
+            return;
+        }
+        float corner = 24 * density;
+        // Drawn set in on the row rather than by narrowing it: Sync sizes a slide's picture
+        // from the full width as it binds the row, so a narrower row fitted the picture inside
+        // a frame too tall for it and left a band above it.
+        int side = Math.round(6 * density);
+        int apart = Math.round(3 * density);
+        if (had == null) {
+            int[] margins = new int[4];
+            // Sync rounds a slide's picture by painting its corners in the feed's color, from a
+            // painter the picture's frame holds and calls after drawing, and a video under it is
+            // a surface no clip reaches. Clipping took the painted corners away, and painting
+            // over them was painted over in turn, so the painter itself is swapped for one in
+            // the card's color, and Sync's given back with the row.
+            View picture = row.findViewById(ExpressiveLook.id("image_wrapper"));
+            had = new Object[] {margins, row.getOutlineProvider(), row.getClipToOutline(),
+                    row.getBackground(), null, 0, picture, null};
+            slideRows.put(row, had);
+            row.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(side, apart, view.getWidth() - side,
+                            view.getHeight() - apart, corner);
+                }
+            });
+            row.setClipToOutline(true);
+        }
+        int fill = Colors.container(dark);
+        if (had[4] == null || row.getBackground() != had[4] || (int) had[5] != fill) {
+            // Drawn set in by hand: an InsetDrawable reports its insets as padding, which took the
+            // place of the row's own and ran the words to the card's edge.
+            Drawable ground = new SlideCard(fill, corner, side, apart);
+            had[4] = ground;
+            had[5] = fill;
+            row.setBackground(ground);
+            Object painter = had[6] == null ? null : corners(fill, 16 * density);
+            if (painter != null) {
+                Object was = cornerPainter(had[6], painter);
+                if (had[7] == null) had[7] = was;
+            }
+        }
+    }
+
+    /** A slide's card: a rounded rectangle set in from the row's edges, with no padding. */
+    private static final class SlideCard extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final float corner;
+        private final int side;
+        private final int apart;
+
+        SlideCard(int color, float corner, int side, int apart) {
+            paint.setColor(color);
+            this.corner = corner;
+            this.side = side;
+            this.apart = apart;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            rect.set(bounds.left + side, bounds.top + apart, bounds.right - side,
+                    bounds.bottom - apart);
+            canvas.drawRoundRect(rect, corner, corner, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /**
+     * Sync's corner painter on a picture's frame, swapped for another.
+     *
+     * @return The painter it held, or null where it has none or cannot be reached.
+     */
+    @Nullable
+    private static Object cornerPainter(Object frame, Object painter) {
+        try {
+            Class<?> kind = Class.forName("jb.c");
+            for (java.lang.reflect.Field field : frame.getClass().getDeclaredFields()) {
+                if (field.getType() != kind) continue;
+                field.setAccessible(true);
+                Object was = field.get(frame);
+                // Told the size first, which Sync's own painter is only told as the frame changes.
+                if (frame instanceof View) {
+                    View view = (View) frame;
+                    kind.getMethod("a", int.class, int.class, int.class, int.class)
+                            .invoke(painter, view.getWidth(), view.getHeight(), 0, 0);
+                }
+                field.set(frame, painter);
+                if (frame instanceof View) ((View) frame).invalidate();
+                return was;
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "expressive: could not paint a slide's picture's corners: " + ex);
+        }
+        return null;
+    }
+
+    /** A corner painter in Sync's own shape: told the frame's size, then asked to paint. */
+    @Nullable
+    private static Object corners(int color, float radius) {
+        try {
+            Class<?> kind = Class.forName("jb.c");
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(color);
+            android.graphics.Path path = new android.graphics.Path();
+            return java.lang.reflect.Proxy.newProxyInstance(kind.getClassLoader(),
+                    new Class<?>[] {kind}, (proxy, method, args) -> {
+                        if ("a".equals(method.getName()) && args != null && args.length == 4) {
+                            int w = (Integer) args[0];
+                            int h = (Integer) args[1];
+                            path.rewind();
+                            if (w > 0 && h > 0) {
+                                path.setFillType(android.graphics.Path.FillType.INVERSE_WINDING);
+                                path.addRoundRect(new RectF(0, 0, w, h), radius, radius,
+                                        android.graphics.Path.Direction.CW);
+                            }
+                        } else if ("b".equals(method.getName()) && args != null
+                                && args[0] instanceof Canvas && !path.isEmpty()) {
+                            ((Canvas) args[0]).drawPath(path, paint);
+                        } else if ("hashCode".equals(method.getName())) {
+                            return System.identityHashCode(proxy);
+                        } else if ("equals".equals(method.getName())) {
+                            return args != null && proxy == args[0];
+                        }
+                        return null;
+                    });
+        } catch (Throwable ex) {
+            return null;
         }
     }
 

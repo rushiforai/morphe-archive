@@ -1,12 +1,10 @@
 package app.nogoogle.gboard.voice;
 
 import android.Manifest;
-import android.content.Context;
-import android.content.Intent;
+import android.animation.LayoutTransition;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
@@ -20,8 +18,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
-import android.view.inputmethod.InputMethodManager;
-import android.view.inputmethod.InputMethodSubtype;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
@@ -29,6 +25,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.nogoogle.gboard.KeyboardNote;
+import app.nogoogle.gboard.Look;
 import app.nogoogle.gboard.NoGoogleSettings;
 import app.nogoogle.gboard.ModMenuActivity;
 import app.nogoogle.gboard.translate.LocalTranslate;
@@ -40,6 +38,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -64,6 +63,11 @@ public final class VoiceController {
     private static final float VAD_OFF = 0.35f;
     private static final long UNLOAD_AFTER_MS = 3 * 60_000;
     private static final long PROGRESS_EVERY_MS = 200;
+    // The languages Whisper has. With any other code it starts from a wrong marker instead of finding out itself.
+    private static final List<String> LANGUAGES = Arrays.asList(("en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi "
+            + "fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy "
+            + "ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl "
+            + "mg as tt haw ln ha ba jw su").split(" "));
 
     private static WeakReference<InputMethodService> imeRef = new WeakReference<>(null);
     private static VoiceController active;
@@ -92,6 +96,7 @@ public final class VoiceController {
     private PopupWindow popup;
     private TextView status;
     private ProgressBar level;
+    private Button done;
 
     // Recorded audio. The recorder appends; the worker reads [committed, total).
     private final Object audioLock = new Object();
@@ -110,7 +115,7 @@ public final class VoiceController {
 
     private VoiceController(InputMethodService ime, File model) {
         this.ime = ime;
-        this.language = currentLanguage(ime);
+        this.language = currentLanguage();
         this.model = model;
     }
 
@@ -119,6 +124,12 @@ public final class VoiceController {
         imeRef = new WeakReference<>(service);
         NoGoogleSettings.prefs();
         LocalTranslate.prewarm();
+    }
+
+    /** Patched into the check that turns the mic key gray, as Gboard does in incognito: not when nothing leaves the phone. */
+    public static boolean micOff(boolean incognito) {
+        String engine = NoGoogleSettings.str(NoGoogleSettings.VOICE_ENGINE);
+        return incognito && !"whisper".equals(engine) && !"futo".equals(engine);
     }
 
     /**
@@ -149,17 +160,13 @@ public final class VoiceController {
         }
         if (ime.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(ime, "Allow microphone access for offline voice typing",
-                    Toast.LENGTH_LONG).show();
-            Intent i = new Intent(ime, ModMenuActivity.class)
-                    .putExtra(ModMenuActivity.EXTRA_REQUEST_MIC, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ime.startActivity(i);
+            ime.startActivity(ModMenuActivity.intent(ime, ModMenuActivity.SECTION_VOICE)
+                    .putExtra(ModMenuActivity.EXTRA_REQUEST_MIC, true));
             return;
         }
         File model = Models.mainModel();
         if (model == null) {
-            ModMenuActivity.openModels(ime, "Voice typing needs the Whisper model. Download it here.");
+            ModMenuActivity.open(ime, ModMenuActivity.SECTION_VOICE);
             return;
         }
         VoiceController c = new VoiceController(ime, model);
@@ -196,9 +203,10 @@ public final class VoiceController {
     /** After Done: the share of the recording transcribed so far (estimated within a phrase). */
     private void showProgress() {
         if (popup == null || cancelled) return;
+        done.setVisibility(View.INVISIBLE); // Cancel stays where it is: a second tap on Done must not hit it
+        level.setIndeterminate(!modelReady);
         if (!modelReady) {
             status.setText("Loading the voice model…");
-            level.setProgress(0);
         } else {
             int p = percentDone();
             status.setText("Transcribing… " + p + "%");
@@ -314,7 +322,8 @@ public final class VoiceController {
                     }
                 } else {
                     n = rec.read(chunk, 0, chunkLen);
-                    if (n <= 0) continue;
+                    if (n < 0) throw new IOException("code " + n); // Android took it away
+                    if (n == 0) continue;
                 }
                 double sum = 0;
                 int end;
@@ -654,31 +663,30 @@ public final class VoiceController {
         return Math.max(1, NoGoogleSettings.integer(NoGoogleSettings.VOICE_THREADS));
     }
 
-    /** Whisper language code for the active keyboard language ("" = auto-detect). */
-    private static String currentLanguage(Context context) {
-        try {
-            InputMethodManager imm = context.getSystemService(InputMethodManager.class);
-            InputMethodSubtype st = imm.getCurrentInputMethodSubtype();
-            String tag = st == null ? "" : st.getLanguageTag();
-            if (tag == null || tag.isEmpty()) tag = st == null ? "" : st.getLocale();
-            String lang = tag.replace('_', '-').split("-")[0].toLowerCase(Locale.ROOT);
-            switch (lang) {
-                case "iw": return "he";
-                case "in": return "id";
-                case "ji": return "yi";
-                case "fil": return "tl";
-                case "nb":
-                case "nn": return "no";
-                default: return lang.length() == 2 || lang.length() == 3 ? lang : "";
-            }
-        } catch (Throwable t) {
-            return "";
+    /** Whisper's code for the keyboard's language ("" when it doesn't have it: then it finds out itself). */
+    private static String currentLanguage() {
+        Locale keyboard = keyboardLanguage();
+        String lang = keyboard == null ? "" : keyboard.getLanguage();
+        switch (lang) {
+            case "iw": lang = "he"; break;
+            case "in": lang = "id"; break;
+            case "ji": lang = "yi"; break;
+            case "jv": lang = "jw"; break;
+            case "fil": lang = "tl"; break;
+            case "nb":
+            case "nn": lang = "no"; break;
         }
+        return LANGUAGES.contains(lang) ? lang : "";
+    }
+
+    /** The language Gboard is typing in; the patch puts Gboard's own method here. */
+    private static Locale keyboardLanguage() {
+        return null;
     }
 
     private String label() {
         String lang = language.isEmpty() ? "auto" : new Locale(language).getDisplayLanguage();
-        return "Listening · " + lang + ". Tap Done when finished";
+        return "Listening · " + lang;
     }
 
     private void setLevel(float rms) {
@@ -689,7 +697,7 @@ public final class VoiceController {
     }
 
     private void fail(String message) {
-        main.post(() -> Toast.makeText(ime, message, Toast.LENGTH_LONG).show());
+        KeyboardNote.show(message);
     }
 
     private int dp(float v) {
@@ -712,51 +720,58 @@ public final class VoiceController {
         }
     }
 
+    private Button button(LinearLayout buttons, String text, boolean main, Runnable tap) {
+        Button b = new Button(ime, null, android.R.attr.borderlessButtonStyle);
+        b.setText(text);
+        Look.pill(b, main);
+        b.setOnClickListener(v -> tap.run());
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        at.setMarginStart(dp(8));
+        buttons.addView(b, at);
+        return b;
+    }
+
     private void showPanel() {
         try {
             View decor = ime.getWindow().getWindow().getDecorView();
-            boolean dark = (ime.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            int bg = dark ? 0xF0202124 : 0xF0F1F3F4;
-            int fg = dark ? Color.WHITE : 0xFF202124;
-
+            boolean dark = Look.night(ime);
+            boolean sideways = ime.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
             LinearLayout root = new LinearLayout(ime);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setPadding(dp(16), dp(12), dp(16), dp(12));
-            GradientDrawable shape = new GradientDrawable();
-            shape.setColor(bg);
-            shape.setCornerRadius(dp(16));
-            root.setBackground(shape);
+            root.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); // little room there
+            root.setGravity(Gravity.CENTER_VERTICAL);
+            root.setPadding(dp(24), dp(12), dp(24), dp(8));
+            root.setBackground(Look.dialog(ime));
 
             status = new TextView(ime);
-            status.setTextColor(fg);
-            status.setTextSize(15);
+            status.setTextColor(ime.getColor(dark ? android.R.color.system_neutral1_50 : android.R.color.system_neutral1_900));
+            status.setTextSize(16);
             status.setText(label());
-            root.addView(status);
-
             level = new ProgressBar(ime, null, android.R.attr.progressBarStyleHorizontal);
             level.setMax(100);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
-            lp.topMargin = dp(8);
-            root.addView(level, lp);
+            ColorStateList accent = ColorStateList.valueOf(
+                    ime.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600));
+            level.setProgressTintList(accent);
+            level.setIndeterminateTintList(accent);
+            LinearLayout state = new LinearLayout(ime);
+            state.setOrientation(LinearLayout.VERTICAL);
+            state.setPadding(0, 0, sideways ? dp(16) : 0, 0);
+            state.addView(status);
+            state.addView(level, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20)));
+            root.addView(state, new LinearLayout.LayoutParams(sideways ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, sideways ? 1 : 0));
 
             LinearLayout buttons = new LinearLayout(ime);
             buttons.setGravity(Gravity.END);
-            Button cancel = new Button(ime, null, android.R.attr.borderlessButtonStyle);
-            cancel.setText("Cancel");
-            cancel.setTextColor(fg);
-            cancel.setOnClickListener(v -> cancel());
-            Button done = new Button(ime, null, android.R.attr.borderlessButtonStyle);
-            done.setText("Done");
-            done.setTextColor(fg);
-            done.setOnClickListener(v -> stop());
-            buttons.addView(cancel);
-            buttons.addView(done);
+            buttons.setLayoutTransition(new LayoutTransition()); // Done fades out once it's tapped
+            button(buttons, "Cancel", false, this::cancel);
+            done = button(buttons, "Done", true, this::stop);
             root.addView(buttons);
 
             int width = decor.getWidth() - dp(16);
             popup = new PopupWindow(root, width, ViewGroup.LayoutParams.WRAP_CONTENT);
             popup.setClippingEnabled(false);
+            popup.setAnimationStyle(android.R.style.Animation_InputMethod);
             int top = keyboardTop(decor);
             if (top > 0) { // above the keyboard, which stays visible
                 root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),

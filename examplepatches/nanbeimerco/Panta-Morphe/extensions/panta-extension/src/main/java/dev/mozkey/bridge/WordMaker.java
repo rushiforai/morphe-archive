@@ -726,6 +726,30 @@ final class WordMaker {
         return b.toString();
     }
 
+    /**
+     * What a field keeps of [composing], behind [before]: an n at its end is ん in a reading, and in
+     * a word behind Japanese or by itself (らーめn), not behind letters (Python, 3n, C#n).
+     */
+    static String settled(String before, String composing, boolean reading) {
+        int n = composing.length() - 1;
+        if (n < 0 || (composing.charAt(n) != 'n' && composing.charAt(n) != '\uFF4E')) return composing;
+        String b = n > 0 ? composing.substring(0, n) : before;
+        if (!reading && !b.isEmpty() && !isJapanese(b.codePointBefore(b.length()))) return composing;
+        return composing.substring(0, n) + "ん";
+    }
+
+    /** What a field takes of [text], pasted: one line, of a reading only the kana, [room] at most. */
+    static String pasted(String text, boolean reading, int room) {
+        String t = text.replaceAll("[\\p{Cntrl}\u2028\u2029]", "").trim();
+        if (reading) t = hiragana(t);
+        StringBuilder b = new StringBuilder();
+        for (int c : t.codePoints().toArray()) {
+            if (b.length() + Character.charCount(c) > room) break;
+            if (!reading || isHiragana(c) || c == 0x30FC) b.appendCodePoint(c);
+        }
+        return b.toString();
+    }
+
     static boolean allHiragana(String s) {
         for (int c : s.codePoints().toArray()) if (!isHiragana(c) && c != 0x30FC) return false;
         return !s.isEmpty();

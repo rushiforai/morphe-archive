@@ -34,6 +34,18 @@ internal class EngineOffloadGateway(
         ledger.account?.let { ManualBackup.cancel(context, it.accountId, keys) }
     }
 
+    override fun uploadsAllowed(): WifiOnly.Uploads {
+        val prefs = OffloadPrefs(context)
+        return WifiOnly.uploads(prefs.wifiOnly(), WifiGuard.link(context)).also {
+            if (it != WifiOnly.Uploads.GO) {
+                // Saved, so they are asked for on Wi-Fi even when Photos is closed in between.
+                prefs.setHeldForWifi(true)
+            }
+        }
+    }
+
+    override fun online(): Boolean = WifiGuard.link(context) != Link.NONE
+
     override fun rescanFolder() {
         BackupFolderEnforcer.rescanFolder(context, BackupFolderEnforcer.exportFolder())
     }
@@ -193,6 +205,10 @@ internal class EngineOffloadGateway(
 
     override fun scheduleRecheck(delayMs: Long, deadlineMs: Long) {
         SafeOffloadJobService.schedule(context, delayMs, deadlineMs)
+    }
+
+    override fun recheckOnWifi() {
+        SafeOffloadJobService.scheduleOnWifi(context)
     }
 
     override fun cancelRecheck() {

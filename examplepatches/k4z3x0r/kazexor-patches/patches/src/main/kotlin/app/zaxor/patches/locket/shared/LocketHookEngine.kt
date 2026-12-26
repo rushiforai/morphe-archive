@@ -35,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -579,4 +580,164 @@ private fun Instruction.isWidgetOptionsRead(): Boolean {
     val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     return ref.definingClass == WIDGET_MANAGER && ref.name == "getAppWidgetOptions" &&
         ref.parameterTypes == listOf("I") && ref.returnType == WIDGET_OPTIONS
+}
+
+private val viewMomentFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("markMomentAsViewed"),
+)
+
+private val markReadFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("markAsRead"),
+)
+
+internal fun BytecodePatchContext.installViewReceiptHook() =
+    viewMomentFingerprint.method.guardMomentViewReport()
+
+internal fun MutableMethod.guardMomentViewReport() {
+    val body = instructions.toList()
+    val name = body.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "markMomentAsViewed"
+    }
+    val request = body.subList(0, name).indexOfLast { it.opcode == Opcode.NEW_INSTANCE }
+    // The serializer load just before the request object frees its register, so it is safe to borrow.
+    val start = request - 1
+    check(start >= 0 && body[start].opcode == Opcode.SGET_OBJECT) { "Unexpected Locket view request code" }
+    val register = (body[start] as OneRegisterInstruction).registerA
+    addInstructionsWithLabels(
+        start,
+        """
+            invoke-static {}, $HOOKS_CLASS->hideMomentView()Z
+            move-result v$register
+            if-eqz v$register, :kx_report_view
+            sget-object v$register, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            return-object v$register
+        """.trimIndent(),
+        ExternalLabel("kx_report_view", instructions.elementAt(start)),
+    )
+}
+
+internal fun BytecodePatchContext.installReadReceiptHooks() =
+    markReadFingerprint.method.filterReadReceipts()
+
+internal fun MutableMethod.filterReadReceipts() {
+    val command = parameterTypes.first().toString()
+
+    // Outgoing messages carry the sender's own receipt choice.
+    val flag = instructions.withIndex().single { (_, ins) ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == command && ref.parameterTypes.isEmpty() && ref.returnType == "Z"
+    }.index + 1
+    val flagRegister = (instructions.elementAt(flag) as OneRegisterInstruction).registerA
+    addInstructions(
+        flag + 1,
+        """
+            invoke-static {v$flagRegister}, $HOOKS_CLASS->readReceiptFlag(Z)Z
+            move-result v$flagRegister
+        """.trimIndent(),
+    )
+
+    // The read request is encoded to JSON and handed to the named server call.
+    val call = instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "markAsRead"
+    } + 1
+    val bodyRegister = (instructions.elementAt(call) as FiveRegisterInstruction).registerE
+    addInstructions(
+        call,
+        """
+            invoke-static {v$bodyRegister}, $HOOKS_CLASS->readReceiptBody(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$bodyRegister
+        """.trimIndent(),
+    )
+}
+
+private val historyPlayerFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("bufferForPlaybackAfterRebufferMs"),
+    custom = { method, _ -> method.implementation?.instructions?.any { it.isVolumeCall() } == true },
+)
+
+private fun Instruction.isVolumeCall(): Boolean {
+    val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return opcode == Opcode.INVOKE_VIRTUAL && ref.returnType == "V" && ref.parameterTypes.map { it.toString() } == listOf("F")
+}
+
+internal fun BytecodePatchContext.installHistoryVideoSoundHook() =
+    historyPlayerFingerprint.method.filterHistoryVideoVolume()
+
+internal fun MutableMethod.filterHistoryVideoVolume() {
+    val call = instructions.withIndex().single { it.value.isVolumeCall() }
+    val register = (call.value as FiveRegisterInstruction).registerD
+    addInstructions(
+        call.index,
+        """
+            invoke-static {v$register}, $HOOKS_CLASS->historyVideoVolume(F)F
+            move-result v$register
+        """.trimIndent(),
+    )
+}
+
+private val cameraZoomTextFingerprint = Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    strings = listOf("CameraZoom(minimum="),
+)
+
+internal fun BytecodePatchContext.installVolumeZoomHooks() {
+    val zoomType = cameraZoomTextFingerprint.method.definingClass
+    val camera = Fingerprint(returnType = zoomType).method
+    val cls = mutableClassDefBy(camera.definingClass)
+    val setter = cls.methods.single {
+        it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == listOf("F", "Z")
+    }
+    // The zoom setter already reaches the camera control, which also owns the flashlight.
+    val torch = torchPath(setter.instructions.toList()) { control, result ->
+        mutableClassDefBy(control).methods.singleOrNull {
+            it.returnType == result && it.parameterTypes.map { type -> type.toString() } == listOf("Z")
+        }?.name
+    }
+    camera.reportZoomState(listOfNotNull(setter.name, torch).joinToString(","))
+    cls.methods.single { it.name == "close" && it.parameterTypes.isEmpty() }
+        .addInstructions(0, "invoke-static {}, $HOOKS_CLASS->detachZoomCamera()V")
+}
+
+/**
+ * Returns "field,getter,method" leading from the camera to its torch switch, or null when the zoom
+ * setter no longer has that shape. [torchOn] names the control method returning the given type.
+ */
+internal fun torchPath(code: List<Instruction>, torchOn: (control: String, result: String) -> String?): String? {
+    fun method(index: Int) = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+    val apply = code.indices.singleOrNull { i ->
+        val ref = method(i)
+        ref != null && ref.parameterTypes.map { it.toString() } == listOf("F") && ref.returnType.startsWith("L") &&
+            !ref.returnType.startsWith("Ljava/")
+    } ?: return null
+    val control = method(apply)!!
+    val getter = (apply - 1 downTo 0).firstOrNull { i ->
+        method(i)?.let { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") } == true
+    }?.let { method(it) } ?: return null
+    val field = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        .firstOrNull { it.type == getter.definingClass } ?: return null
+    val torch = torchOn(control.definingClass, control.returnType) ?: return null
+    return "${field.name},${getter.name},$torch"
+}
+
+/** Hands the hook the camera on entry and each computed zoom state just before it is returned. */
+internal fun MutableMethod.reportZoomState(setter: String) {
+    // v0 is the only local and nothing is live in it on entry.
+    check(implementation!!.registerCount - parameterTypes.size - 1 >= 1) { "No local register for the zoom hook" }
+    instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }.toList()
+        .asReversed()
+        .forEach { index ->
+            val result = (instructions.elementAt(index) as OneRegisterInstruction).registerA
+            addInstructions(index, "invoke-static/range {v$result .. v$result}, $HOOKS_CLASS->zoomState(Ljava/lang/Object;)V")
+        }
+    addInstructions(
+        0,
+        """
+            const-string v0, "$setter"
+            invoke-static {p0, v0}, $HOOKS_CLASS->attachZoomCamera(Ljava/lang/Object;Ljava/lang/String;)V
+        """.trimIndent(),
+    )
 }

@@ -4,10 +4,7 @@ Package `se.hedekonsult.sparkle`, supported target `2.4.1` (versionCode `204011`
 TV only — the manifest requires `android.software.leanback`).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/sparkle/`](../../patches/src/main/kotlin/dev/hyzor/patches/sparkle/).
 
-| Patch | Default | What it does |
-|---|---|---|
-| Enable Plus | on | Unlocks the Plus features: DVR, timeshift, multiview, VOD, multi-source setup and channel/category editing. Client side only. |
-| Disable tracking | on | Stops Google Analytics for Firebase, Crashlytics and Firebase Sessions collection, and removes the advertising-ID and install-attribution permissions. |
+Both patches are on by default.
 
 ## How the app decides you have Plus
 
@@ -74,7 +71,7 @@ app code calls `FirebaseAnalytics` directly. The telemetry is the SDK's automati
 `AnalyticsConnectorRegistrar` component then calls `AppMeasurement`, so Google Analytics for
 Firebase starts and reports `first_open`, `session_start`, `user_engagement`, screen views and
 the advertising ID by itself. Crashlytics starts through `CrashlyticsRegistrar`; its
-`DataCollectionArbiter` (`i9.d0` in 2.4.0 and 2.4.1) reads the
+`DataCollectionArbiter` (`i9.d0`) reads the
 `firebase_crashlytics_collection_enabled` manifest flag and the SDK's own preference. Firebase
 Sessions has a separate registrar and reports sessions through DataTransport.
 
@@ -89,9 +86,9 @@ switch would enable crash collection on the next start too.
 
 | Hook | Why |
 |---|---|
-| `kh.y.e(Context, int, int, String)Z` | the gatekeeper; forced to `true` (found by signature — the class name is obfuscated and moved `ph.b0` → `kh.x` → `kh.y`) |
+| `kh.y.e(Context, int, int, String)Z` | the gatekeeper; forced to `true` (found by signature, because the class name is obfuscated) |
 | `kh.y.I(Context)Z` | device check, optional (degrades to stock behaviour if it moves) |
-| `MainActivity.I(int)` | forced mask `0xFF`; found by the `sync_internal` literals (2.4.0 called it `K(int)`, 2.3.1 `H(int)`) |
+| `MainActivity.I(int)` | forced mask `0xFF`; found by the `sync_internal` literals |
 | `MainActivity.onCreate(Bundle)` | seeds `startup_time = 1000` |
 | `LibUtils.x(MainActivity)` | skips the native `xpoe32871a` handshake |
 | `LibUtils.h(Context, ArrayList)` | billing mask → `0xFF` |
@@ -100,45 +97,27 @@ switch would enable crash collection on the next start too.
 | `LibUtils.f/e/c/u/a/v/g/b()` | feature bits, pinned to the constants above |
 | `LibUtils.i..t()` | plan / SKU names, so the UI reads "Plus" |
 | `LibUtils.p/q(Context)` | native prompt strings, blanked |
-| `SetupActivity$j.i1(Bundle)` | seeds the setup wizard's root mask field before the billing helper is created (the `(Bundle)V` arguments hook; `g1` in 2.4.0) |
-| `SetupActivity$j.g2` | re-asserts the root mask to `0xFF` whenever the overview renders (the billing callbacks also write it; the failure one stores `0`; `e2` in 2.4.0) |
+| `SetupActivity$j.i1(Bundle)` | seeds the setup wizard's root mask field before the billing helper is created |
+| `SetupActivity$j.g2` | re-asserts the root mask to `0xFF` whenever the overview renders (the billing callbacks also write it; the failure one stores `0`) |
 | `SetupActivity$a/$c/$e/$g/$i/$l.i1` | clamps each setup fragment's cached `sync_internal` to `0xFF` |
 | `res/values/dimens.xml` | caps `movie/series_image_background_*` at 960 x 540dp (see below) |
 
-`LibUtils` method names are pinned by the native library and were identical in 2.3.1, 2.4.0 and
-2.4.1; the patch looks them up by name + exact signature and fails with the signature it wanted
-rather than hooking the wrong overload.
+`LibUtils` method names are pinned by the native library and have not changed since 2.3.1; the patch looks
+them up by name and exact signature.
 
-The setup wizard needed its own fix, which the first cut of this port missed. Its fragments
-(`SetupActivity$a` … `$l`) read `sync_internal` from their arguments in their `(Bundle)V`
-arguments hook (`i1` in 2.4.1, `g1` in 2.4.0) and keep it in an `int` field, but the arguments
-are built from the parent fragment's copy, and the root (`SetupActivity$j`) gets its copy from
-the **Play Billing callback**. On a device where Play is absent, that callback never runs, the
-tree stays at 0, and the setup screens stay locked even though the gatekeeper returns true —
-observed on the TV emulator as a greyed-out *"Add XMLTV epg (Purchase Sparkle TV Plus)"* while
-the overview's *Add new source* still worked (it is shown when no sources exist).
+The setup wizard needs its own hooks. Its fragments (`SetupActivity$a` … `$l`) read `sync_internal` from
+their arguments and keep it in an `int` field, but the root (`SetupActivity$j`) gets its copy from the
+**Play Billing callback**. Without Play that callback never runs, and with a billing error it stores `0`,
+so the setup screens stay locked (a greyed-out *"Add XMLTV epg (Purchase Sparkle TV Plus)"*) even though the
+gatekeeper returns true. That is why the patch seeds the root field, re-asserts it in the updater that
+every billing callback calls next, and clamps the six fragments that cache the extra. `$b`, `$d`, `$h` and
+`$k` read the extra and discard it; the scan tells them apart by the type of the first field store after
+the read.
 
-The callback is not the only writer, though: the root's billing-failure callback stores `0`
-into the field and then calls the root's static updater. A seed alone would therefore not
-survive a Play install that reports an error. The patch does three things:
-
-1. seeds the field in `SetupActivity$j`'s arguments hook, before the billing helper is created;
-2. re-asserts `0xFF` at the top of its static `(itself)V` updater (`g2` in 2.4.1, `e2` in 2.4.0),
-   which renders the setup rows and is what every billing callback calls next;
-3. clamps the store in each of the six fragments that caches the extra
-   (`$a`/`$c`/`$e`/`$g`/`$i`/`$l`).
-
-`$b`, `$d`, `$h` and `$k` read the extra and discard it, so they are left alone — the scan tells
-them apart by the type of the first field store after the read (object vs `int`), which is also
-why upstream's "first int field" heuristic would have failed on `SetupActivity$d` (no `int` field
-in 2.4.0).
-
-The arguments hook and the updater are found by shape, not by name: R8 renamed `g1` → `i1` and
-`e2` → `g2` in 2.4.1, which is exactly the drift that broke a name-based scan. The hook is the
-only `(Bundle)V` method in each fragment; the six caching fragments' hooks are the ones that
-read `sync_internal` (the root's hook does not — its field comes from the billing callback, so
-the clamp scan keys on the literal but the root seed keys on shape alone). The updater is the
-only static `(itself)V` method among the fragments.
+The methods are found by shape, because R8 renames them on every update. The arguments hook is the only
+`(Bundle)V` method in each fragment, and the updater is the only static `(itself)V` method. The
+`sync_internal` literal identifies only the six caching fragments: the root's hook does not read it, so
+requiring the literal there fails the apply.
 
 ### VOD artwork on 4K screens
 
@@ -149,10 +128,9 @@ full-screen background loaded through Glide, with `movie_image_background_*` and
 to draw it (`Canvas: trying to draw too large(256000000bytes) bitmap`) and force-finishes the
 activity, which looks like Movies/Series bouncing straight back to the previous page.
 
-The patch caps those four `dimen` values at `960dp` x `540dp` in an internal resource patch.
-That is still 3840 x 2160 at density 4, so a 4K screen loses nothing, while the bitmap drops to
-32 MB. It was reproduced on the 3840 x 2160 / 640 dpi emulator (crash before the cap, both list
-screens render after it).
+The patch caps those four `dimen` values at `960dp` x `540dp`, which is still 3840 x 2160 at density 4,
+while the bitmap drops to 32 MB. The crash was reproduced on the 3840 x 2160 / 640 dpi emulator; both list
+screens render with the cap.
 
 ## What the Disable tracking patch changes
 
@@ -165,11 +143,7 @@ screens render after it).
 
 ## First-run onboarding
 
-On a TV device the app opens its **setup wizard**, which is exactly the surface the setup patch
-unlocks: before the fix its fragments read `sync_internal` as `0` and every paid row rendered
-locked ("Add XMLTV epg (Purchase Sparkle TV Plus)"). With the patch the wizard's rows are
-usable, and the overview's **Add new source** is available when no sources exist.
-
+On a TV device the app opens its **setup wizard**, which is the surface the setup hooks unlock.
 Clean-install tap path on 2.4.1 (TV emulator, no sign-in or permission needed first):
 
 1. Overview — **Setup input sources** / *Add, edit or remove sources*: **Add new source**,
@@ -190,113 +164,46 @@ Shortcut: none recorded (no deep-link/`am start` shortcut — `SetupActivity` an
 
 ## Verification
 
-Static:
+Bundle of 2026-12-12, Morphe CLI 2.6.3, applied with `--validate` (11 classes mutable). Every hook, the
+four dimens and the tracking manifest changes were read back from the patched APK.
 
-- `tools/verify_fingerprints.py` resolves every Sparkle anchor on the 2.4.1 APK (26 checks,
-  including the Crashlytics `i9/d0.a()Z` gate — the class kept its 2.4.0 name).
-- The bundle was applied with `--validate` (Morphe CLI 2.6.3, 2026-12-12; 11 classes mutated
-  across both patches: `kh/y`, `MainActivity`, `LibUtils`, `SetupActivity$j`, the six setup
-  fragments `$a`/`$c`/`$e`/`$g`/`$i`/`$l`, and Crashlytics' `i9/d0`), and the new DEX
-  (`classes2.dex`) was read back with `dexdump` to confirm each injection (`const/16 v0, 0x1;
-  return v0` at the top of `kh.y.e` and of the device check `kh.y.I`, `const/16 .., 0xff` at the
-  top of `MainActivity.I`, `startup_time = 1000` + `apply()` in `onCreate`, the `0xff` writes to
-  `SetupActivity$j.y0` in both `i1` and `g2`, one `const/16 .. 255` clamp in each of the six
-  setup fragments, the `LibUtils` constants (`h` → `0xff`, `u` → `0x8`, …), …). The patched APK
-  is signed with the project key (`07c15a63…`, `apksigner verify --min-sdk-version 24`).
-- The four VOD background dimens read back as `960dp` x `540dp` from the patched APK
-  (`aapt2 dump resources`).
-- The tracking patch was applied in the same `--validate` run. The patched APK has the twelve
-  `firebase_*`/`google_analytics_*` flags, none of the AD_ID/`ACCESS_ADSERVICES_*`/install-referrer
-  permissions, and the four analytics components with `android:enabled="false"` (`aapt2 dump
-  xmltree`). The new DEX starts `i9/d0.a()Z` with `const/4 v0, 0x0; return v0`.
+On the Android TV emulator `Television_4K` (API 36, x86_64, 3840 x 2160 / 640 dpi, no Play Store), with a
+local test m3u and XMLTV:
 
-Device (Android TV emulator `Television_4K`, `sdk_google_atv64_x86_64`, API 36, x86_64,
-3840 x 2160 / 640 dpi, local test m3u + XMLTV served from the host at `10.0.2.2:18080`, no Play
-Store and no purchases; Morphe CLI 2.6.3 apply of 2026-12-12; the physical-device pass is still
-pending):
+- Cold start reaches `SetupActivity` with no crash, `IncompatibleDeviceActivity` or signature warning, and
+  `liblibutilsJNI.so` loads.
+- Playlist and EPG setup is unlocked end to end: **Add XMLTV epg** is enabled, the source syncs, and
+  `MainActivity` renders its Channels / Program guide / DVR tiles enabled.
+- `logcat` shows `FA: App measurement deactivated via the manifest` and `FirebaseSessions: Sessions SDK
+  disabled through data collection`, with no event or upload line. (An `FA-SVC … ERR_CONNECTION_REFUSED`
+  line comes from Play services itself.) `dumpsys package` has no `AD_ID`, `ACCESS_ADSERVICES_*` or
+  install-referrer permission.
 
-- Cold start reaches the setup flow (`SetupActivity`) with no crash, no
-  `IncompatibleDeviceActivity` and no unknown-signature warning. `liblibutilsJNI.so` loads from
-  the patched APK (`classes2.dex` caller, `nativeloader … ok`).
-- `Setup input sources` → `Add new source` opens the source-type list (Playlist (m3u), Xtream
-  Codes, HDHomeRun, Stalker Portal, Plex (Beta), Tvheadend, Tvheadend (HTSP)) with no purchase
-  prompt.
-- **Playlist + EPG setup is unlocked end to end**: the Playlist form renders, the wizard fetched
-  the test m3u, and the **Add epg sources** page shows **Add XMLTV epg** enabled with no
-  *(Purchase Sparkle TV Plus)* suffix — the exact row that was greyed out before the
-  setup-fragment mask fix. The XMLTV form and the final *Change source settings* step
-  (**Add**) complete, the source appears in the overview, **Done** syncs it
-  (*Finish: Channels: 1*) and **Close** lands on `MainActivity`, whose Channels /
-  Program guide / DVR tiles all render enabled. No `FATAL EXCEPTION` at any point.
-- **Disable tracking**: cold-start `logcat` shows `FA: App measurement deactivated via the
-  manifest` and `FirebaseSessions: Sessions SDK disabled through data collection. Events will
-  not be sent.`, with no `Logging event` / `Uploading events` / `Upload scheduled` line.
-  `adb shell dumpsys package se.hedekonsult.sparkle` lists no `AD_ID`, `ACCESS_ADSERVICES_*` or
-  install-referrer permission. (One `FA-SVC … ERR_CONNECTION_REFUSED` line from the GMS core
-  process also appears on this emulator — a failed measurement upload attempt by Play services
-  itself, not an event log; the app-side deactivation above is what the patch controls.)
+**Only exercised on 2.4.0**, with the same hooks: live playback, timeshift, VOD and the Movies/Series
+screens, DVR, multiview, category/EPG editing, and collection staying off with *Send diagnostic
+information* on.
 
-Not exercised on 2.4.1: live playback and timeshift (the test m3u's stream URL pointed at the
-emulator's own loopback, so the player could only show the fixture's connection error; the
-cached playlist was not re-synced to a reachable stream), VOD playback and the Movies/Series
-list screens (no VOD source configured; the artwork cap is static-verified above), DVR
-scheduling/playback, multiview, and category/EPG editing. All of those were exercised on the
-2.4.0 device pass with identical hook semantics (gatekeeper forced true, `0xFF` mask,
-`LibUtils.u()` pinning the timeshift bit; the timeshift session/buffer classes are never
-touched), but they are **not** re-verified on 2.4.1 — the physical-device pass still owes them.
-
-The billing-failure path (the root's billing-failure callback storing `0`) is **not** exercised
-on this emulator because Play is absent. The patch re-asserts the root mask in the static
-updater (`g2` in 2.4.1) so that path cannot re-lock the setup wizard, but the claim needs a
-physical device with Play installed; a physical-device pass is pending. The *Send diagnostic
-information* switch behaviour was verified on the 2.4.0 pass (collection stays off with it on)
-and is not re-verified on 2.4.1.
+**Not exercised:** a physical TV, and the billing-failure path, which needs a device with Play installed.
 
 ## Known issues and limits
 
-- The Analytics and Crashlytics SDKs still initialise locally; the patch stops collection and
-  upload, not the class loading. Crashlytics still installs its exception handler, but its gate
-  returns `false` and it does not report. That is deliberate: removing the Firebase provider
-  would break the rest of the SDK startup.
-- Crashlytics can still write crash/non-fatal records to its local store (verbose `logcat` shows
-  `Persisting non-fatal event`), but the forced gate keeps them out of the upload queue; no
-  `enqueued to DataTransport`/upload line appears. This is the same local persistence the stock
-  build has with *Send diagnostic information* off.
-- *Settings → About → Send diagnostic information* remains visible. Flipping it writes the
-  app's `diagnostics` preference, calls the Crashlytics setter and generates/displays the app's
-  local `installation_id` UUID, but the forced gate keeps collection off and the UUID is not
-  uploaded. A fresh install defaults it off; an in-place install preserves the previous value,
-  so turn it off once after installing over a build where it was on. Removing the switch or the
-  UUID would need a separate resource/UI patch.
-- Firebase Installations may still create a Firebase installation ID if a Firebase product asks
-  for one. With Analytics, Crashlytics and Sessions off nothing measurement-related is sent; no
+- The Analytics and Crashlytics SDKs still initialise locally, because removing the Firebase provider
+  would break the rest of the SDK startup. Crashlytics can still write records to its local store
+  (`Persisting non-fatal event`), but the forced gate keeps them out of the upload queue.
+- *Settings → About → Send diagnostic information* remains visible. Flipping it writes the `diagnostics`
+  preference and shows a local `installation_id` UUID, which is not uploaded. A fresh install defaults it
+  off; an in-place install keeps the previous value, so turn it off once.
+- Firebase Installations may still create an installation ID if a Firebase product asks for one. No
   `firebaseinstallations.googleapis.com` access appeared in `logcat`.
-- This is client-side only. Sparkle's account, sharing and licence checks are untouched, and a
-  server-side entitlement is never changed.
+- Client-side only: Sparkle's account, sharing and licence checks on the server are untouched.
 
 ## Port notes
 
-Ported from the `slight-patches` upstream patch, which targets 2.3.1 only. The 2.4.0 drift was
-mechanical (obfuscated names) plus one architecture change (the mask distribution moved from
-`MainActivity.H(int)` into the billing path around `MainActivity.K(int)` and the fragment
-callbacks). Anchors here are structural — gatekeeper by signature, `MainActivity.K` by its
-`sync_internal` literal, `LibUtils` by `libutilsJNI` — so the next update should need fewer
-re-derivations than the upstream file did.
+*Enable Plus* is ported from the `slight-patches` upstream patch, which targets 2.3.1 only. *Disable
+tracking* is original.
 
-2.4.1 (versionCode `204011`) drift was purely mechanical, and it caught the one place that was
-still name-based: the setup fragments' arguments hook renamed `g1` → `i1` and the overview
-updater `e2` → `g2`, the gatekeeper class moved `kh.x` → `kh.y` (device check `H` → `I` in the
-same class), the sync distributor renamed `K` → `I`, and the billing wrapper moved `lh/f` →
-`lh/g`. Everything else held: `LibUtils`'s 25 JNI-pinned methods are identical (same native
-bridge names), the prompt-switch bit mapping (`u/a/v/g`) is unchanged, the Crashlytics gate
-kept its `i9.d0.a()Z` name, and the manifest/dimens shapes are unchanged. The setup scan is now
-structural (hook = the only `(Bundle)V` method; caching fragments identified by the
-`sync_internal` literal; updater = the only static `(itself)V` method), so the next rename
-should not break it. One subtlety the rename exposed: the overview root's hook does **not**
-read `sync_internal` (its field comes from the billing callback), so requiring the literal in
-the root seed selector fails the apply — the literal only identifies the six caching fragments.
-
-The tracking patch is original. For a future target, re-resolve the Crashlytics gate through its
-`"Crashlytics automatic data collection "` literal (the class and method names are R8 output) and
-re-check the manifest flag names against the new Firebase SDK; the rest of the patch is standard
-Firebase Analytics/Crashlytics/Sessions suppression.
+- 2.3.1 → 2.4.0 moved the mask distribution from `MainActivity` into the billing path (`lh/g` in 2.4.1) and
+  the fragment callbacks. 2.4.0 → 2.4.1 was only renames; the anchors are structural now, so the next
+  rename should not break them.
+- For a new target, re-resolve the Crashlytics gate through its `"Crashlytics automatic data collection "`
+  literal and re-check the manifest flag names against the new Firebase SDK.

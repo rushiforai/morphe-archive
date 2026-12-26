@@ -6,7 +6,6 @@ import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.behaviour.reddit.media.GalleryListing;
-import app.edbfi.runtime.reddit.api.RedditApi;
 import app.edbfi.runtime.reddit.media.ImageProbe;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -18,8 +17,8 @@ import org.json.JSONException;
  * viewer needs to wait for image lookups.
  */
 public final class PostListings {
-    // Match rif's timeout. Each page is read once so the probe needs no cache.
-    private static final ImageProbe IMAGES = new ImageProbe(Http.NETWORK, 20_000, false);
+    // As long as rif's own requests wait.
+    private static final int TIMEOUT_MS = 20_000;
 
     private PostListings() {}
 
@@ -39,8 +38,8 @@ public final class PostListings {
         String post = PostPage.pagePostId(request);
         if (post == null) return body;
         try {
-            byte[] page = Http.read(body, RedditApi.MAX_BYTES);
-            return new ByteArrayInputStream(GalleryListing.read(page, post, viewer ? IMAGES.lookup() : null));
+            byte[] page = Http.read(body, PostPage.MAX_BYTES);
+            return new ByteArrayInputStream(GalleryListing.read(page, post, viewer ? new ImageProbe(Http.NETWORK, TIMEOUT_MS) : null));
         } catch (IOException error) {
             Log.w("edbfi", "Failed to read post " + post, error);
             throw error;

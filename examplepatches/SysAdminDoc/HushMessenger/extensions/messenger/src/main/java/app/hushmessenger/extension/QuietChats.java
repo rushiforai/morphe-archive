@@ -1,5 +1,6 @@
 package app.hushmessenger.extension;
 
+import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import java.util.Iterator;
 import java.util.Map;
@@ -15,6 +16,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * An encrypted chat's push is gated earlier still, in Messenger's native code, which files a muted chat's message as
  * already shown before any of this runs. {@link MuteQuery} takes that gate out while the switch is on, and the push
  * then reaches the same check and the same drop as every other chat.
+ *
+ * With Messenger's notifications off in Android, nothing reaches the check at all. Messenger's push token
+ * registration tells Facebook they're off, and the likeliest reason is that Facebook then stops pushing (#377). While
+ * the switch is on, the registration reports them on and an off messages channel at the default importance, so the
+ * pushes keep coming. Android's own setting stays as it is, so it still shows none of them.
  *
  * The check and the notification manager run on one push, a moment apart, so a mark only lasts {@link #HOLD_MS}. A chat
  * that notifies again clears its mark on its next message.
@@ -66,6 +72,14 @@ final class QuietChats {
         if (thread == null) return;
         if (restricted && wanted()) mark(String.valueOf(thread));
         else QUIET.remove(String.valueOf(thread));
+    }
+
+    /** Whether the push registration says Android shows Messenger's notifications: yes while the switch is on. */
+    static boolean pushShown(boolean shown) { return shown || wanted(); }
+
+    /** The messages channel's importance the registration sends: an off channel goes as the default while the switch is on. */
+    static int pushImportance(int importance) {
+        return importance == NotificationManager.IMPORTANCE_NONE && wanted() ? NotificationManager.IMPORTANCE_DEFAULT : importance;
     }
 
     static boolean isQuiet(Object thread) {

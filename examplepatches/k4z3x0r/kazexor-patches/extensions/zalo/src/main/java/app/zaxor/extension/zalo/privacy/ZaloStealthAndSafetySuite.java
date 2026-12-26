@@ -197,7 +197,7 @@ public final class ZaloStealthAndSafetySuite {
             snap.put(ZaxorPrefs.PHISHING_LINK_GUARD, prefs.getBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, true));
             snap.put(ZaxorPrefs.VN_SCAM_SHIELD_ENABLED, prefs.getBoolean(ZaxorPrefs.VN_SCAM_SHIELD_ENABLED, false));
             snap.put(ZaxorPrefs.CONFIRM_BEFORE_CALL, prefs.getBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, true));
-            snap.put(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, prefs.getBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, true));
+            snap.put(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, prefs.getBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, false));
 
             prefs.edit()
                 .putString(ZaxorPrefs.SENIOR_SAFE_MODE_SNAPSHOT, snap.toString())
@@ -243,7 +243,7 @@ public final class ZaloStealthAndSafetySuite {
                 ed.putBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, snap.optBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, true));
                 ed.putBoolean(ZaxorPrefs.VN_SCAM_SHIELD_ENABLED, snap.optBoolean(ZaxorPrefs.VN_SCAM_SHIELD_ENABLED, false));
                 ed.putBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, snap.optBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, true));
-                ed.putBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, snap.optBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, true));
+                ed.putBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, snap.optBoolean(ZaxorPrefs.WAVE_V_CONFIRM_UNFRIEND_LEAVE, false));
             } catch (Throwable ignored) { }
         }
         ed.remove(ZaxorPrefs.SENIOR_SAFE_MODE_SNAPSHOT).apply();

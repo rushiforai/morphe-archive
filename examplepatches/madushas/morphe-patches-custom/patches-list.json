@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.1",
+  "version": "1.4.3",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -5285,6 +5285,55 @@
       "options": []
     },
     {
+      "name": "Hide premium reminders",
+      "description": "Hides Grok's Try Premium pill, sidebar and settings Upgrade banners, model-picker premium card and subscription offer nags. Chat, sign-in, account state, model access and quotas are unchanged. Switchable from Morphe settings at runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "1.2.67-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11267201
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide upgrade nudges",
       "description": "Suppresses client-side Copilot AI upsell nudges and the premium feature upsell bottom sheet. Does not unlock Copilot Pro/Cowork Premium or remove server-driven trial/upgrade banners. Off by default.",
       "default": false,
@@ -7116,8 +7165,8 @@
     },
     {
       "name": "OpenStreetMap base map (no API key)",
-      "description": "Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. Off by default; requires internet access for map tiles.",
-      "default": false,
+      "description": "Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. On by default; requires internet access for map tiles.",
+      "default": true,
       "category": "Fixes",
       "compatiblePackages": [
         {

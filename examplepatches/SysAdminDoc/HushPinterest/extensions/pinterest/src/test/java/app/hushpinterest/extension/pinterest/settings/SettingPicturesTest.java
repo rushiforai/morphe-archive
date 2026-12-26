@@ -81,6 +81,7 @@ public class SettingPicturesTest {
         CHOICES.put("action_image_size_shows", new String[]{"Width and height", "Width, height and file size"});
         CHOICES.put("action_board_tab_position", new String[]{"Where Pinterest puts it", "Top center"});
         CHOICES.put("action_board_sheet_size", new String[]{"Pinterest's own height", "Full screen"});
+        CHOICES.put("action_long_press_menu", new String[]{"Round menu", "List of buttons"});
         CHOICES.put("action_nav_badge_color", new String[]{"Pinterest's red", "Your color"});
         CHOICES.put("action_save_button_color", new String[]{"Pinterest's red", "Your color"});
     }

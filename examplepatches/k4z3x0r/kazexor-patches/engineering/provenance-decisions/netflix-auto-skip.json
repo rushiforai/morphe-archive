@@ -1,0 +1,18 @@
+{
+  "patch": "Smart Auto-Skip Intros & Recaps",
+  "package": "com.netflix.mediaclient",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "DEX of Netflix 9.96.1 build 16 74920."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Identifies intro and recap states by the button text their branch loads, and passes the state object straight to the runtime.",
+    "third_party_source_viewed": true
+  },
+  "upstream": []
+}

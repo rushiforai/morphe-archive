@@ -26,11 +26,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.reflect.Method;
-import java.net.HttpURLConnection;
 import java.net.IDN;
-import java.net.InetAddress;
-import java.net.URI;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,8 +37,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
@@ -83,11 +81,10 @@ public final class PhishingLinkGuard {
     public static final String REASON_SHORTENER = "shortener";
     public static final String REASON_BIDI_OVERRIDE = "bidi_override";
 
-    private static final int MAX_REDIRECT_HOPS = 5;
-    private static final int HEAD_TIMEOUT_MS = 3500;
     private static final long APPROVAL_TTL_MS = 15_000L;
 
-    private static final ExecutorService UNSHORTEN_EXECUTOR = Executors.newCachedThreadPool(r -> {
+    private static final ThreadPoolExecutor UNSHORTEN_EXECUTOR = new ThreadPoolExecutor(2, 2, 15L,
+        TimeUnit.SECONDS, new ArrayBlockingQueue<>(4), r -> {
         Thread t = new Thread(r, "zaxor-link-guard");
         t.setDaemon(true);
         return t;
@@ -414,6 +411,10 @@ public final class PhishingLinkGuard {
             if (b0 == 172 && b1 >= 16 && b1 <= 31) return false; // RFC1918
             if (b0 == 192 && b1 == 168) return false; // RFC1918
             if (b0 == 192 && b1 == 0 && (raw[2] & 0xFF) == 0) return false; // IETF protocol
+            int b2 = raw[2] & 0xFF;
+            if ((b0 == 192 && b1 == 0 && b2 == 2) || (b0 == 198 && b1 == 51 && b2 == 100)
+                    || (b0 == 203 && b1 == 0 && b2 == 113)) return false; // documentation
+            if (b0 == 192 && b1 == 88 && b2 == 99) return false; // deprecated 6to4 relay
             if (b0 == 198 && (b1 == 18 || b1 == 19)) return false; // benchmarking
             if (b0 >= 224) return false; // multicast + reserved
             return true;
@@ -427,18 +428,13 @@ public final class PhishingLinkGuard {
             if (v4Mapped && (raw[10] & 0xFF) == 0xFF && (raw[11] & 0xFF) == 0xFF) {
                 return isPublicIpBytes(new byte[] { raw[12], raw[13], raw[14], raw[15] });
             }
-            // :: and ::1
-            boolean allZeroPrefix = true;
-            for (int i = 0; i < 15; i++) {
-                if (raw[i] != 0) { allZeroPrefix = false; break; }
-            }
-            if (allZeroPrefix && ((raw[15] & 0xFF) == 0 || (raw[15] & 0xFF) == 1)) return false;
             int first = raw[0] & 0xFF;
             int second = raw[1] & 0xFF;
-            if ((first & 0xFE) == 0xFC) return false; // fc00::/7 ULA
-            if (first == 0xFE && (second & 0xC0) == 0x80) return false; // fe80::/10 link-local
-            if (first == 0xFE && (second & 0xC0) == 0xC0) return false; // fec0::/10 site-local
-            if (first == 0xFF) return false; // multicast
+            int third = raw[2] & 0xFF, fourth = raw[3] & 0xFF;
+            if ((first & 0xE0) != 0x20) return false; // Only global unicast 2000::/3.
+            if (first == 0x20 && second == 2) return false; // 6to4
+            if (first == 0x20 && second == 1 && (third < 2 || (third == 0x0d && fourth == 0xb8))) return false;
+            if (first == 0x3f && second == 0xff && (third & 0xF0) == 0) return false; // documentation 3fff::/20
             return true;
         }
         return false;
@@ -446,68 +442,10 @@ public final class PhishingLinkGuard {
 
     /** Resolves a shortened URL using strict HEAD-only, SSRF-hardened, non-cookie hops. */
     public static String resolveShortenerHeadOnly(String startUrl) {
-        if (startUrl == null) return null;
-        String current = startUrl.trim();
-        for (int hop = 0; hop < MAX_REDIRECT_HOPS; hop++) {
-            HttpURLConnection conn = null;
-            try {
-                URI uri = new URI(current);
-                String scheme = uri.getScheme();
-                if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-                    return current;
-                }
-                if (uri.getRawUserInfo() != null) return current;
-                String host = uri.getHost();
-                if (host == null || host.isEmpty() || !isAllPublicAddresses(host)) {
-                    return current;
-                }
-                URL url = uri.toURL();
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("HEAD");
-                conn.setInstanceFollowRedirects(false);
-                conn.setUseCaches(false);
-                conn.setConnectTimeout(HEAD_TIMEOUT_MS);
-                conn.setReadTimeout(HEAD_TIMEOUT_MS);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) ZaxorLinkGuard/1.0");
-                int code = conn.getResponseCode();
-                if (code >= 300 && code < 400) {
-                    String location = conn.getHeaderField("Location");
-                    if (location == null || location.trim().isEmpty()) return current;
-                    URI nextUri = uri.resolve(location.trim());
-                    String nextStr = nextUri.toString();
-                    String nextScheme = nextUri.getScheme();
-                    if (!"http".equalsIgnoreCase(nextScheme) && !"https".equalsIgnoreCase(nextScheme)) {
-                        return nextStr;
-                    }
-                    current = nextStr;
-                } else {
-                    return current;
-                }
-            } catch (Throwable ignored) {
-                return current;
-            } finally {
-                if (conn != null) {
-                    try { conn.disconnect(); } catch (Throwable ignored) { }
-                }
-            }
-        }
-        return current;
-    }
-
-    private static boolean isAllPublicAddresses(String host) {
         try {
-            InetAddress[] addrs = InetAddress.getAllByName(host);
-            if (addrs == null || addrs.length == 0) return false;
-            for (InetAddress addr : addrs) {
-                if (addr == null || addr.isAnyLocalAddress() || addr.isLoopbackAddress()
-                        || addr.isLinkLocalAddress() || addr.isSiteLocalAddress()
-                        || addr.isMulticastAddress() || !isPublicIpBytes(addr.getAddress())) {
-                    return false;
-                }
-            }
-            return true;
-        } catch (Throwable ignored) {
-            return false;
+            return PinnedLinkHead.follow(startUrl);
+        } catch (RuntimeException | LinkageError unavailable) {
+            return null;
         }
     }
 
@@ -726,7 +664,7 @@ public final class PhishingLinkGuard {
 
         if (resolveShortener) {
             Handler main = new Handler(Looper.getMainLooper());
-            UNSHORTEN_EXECUTOR.execute(() -> {
+            Runnable preview = () -> {
                 String resolved = resolveShortenerHeadOnly(initial.originalUrl);
                 if (resolved == null || resolved.isEmpty()) resolved = initial.originalUrl;
                 final String finalResolved = resolved;
@@ -754,7 +692,13 @@ public final class PhishingLinkGuard {
                     }
                     resolvedView.setText(sb.toString());
                 });
-            });
+            };
+            try {
+                UNSHORTEN_EXECUTOR.execute(preview);
+            } catch (RejectedExecutionException busy) {
+                resolvedView.setText(vi ? "Xem trước đang bận. Không xác minh đích đến."
+                    : "Preview is busy. Destination not verified.");
+            }
         }
     }
 

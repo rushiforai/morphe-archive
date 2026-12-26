@@ -33,7 +33,6 @@ private const val ARCADE = "${Constants.EXTENSION_PACKAGE}/arcade/Arcade;"
 private const val CHESS_BOARD_VIEW = "Lcom/chess/chessboard/view/ChessBoardView;"
 private const val PIECE_VIEW = "Lcom/chess/chessboard/view/viewlayers/PieceView;"
 private const val PIECE_ANIMATION = "Lcom/chess/chessboard/view/viewlayers/PieceView\$b;"
-private const val SQUARE = "Lcom/chess/chessboard/s;"
 private const val PAINTER_DRAW = "(Landroid/graphics/Canvas;ZFFLcom/chess/chessboard/a;Lcom/chess/chessboard/v2/s;)V"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val PROVIDER = "Ljavax/inject/Provider;"
@@ -150,16 +149,17 @@ val arcadePatch = bytecodePatch(
 
         // The square under a dragged piece: Arcade outlines it instead of the app's mark.
         pieceView.methods.single { method ->
-            method.returnType == "V" && method.parameters() == listOf(SQUARE) &&
-                method.calls { it.name == "getFlipBoard" }
-        }.addInstructions(
-            0,
-            """
-                invoke-static/range { p0 .. p1 }, $ARCADE->onHover(Landroid/view/ViewGroup;Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object p1
-                check-cast p1, $SQUARE
-            """,
-        )
+            method.returnType == "V" && method.parameterTypes.size == 1 && method.calls { it.name == "getFlipBoard" }
+        }.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $ARCADE->onHover(Landroid/view/ViewGroup;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p1
+                    check-cast p1, ${parameterTypes.single()}
+                """,
+            )
+        }
 
         val animatedPieceType = classDefBy(ANIMATED_PIECE_LAMBDA).boundReceiverType()
         val animatedPiece = mutableClassDefBy(animatedPieceType)
@@ -227,7 +227,7 @@ val arcadePatch = bytecodePatch(
             }
         }
 
-        // Board painters: last move outlined in the mover's colour, and the website's move hints.
+        // Board painters: last move outlined in the mover's color, and the website's move hints.
         mutableClassDefBy(LastMovePainterFingerprint.originalClassDef).methods.single {
             it.name == "c" && "(${it.parameters().joinToString("")})${it.returnType}" == PAINTER_DRAW
         }.apply {

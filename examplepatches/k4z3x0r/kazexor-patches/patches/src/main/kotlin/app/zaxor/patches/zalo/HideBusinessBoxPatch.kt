@@ -18,9 +18,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal val hideBusinessBoxPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // This UI filter does not require a signing dependency.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

@@ -275,17 +275,38 @@ internal val enhanceVideoCallsPatch = patch {
         WebRtcCamera1StartCapturingFingerprint.matchAll(0..1).forEach { match ->
             val camStart = match.method
             val camImpl = checkNotNull(camStart.implementation)
-            check(camImpl.registerCount <= 16) {
-                "org.webrtc.Camera1Session.startCapturing registerCount out of 4-bit range: ${camImpl.registerCount}"
+            val cls = app.morphe.patcher.patch.mutableClassDefBy(camStart.definingClass)
+            val info = cls.fields.singleOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.type == "Landroid/hardware/Camera${'$'}CameraInfo;"
+            } ?: return@forEach
+            fun inspectsPreview(ins: com.android.tools.smali.dexlib2.iface.instruction.Instruction, name: String): Boolean {
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                return ins.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    ref != null && ref.definingClass == "Landroid/hardware/Camera;" &&
+                    ref.name == name && ref.parameterTypes.isEmpty() && ref.returnType == "V"
             }
-            camStart.addInstructions(
-                0,
-                """
-                    iget-object v0, p0, Lorg/webrtc/Camera1Session;->info:Landroid/hardware/Camera${'$'}CameraInfo;
-                    invoke-static {v0}, $VIDEO_CALL_BEAUTY->onCameraStarted(Landroid/hardware/Camera${'$'}CameraInfo;)V
-                """.trimIndent(),
+            if (AccessFlags.STATIC.isSet(camStart.accessFlags)) return@forEach
+            val startCode = camImpl.instructions.toList()
+            val start = startCode.indices.singleOrNull { inspectsPreview(startCode[it], "startPreview") }
+                ?: return@forEach
+            val stop = cls.methods.singleOrNull { candidate ->
+                !AccessFlags.STATIC.isSet(candidate.accessFlags) && candidate.returnType == "V" &&
+                    candidate.implementation?.instructions?.any { inspectsPreview(it, "stopPreview") } == true
+            } ?: return@forEach
+            if (stop == camStart || runCatching {
+                    assertRegistersNotWritten(startCode.take(start + 1), intArrayOf(camImpl.registerCount - 1),
+                        "VideoCallBeauty camera receiver")
+                }.isFailure) return@forEach
+            bakeStringStub(VIDEO_CALL_BEAUTY, "bakedCameraInfoField", info.name)
+            camStart.addInstruction(
+                start + 1,
+                "invoke-static/range {p0 .. p0}, $VIDEO_CALL_BEAUTY->onCameraStarted(Ljava/lang/Object;)V",
             )
+            stop.addInstruction(0,
+                "invoke-static/range {p0 .. p0}, $VIDEO_CALL_BEAUTY->onCameraStopped(Ljava/lang/Object;)V")
             registerTouched(PatchId.ENHANCE_VIDEO_CALLS, camStart)
+            registerTouched(PatchId.ENHANCE_VIDEO_CALLS, stop)
         }
 
         attachZaxorSettings("attachEnhanceVideoCalls")

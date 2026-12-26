@@ -26,7 +26,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Ll07/cb;",
+    definingClass = "Ll07/c5;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -43,7 +43,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * snapshot of the screen in the app switcher. No-oping it leaves only
  * the preview toggle, which the sibling fingerprint forces on.
  */
-private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll07/cb;", name = "K",
+private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll07/c5;", name = "K",
     parameters = listOf("Landroid/app/Activity;"), returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     strings = listOf("app_switcher_card_secure_window_failed"))
@@ -56,7 +56,7 @@ private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll07/cb
  * disposables intact while never registering either callback.
  */
 private object ScreenCaptureDetectionInitFingerprint : Fingerprint(definingClass = "Lj73/b7;", name = "<init>",
-    parameters = listOf("Lh57/h;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
+    parameters = listOf("Lh56/j;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
 
 @Suppress("unused")
 val claudeAllowScreenshotsPatch = patch(

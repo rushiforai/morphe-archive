@@ -126,6 +126,11 @@ final class Glide {
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && !SegmentStrip.onStrip(ev.getX(), ev.getY())) {
                 TutorialNotice.typed();
             }
+            return FitKeyboard.active() ? FitKeyboard.onTouch(ev) : pass(ev);
+        }
+
+        /** A touch on Gboard's own keys: long presses and glides first, then Gboard. */
+        boolean pass(MotionEvent ev) {
             boolean held;
             try {
                 held = LongPress.onTouch(ev);
@@ -249,7 +254,7 @@ final class Glide {
                 // Docked only for now: floating keys can sit in a window of their own.
                 if (handle == 0 || SegmentStrip.keyboardTop() < 0
                     || !gboardPref(GBOARD_GLIDE)
-                    || !japanese() || !scanKeys()) return false;
+                    || !japanese() || !scanKeys() || !romaji()) return false;
                 if (letterAt(x, y) == 0) return false;
                 state = TRACK;
                 downX = x;
@@ -833,7 +838,7 @@ final class Glide {
      * [go] says no in between. False when this is no Japanese QWERTY (nothing is typed).
      */
     static boolean demo(String kana, java.util.function.BooleanSupplier go, Runnable done) {
-        if (frame == null || SegmentStrip.keyboardTop() < 0 || !japanese() || !scanKeys()) return false;
+        if (frame == null || SegmentStrip.keyboardTop() < 0 || !japanese() || !scanKeys() || !romaji()) return false;
         final StringBuilder r = new StringBuilder();
         for (int i = 0; i < kana.length(); i++) {
             String s = INPUT.get((int) kana.charAt(i));
@@ -965,6 +970,29 @@ final class Glide {
         return lang == null || lang.isEmpty() || lang.startsWith("ja");
     }
 
+    /** The page's key that goes to the other letters, by its name: 'a' to English, 'k' to kana, or 0. */
+    private static char pageKey;
+    private static String lastRomaji = "";
+
+    /**
+     * The letters type romaji now, after scanKeys(): not the English page (あa), Shift-English, a
+     * password, or a field of Gboard's own (its translation, its emoji search).
+     */
+    private static boolean romaji() {
+        int mode = pageKey == 0 ? MozkeyBridge.inputMode() : -1;
+        String not = SegmentStrip.shiftEnglish() ? "Shift-English"
+            : SoftCommit.inPasswordField() ? "a password"
+            : SegmentStrip.isInlineEditorActive() ? "Gboard's own field"
+            : pageKey == 'k' || mode == HALF_ASCII || mode == FULL_ASCII ? "the English page" : "";
+        if (!not.equals(lastRomaji)) {
+            lastRomaji = not;
+            MozkeyBridge.trace("glide " + (not.isEmpty() ? "on" : "off: " + not));
+        }
+        return not.isEmpty();
+    }
+
+    private static final int HALF_ASCII = 3, FULL_ASCII = 4;  // commands.proto CompositionMode
+
     private static float keyWidth() {
         RectF q = keys.get('q');
         return q != null ? q.width() : dp(30);
@@ -1036,14 +1064,18 @@ final class Glide {
         Map<Character, RectF> map = new HashMap<>();
         RectF bs = null;
         List<RectF> rects = new ArrayList<>();
+        Map<RectF, String> names = new java.util.IdentityHashMap<>();
+        pageKey = 0;
         StringBuilder trace = new StringBuilder("glide keys");
         for (View v : found) {
             v.getLocationInWindow(p);
             RectF r = new RectF(p[0] - f[0], p[1] - f[1], p[0] - f[0] + v.getWidth(), p[1] - f[1] + v.getHeight());
+            String l = label(v).trim().toLowerCase(java.util.Locale.ROOT);
+            if (l.equals("アルファベット入力キーボード")) pageKey = 'a';
+            else if (l.equals("かな入力キーボード") && pageKey == 0) pageKey = 'k';
             if (r.width() < minW || r.width() > maxW || r.height() < minH || r.height() > maxH) continue;
             rects.add(r);
-            String label = label(v);
-            String l = label.trim().toLowerCase(java.util.Locale.ROOT);
+            names.put(r, l);
             boolean letter = l.length() == 1 && l.charAt(0) >= 'a' && l.charAt(0) <= 'z';
             if (letter || l.equals("削除")) {  // only the keys themselves: never the candidates typed
                 trace.append(' ').append(l).append('@').append(Math.round(r.left)).append(',').append(Math.round(r.top));
@@ -1053,7 +1085,10 @@ final class Glide {
             else if (l.equals("ー") || l.equals("-") || l.contains("長音")) map.put('-', r);
             else if (l.contains("削除") || l.contains("delete") || l.contains("backspace")) bs = r;
         }
-        if (map.size() < 26) geometry(rects, map);
+        if (map.size() < 26) {
+            geometry(rects, map);
+            if (!mayBeLetters(map, names)) map.clear();  // a page of symbols laid out alike
+        }
         if (bs == null) bs = rowEnd(rects, map.get('m'));
         String t = trace.toString();
         if (!t.equals(lastKeysTrace)) {
@@ -1134,6 +1169,17 @@ final class Glide {
             for (int k = 0; k < 7; k++) map.put(r3.charAt(k), c.get(k + 1));
             return;
         }
+    }
+
+    /** Keys taken for letters by their place alone: not when ten of them have other names. */
+    static boolean mayBeLetters(Map<Character, RectF> map, Map<RectF, String> names) {
+        int others = 0;
+        for (Map.Entry<Character, RectF> e : map.entrySet()) {
+            char c = e.getKey();
+            String n = names.get(e.getValue());
+            if (c >= 'a' && c <= 'z' && n != null && !n.isEmpty() && n.charAt(n.length() - 1) != c) others++;
+        }
+        return others < 10;
     }
 
     private static RectF rowEnd(List<RectF> rects, RectF m) {

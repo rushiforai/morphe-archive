@@ -228,9 +228,33 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         current.registerOnSharedPreferenceChangeListener(undoListener);
     }
 
-    /** A readable, sortable name for the file, stamped in UTC like the diagnostic report. */
+    /**
+     * A readable, sortable name for the file, with the HushTumblr and Tumblr versions that wrote it
+     * and a UTC stamp like the diagnostic report's.
+     */
     static String suggestedExportName() {
-        return "hushtumblr-settings-" + LogBufferManager.fileTimestamp() + ".json";
+        return exportName(Utils.getPatchesReleaseVersion(), Utils.getAppVersionName(), LogBufferManager.fileTimestamp());
+    }
+
+    static String exportName(@Nullable String hushTumblr, @Nullable String tumblr, String stamp) {
+        StringBuilder name = new StringBuilder("hushtumblr-settings-");
+        String hush = namePart(hushTumblr);
+        if (!hush.isEmpty()) name.append(hush).append('-');
+        String host = namePart(tumblr);
+        if (!host.isEmpty()) name.append("tumblr-").append(host).append('-');
+        return name.append(stamp).append(".json").toString();
+    }
+
+    /** [version] in ASCII letters, digits and dots, the rest as underscores, so every file app keeps the name as given. */
+    private static String namePart(@Nullable String version) {
+        if (version == null) return "";
+        StringBuilder part = new StringBuilder(version.length());
+        for (int i = 0; i < version.length(); i++) {
+            char c = version.charAt(i);
+            boolean plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.';
+            part.append(plain ? c : '_');
+        }
+        return part.toString();
     }
 
     private static void pickFile(HushTumblrPreferenceFragment page, int action) {
@@ -476,6 +500,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         if (setting == TextSettings.ALLOWED_WORDS) return L10n.t("Allowed words");
         if (setting == TextSettings.REBLOG_ALLOWED_BLOGS) return L10n.t("Always show reblogs from these blogs");
         if (setting == TextSettings.TAG_SETS) return L10n.t("Your tag sets");
+        if (setting == TextSettings.READER_NAME) return L10n.t("Your name for Y/N");
         if (setting == TextSettings.LONG_POST_SIZE) return L10n.t("Collapsed post length");
         if (setting == TextSettings.START_TAB_CHOICE) return L10n.t("Start tab");
         if (setting == TextSettings.TEXT_SIZE_PERCENT) return L10n.t("Text size percentage");
@@ -502,6 +527,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             List<String> names = TagSets.names(value);
             return names.isEmpty() ? L10n.t("None") : HushTumblrPreferenceFragment.wordsShown(names);
         }
+        if (setting == TextSettings.READER_NAME) return value.trim().isEmpty() ? L10n.t("None") : L10n.isolate(value.trim());
         List<String> words = PostRules.wordList(value);
         return words.isEmpty() ? L10n.t("None") : HushTumblrPreferenceFragment.wordsShown(words);
     }
@@ -515,6 +541,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_ads": return L10n.t("Hide ads");
             case "hushtumblr_hide_ad_id": return L10n.t("Hide advertising ID");
             case "hushtumblr_sanitize_sharing_links": return L10n.t("Sanitize sharing links");
+            case "hushtumblr_strip_photo_location": return L10n.t("Strip photo location");
             case "hushtumblr_disable_analytics": return L10n.t("Disable analytics");
             case "hushtumblr_hide_ad_free_banner": return L10n.t("Hide the ad-free banner");
             case "hushtumblr_hide_tumblr_tv": return L10n.t("Hide Tumblr TV");
@@ -525,6 +552,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_gift_message_popups": return L10n.t("Hide gift purchase popups");
             case "hushtumblr_line_between_posts": return L10n.t("Line between posts");
             case "hushtumblr_pause_animated_avatars": return L10n.t("Pause animated avatars");
+            case "hushtumblr_hide_name_badges": return L10n.t("Hide badges beside names");
             case "hushtumblr_app_font": return L10n.t("App font");
             case "hushtumblr_turn_off_screenshot_sharing": return L10n.t("Turn off screenshot sharing");
             case "hushtumblr_disable_update_prompts": return L10n.t("Disable update prompts");
@@ -540,6 +568,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_more_images_per_post": return L10n.t("More images per post");
             case "hushtumblr_fix_hard_to_read_text": return L10n.t("Fix hard-to-read text");
             case "hushtumblr_plain_post_text": return L10n.t("Plain post text");
+            case "hushtumblr_fill_reader_name": return L10n.t("Fill in Y/N");
             case "hushtumblr_dark_search_bar": return L10n.t("Dark search bar");
             case "hushtumblr_hide_search_bar_label": return L10n.t("Hide the Search Tumblr label");
             case "hushtumblr_dark_blog_follow_button": return L10n.t("Dark Follow button on blogs");
@@ -571,6 +600,8 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_repeats_with_comments": return L10n.t("Hide repeats with comments too");
             case "hushtumblr_dim_seen_posts": return L10n.t("Dim seen posts");
             case "hushtumblr_hide_seen_posts": return L10n.t("Hide seen posts instead");
+            case "hushtumblr_mark_reblogged_posts": return L10n.t("Mark posts you already reblogged");
+            case "hushtumblr_hide_reblogged_posts": return L10n.t("Hide posts you already reblogged");
             case "hushtumblr_hide_liked_posts": return L10n.t("Hide liked posts");
             case "hushtumblr_hide_followed_in_for_you": return L10n.t("Hide followed blogs in For you");
             case "hushtumblr_hide_notification_likes": return L10n.t("Hide likes");
@@ -593,6 +624,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_save_all_photos": return L10n.t("Download all photos");
             case "hushtumblr_save_names_by_post": return L10n.t("Name photos after the blog and post");
             case "hushtumblr_quick_tags": return L10n.t("Quick tags");
+            case "hushtumblr_tag_the_asker": return L10n.t("Tag the asker");
             case "hushtumblr_fit_full_screen_videos": return L10n.t("Fit full-screen videos");
             case "hushtumblr_full_screen_stays_on_blog": return L10n.t("Full screen stays on the blog");
             case "hushtumblr_tap_to_play_feed_videos": return L10n.t("Tap to play feed videos");
@@ -601,7 +633,11 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_collapse_long_posts": return L10n.t("Collapse long posts");
             case "hushtumblr_long_posts_skip_photos": return L10n.t("Don't count photos");
             case "hushtumblr_unfold_long_text": return L10n.t("Unfold long text");
+            case "hushtumblr_select_post_text": return L10n.t("Select post text");
             case "hushtumblr_no_reply_keyboard": return L10n.t("Open replies without the keyboard");
+            case "hushtumblr_remember_comment_sort": return L10n.t("Remember the comment sort");
+            case "hushtumblr_open_exact_reblog": return L10n.t("Open the exact reblog");
+            case "hushtumblr_restore_dashboard_place": return L10n.t("Restore the dashboard position");
             case "hushtumblr_mute_root_posts": return L10n.t("Mute posts locally");
             case "hushtumblr_reveal_allowed_mature_content": return L10n.t("Reveal allowed mature content");
             case "hushtumblr_show_mutual_markers": return L10n.t("Show mutual markers");
@@ -612,6 +648,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_community_text_posts": return L10n.t("Hide text posts in communities");
             case "hushtumblr_hide_posts_with_words": return L10n.t("Hide posts with these words");
             case "hushtumblr_hide_filtered_posts": return L10n.t("Hide filtered posts");
+            case "hushtumblr_filtered_post_tags": return L10n.t("Show tags on filtered posts");
             case "hushtumblr_dark_background": return L10n.t("Dark background color");
             case "hushtumblr_dark_background_wallpaper": return L10n.t("Match my wallpaper");
             case "hushtumblr_hide_blog_header_images": return L10n.t("Hide blog header images");

@@ -89,34 +89,64 @@ public final class RamblerVoiceTranslateRuntime {
         return true;
     }
 
+    static boolean matchesSelectedTranslation(CharSequence selected, String translatedText) {
+        if (selected == null || selected.length() == 0 || translatedText == null || translatedText.isEmpty()) return false;
+        String selection = Normalizer.normalize(selected, Normalizer.Form.NFC);
+        String translated = Normalizer.normalize(translatedText, Normalizer.Form.NFC);
+        return selection.equals(translated) || selection.equals(translated + " ")
+                || (translated.endsWith(" ") && selection.equals(translated.trim()));
+    }
+
     /** Replaces the translated tail, or a selection of that translation, with the original text. */
     static boolean replaceTranslatedTail(InputConnection ic, String translatedText, String originalText) {
         if (ic == null || translatedText == null || translatedText.isEmpty() || originalText == null || originalText.isEmpty()) return false;
-        String translated = Normalizer.normalize(translatedText, Normalizer.Form.NFC);
         // Normalize for comparison only; Undo should restore the original code units.
-        String original = originalText;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
-            String selectedNfc = Normalizer.normalize(selected.toString(), Normalizer.Form.NFC);
-            if (!selectedNfc.equals(translated) && !selectedNfc.equals(translated + " ") && !(translated.endsWith(" ") && selectedNfc.equals(translated.trim()))) return false;
-            String replacement = selectedNfc.endsWith(" ") && !original.endsWith(" ") ? original + " " : original;
+            String selection = selected.toString();
+            if (!matchesSelectedTranslation(selection, translatedText)) return false;
+            String replacement = selection.endsWith(" ") && !originalText.endsWith(" ") ? originalText + " " : originalText;
             ic.beginBatchEdit();
-            try { return ic.commitText(replacement, 1); }
-            finally { ic.endBatchEdit(); }
+            try {
+                // commitText targets a composing span in preference to the selection.
+                if (!ic.finishComposingText()) return false;
+                CharSequence live = ic.getSelectedText(0);
+                return live != null && selection.contentEquals(live) && ic.commitText(replacement, 1);
+            } finally { ic.endBatchEdit(); }
         }
+        String translated = Normalizer.normalize(translatedText, Normalizer.Form.NFC);
         String[] translatedForms = translated.endsWith(" ")
                 ? new String[]{translated, translated.substring(0, translated.length() - 1)}
                 : new String[]{translated, translated + " "};
         for (String form : translatedForms) {
-            CharSequence before = ic.getTextBeforeCursor(form.length(), 0);
+            String before = matchingTranslatedTail(ic, form);
             if (before == null) continue;
-            String beforeNfc = Normalizer.normalize(before.toString(), Normalizer.Form.NFC);
-            if (!form.equals(beforeNfc) && !form.equals(before.toString())) continue;
-            String replacement = form.endsWith(" ") && !original.endsWith(" ") ? original + " " : original;
+            String replacement = form.endsWith(" ") && !originalText.endsWith(" ") ? originalText + " " : originalText;
             if (form.equals(replacement)) return false;
-            return RamblerByokCleanupEngine.replaceEditorTail(ic, before.toString(), replacement);
+            return RamblerByokCleanupEngine.replaceEditorTail(ic, before, replacement);
         }
         return false;
+    }
+
+    private static String matchingTranslatedTail(InputConnection ic, String form) {
+        // A decomposed editor tail can occupy more UTF-16 units than the NFC translation.
+        int length = Normalizer.normalize(form, Normalizer.Form.NFD).length();
+        CharSequence before = ic.getTextBeforeCursor(length, 0);
+        if (before == null) return null;
+        String text = before.toString();
+        if (text.endsWith(form)) return form;
+
+        // Skip any extra prefix in NFD units, but select only the editor's original code units.
+        int extra = Normalizer.normalize(text, Normalizer.Form.NFD).length() - length;
+        int start = 0;
+        while (extra > 0) {
+            int next = text.offsetByCodePoints(start, 1);
+            extra -= Normalizer.normalize(text.substring(start, next), Normalizer.Form.NFD).length();
+            start = next;
+        }
+        if (extra != 0) return null;
+        String tail = text.substring(start);
+        return form.equals(Normalizer.normalize(tail, Normalizer.Form.NFC)) ? tail : null;
     }
 
     /** Offline voice entry point: uses On-Device NMT when explicit or installed, else Auto falls back to Google Translate. */

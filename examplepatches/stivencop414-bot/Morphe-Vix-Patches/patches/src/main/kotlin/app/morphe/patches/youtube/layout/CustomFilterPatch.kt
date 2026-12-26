@@ -22,6 +22,8 @@ val customFilterPatch = patch(
             helperMethodName = "patchlab_filterCustomComponent",
             predicateDescriptor = PATCHLAB_PREFS_DESCRIPTOR,
             predicateMethodName = "matchesCustomFilter",
+            enabledCheckDescriptor = PATCHLAB_PREFS_DESCRIPTOR,
+            enabledCheckMethodName = "hasCustomFilters",
         )
     }
 }

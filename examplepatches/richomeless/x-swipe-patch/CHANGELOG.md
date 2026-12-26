@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0...v1.12.0) (2026-12-25)
+
+### ✨ New Features
+
+* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([b8392ac](https://github.com/richomeless/x-swipe-patch/commit/b8392ace777f903dc5aebdfc0b4b2a421796fa74))
+
 ## [1.11.0](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4...v1.11.0) (2026-12-24)
 
 ### ✨ New Features

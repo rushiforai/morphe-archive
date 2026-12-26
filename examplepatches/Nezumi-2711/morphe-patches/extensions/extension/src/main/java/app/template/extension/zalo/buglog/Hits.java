@@ -261,4 +261,8 @@ public final class Hits {
     public static void conversationNotes() {
         NezumiLog.hit(Patch.CONVERSATION_NOTES);
     }
+
+    public static void translateMessagesWithGoogle() {
+        NezumiLog.hit(Patch.TRANSLATE_MESSAGES_WITH_GOOGLE);
+    }
 }

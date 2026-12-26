@@ -99,9 +99,9 @@ const unsent = (error: AiError): AiResult<AiGeneration> => ({
 /**
  * The requester. `stored` gives the credential with an ID as it is when a call starts, and
  * `renewed` stores the tokens a ChatGPT or Antigravity sign-in was renewed with, unless `renew` is
- * given, which then renews them. `backoffMs` is the
- * wait before the first retry, which doubles with each one after it. `warn` is told what a provider
- * said when it refused a request or answered without a text, which the result leaves out.
+ * given, which then renews them. `backoffMs` is the wait before the first retry, which doubles with
+ * each one after it. `warn` is told what a provider said when it refused a request or answered
+ * without a text, which the result leaves out.
  */
 export function createGenerate(
   fetch: typeof globalThis.fetch,

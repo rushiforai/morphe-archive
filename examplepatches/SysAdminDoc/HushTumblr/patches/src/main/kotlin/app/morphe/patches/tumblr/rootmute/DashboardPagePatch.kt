@@ -62,7 +62,7 @@ internal val FEED_TIMELINES = listOf(DASHBOARD_TAB, "Lcom/tumblr/ui/fragment/Gra
     "Lcom/tumblr/communityhubs/HubTimelineFragment;", "Lcom/tumblr/ui/fragment/GraywaterSearchResultsFragment;")
 private const val PAGE_LINKS = "Lcom/tumblr/timeline/model/link/TimelinePaginationLink;"
 private const val LIST = "Ljava/util/List;"
-private const val MODE = "Lrgm;"
+private const val MODE = "Lman;"
 private const val TIMELINEABLE = "Lcom/tumblr/rumblr/model/Timelineable;"
 
 internal data class DashboardPagePlan(val delivery: MutableMethod, val wrapperConstructor: MutableMethod, val factsScratch: Int)
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.resolveDashboardPage(): DashboardPagePlan {
     val delivery = pageDelivery()
     val data = pageMethod(ROOT_TIMELINE_OBJECT, "getData", emptyList(), TIMELINEABLE)
     requireShape(PATCH, !data.isStatic() && AccessFlags.PUBLIC.isSet(data.accessFlags), "the timeline payload getter changed")
-    pageMethod("Lwjk;", "l", emptyList(), TIMELINEABLE).also {
+    pageMethod("Ldal;", "l", emptyList(), TIMELINEABLE).also {
         requireShape(PATCH, !it.isStatic() && AccessFlags.PUBLIC.isSet(it.accessFlags), "the post card payload getter changed")
     }
     return DashboardPagePlan(delivery, wrapperConstructor, factsScratch)
@@ -203,10 +203,10 @@ internal fun BytecodePatchContext.applyDashboardPage(plan: DashboardPagePlan) {
     }
     plan.delivery.addInstructions(0, "invoke-static { p0, p1, p2 }, $DASHBOARD_PAGE\nmove-result-object p2")
     writeStub(ROOT_MENU, "cardPayload", 2, """
-        instance-of v0, p0, Ljgg;
+        instance-of v0, p0, Lv0h;
         if-eqz v0, :timeline
-        check-cast p0, Ljgg;
-        invoke-virtual { p0 }, Lwjk;->l()$TIMELINEABLE
+        check-cast p0, Lv0h;
+        invoke-virtual { p0 }, Ldal;->l()$TIMELINEABLE
         move-result-object v0
         return-object v0
         :timeline

@@ -5,12 +5,13 @@
 // priority: before or after the text as its plugin says, and by plugin ID within a side.
 import type { Block, Fit } from './api.ts';
 
-/** The longest message Crack's server takes, in Unicode code points. */
+/**
+ * The longest message that Crack's server takes, in UTF-16 units, as a string's length counts. It
+ * counts so in an edit, which is how blocks leave a message and are written onto one for a reroll.
+ * It takes a new message by its code points, so one with emoji could be sent longer than it can be edited.
+ */
 export const MESSAGE_LIMIT = 2000;
 const SEPARATOR = '\n\n';
-
-/** The length of a text in Unicode code points. */
-export const size = (text: string): number => Array.from(text).length;
 
 /** What one plugin offers for a message. */
 export interface Source {
@@ -30,7 +31,7 @@ export interface Placed {
 export type Composition =
   /** `blocks` are in the order their texts appear in `text`. */
   | { held: false; text: string; blocks: ReadonlyArray<Placed> }
-  /** The text and the picks do not fit together. `required` are the plugins whose picks reserved space, `over` how many code points too many. */
+  /** The text and the picks do not fit together. `required` are the plugins whose picks reserved space, `over` how many UTF-16 units too many. */
   | { held: true; over: number; required: ReadonlyArray<string> };
 
 /** The message the text makes with the blocks, which are in the order their texts appear. */
@@ -62,7 +63,7 @@ function fitted(source: Source, room: number, minimum: Block | undefined): Block
   } catch {
     return undefined;
   }
-  if (!block?.text.trim() || size(block.text) > room) {
+  if (!block?.text.trim() || block.text.length > room) {
     return undefined;
   }
   const held = new Set(block.chips.map((chip) => chip.id));
@@ -95,7 +96,7 @@ export function compose(
       chosen.set(source.id, minimum);
     }
   }
-  const over = size(render()) - limit;
+  const over = render().length - limit;
   if (chosen.size && over > 0) {
     return { held: true, over, required: blocks().map((placed) => placed.id) };
   }
@@ -104,7 +105,7 @@ export function compose(
     const minimum = chosen.get(source.id);
     chosen.delete(source.id);
     const rest = render();
-    const room = limit - size(rest) - (rest ? size(SEPARATOR) : 0);
+    const room = limit - rest.length - (rest ? SEPARATOR.length : 0);
     const block = fitted(source, room, minimum) ?? minimum;
     if (block) {
       chosen.set(source.id, block);

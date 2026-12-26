@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.36.0",
+  "version": "1.40.0",
   "patches": [
     {
       "name": "Cricbuzz Disable Ads",
@@ -281,7 +281,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks Pro for MacroDroid - Device Automation (always up to date with latest version!)",
+      "description": "Unlocks Pro for MacroDroid - Device Automation",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -295,7 +295,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.3.6",
+              "version": "6.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T07:49:08",
-  "description": "## [1.8.11](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.10...v1.8.11) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** ensure v5 enabled flag is set before invoke-static/range in domainSplitTunnelingRow ([d6df0f7](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/d6df0f7e9f187f046aa0eb91578f70d86565d3a4))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.11/patches-1.8.11.mpp",
+  "created_at": "2026-12-25T12:47:22",
+  "description": "## [1.8.13](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.12...v1.8.13) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** remove v11 override causing split tunneling crash ([fa8bf56](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/fa8bf56ecd7d95d0d56a88e89d54d871865e5768))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.13/patches-1.8.13.mpp",
   "signature_download_url": "",
-  "version": "1.8.11"
+  "version": "1.8.13"
 }

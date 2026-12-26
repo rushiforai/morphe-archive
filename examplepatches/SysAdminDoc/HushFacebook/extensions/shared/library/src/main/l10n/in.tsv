@@ -350,7 +350,7 @@ Pause, backup and diagnostics	Jeda, cadangan, dan diagnostik
 Updates	Pembaruan
 Stop update prompts	Hentikan permintaan pembaruan
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Menghentikan desakan pembaruan lewat Meta App Manager dan menyembunyikan promosi obrolan untuk versi lama. Facebook yang sudah dipatch tidak bisa memakai pembaruan Meta.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Menyembunyikan reel dan video Watch yang ditandai Facebook sebagai buatan AI. Yang hanya ditandai pembuatnya tetap ada. Mati secara bawaan, karena belum dicoba di akun sungguhan.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Menyembunyikan reel dan video Watch yang ditandai Facebook sebagai buatan AI. Yang hanya ditandai pembuatnya tetap ada, kecuali “Sembunyikan juga postingan berlabel AI” di “Kabar Beranda” aktif. Mati secara bawaan, karena belum dicoba di akun sungguhan.
 Don't send reel watch history	Jangan kirim riwayat tontonan reel
 Hold back analytics uploads	Tahan unggahan analitik
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	Facebook berhenti mengirim statistik penggunaan di latar belakang dan menjalankan tugas pembelajarannya di ponsel. Mulai ulang Facebook untuk melihat perubahannya.
@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	Abaikan ketukan di samping tombol
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Ketukan di bagian kosong baris di bawah postingan, di antara tombol dan ikon reaksi, tidak melakukan apa pun alih-alih membuka komentar atau siapa yang bereaksi. Tombolnya tetap berfungsi seperti biasa.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	Ikon saat tombol tidak muat
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Saat tombol di bawah postingan tidak punya ruang untuk ikon dan kata-katanya sekaligus, tombol tetap menampilkan ikon, bukan kata-katanya. Perubahan terlihat pada postingan yang dimuat setelahnya.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Tak bisa dibuka di sini. Tekan lama logo Facebook.
@@ -1071,7 +1075,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	Sembunyikan tautan Ikuti di postingan
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	Menyembunyikan tautan "Ikuti" di samping nama pada postingan dari Halaman dan orang yang tidak kamu ikuti. Mengetuk nama tetap membuka profil. Perubahan terlihat pada postingan yang dimuat setelahnya.
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	Menyembunyikan tautan "Ikuti" di samping nama pada postingan dan komentar dari Halaman dan orang yang tidak kamu ikuti. Mengetuk nama tetap membuka profil. Perubahan terlihat pada postingan dan komentar yang dimuat setelahnya.
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	Sembunyikan tautan Berlangganan di postingan
 # context: description of that switch; "Subscribe" is Facebook's own word for the link
@@ -1317,6 +1321,8 @@ Keep the progress bar	Pertahankan bilah progres
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	Bilah progres reel tetap berukuran penuh, siap digeser. Kontrol video layar penuh tetap tampil sampai Anda mengetuk.
 Show a reel's time	Tampilkan waktu reel
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	Dengan Pertahankan bilah progres aktif, waktu berjalan dan total reel tetap tampil di atas bilah. Jika nonaktif, waktu hanya tampil saat Anda menggeser bilah.
+Put the time beside the bar	Taruh waktu di samping bilah
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	Dengan Tampilkan waktu reel aktif, waktu ada di ujung bilah, sebaris dengannya, bukan di atasnya, jadi tidak bisa menimpa keterangan.
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	Pertahankan nama dan tombol saat melompat
 # context: summary of that switch; the caption is the text under a reel
@@ -1958,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Tombol Messenger te
 Hide the Facebook logo	Sembunyikan logo Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Menyembunyikan logo Facebook di bilah atas. Ruang kosongnya berukuran sama dan tetap membuka pengaturan Hushfacebook saat ditekan lama. Mulai ulang Facebook untuk melihat perubahannya.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Sembunyikan bilah atas
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Menghapus seluruh bilah atas Beranda beserta ruangnya, sehingga feed dimulai dari bagian atas layar. Semua yang ada di bilah ikut hilang, dan tab tetap ada jika berada di atas. Bilah tetap ada jika “Menu” ada di dalamnya. Pengaturan Hushfacebook tetap bisa dibuka dari pintasan di ikon aplikasi Facebook. Mulai ulang Facebook untuk melihat perubahannya.
 Hide the Create button	Sembunyikan tombol Buat
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Menghapus tombol + untuk membuat postingan, reel, dan cerita dari bilah atas. Mulai ulang Facebook untuk melihat perubahannya.
 Hide the search button	Sembunyikan tombol cari
@@ -2005,7 +2015,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Sembunyikan pratinjau reaksi di postingan
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	Menyembunyikan ikon reaksi yang bertumpuk dan jumlah reaksi di bawah postingan. Ruangnya tetap ada, jadi mengetuk di tempat semula tetap membuka daftar reaksi. Untuk menghapus juga angka di tombol Suka, aktifkan Sembunyikan angka di postingan.
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	Menyembunyikan ikon reaksi yang bertumpuk dan jumlah reaksi di bawah postingan. Ruangnya tetap ada, jadi mengetuk di tempat semula tetap membuka daftar reaksi. Postingan di hasil pencarian juga kehilangan jumlah reaksinya. Untuk menghapus juga angka di tombol Suka, aktifkan Sembunyikan angka di postingan.
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	Tampilkan reaksi di tombol Suka
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
@@ -3342,7 +3352,7 @@ Open your chats to pick one.	Buka chat kamu untuk memilih satu.
 Post date after the caption	Tanggal posting setelah keterangan
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	Saat "Tampilkan tanggal posting di reel" aktif, tanggal ditaruh di akhir keterangan, bukan di bawah nama, tempat lagu dan label lain menyesakkannya. Perubahan terlihat mulai reel berikutnya.
 Pinch to hide reel buttons	Sembunyikan tombol reel dengan dua jari
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	Renggangkan dua jari untuk menyembunyikan tombol dan keterangan reel ini. Cubit untuk menampilkannya lagi. Pengaturan “Cubit untuk zoom di reels” dan “Penuhi layar dengan reels” diutamakan.
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	Renggangkan dua jari untuk menyembunyikan tombol dan keterangan reel ini. Cubit untuk menampilkannya lagi. Jika “Cubit untuk zoom di reels” aktif, merenggangkan jari akan memperbesar, jadi cubit untuk menyembunyikannya dan cubit lagi untuk menampilkannya. Pengaturan “Penuhi layar dengan reels” diutamakan.
 Fill every reel	Penuhi layar dengan semua reels
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	Saat "Penuhi layar dengan reels" aktif, setiap reel memenuhi layar, meskipun banyak bagian tepinya terpotong. Dibuat untuk ponsel lipat dan tablet, tempat sebagian besar reel tetap menyisakan bilah hitam.
 Chat background	Latar chat
@@ -3438,9 +3448,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	Sembunyikan Pesan di profil
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Menghapus tombol Pesan dari bagian atas profil dan Halaman, termasuk Kirim pesan. Berlaku saat kamu membuka profil berikutnya.
 Hide Add friend on profiles	Sembunyikan Tambah teman di profil
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Menghapus Tambah teman dari bagian atas profil orang yang bisa kamu kirimi permintaan. Teman, Permintaan terkirim, dan Tanggapi tetap ada. Berlaku saat kamu membuka profil berikutnya.
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	Menghapus Tambah teman dari bagian atas profil orang yang bisa kamu kirimi permintaan, dan dari orang-orang tersebut di hasil pencarian. Teman, Permintaan terkirim, dan Tanggapi tetap ada. Berlaku saat kamu membuka profil atau mencari berikutnya.
 Hide Follow on profiles and Pages	Sembunyikan Ikuti di profil dan Halaman
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Menghapus tombol Ikuti dari bagian atas profil dan Halaman, termasuk Mengikuti. Suka pada Halaman tetap ada. Berlaku saat kamu membuka profil berikutnya.
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	Menghapus tombol Ikuti dari bagian atas profil dan Halaman serta dari orang di hasil pencarian, termasuk Mengikuti. Suka pada Halaman tetap ada. Berlaku saat kamu membuka profil atau mencari berikutnya.
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	Ukuran foto di postingan
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	Foto profil di bagian atas postingan, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan salah satu ukurannya sendiri, jadi ukuran di antaranya dibulatkan ke yang terdekat. Kosongkan untuk %3$s.
@@ -3760,7 +3770,7 @@ Your 3-dot menus will keep Facebook's order.	Menu titik tiga Anda akan tetap mem
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Menu titik tiga Anda akan menaruh item yang Anda pilih di atas.
 Hide photo posts in Reels	Sembunyikan postingan foto di Reels
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Tab Reels melewatkan postingan foto diam yang diselipkan Facebook di antara video, mulai dari kelompok berikutnya yang dimuat Facebook. Nonaktif secara default.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Tab Reels melewatkan postingan foto dan postingan teks yang diselipkan Facebook di antara video, mulai dari kelompok berikutnya yang dimuat Facebook. Nonaktif secara default.
 Upload photos in HD	Unggah foto dalam HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Foto yang kamu posting ke feed diunggah lewat unggahan HD milik Facebook sendiri, hingga 6144 piksel di sisi panjang, bukan 2048. Berlaku untuk foto berikutnya yang kamu posting.
 Appear offline	Tampil offline
@@ -3790,7 +3800,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	Grup terbesar dulu
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu, dan mengurutkan hasil yang sudah dimuat per kelompok saat Facebook mengirimnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu. Grup yang dimuat saat kamu menggulir diurutkan di antara grup yang belum kamu capai, dan grup yang sudah kamu lihat tetap di tempatnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	Tab Pencarian
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -3842,7 +3852,7 @@ Deletes a day	Penghapusan per hari
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Postingan dan peninjauan komentar memakai batas harian yang sama, dari %1$s hingga %2$s. Kosongkan untuk memakai %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Maksimal %1$s per hari, tiap 3 detik. Setelah gagal, maksimal 25 per hari, tiap 5 detik.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Maksimal %1$s per hari, tiap 3 sampai 6 detik. Setelah gagal, maksimal 25 per hari, tiap 5 sampai 9 detik.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Komentar Anda
 Review archived stories	Tinjau cerita yang diarsipkan
@@ -3896,6 +3906,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	Postingan tanpa teks
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	Postingan yang dibagikan tanpa teks
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	Hapus postingan lama sesuai jadwal
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	Sekali sehari saat Facebook dibuka, menghapus postingan Anda dan postingan yang dibagikan yang lebih lama dari jumlah hari di bawah, dari yang ditampilkan profil Anda sendiri selama ini aktif. Mengikuti jeda dan batas harian daftar. Komentar tetap ada, karena Facebook menanyakan setiap komentar. Matikan ini untuk berhenti.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	Hapus postingan yang lebih lama dari
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	Postingan dan postingan yang dibagikan yang lebih lama dari jumlah hari ini akan dihapus, dari %1$s hingga %2$s hari. Kosongkan untuk memakai %3$s.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	Postingan yang lebih lama dari %1$s hari.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	Postingan lama kini dihapus sekali sehari.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	Menghapus %1$d postingan lama Anda.
 Saving the %1$d photos Facebook sent with the post.	Menyimpan %1$d foto yang dikirim bersama postingan.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	Menyimpan %1$d foto...
@@ -3924,7 +3948,7 @@ Cancel selected	Batalkan yang dipilih
 Daily cancellation limit reached.	Batas pembatalan harian tercapai.
 The list changed. Review sent requests again.	Daftar berubah. Tinjau lagi permintaan terkirim.
 Keep story order	Pertahankan urutan cerita
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Cerita baru muncul di akhir hingga kamu menarik layar Beranda ke bawah untuk memuat ulang atau memulai ulang Facebook. Prioritas ceritamu tetap berlaku.
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	Cerita baru muncul di akhir hingga kamu menarik layar Beranda ke bawah untuk memuat ulang atau memulai ulang Facebook, dan barisnya tetap di tempat kamu meninggalkannya. Prioritas ceritamu tetap berlaku.
 Local profile badge	Lencana profil lokal
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Saat kamu membuka profil lagi, tanda centang biru muncul di samping namamu. Hanya kamu yang bisa melihatnya di ponsel ini. Tanda ini tidak memverifikasi akunmu.
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3952,3 +3976,128 @@ Your list of Marketplace sellers to hide will be empty.	Daftar penjual Marketpla
 Your list of Marketplace sellers to hide will hold %1$d seller.	Daftar penjual Marketplace yang disembunyikan akan berisi %1$d penjual.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	Daftar penjual Marketplace yang disembunyikan akan berisi %1$d penjual.
+Don't save profile visits	Jangan simpan kunjungan profil
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	Profil dan halaman yang kamu buka, seperti profil yang kamu buka untuk melihat cerita seseorang, tidak ditambahkan ke riwayat pencarian Facebook kamu. Apa yang kamu cari tetap disimpan.
+Hide Facebook Plus offers in stories	Sembunyikan penawaran Facebook Plus di cerita
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	Menahan cerita membuka menu Facebook yang biasa, tanpa penawaran Facebook Plus untuk membuka pratinjau cerita. Cerita berfungsi seperti sebelumnya.
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	Begitu juga layar tempat video feed terbuka saat kamu mengetuknya.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Video di penampil Reels dihitung sebagai reel, meski kamu membukanya dari feed.
+Facebook links open in your browser	Tautan Facebook terbuka di browser
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android mengirim tautan facebook.com ke browser sampai alamat aplikasi ini dipilih. Ketuk Buka, aktifkan Buka tautan yang didukung, lalu tambahkan setiap alamat.
+Hide this card for good	Sembunyikan kartu ini untuk selamanya
+Keep a backup file	Simpan file cadangan
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Pilih folder sekali, dan pengaturan Anda disimpan ke file di sana beberapa detik setelah setiap perubahan. Nama file memuat versi Hushfacebook dan Facebook ini, dan Impor pengaturan bisa membukanya.
+That folder can't be kept. Pick another one.	Folder itu tidak bisa disimpan. Pilih folder lain.
+Backup file saved in that folder.	File cadangan disimpan di folder itu.
+Backup not saved. Retried on the next change.	Cadangan gagal. Dicoba lagi saat ada perubahan.
+Can't reach the backup folder. Backups are off.	Folder cadangan tak terjangkau, cadangan mati.
+Keep the profile tab	Pertahankan tab profil
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Saat Tab Beranda dan Menu klasik aktif, profil Anda tetap punya tab di ujung bilah dan Menu tetap menjadi tombol di bilah atas, seperti pada akun tanpa tata letak baru. Mulai ulang Facebook untuk melihat perubahannya.
+Feed column width	Lebar kolom feed
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Persentase lebar layar yang dipakai feed di tengah, dari %1$s sampai %2$s. Kosongkan untuk dua pertiga layar, tidak pernah lebih sempit dari %3$s dp.
+The centered feed is %1$s percent of the screen wide.	Feed di tengah selebar %1$s persen layar.
+The centered feed is two thirds of the screen wide.	Feed di tengah selebar dua pertiga layar.
+Upload Story photos in HD	Unggah foto cerita dalam HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Foto yang Anda posting ke cerita Anda disimpan dengan kualitas JPEG penuh, 100 alih-alih 90 dari Facebook, sebelum diunggah. Facebook tetap mengompresnya lagi di servernya. Berlaku untuk cerita berikutnya yang Anda posting.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Total harian
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Setelah kamu menjelajahi Beranda, Feed, Video, dan Reels selama waktu yang kamu pilih dalam sehari, semuanya tertutup sampai tengah malam. Hitungan hari ini tetap di ponsel ini, bahkan saat Facebook atau ponsel dimulai ulang.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Waktu per hari
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Beranda, Feed, Video, dan Reels tertutup selama sisa hari setelah %1$s di sana.
+# context: a choice in the Time per day list
+2 hours	2 jam
+# context: a choice in the Time per day list
+3 hours	3 jam
+# context: a choice in the Time per day list
+4 hours	4 jam
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Jam malam
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Beranda, Feed, Video, dan Reels tertutup di antara dua jam yang kamu pilih, menurut jam ponselmu.
+# context: title of the list picking the hour Night hours start
+Night hours start	Jam malam dimulai
+# context: title of the list picking the hour Night hours end
+Night hours end	Jam malam selesai
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Waktu hari ini sudah habis. Beranda, Feed, Video, dan Reels terbuka lagi pukul %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Sekarang jam malam. Beranda, Feed, Video, dan Reels terbuka lagi pukul %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Dengan Total harian aktif, Beranda, Feed, Video, dan Reels akan tertutup selama sisa hari setelah %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Jam malam akan dimulai pukul %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Jam malam akan selesai pukul %1$s.
+Fix pale AV1 videos	Perbaiki video AV1 yang pucat
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Video AV1 Facebook kadang tidak memberi tahu layar rentang warnanya, jadi tampak pucat. Ini mengembalikannya dan tidak boros baterai. Jika video masih tampak pucat saat ini aktif, coba sakelar di bawah.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Sembunyikan reel yang sudah ditonton
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel yang sudah kamu putar beberapa detik tidak muncul di reel yang dimuat berikutnya, di tab Reels dan setelah reel yang kamu buka dari Beranda. Reel yang kamu buka dan yang sedang diputar tetap ada.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Nyalakan %1$s di Kabar Beranda agar tidak muncul lagi di Reels.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Warna lencana Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Kode warna (#RRGGBB) untuk jumlah belum dibaca di tombol Messenger di atas Beranda, misalnya #2ECC71. Biarkan kosong untuk warna lencana tab.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Angka di tombol Messenger memakai warna lencana tab. Ketik kode warna untuk mengubahnya.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	Angka di tombol Messenger di atas Beranda berwarna %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Jika Facebook yang ditambal menyertakan Warna lencana dan logo, angka di tombol Messenger akan memakai warna lencana.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Jika Facebook yang ditambal menyertakan Warna lencana dan logo, angka di tombol Messenger akan berwarna %1$s.
+Stay zoomed on reels	Tetap diperbesar di reels
+Slide between saved posts	Geser antar-postingan tersimpan
+Keyboard on a second tap	Keyboard pada ketukan kedua
+Classic search icon	Ikon pencarian klasik
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Jika “Tampilkan postingan tersimpan dalam urutan” aktif, geser ke atas atau ke bawah pada postingan tersimpan langsung membuka item tersimpan berikutnya atau sebelumnya, bahkan pada postingan panjang yang masih bisa digulir.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	Jika “Cubit untuk zoom di reels” aktif, reel tetap diperbesar saat jari dilepas dan terus diputar. Geser dengan satu jari atau cubit lagi. Ketuk atau tekan Kembali jika sudah selesai, lalu geser ke reel berikutnya.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	Jika “Tab Pencarian” aktif, mengetuk tab hanya membukanya. Ketuk lagi untuk mulai mengetik. Jika nonaktif, keyboard muncul setiap kali Anda membuka tab.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	Jika “Tab Pencarian” aktif, tab menampilkan kaca pembesar biasa dari bilah atas, bukan ikon pencarian Facebook yang lebih baru. Mulai ulang Facebook untuk melihat perubahannya.
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	Angka singkat di postingan
+Leave out the decimal on posts	Tanpa desimal di postingan
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	Angka singkat di reel
+Leave out the decimal on reels	Tanpa desimal di reel
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	Ketuk dua kali foto postingan membuka komentar
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	Warna aksen pada tanda verifikasi
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	Menulis angka besar di tombol Suka, Komentari, dan Bagikan di bawah postingan secara singkat: 43,8K untuk 43.878 dan 1,2M untuk 1.234.567. Sembunyikan angka di postingan lebih diutamakan. Perubahan terlihat pada postingan yang dimuat setelahnya.
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	Saat Angka singkat di postingan aktif, desimalnya dihilangkan: 43K untuk 43.878. Perubahan terlihat pada postingan yang dimuat setelahnya.
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	Menulis angka besar di bawah ikon Suka, Komentari, dan Bagikan pada reel secara singkat: 43,8K untuk 43.878 dan 1,2M untuk 1.234.567. Sembunyikan angka di reel lebih diutamakan. Perubahan terlihat mulai reel berikutnya.
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Saat Angka singkat di reel aktif, desimalnya dihilangkan: 43K untuk 43.878, dan juga untuk 43,8K milik Facebook. Perubahan terlihat mulai reel berikutnya.
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Mengetuk dua kali foto atau video postingan di feed membuka komentarnya. Ketukan tunggal tetap membuka foto atau video, sesaat kemudian, karena menunggu apakah ketukan kedua datang. Ketuk dua kali untuk melompat di video feed dan Ketuk menampilkan tombol jeda di video feed tetap memegang ketukan pada video saat aktif. Nonaktif secara bawaan, karena belum dicoba di akun sungguhan.
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Tanda centang biru di samping nama terverifikasi juga memakai warna aksen, di tempat Facebook menggambarnya dengan warna temanya. Mulai ulang Facebook untuk melihat perubahannya.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Warna teks postingan
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Warna nama
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Warna nama cerita
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Warna tombol
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Warna jumlah
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Warna logo saat dibuka
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Kata-kata setiap postingan di Kabar Beranda. Tautan, sebutan, dan tagar tetap memakai warnanya sendiri.
+The name at the top of each post in the feed.	Nama di bagian atas setiap postingan di Kabar Beranda.
+The names under the stories at the top of the feed.	Nama di bawah cerita di bagian atas Kabar Beranda.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Label Suka, Komentari, dan Bagikan di bawah setiap postingan. Suka yang ditekan tetap memakai warnanya sendiri.
+The reaction, comment and share counts on each post.	Jumlah reaksi, komentar, dan bagikan di setiap postingan.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Logo yang ditampilkan Facebook saat dibuka. Di Android 12 dan yang lebih baru, ponsel menampilkan logo biru Facebook sesaat terlebih dahulu, dan ini tidak dapat mengubahnya.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Warna Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Warna Facebook. Ketuk untuk memilih.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Mulai ulang Facebook untuk melihat perubahannya.

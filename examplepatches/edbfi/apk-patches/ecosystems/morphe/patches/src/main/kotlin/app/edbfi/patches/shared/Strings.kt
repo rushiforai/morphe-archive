@@ -22,30 +22,19 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 internal val Instruction.string: String?
     get() = if (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) getReference<StringReference>()?.string else null
 
-/**
- * Rewrites the method's string literals: [transform] returns the new value, or null to keep a literal. Returns how many
- * literals it took, those that stay the same included.
- */
-internal fun MutableMethod.rewriteStrings(transform: (String) -> String?): Int {
-    var count = 0
-    instructions.toList().forEachIndexed { index, instruction ->
-        val new = instruction.string?.let(transform) ?: return@forEachIndexed
-        val register = (instruction as OneRegisterInstruction).registerA
-        replaceInstruction(index, constString(register, new, jumbo = instruction.opcode == Opcode.CONST_STRING_JUMBO))
-        count++
-    }
-    return count
-}
-
-/** [rewriteStrings] that must take [expected] literals, named [what] in the error. */
+/** Checks how many literals [transform] takes, unchanged ones included, before replacing any of them. */
 internal fun MutableMethod.rewriteStrings(
     expected: Int,
     what: String,
     transform: (String) -> String?,
 ) {
-    val count = instructions.count { it.string?.let(transform) != null }
-    if (count != expected) throw PatchException("Expected $expected $what in $definingClass->$name, found $count")
-    rewriteStrings(transform)
+    val edits = instructions.mapIndexedNotNull { index, instruction ->
+        val value = instruction.string?.let(transform) ?: return@mapIndexedNotNull null
+        val register = (instruction as OneRegisterInstruction).registerA
+        index to constString(register, value, jumbo = instruction.opcode == Opcode.CONST_STRING_JUMBO)
+    }
+    if (edits.size != expected) throw PatchException("Expected $expected $what in $definingClass->$name, found ${edits.size}")
+    for ((index, replacement) in edits) replaceInstruction(index, replacement)
 }
 
 // Named as Reseam's alwaysReturn. That replaces the body; here the original stays behind the early return.

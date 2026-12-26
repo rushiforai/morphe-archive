@@ -14,6 +14,7 @@ public final class GrokSettingsActivity extends PhaseAiSettingsActivity {
         boolean trackers = GrokSettingsStatus.trackers();
         boolean sessionReplay = GrokSettingsStatus.sessionReplay();
         boolean paywall = GrokSettingsStatus.paywall();
+        boolean premiumReminders = GrokSettingsStatus.premiumReminders();
 
         if (debugMenu || watermark || promotions) {
             section("Feature flags");
@@ -38,14 +39,22 @@ public final class GrokSettingsActivity extends PhaseAiSettingsActivity {
                     "Suppress Mixpanel session replay. On by default.", sessionReplay, true);
         }
 
-        if (paywall) {
+        if (paywall || premiumReminders) {
             section("Pop-ups");
-            toggle(PhaseAiSettings.GROK_APP_OPEN_PAYWALL, "Suppress paywall pop-ups",
-                    "Stop the app-open upgrade popup from opening over the chat screen. " +
-                            "On by default.", true, true);
+            if (paywall) {
+                toggle(PhaseAiSettings.GROK_APP_OPEN_PAYWALL, "Suppress paywall pop-ups",
+                        "Stop the app-open upgrade popup from opening over the chat screen. " +
+                                "On by default.", true, true);
+            }
+            if (premiumReminders) {
+                toggle(PhaseAiSettings.GROK_HIDE_PREMIUM_REMINDERS, "Hide premium reminders",
+                        "Hide the Try Premium pill, sidebar/settings upgrade banners and " +
+                                "model-picker premium card. On by default. Account state, " +
+                                "model access and quotas stay server-enforced.", true, true);
+            }
         }
 
-        if (!debugMenu && !watermark && !promotions && !trackers && !sessionReplay && !paywall) {
+        if (!debugMenu && !watermark && !promotions && !trackers && !sessionReplay && !paywall && !premiumReminders) {
             note("No runtime feature patches are selected; static compatibility changes are active.");
         }
 

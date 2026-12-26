@@ -86,7 +86,7 @@ class FeedFixtureTest {
             }
             assertEquals("${build.name} warnings", emptyList<String>(), warnings)
             assertEquals(build.name, 4, feedListHoldersHooked)
-            for (flag in listOf("hideAds", "feedAds", "adViews", "googleAds", "metaAds", "interstitialAds", "hideAiPins", "feedAiPins", "hideShopping", "feedShopping", "closeupShopping",
+            for (flag in listOf("hideAds", "feedAds", "adViews", "googleAds", "metaAds", "interstitialAds", "hideAiPins", "feedAiPins", "hideShopping", "feedShopping", "closeupShopping", "dealBoardTab",
                     "filterFeed", "feedVideoPins", "feedMutedWords", "feedSavedPins", "feedSavedSearch", "feedSavedRelated", "feedSeenPins", "feedHomeSuggestions",
                     "feedbackFlyout", "feedBlockedPeople", "boardsOpenOnSaves", "aiLabel", "aiLabelFirst", "blurAiPins", "blurFilteredPins")) assertFlag(context, flag)
             assertStorySource(build, context)
@@ -659,7 +659,7 @@ class FeedFixtureTest {
                         .flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
                         .mapNotNullTo(stories) { (((it as? ReferenceInstruction)?.reference as? FieldReference)?.type)?.takeIf(::isAppClass) }
                 }
-                if (matched.isNotEmpty() || classDef.type in AD_ONLY_VIEWS || googleAds || home || interstitial || elsewhere ||
+                if (matched.isNotEmpty() || HOME_TABS_ANSWER in written || classDef.type in AD_ONLY_VIEWS || googleAds || home || interstitial || elsewhere ||
                     pinCell || blocking || labelFirst || seasonal || classDef.isShopTheLookModule()) {
                     wanted[classDef.type] = ImmutableClassDef.of(classDef)
                 }

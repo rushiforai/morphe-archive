@@ -63,6 +63,7 @@ public final class M3eScheduleScreen implements M3eScreen {
 
     final M3eScheduleUi uiHelpers = new M3eScheduleUi(this);
 
+    static final int MODE_SAVED = -1;
     public static final int MODE_AGENDA = 0;
     public static final int MODE_GRID = 1;
     public static final int MODE_EXAMS = 2;
@@ -183,6 +184,9 @@ public final class M3eScheduleScreen implements M3eScreen {
     TdtuM3eModels.TimetableBundle bundle;
     int activeWeekIndex = -1;
     String selectedDateIso;
+    String widgetTimetableDateIso;
+    /** Shows the opened day's cancelled classes despite Hide absent, until that chip is used. */
+    boolean widgetShowCancelled;
 
     List<TdtuM3eModels.TermData> examTerms = new ArrayList<>();
     TdtuM3eModels.TermData activeExamTerm;
@@ -192,8 +196,8 @@ public final class M3eScheduleScreen implements M3eScreen {
     String examMinWeekMondayIso;
     String examMaxWeekMondayIso;
     String selectedExamDateIso;
-    /** Date to show once its exam is loaded; until then rendering moves the selection into the loaded range. */
-    String pendingExamDateIso;
+    /** Exam day opened from a widget; stays shown, loaded or not, until the user picks another date. */
+    String widgetExamDateIso;
 
     boolean loadingTimetable = false;
     String timetableError = null;
@@ -258,6 +262,31 @@ public final class M3eScheduleScreen implements M3eScreen {
     }
 
     public void onDefaultSemesterChanged() {
+        resetSemesterSelection();
+        if (TdtuM3eSession.isLoggedIn()) {
+            loader.loadTimetable(false);
+            if (section == SECTION_EXAMS || examsLoadedOnce) {
+                loader.loadExams(false);
+            }
+        }
+        if (rootFrame != null) {
+            header.renderHeader();
+            renderBody(ANIM_SECTION_SWITCH);
+            if (gridFullscreen) {
+                fullscreenGrid.renderFullscreenOverlay();
+            }
+        }
+    }
+
+    private void resetSemesterSelection() {
+        ttGen++;
+        examGen++;
+        loadingTimetable = false;
+        loadingExams = false;
+        showingCachedTimetable = false;
+        showingCachedExams = false;
+        widgetTimetableDateIso = null;
+        widgetExamDateIso = null;
         manualTermOverride = false;
         manualExamTermOverride = false;
         activeTerm = null;
@@ -272,25 +301,11 @@ public final class M3eScheduleScreen implements M3eScreen {
         String todayIso = TdtuTodayScheduleEngine.todayIsoDateVietnam();
         selectedDateIso = todayIso;
         selectedExamDateIso = todayIso;
-        pendingExamDateIso = null;
         examsError = null;
         examKindFilter = EXAM_FILTER_ALL;
         fsScrollY = 0;
         lastLoadedExamTermId = null;
         examGridAnimateEntrance = true;
-        if (TdtuM3eSession.isLoggedIn()) {
-            loader.loadTimetable(false);
-            if (section == SECTION_EXAMS || examsLoadedOnce) {
-                loader.loadExams(false);
-            }
-        }
-        if (rootFrame != null) {
-            header.renderHeader();
-            renderBody(ANIM_SECTION_SWITCH);
-            if (gridFullscreen) {
-                fullscreenGrid.renderFullscreenOverlay();
-            }
-        }
     }
 
     public void setMode(int newMode) {
@@ -313,9 +328,15 @@ public final class M3eScheduleScreen implements M3eScreen {
                 exitFullscreenIfActive();
             }
             section = SECTION_TIMETABLE;
-            viewMode = (clamped == MODE_GRID) ? VIEW_MODE_GRID : VIEW_MODE_AGENDA;
-            persistScheduleView(viewMode == VIEW_MODE_GRID ? VIEW_GRID : VIEW_AGENDA);
+            if (newMode >= MODE_AGENDA) {
+                viewMode = (clamped == MODE_GRID) ? VIEW_MODE_GRID : VIEW_MODE_AGENDA;
+                persistScheduleView(viewMode == VIEW_MODE_GRID ? VIEW_GRID : VIEW_AGENDA);
+            }
         }
+        renderSelectedSection();
+    }
+
+    private void renderSelectedSection() {
         if (domainGroup != null) {
             domainGroup.setSelectedIndex(section, true);
         }
@@ -332,8 +353,9 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (iso == null) {
             return;
         }
-        pendingExamDateIso = null;
         exitFullscreenIfActive();
+        widgetTimetableDateIso = null;
+        widgetExamDateIso = null;
         // Filters could hide the tapped item.
         conflictsOnly = false;
         examKindFilter = EXAM_FILTER_ALL;
@@ -341,38 +363,36 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (searchBar != null) {
             searchBar.setQuery("");
         }
-        header.syncSearchIndicatorDot();
-        if (manualTermOverride || manualExamTermOverride || selectedMajor != 0) {
-            // Widgets show both majors of the automatic term; the date may not exist in what is
-            // picked here.
+        boolean resetSemester = manualTermOverride || manualExamTermOverride || selectedMajor != 0;
+        if (resetSemester) {
             selectedMajor = 0;
-            onDefaultSemesterChanged();
+            resetSemesterSelection();
         }
+        section = exams ? SECTION_EXAMS : SECTION_TIMETABLE;
+        fsScrollY = 0;
+        lastSelectedDayAnimKey = "";
         if (exams) {
+            widgetExamDateIso = iso;
             selectedExamDateIso = iso;
             examWeekMondayIso = M3eScheduleUi.mondayOfIso(iso);
             examAgendaScope = EXAM_SCOPE_DAY;
-            if (TdtuM3eSession.isLoggedIn()) {
-                // The widget may have cached newer exams than the ones loaded here.
-                pendingExamDateIso = iso;
-                loader.loadExams(false);
-            }
-            setMode(MODE_EXAMS);
+            examGridAnimateEntrance = true;
         } else {
+            widgetTimetableDateIso = iso;
+            widgetShowCancelled = true;
             selectedDateIso = iso;
             agendaAllWeek = false;
             loader.syncActiveWeekToSelectedDate();
-            setMode(viewMode == VIEW_MODE_GRID ? MODE_GRID : MODE_AGENDA);
         }
-    }
-
-    boolean hasExamOn(String iso) {
-        for (TdtuM3eModels.ExamItem e : exams) {
-            if (e != null && iso.equals(TdtuTodayScheduleEngine.parseTdtuDate(e.dateIso))) {
-                return true;
+        if (TdtuM3eSession.isLoggedIn()) {
+            triedTimetableForExams = true;
+            loader.loadTimetable(false);
+            if (exams || (resetSemester && examsLoadedOnce)) {
+                loader.loadExams(false);
             }
         }
-        return false;
+        renderSelectedSection();
+        if (scrollView != null) scrollView.scrollTo(0, 0);
     }
 
     @Override
@@ -510,8 +530,8 @@ public final class M3eScheduleScreen implements M3eScreen {
         renderBody(ANIM_STAGGER_AGENDA);
 
         if (TdtuM3eSession.isLoggedIn()) {
-            loader.loadTimetable(false);
-            if (section == SECTION_EXAMS) {
+            if (!loadingTimetable) loader.loadTimetable(false);
+            if (!examsLoadedOnce) {
                 triedTimetableForExams = true;
                 loader.loadExams(false);
             }
@@ -574,9 +594,7 @@ public final class M3eScheduleScreen implements M3eScreen {
             return;
         }
         loader.loadTimetable(true);
-        if (section == SECTION_EXAMS || examsLoadedOnce) {
-            loader.loadExams(true);
-        }
+        loader.loadExams(true);
     }
 
     private void cancelAllAnimsAndCallbacks() {
@@ -653,7 +671,8 @@ public final class M3eScheduleScreen implements M3eScreen {
         examMinWeekMondayIso = null;
         examMaxWeekMondayIso = null;
         selectedExamDateIso = todayIso;
-        pendingExamDateIso = null;
+        widgetTimetableDateIso = null;
+        widgetExamDateIso = null;
         examAgendaScope = EXAM_SCOPE_WEEK;
         gridFitToViewport = false;
         loadingTimetable = false;
@@ -1060,7 +1079,10 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (item == null) {
             return false;
         }
-        if (hideAbsent && "absent".equalsIgnoreCase(item.status)) {
+        boolean openedDay = widgetShowCancelled && widgetTimetableDateIso != null && !agendaAllWeek
+                && widgetTimetableDateIso.equals(selectedDateIso)
+                && widgetTimetableDateIso.equals(item.dateIso);
+        if (hideAbsent && !openedDay && "absent".equalsIgnoreCase(item.status)) {
             return false;
         }
         if (conflictsOnly && !clashingSet.contains(item) && !exByClass.containsKey(item)) {

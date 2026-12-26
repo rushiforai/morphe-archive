@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -363,7 +364,7 @@ class SearchBarTest {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val classes = StockFixtureCache.classes(apk)
-            val readers = findControls(classes).getValue(INBOX_SEARCH_BAR)
+            val readers = stockControls(classes).getValue(INBOX_SEARCH_BAR)
             assertEquals(activeProfile.hooks.getValue(INBOX_SEARCH_BAR), readers.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(INBOX_SEARCH_BAR to readers), setOf(INBOX_SEARCH_BAR))
             val check = searchIconCheck(readers) { type -> classes.firstOrNull { it.type == type } }

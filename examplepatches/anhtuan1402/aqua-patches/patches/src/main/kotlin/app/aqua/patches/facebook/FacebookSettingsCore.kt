@@ -68,8 +68,9 @@ internal fun ensureFacebookCoreHooks() {
     val onResume = FbFragmentActivityOnResumeFingerprint.matchOrNull()?.method
         ?: throw PatchException(
             "Failed to find FbFragmentActivity.onResume(). " +
-                "This Facebook APK appears to use Superpack-compressed DEX (e.g. Android 9.0+ / Play Store variant). " +
-                "Please use the Android 11+ (minSdk 30, arm64-v8a, versionCode 708024899) APKM build with uncompressed DEX files.",
+                "Check the APK variant. For Facebook 591.1.0.61.56 use the Android 11+ APKM " +
+                "(arm64-v8a, 160-640dpi, versionCode 708120120). " +
+                "If already using that build, report the versionCode and patch log.",
         )
     val resumeCall = "$FB_SETTINGS_PAGE->onActivityResume(Landroid/app/Activity;)V"
     if (onResume.implementation!!.instructions.none {

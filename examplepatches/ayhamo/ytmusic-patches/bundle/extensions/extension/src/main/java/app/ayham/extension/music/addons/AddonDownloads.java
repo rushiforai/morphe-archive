@@ -98,11 +98,43 @@ public final class AddonDownloads {
         start();
     }
 
+    /**
+     * A lossless download chosen for a song whose title isn't looked up yet: on disk at once, so it
+     * outlives the app; enqueue() writes it whole, and unnamed() gives those a run left behind.
+     */
+    public static synchronized void wish(Context c, String id, String tier) {
+        ctx = c.getApplicationContext();
+        if (has(c, id) || AddonSettings.links(c).isEmpty()) return;
+        Properties p = pending(c);
+        if (p.getProperty(id) != null) return;
+        p.setProperty(id, tier + "\n0\n\n");
+        savePending(c, p);
+    }
+
+    /** wish() taken back: the song has no details to search with. */
+    public static synchronized void unwish(Context c, String id) {
+        Properties p = pending(c);
+        if (!named(p.getProperty(id)) && p.remove(id) != null) savePending(c, p);
+    }
+
+    /** The songs still at wish(), each with its tier. */
+    public static synchronized java.util.Map<String, String> unnamed(Context c) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        Properties p = pending(c);
+        for (String id : p.stringPropertyNames()) if (!named(p.getProperty(id))) out.put(id, p.getProperty(id).split("\n", 2)[0]);
+        return out;
+    }
+
+    private static boolean named(String v) {
+        String[] f = v == null ? new String[0] : v.split("\n", 4);
+        return f.length == 4 && !f[3].isEmpty();
+    }
+
     /** At start: downloads left over from the last run go on. */
     public static synchronized void resume(Context c) {
         ctx = c.getApplicationContext();
         Properties p = pending(c);
-        for (String id : p.stringPropertyNames()) if (!queue.contains(id)) queue.addLast(id);
+        for (String id : p.stringPropertyNames()) if (named(p.getProperty(id)) && !queue.contains(id)) queue.addLast(id);
         if (!queue.isEmpty()) {
             Log.i(TAG, "downloads: " + queue.size() + " left over from the last run, going on");
             start();
@@ -175,13 +207,17 @@ public final class AddonDownloads {
             long t0 = SystemClock.elapsedRealtime();
             AddonPrep.Prepared got = null;
             String why = null;
-            boolean retry = false;
+            boolean retry = false, limited = false;
             try {
                 for (String tier : steps(info[0])) {
                     AddonPrep.Download dl = new AddonPrep.Download();
                     dl.tier = tier;
                     dl.dir = dir(ctx);
                     dl.byIsrc = AddonDownloads::byIsrc;
+                    synchronized (AddonDownloads.class) {
+                        Integer n = tries.get(id);
+                        dl.again = (n == null ? 0 : n) < TRIES - 1;
+                    }
                     got = AddonPrep.prepare(ctx, id, info[3], info[2], "1".equals(info[1]), dl);
                     if (got != null) break;
                     Log.i(TAG, "download " + id + ": no addon has it at " + tier + (tier.equals(info[0]) ? "" : " (stepped down)"));
@@ -190,6 +226,8 @@ public final class AddonDownloads {
                     got = null;
                     why = "deleted while it downloaded: not kept";
                 } else if (got == null) why = "no addon has it lossless" + (ATMOS.equals(info[0]) ? " or in Atmos" : "") + ": YouTube's download only";
+            } catch (AddonPrep.Limited t) {
+                limited = true;   // an addon's own budget (protocol.md §4a), not a failure: the same tier again in a minute
             } catch (Throwable t) {
                 why = Protocol.scrub(String.valueOf(t));
                 retry = true;
@@ -198,33 +236,13 @@ public final class AddonDownloads {
                 reusing.clear();   // its .json is written (or it failed): sharedBy sees it from now on
                 working = null;
                 int n = tries.containsKey(id) ? tries.get(id) + 1 : 1;
-                if (retry && n < TRIES) {
+                if (limited) {
+                    later(id, 60_000L);
+                    why = "stream limit reached (tried again in 1 min)";
+                } else if (retry && n < TRIES) {
                     // a failure (network, a refused fetch) is tried again in a minute or two; kept on disk meanwhile
                     tries.put(id, n);
-                    final String again = id;
-                    java.util.TimerTask task = new java.util.TimerTask() {
-                        @Override
-                        public void run() {
-                            // a task that throws cancels the Timer for good: nothing gets out
-                            try {
-                                synchronized (AddonDownloads.class) {
-                                    if (pending(ctx).getProperty(again) != null && !queue.contains(again) && !again.equals(working)) {
-                                        queue.addLast(again);
-                                        start();
-                                    }
-                                }
-                            } catch (Throwable t) {
-                                Log.w(TAG, "download " + again + ": the retry failed: " + Protocol.scrub(String.valueOf(t)));
-                            }
-                        }
-                    };
-                    if (later == null) later = new java.util.Timer("addon-downloads-retry", true);
-                    try {
-                        later.schedule(task, 60_000L * n);
-                    } catch (IllegalStateException cancelled) {
-                        later = new java.util.Timer("addon-downloads-retry", true);
-                        later.schedule(task, 60_000L * n);
-                    }
+                    later(id, 60_000L * n);
                     why += " (tried again in " + n + " min)";
                 } else {
                     // "no addon has it", or tried TRIES times: YouTube's download is all it has
@@ -235,6 +253,33 @@ public final class AddonDownloads {
                 }
             }
             Log.i(TAG, (got != null ? "downloaded: " + got : "download " + id + ": " + why) + " in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        }
+    }
+
+    /** [id] queued again after [ms], if it is still wanted (holding the class lock). */
+    private static void later(String id, long ms) {
+        java.util.TimerTask task = new java.util.TimerTask() {
+            @Override
+            public void run() {
+                // a task that throws cancels the Timer for good: nothing gets out
+                try {
+                    synchronized (AddonDownloads.class) {
+                        if (pending(ctx).getProperty(id) != null && !queue.contains(id) && !id.equals(working)) {
+                            queue.addLast(id);
+                            start();
+                        }
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "download " + id + ": the retry failed: " + Protocol.scrub(String.valueOf(t)));
+                }
+            }
+        };
+        if (later == null) later = new java.util.Timer("addon-downloads-retry", true);
+        try {
+            later.schedule(task, ms);
+        } catch (IllegalStateException cancelled) {
+            later = new java.util.Timer("addon-downloads-retry", true);
+            later.schedule(task, ms);
         }
     }
 
@@ -272,10 +317,10 @@ public final class AddonDownloads {
         }
     }
 
-    /** A file of this recording (ISRC) already downloaded, Atmos or stereo as asked, else null. */
     /** Download files a download is reusing (byIsrc) before its own .json names them: not deleted meanwhile (audit B4-07). */
     private static final java.util.Set<String> reusing = new java.util.HashSet<>();
 
+    /** A file of this recording (ISRC) already downloaded, Atmos or stereo as asked, else null. */
     static synchronized File byIsrc(String isrc, Boolean atmos) {
         if (isrc == null || isrc.isEmpty() || ctx == null) return null;
         File[] fs = dir(ctx).listFiles((d, n) -> n.endsWith(".json"));
@@ -400,7 +445,7 @@ public final class AddonDownloads {
 
     /** A downloaded file to export: the file, and "Artist - Title" for its name. */
     public static final class Saved {
-        public String id, name, format;
+        public String id, name;
         public File file;
     }
 
@@ -417,7 +462,6 @@ public final class AddonDownloads {
                 if (s.file.length() == 0) continue;
                 String t = j.optString("title", ""), a = j.optString("artist", "");
                 s.name = t.isEmpty() ? s.id : a.isEmpty() ? t : a + " - " + t;
-                s.format = j.optString("format", null);
                 out.add(s);
             } catch (Exception ignored) {
             }

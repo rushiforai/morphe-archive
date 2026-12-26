@@ -1,0 +1,6 @@
+token.txt
+node_modules/
+stockfish
+stockfish.exe
+stockfish/
+*.log

@@ -154,6 +154,8 @@ internal enum class RamblerFeature {
     AT_MENTION_SUGGESTIONS,
     AMOLED_DARK_KEYBOARD,
     CLIPBOARD_REORDER,
+    FULL_TRANSCRIPT_CHIP,
+    VERBATIM_MODE,
 }
 
 internal class RamblerPatchRunState {
@@ -221,7 +223,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 it == RamblerFeature.WRITING_TOOLS ||
                 it == RamblerFeature.RAMBLER_EXTRAS ||
                 it == RamblerFeature.HIDDEN_FLAGS ||
-                it == RamblerFeature.AT_MENTION_SUGGESTIONS
+                it == RamblerFeature.AT_MENTION_SUGGESTIONS ||
+                it == RamblerFeature.VERBATIM_MODE
         }
 
         if (needsFlags) {
@@ -1126,6 +1129,8 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_AT_MENTION_SUGGESTIONS", RamblerFeature.AT_MENTION_SUGGESTIONS in state.selectedFeatures)
     putBool("FEATURE_AMOLED_DARK_KEYBOARD", RamblerFeature.AMOLED_DARK_KEYBOARD in state.selectedFeatures)
     putBool("FEATURE_CLIPBOARD_REORDER", RamblerFeature.CLIPBOARD_REORDER in state.selectedFeatures)
+    putBool("FEATURE_FULL_TRANSCRIPT_CHIP", RamblerFeature.FULL_TRANSCRIPT_CHIP in state.selectedFeatures)
+    putBool("FEATURE_VERBATIM_MODE", RamblerFeature.VERBATIM_MODE in state.selectedFeatures)
 
     // Flag bindings (resolved or 18.5.4 defaults)
     val flags = state.flagTargets

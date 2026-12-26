@@ -53,6 +53,8 @@ public final class FlagOverrides {
     public static Object apply(String name, Object value) {
         if (name == null) return value;
         value = PortedFeatures.apply(name, value);
+        value = KeyboardExtras.apply(name, value);
+        value = Dictionaries.apply(name, value);
         // Gboard shows its cached GIF category row (up to a day old) when an answer takes longer than this;
         // the answers made here from the current GIF sources are quick, so give them time to arrive.
         if (GIF_FETCH_DELAY.equals(name) && value instanceof Long && GifBridge.enabled()) return GIF_FETCH_DELAY_MS;

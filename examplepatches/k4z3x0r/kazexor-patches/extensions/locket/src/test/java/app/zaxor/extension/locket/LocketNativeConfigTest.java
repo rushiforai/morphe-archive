@@ -75,6 +75,30 @@ public class LocketNativeConfigTest {
         }
     }
 
+    @Test public void featureSwitchPresetsOnlyChangeTheirOwnKey() throws Exception {
+        LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
+        LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);
+        String[][] cases = {
+                {"local_groups_heartbeat", "websocket_groups_heartbeat_interval", "300"},
+                {"local_qr_scanner", "android_qr_code_config", "{\"profile_enabled\":true,\"scanning_enabled\":true}"}
+        };
+        for (String[] row : cases) {
+            assertNull(LocketHooks.resolveUiFlag(row[1], null));
+            LocketSettings.setRemoteFlagOverride(row[0], "true");
+            assertEquals(row[2], LocketHooks.resolveUiFlag(row[1], null));
+            LocketSettings.setRemoteFlagOverride(row[0], null);
+        }
+        String share = "android_history_share_config";
+        assertEquals("{}", LocketHooks.resolveUiFlag(share, "{}"));
+        LocketSettings.setRemoteFlagOverride("local_all_share", "true");
+        JSONObject merged = new JSONObject(LocketHooks.resolveUiFlag(share,
+                "{\"destinations\":[\"Messages\"],\"link\":\"username\"}"));
+        assertEquals("username", merged.getString("link"));
+        assertTrue(merged.getJSONArray("destinations").toString().contains("Zalo"));
+        assertEquals(10, merged.getJSONArray("destinations").length());
+        assertEquals(10, new JSONObject(LocketHooks.resolveUiFlag(share, "broken")).getJSONArray("destinations").length());
+    }
+
     @Test public void numericPresetsPreserveBetterHostValuesAndIgnoreInvalidInput() {
         LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
         LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);

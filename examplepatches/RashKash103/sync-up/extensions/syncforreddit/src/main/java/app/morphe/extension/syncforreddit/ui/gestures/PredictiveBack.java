@@ -46,21 +46,116 @@ public final class PredictiveBack {
     private PredictiveBack() {}
 
     /**
-     * The screens given a peek. Each is made see-through by Sync, and each closes on back. That
-     * includes the settings: on a phone every settings screen is a window of its own, opened
-     * over the one it was reached from, and on a tablet a screen replaces the right-hand pane
-     * without being remembered, so back closes either way. A feed in a window of its own closes
-     * its panel or drawer first, which {@link #closesInside} answers.
+     * The screens that do something of their own on back rather than only close, named by the
+     * patch from the bytecode: each overrides a key method that asks about the back key. With
+     * predictive back on, Android never sends that key, so each of these is given a callback that
+     * hands back to that method as a key would have, whatever it does there.
      */
-    private static final Set<String> PEEKS = new HashSet<>(Arrays.asList(
-            "CommentsActivity",
-            "PreferencesActivity",
-            "CasualActivity",
-            "MessagingActivity",
-            "ModActivity",
-            "BanActivity",
-            "PreferencesSearchActivity"
-    ));
+    public static String handlesBack() {
+        return "";
+    }
+
+    @Nullable
+    private static Set<String> handling;
+
+    private static boolean handlesBack(Activity activity) {
+        Set<String> names = handling;
+        if (names == null) {
+            names = new HashSet<>(Arrays.asList(handlesBack().split(",")));
+            handling = names;
+        }
+        for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().endsWith(".BaseActivity")) return false;
+            if (names.contains(type.getName())) return true;
+        }
+        return false;
+    }
+
+    /** Whether a screen is one of Sync's own, every one of which extends its base. */
+    private static boolean isSyncs(Activity activity) {
+        for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().equals("com.laurencedawson.reddit_sync.ui.activities.BaseActivity")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The main screen, the root of the app: back leaves it for the home screen. */
+    static boolean isMain(Activity activity) {
+        return activity.getClass().getSimpleName().equals("MainActivity");
+    }
+
+    /**
+     * What a back gesture does on this screen, settled each frame so that the callback is only
+     * there when it is needed.
+     *
+     * <ul>
+     * <li>{@link #INSIDE}: back does something within the screen (closes a panel, steps back
+     *     through a page's history, asks a question), and the screen stays.</li>
+     * <li>{@link #PEEK}: back closes the screen, and the screen beneath is drawn while it does,
+     *     because the window is see-through.</li>
+     * <li>{@link #NONE}: back closes the screen and nothing of ours is needed: Android draws its
+     *     own peek of the screen beneath, or its way back to the home screen from the main one.
+     *     This is what a screen gets with Sync's swipe to return turned off.</li>
+     * </ul>
+     */
+    static final int NONE = 0;
+    static final int INSIDE = 1;
+    static final int PEEK = 2;
+
+    static int modeOf(Activity activity) {
+        try {
+            if (closesInside(activity)) return INSIDE;
+            if (isMain(activity)) return NONE;
+            // See-through already, or able to be made so as the gesture starts: Android never
+            // draws its own peek for Sync's screens, since androidx's base screen overrides
+            // onBackPressed, so with Sync's swipe to return off this is the only peek there is.
+            if (!OFF.equals(style(activity)) && (seeThrough(activity) || beneath(activity) != null)) {
+                return PEEK;
+            }
+            // A screen with handling of its own that cannot be asked about ahead, such as a
+            // post being written asking before it is thrown away, is handed the gesture.
+            return handlesBack(activity) ? INSIDE : NONE;
+        } catch (Throwable ex) {
+            return handlesBack(activity) ? INSIDE : NONE;
+        }
+    }
+
+    /**
+     * Whether what is beneath is drawn: Sync's swipe to return has made the window see-through,
+     * or the window is see-through by its theme, as the picture and video viewers are.
+     */
+    static boolean seeThrough(Activity activity) {
+        if (SwipeBack.isSeeThrough(activity)) return true;
+        android.content.res.TypedArray said = null;
+        try {
+            said = activity.getTheme().obtainStyledAttributes(
+                    new int[] {android.R.attr.windowIsTranslucent});
+            return said.getBoolean(0, false);
+        } catch (Throwable ex) {
+            return false;
+        } finally {
+            if (said != null) said.recycle();
+        }
+    }
+
+    /**
+     * Does exactly what the back key did on this screen before predictive back: hands a back key
+     * to the screen's own handling, which closes it, or closes something within it, or asks.
+     */
+    static void handBack(Activity activity) {
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            android.view.KeyEvent up = new android.view.KeyEvent(now, now,
+                    android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK, 0);
+            activity.onKeyUp(android.view.KeyEvent.KEYCODE_BACK, up);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "back: could not hand back to "
+                    + activity.getClass().getSimpleName() + ": " + ex);
+            activity.finish();
+        }
+    }
 
     /** How a back gesture is drawn, chosen under Settings > General. Slide until changed. */
     private static final String STYLE_KEY = "sync_up_predictive_back_style";
@@ -74,9 +169,33 @@ public final class PredictiveBack {
     /** The screen slides away at full size, over the feed sliding into place beneath it. */
     static final String SLIDE = "slide";
 
-    static String style() {
-        String said = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(STYLE_KEY, SLIDE);
+    /** How a gesture is drawn on every screen but a post's. Slide until changed. */
+    private static final String SCREENS_KEY = "sync_up_predictive_back_screens";
+
+    /** Whether the picture viewer's picture shrinks with the gesture. On until changed. */
+    private static final String VIEWER_KEY = "sync_up_predictive_back_viewer";
+
+    /** How a gesture is drawn on this screen: a post's has a row of its own. */
+    static String style(Activity activity) {
+        boolean post = activity != null
+                && activity.getClass().getSimpleName().equals("CommentsActivity");
+        String said = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(
+                post ? STYLE_KEY : SCREENS_KEY, SLIDE);
         return OFF.equals(said) || SHRINK.equals(said) ? said : SLIDE;
+    }
+
+    /** Whether back inside the main screen, to the Posts tab or the home feed, is drawn. */
+    private static final String INSIDE_KEY = "sync_up_predictive_back_inside";
+
+    static boolean insideDrawn() {
+        return !OFF.equals(app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(
+                INSIDE_KEY, "on"));
+    }
+
+    /** Whether the picture viewer is drawn shrinking. */
+    static boolean viewerShrinks() {
+        return !OFF.equals(app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(
+                VIEWER_KEY, SHRINK));
     }
 
     /** Every screen of the app still alive, oldest first, so the one beneath can be found. */
@@ -174,25 +293,121 @@ public final class PredictiveBack {
      *
      * <p>A feed opened in a window of its own closes its side panel or its drawer first, which
      * Sync did from the back key. With predictive back that key is never sent, so it is asked
-     * here, and {@link #closeInside} does what Sync did.
+     * here, and {@link #handBack} hands the screen its back key as it was.
      */
     static boolean closesInside(Activity activity) {
         try {
             Object screen = activity;
-            return screen instanceof com.laurencedawson.reddit_sync.ui.activities.CasualActivity
-                    && ((com.laurencedawson.reddit_sync.ui.activities.CasualActivity) screen).a();
+            if (screen instanceof com.laurencedawson.reddit_sync.ui.activities.CasualActivity) {
+                return ((com.laurencedawson.reddit_sync.ui.activities.CasualActivity) screen).a();
+            }
+            String name = activity.getClass().getSimpleName();
+            if (name.equals("MainActivity")) return MainScreen.keeps(activity);
+            if (name.equals("OnboardingActivity")) return true;
+            if (name.equals("WebViewActivity")) {
+                android.webkit.WebView page = firstOf(activity.getWindow().getDecorView(),
+                        android.webkit.WebView.class);
+                return page != null && page.canGoBack();
+            }
+            return false;
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "back: could not ask about the panel: " + ex);
+            Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException
+                    && ex.getCause() != null ? ex.getCause() : ex;
+            // The main screen's first frames, before Sync has built what its own check reads:
+            // nothing to close inside it yet, which is the answer, and nothing worth saying.
+            if (cause instanceof NullPointerException) return false;
+            Logger.printInfo(() -> "back: could not ask about the screen: " + cause + " at "
+                    + (cause.getStackTrace().length > 0 ? cause.getStackTrace()[0] : "?"));
             return false;
         }
     }
 
-    static void closeInside(Activity activity) {
-        try {
-            Object screen = activity;
-            ((com.laurencedawson.reddit_sync.ui.activities.CasualActivity) screen).O0();
-        } catch (Throwable ex) {
-            Logger.printInfo(() -> "back: could not close the panel: " + ex);
+    /** The first view in a tree whose class is named this, since Sync's classes cannot be named. */
+    @Nullable
+    static View byClass(View view, String simpleName) {
+        if (view.getClass().getSimpleName().equals(simpleName)) return view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                View found = byClass(group.getChildAt(at), simpleName);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    static <T> T firstOf(View view, Class<T> type) {
+        if (type.isInstance(view)) return type.cast(view);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                T found = firstOf(group.getChildAt(at), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The main screen's own back, asked ahead rather than done: Sync closes the side panel, goes
+     * back to the Posts tab, goes back to the home feed where Posts home is on, opens the drawer
+     * where Back opens the drawer is on, and asks to be pressed again where Exit confirmation is
+     * on, and only otherwise leaves. Read from MainActivity.onKeyUp, in that order.
+     */
+    static final class MainScreen {
+        private MainScreen() {}
+
+        static boolean keeps(Activity activity) throws Exception {
+            Class<?> type = activity.getClass();
+            if ((Boolean) type.getMethod("a").invoke(activity)) return true;
+            if ((Boolean) type.getMethod("b1").invoke(activity)) return true;
+            com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
+                    com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
+            if (settings == null) return true;
+            if (settings.postsHome && !String.valueOf(settings.defaultSub)
+                    .equalsIgnoreCase(String.valueOf(t7.j.b(activity)))) {
+                return true;
+            }
+            if ((field(type, "drawer").get(activity) != null
+                    || field(type, "panel").get(activity) != null)
+                    && settings.drawerBack && settings.useDrawer) {
+                return true;
+            }
+            return settings.exitConfirmation && !field(type, "c0").getBoolean(activity);
+        }
+
+        /**
+         * Whether back here puts other content in the same place: the Posts tab after another,
+         * or the home feed after a subreddit opened in place. Closing the side panel, opening the
+         * drawer, and asking to be pressed again change nothing there, so are not drawn.
+         */
+        static boolean swaps(Activity activity) {
+            try {
+                Class<?> type = activity.getClass();
+                if ((Boolean) type.getMethod("a").invoke(activity)) return false;
+                if ((Boolean) type.getMethod("b1").invoke(activity)) return true;
+                com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
+                        com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
+                return settings != null && settings.postsHome
+                        && !String.valueOf(settings.defaultSub)
+                                .equalsIgnoreCase(String.valueOf(t7.j.b(activity)));
+            } catch (Throwable ex) {
+                return false;
+            }
+        }
+
+        private static final java.util.Map<String, java.lang.reflect.Field> fields =
+                new java.util.HashMap<>();
+
+        private static java.lang.reflect.Field field(Class<?> type, String name) throws Exception {
+            java.lang.reflect.Field found = fields.get(name);
+            if (found == null) {
+                found = type.getDeclaredField(name);
+                found.setAccessible(true);
+                fields.put(name, found);
+            }
+            return found;
         }
     }
 
@@ -231,7 +446,7 @@ public final class PredictiveBack {
     /** Called as the app starts, before any of its windows exist. */
     public static synchronized void watch(@Nullable Application app) {
         if (app == null || watching || !isPatchIncluded()
-                || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return;
         }
         watching = true;
@@ -239,8 +454,11 @@ public final class PredictiveBack {
             @Override
             public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
                 open.add(new java.lang.ref.WeakReference<>(activity));
-                if (PEEKS.contains(activity.getClass().getSimpleName())) {
+                if (!isSyncs(activity)) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     Peek.attach(activity);
+                } else {
+                    Plain.attach(activity);
                 }
             }
 
@@ -248,7 +466,9 @@ public final class PredictiveBack {
             public void onActivityStarted(@NonNull Activity activity) {}
 
             @Override
-            public void onActivityResumed(@NonNull Activity activity) {}
+            public void onActivityResumed(@NonNull Activity activity) {
+                Screens.refresh(activity);
+            }
 
             @Override
             public void onActivityPaused(@NonNull Activity activity) {}
@@ -304,6 +524,164 @@ public final class PredictiveBack {
 
         /** Whether this gesture is drawing anything, settled as it starts. */
         private boolean peeking;
+
+        /** Whether this gesture shrinks a viewer's picture rather than moving the window. */
+        private boolean viewing;
+
+        private static final float VIEWER_SHRINK = 0.12f;
+
+        /** The picture and video viewers, which close by drawing the picture back into the feed. */
+        private static boolean isViewer(Activity activity) {
+            for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+                if (type.getSimpleName().equals("AbstractImageActivity")) return true;
+            }
+            return false;
+        }
+
+        private void scalePicture(float scale) {
+            View content = activity.findViewById(android.R.id.content);
+            if (content == null) return;
+            content.setPivotX(content.getWidth() / 2f);
+            content.setPivotY(content.getHeight() / 2f);
+            content.setScaleX(scale);
+            content.setScaleY(scale);
+        }
+
+        /** The viewer shrunk on and faded out from where the gesture left it. */
+        private void fadePicture(Runnable then) {
+            stopSettling();
+            View content = activity.findViewById(android.R.id.content);
+            View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+            if (content == null || decor == null) {
+                then.run();
+                return;
+            }
+            float scaleFrom = content.getScaleX();
+            float alphaFrom = decor.getAlpha();
+            ValueAnimator fade = ValueAnimator.ofFloat(0f, 1f);
+            fade.setDuration(220);
+            // Slow at both ends, as a menu's close is, so neither the first frame nor the last
+            // carries most of the change.
+            fade.setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f));
+            fade.addUpdateListener(step -> {
+                float done = (float) step.getAnimatedValue();
+                scalePicture(scaleFrom * (1f - 0.1f * done));
+                decor.setAlpha(alphaFrom * (1f - done));
+            });
+            fade.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (settling == animation) settling = null;
+                    then.run();
+                    // Where back left the viewer open after all, it is put back.
+                    decor.post(() -> {
+                        if (!activity.isFinishing()) {
+                            carriedOff = null;
+                            decor.setAlpha(alphaFrom);
+                            scalePicture(1f);
+                        }
+                    });
+                }
+            });
+            settling = fade;
+            fade.start();
+        }
+
+        private void settlePicture(float from, float to, @Nullable Runnable then) {
+            stopSettling();
+            ValueAnimator settle = ValueAnimator.ofFloat(from, to);
+            settle.setDuration(then == null ? 200 : 90);
+            settle.setInterpolator(new DecelerateInterpolator());
+            settle.addUpdateListener(step ->
+                    scalePicture(1f - VIEWER_SHRINK * (float) step.getAnimatedValue()));
+            settle.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (settling == animation) settling = null;
+                    scalePicture(1f);
+                    if (then != null) then.run();
+                }
+            });
+            settling = settle;
+            settle.start();
+        }
+
+        /** The main screen's content being drawn going back inside it, or nothing. */
+        @Nullable private View swapping;
+
+        /** Which way that content eases, away from the edge the gesture began at. */
+        private float swapAway = 1f;
+
+        private static final float SWAP_SHRINK_TO = 0.92f;
+
+        private static final android.view.animation.PathInterpolator STANDARD =
+                new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f);
+
+        /** The feed on show in the content, or nothing where the content is not a feed. */
+        @Nullable
+        private androidx.recyclerview.widget.RecyclerView shownFeed(View content) {
+            androidx.recyclerview.widget.RecyclerView feed =
+                    firstOf(content, androidx.recyclerview.widget.RecyclerView.class);
+            return feed != null && feed.isShown() ? feed : null;
+        }
+
+        /** The id of the feed's first post, or nothing. */
+        private static long firstPost(@Nullable androidx.recyclerview.widget.RecyclerView feed) {
+            try {
+                if (feed == null || feed.e0() == null || feed.e0().n() == 0) return Long.MIN_VALUE;
+                return feed.e0().o(0);
+            } catch (Throwable ex) {
+                return Long.MIN_VALUE;
+            }
+        }
+
+        /**
+         * Grows the content in once what back put there has arrived: the feed's first post has
+         * changed, or there was no feed on show to wait for, or a second and a half has passed.
+         */
+        private void whenArrived(View content, java.util.List<View> parts,
+                @Nullable androidx.recyclerview.widget.RecyclerView feed, long firstWas, long since) {
+            content.postOnAnimation(() -> {
+                long now = firstPost(feed);
+                boolean arrived = feed == null
+                        || (now != Long.MIN_VALUE && now != firstWas)
+                        || android.os.SystemClock.uptimeMillis() - since > 1500;
+                if (!arrived) {
+                    whenArrived(content, parts, feed, firstWas, since);
+                    return;
+                }
+                for (View part : parts) {
+                    pivotOnPage(part);
+                    part.setTranslationX(0f);
+                    part.setScaleX(SWAP_SHRINK_TO);
+                    part.setScaleY(SWAP_SHRINK_TO);
+                    part.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                            .setDuration(220).setInterpolator(STANDARD).start();
+                }
+            });
+        }
+
+        /** The views moved as one page, the header and the content. */
+        private final java.util.List<View> page = new java.util.ArrayList<>();
+
+        /** Scales a part of the page about the middle of what holds it, so the parts stay together. */
+        private static void pivotOnPage(View part) {
+            View holder = part.getParent() instanceof View ? (View) part.getParent() : part;
+            part.setPivotX(holder.getWidth() / 2f - part.getLeft());
+            part.setPivotY(holder.getHeight() / 2f - part.getTop());
+        }
+
+        /** The page as the gesture is at {@code at}: a little smaller, aside, and dimmer. */
+        private void drawSwap(float at) {
+            float scale = 1f - (1f - SWAP_SHRINK_TO) * at;
+            for (View part : page) {
+                pivotOnPage(part);
+                part.setScaleX(scale);
+                part.setScaleY(scale);
+                part.setTranslationX(swapAway * 0.04f * part.getWidth() * at);
+                part.setAlpha(1f - 0.35f * at);
+            }
+        }
 
         /** Whether the screen is already being carried off, so a new gesture is ignored. */
         private boolean leaving;
@@ -362,13 +740,42 @@ public final class PredictiveBack {
             this.activity = activity;
         }
 
+        /** Whether the callback is registered, which it is only while the screen needs it. */
+        private boolean registered;
+
+        /** Whether a gesture is under way, during which the callback is never taken away. */
+        private boolean during;
+
+        /**
+         * Whether this gesture made the window see-through itself, because Sync's swipe to return
+         * is off and left it opaque; it is made opaque again if the gesture is let go of.
+         */
+        private boolean madeSeeThrough;
+
         static void attach(Activity activity) {
+            Peek peek = new Peek(activity);
+            Screens.watch(activity, peek::refresh);
+        }
+
+        /**
+         * Registers the callback where the screen needs one of ours and takes it away where it
+         * does not, so that Android draws its own peek, or its way home, there.
+         */
+        void refresh() {
+            if (during || leaving) return;
+            boolean wanted = modeOf(activity) != NONE;
+            if (wanted == registered) return;
             try {
-                activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                        OnBackInvokedDispatcher.PRIORITY_DEFAULT, new Peek(activity));
+                if (wanted) {
+                    activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT, this);
+                } else {
+                    activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(this);
+                }
+                registered = wanted;
             } catch (Throwable ex) {
-                Logger.printInfo(() -> "back: could not give "
-                        + activity.getClass().getSimpleName() + " a peek: " + ex);
+                Logger.printInfo(() -> "back: could not change the callback of "
+                        + activity.getClass().getSimpleName() + ": " + ex);
             }
         }
 
@@ -463,17 +870,54 @@ public final class PredictiveBack {
             if (ignoring) {
                 return;
             }
-            inside = closesInside(activity);
-            if (inside) {
-                // Back closes the panel or the drawer, so the screen itself does not move.
+            during = true;
+            inside = modeOf(activity) == INSIDE;
+            viewing = !inside && isViewer(activity) && viewerShrinks();
+            if (!inside && !viewing && isViewer(activity)) {
+                // The viewer's own close, with nothing drawn as the gesture goes.
                 peeking = false;
+                stopSettling();
+                progress = 0f;
+                return;
+            }
+            if (inside || viewing) {
+                // Back closes the panel or the drawer, so the screen itself does not move; a
+                // viewer's picture shrinks in place and Sync's own close takes it from there.
+                peeking = false;
+                stopSettling();
+                progress = 0f;
+                swapping = null;
+                page.clear();
+                if (inside && isMain(activity) && insideDrawn() && MainScreen.swaps(activity)) {
+                    // The page is the header and the content together, moved as one about the
+                    // middle of the screen, while the bars and the floating button stay still:
+                    // moving the content alone left an inbox's title and toolbar standing.
+                    View decor = activity.getWindow().getDecorView();
+                    View content = byClass(decor, "PostsFragmentFrameLayout");
+                    View header = byClass(decor, "PostsAppBarLayout");
+                    if (content != null && content.getWidth() > 0) {
+                        swapping = content;
+                        page.add(content);
+                        if (header != null && header.getParent() == content.getParent()) {
+                            page.add(header);
+                        }
+                        for (View part : page) part.animate().cancel();
+                        swapAway = event.getSwipeEdge() == BackEvent.EDGE_RIGHT ? -1f : 1f;
+                    }
+                }
                 return;
             }
             stopSettling();
-            drawing = style();
+            drawing = style(activity);
             // Only where what is underneath is being drawn: an opaque window moved would show
-            // black around it.
-            peeking = !OFF.equals(drawing) && SwipeBack.isSeeThrough(activity);
+            // black around it. One that is opaque because Sync's swipe to return is off is made
+            // see-through now, the same switch Sync's own swipe flips, where a screen of ours is
+            // beneath to show.
+            if (!OFF.equals(drawing) && !seeThrough(activity) && beneath(activity) != null) {
+                SwipeBack.showWhatIsBehind(activity);
+                madeSeeThrough = SwipeBack.isSeeThrough(activity);
+            }
+            peeking = !OFF.equals(drawing) && seeThrough(activity);
             // A slide always leaves to the right, the way a screen opening comes in from it;
             // leaving to the left after a gesture from the right edge read as backwards.
             away = SLIDE.equals(drawing) || event.getSwipeEdge() != BackEvent.EDGE_RIGHT ? 1f : -1f;
@@ -515,6 +959,14 @@ public final class PredictiveBack {
 
         @Override
         public void onBackProgressed(@NonNull BackEvent event) {
+            if (swapping != null && !ignoring) {
+                drawSwap(event.getProgress());
+            }
+            if (viewing && !ignoring) {
+                progress = event.getProgress();
+                scalePicture(1f - VIEWER_SHRINK * progress);
+                return;
+            }
             // Felt however the gesture is drawn, or where it is not drawn at all.
             if (!ignoring && !inside && activity.getWindow() != null) {
                 Motion.stretched(activity.getWindow().getDecorView(), event.getProgress());
@@ -535,6 +987,21 @@ public final class PredictiveBack {
 
         @Override
         public void onBackCancelled() {
+            if (swapping != null) {
+                swapping = null;
+                for (View part : page) {
+                    part.animate().scaleX(1f).scaleY(1f).translationX(0f).alpha(1f)
+                            .setDuration(220).setInterpolator(STANDARD).start();
+                }
+            }
+            if (viewing && !ignoring) {
+                during = false;
+                viewing = false;
+                float from = progress;
+                settlePicture(from, 0f, null);
+                return;
+            }
+            during = false;
             Motion.stretchCancelled();
             if (ignoring || !peeking) {
                 return;
@@ -547,9 +1014,51 @@ public final class PredictiveBack {
             if (ignoring) {
                 return;
             }
+            during = false;
             Motion.stretchReleased();
             if (inside) {
-                closeInside(activity);
+                View content = swapping;
+                swapping = null;
+                if (content == null) {
+                    handBack(activity);
+                    return;
+                }
+                // What was there fades from where the finger left it, back puts the content
+                // before it in the same place, and that grows in once it is there: a feed is
+                // fetched after back, and growing in at once showed the old posts again, then a
+                // spinner, before the new ones.
+                androidx.recyclerview.widget.RecyclerView feed = shownFeed(content);
+                long firstWas = firstPost(feed);
+                java.util.List<View> parts = new java.util.ArrayList<>(page);
+                for (View part : parts) {
+                    part.animate().alpha(0f).setDuration(90).setInterpolator(STANDARD).start();
+                }
+                content.postDelayed(() -> {
+                    handBack(activity);
+                    whenArrived(content, parts, feed, firstWas,
+                            android.os.SystemClock.uptimeMillis());
+                }, 90);
+                return;
+            }
+            if (viewing) {
+                viewing = false;
+                if (activity.getIntent() != null
+                        && activity.getIntent().getBooleanExtra("transition", false)) {
+                    // Opened from a picture in the feed, which Sync's close draws it back into:
+                    // handed over at once, with the shrink eased out while it runs. Growing back
+                    // to full size first read as the picture swelling before it went.
+                    float from = progress;
+                    handBack(activity);
+                    settlePicture(from, 0f, null);
+                } else {
+                    // Sync's close is a fade at full size, so the picture is carried on from
+                    // where the gesture left it, smaller and fading, and closed with nothing
+                    // more drawn.
+                    fadePicture(() -> {
+                        carriedOff = new java.lang.ref.WeakReference<>(activity);
+                        handBack(activity);
+                    });
+                }
                 return;
             }
             if (!peeking) {
@@ -604,9 +1113,9 @@ public final class PredictiveBack {
                 if (peeking) {
                     carriedOff = new java.lang.ref.WeakReference<>(activity);
                 }
-                // Every screen given a peek closes on back and does nothing else, and Android's
-                // own way there finishes after any transition, later still than Sync's post.
-                activity.finish();
+                // The screen's own back, as the key did: it closes the screen, or for a screen
+                // with handling of its own, decides, and the screen is put back if it stayed.
+                handBack(activity);
                 if (activity.isFinishing() && peeking) {
                     activity.overridePendingTransition(0, 0);
                 }
@@ -689,6 +1198,10 @@ public final class PredictiveBack {
         /** Puts the window back exactly as Sync left it. */
         private void reset() {
             progress = 0f;
+            if (madeSeeThrough && !activity.isFinishing()) {
+                madeSeeThrough = false;
+                SwipeBack.stopShowingIt(activity);
+            }
             putBackWhatIsBeneath();
             placePanes(1f, 0f, 0f, 1f);
             before.clear();
@@ -704,6 +1217,79 @@ public final class PredictiveBack {
                 behindBefore = null;
                 shaded = false;
             }
+        }
+    }
+
+    /** What every screen's callback has in common: being kept current as the screen changes. */
+    static final class Screens {
+        private Screens() {}
+
+        private static final java.util.Map<Activity, Runnable> refreshers =
+                new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+        /**
+         * Keeps a screen's callback current: asked each frame, since what back does changes with
+         * no lifecycle event (a panel opening, a page being followed, a tab changing), and as the
+         * screen comes to the front.
+         */
+        static void watch(Activity activity, Runnable refresh) {
+            refreshers.put(activity, refresh);
+            refresh.run();
+            try {
+                View decor = activity.getWindow().getDecorView();
+                decor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    refresh.run();
+                    return true;
+                });
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "back: could not watch "
+                        + activity.getClass().getSimpleName() + ": " + ex);
+            }
+        }
+
+        static void refresh(Activity activity) {
+            Runnable refresh = refreshers.get(activity);
+            if (refresh != null) refresh.run();
+        }
+    }
+
+    /**
+     * Android 13: there is no gesture to draw, but the back key is still never sent to a screen
+     * that opts in, so a screen whose back does something of its own is handed it here.
+     */
+    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
+    private static final class Plain implements android.window.OnBackInvokedCallback {
+        private final Activity activity;
+        private boolean registered;
+
+        private Plain(Activity activity) {
+            this.activity = activity;
+        }
+
+        static void attach(Activity activity) {
+            Plain plain = new Plain(activity);
+            Screens.watch(activity, plain::refresh);
+        }
+
+        void refresh() {
+            boolean wanted = closesInside(activity) || handlesBack(activity);
+            if (wanted == registered) return;
+            try {
+                if (wanted) {
+                    activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT, this);
+                } else {
+                    activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(this);
+                }
+                registered = wanted;
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "back: could not change the callback: " + ex);
+            }
+        }
+
+        @Override
+        public void onBackInvoked() {
+            handBack(activity);
         }
     }
 }

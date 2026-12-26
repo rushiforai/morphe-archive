@@ -263,6 +263,7 @@ public final class MapsMicroG {
     private static final String MAPBOX_STYLES_CLASS = "org.microg.gms.maps.mapbox.StylesKt";
     private static final String MAPBOX_STYLE_ASSET = "style-microg-normal-mapbox.json";
     private static final String[] MAP_CONTEXT_CLASSES = {
+        "org.microg.gms.maps.mapbox.utils.MapContext",
         "org.microg.gms.maps.mapbox.MapContext",
         "org.microg.gms.maps.MapContext",
     };
@@ -355,7 +356,8 @@ public final class MapsMicroG {
             return false;
         }
 
-        if (!hasMapContextAssetsOverride(remoteLoader) && !canOpenAsset(hostCtx, MAPBOX_STYLE_ASSET)) {
+        if (!hasMapContextAssetsOverride(remoteLoader) && !canOpenAsset(hostCtx, MAPBOX_STYLE_ASSET)
+                && !canMapContextOpenAsset(remoteLoader, hostCtx, MAPBOX_STYLE_ASSET)) {
             ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
                 "Provider " + pkg + " skipped: MapContext does not override getAssets() for "
                     + MAPBOX_STYLE_ASSET + "; falling back to stock GMS");
@@ -371,6 +373,22 @@ public final class MapsMicroG {
                 Class<?> cls = remoteLoader.loadClass(clsName);
                 cls.getDeclaredMethod("getAssets");
                 return true;
+            } catch (Throwable ignored) {
+                // Probe next candidate MapContext class
+            }
+        }
+        return false;
+    }
+
+    /** MicroG-RE's MapContext wraps its own package context, so it needs no getAssets() override. */
+    private static boolean canMapContextOpenAsset(ClassLoader loader, Context hostCtx, String assetName) {
+        if (hostCtx == null) return false;
+        for (String clsName : MAP_CONTEXT_CLASSES) {
+            try {
+                java.lang.reflect.Constructor<?> ctor = loader.loadClass(clsName).getDeclaredConstructor(Context.class);
+                ctor.setAccessible(true);
+                Object mapContext = ctor.newInstance(hostCtx);
+                if (mapContext instanceof Context && canOpenAsset((Context) mapContext, assetName)) return true;
             } catch (Throwable ignored) {
                 // Probe next candidate MapContext class
             }

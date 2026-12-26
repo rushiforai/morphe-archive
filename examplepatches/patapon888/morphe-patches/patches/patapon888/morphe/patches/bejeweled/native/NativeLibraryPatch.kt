@@ -1,8 +1,9 @@
 package patapon888.morphe.patches.bejeweled.native
 
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import java.io.RandomAccessFile
 
 private const val GAME_LIBRARY = "lib/arm64-v8a/libBejeweled3.so"
@@ -17,8 +18,8 @@ internal class InstructionEdit(val offset: Long, val expected: Int, val replacem
  * Edits are verified all at once before any is written, so an unexpected library
  * fails the patch instead of leaving a half patched game behind.
  */
-internal fun ResourcePatchContext.patchGameLibrary(edits: List<InstructionEdit>) {
-    val library = get(GAME_LIBRARY)
+internal fun patchGameLibrary(edits: List<InstructionEdit>) {
+    val library = resourceFile(GAME_LIBRARY)
     if (!library.isFile) throw PatchException("$GAME_LIBRARY not found. Patch the arm64-v8a build of the app.")
 
     RandomAccessFile(library, "rw").use { file ->
@@ -45,8 +46,8 @@ internal fun ResourcePatchContext.patchGameLibrary(edits: List<InstructionEdit>)
  * Only the arm64-v8a library is patched, so the armeabi-v7a one is dropped.
  * Otherwise a device could load the unpatched 32 bit game.
  */
-internal val arm64OnlyPatch = resourcePatch {
+internal val arm64OnlyPatch = patch {
     execute {
-        delete("lib/armeabi-v7a/")
+        deleteResource("lib/armeabi-v7a/")
     }
 }

@@ -32,6 +32,10 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * first pinned leaves too, matched on the username whatever its case, the way
  * {@link BlockedPeople} matches someone you've blocked. The entry still finds its text in a title
  * or description, as it always did.
+ *
+ * <p>An entry shaped like a website's address, such as {@code example.com}, also mutes that site: a
+ * pin that links to it or to a subdomain of it leaves too, matched on the site Pinterest names for the
+ * pin the way {@link PinWords#onHost} reads it. It finds its text in a title or description as well.
  */
 public final class MutedWords {
     private MutedWords() {}
@@ -124,10 +128,46 @@ public final class MutedWords {
         return name;
     }
 
-    /** True when [item] is a pin that says one of [phrases]. */
-    static boolean isMuted(Object item, List<String> phrases) {
+    /** The websites among [phrases], the normalized entries of one list. */
+    static List<String> sites(List<String> phrases) {
+        List<String> sites = new ArrayList<>();
+        for (String phrase : phrases) {
+            String site = site(phrase);
+            if (site != null) sites.add(site);
+        }
+        return sites;
+    }
+
+    /**
+     * The website a normalized entry names, or null when it isn't shaped like a host name: two or more
+     * parts joined by dots, each of letters, digits and inner hyphens, the last at least two long and
+     * not a number. A leading "https://" or "www." and a trailing slash, as a copied address has them,
+     * don't count. "3.5", "e.g." and anything with a space stay plain phrases.
+     */
+    @Nullable
+    static String site(String phrase) {
+        String host = phrase.startsWith("https://") ? phrase.substring(8)
+                : phrase.startsWith("http://") ? phrase.substring(7) : phrase;
+        if (host.endsWith("/")) host = host.substring(0, host.length() - 1);
+        if (host.startsWith("www.")) host = host.substring(4);
+        String[] parts = host.split("\\.", -1);
+        if (parts.length < 2) return null;
+        for (String part : parts) {
+            if (part.isEmpty() || part.startsWith("-") || part.endsWith("-")) return null;
+            for (int i = 0; i < part.length(); ) {
+                int c = part.codePointAt(i);
+                if (!Character.isLetterOrDigit(c) && c != '-') return null;
+                i += Character.charCount(c);
+            }
+        }
+        String last = parts[parts.length - 1];
+        return last.codePointCount(0, last.length()) < 2 || last.codePoints().allMatch(Character::isDigit) ? null : host;
+    }
+
+    /** True when [item] is a pin that says one of [phrases] or links to one of [sites]. */
+    static boolean isMuted(Object item, List<String> phrases, List<String> sites) {
         if (item == null || phrases.isEmpty()) return false;
         Map<String, Field> fields = ModelFields.of(item.getClass());
-        return PinWords.isPin(fields) && PinWords.says(fields, item, phrases);
+        return PinWords.isPin(fields) && (PinWords.says(fields, item, phrases) || PinWords.onHost(fields, item, sites));
     }
 }

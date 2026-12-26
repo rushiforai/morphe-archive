@@ -30,6 +30,25 @@ def _js_parts():
     return sorted(p for p in JS_DIR.iterdir() if p.is_file() and p.suffix == ".js")
 
 
+
+def gradle_version():
+    """Read `version = ...` from gradle.properties if present (single source of truth)."""
+    gp = ROOT / "gradle.properties"
+    if not gp.is_file():
+        return None
+    m = re.search(r"^version\s*=\s*(\S+)", gp.read_text(encoding="utf-8"), re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def _sync_revision(text: str, ver: str) -> str:
+    return re.sub(
+        r'(const revision\s*=\s*")[^"]+(")',
+        lambda m: f"{m.group(1)}{ver}{m.group(2)}",
+        text,
+        count=1,
+    )
+
+
 def stitch(quiet: bool = False) -> bool:
     """Assemble sorted patches/src/main/js/*.js parts cleanly into bootstrap.js.
 
@@ -38,9 +57,17 @@ def stitch(quiet: bool = False) -> bool:
     parts = _js_parts()
     if not parts:
         return True
+    gver = gradle_version()
     chunks = []
-    for p in parts:
+    for idx, p in enumerate(parts):
         txt = p.read_text(encoding="utf-8")
+        if idx == 0 and gver:
+            synced = _sync_revision(txt, gver)
+            if synced != txt:
+                p.write_text(synced, encoding="utf-8", newline="\n")
+                txt = synced
+                if not quiet:
+                    print(f"Synced revision -> {gver} in {p.relative_to(ROOT)} (from gradle.properties)")
         if txt and not txt.endswith("\n"):
             txt += "\n"
         chunks.append(txt)
@@ -68,6 +95,12 @@ def check_sync() -> bool:
     if expected != actual:
         print("FAIL: bootstrap.js is out of sync with patches/src/main/js/*.js (run `python scripts/bc_tool.py stitch`)")
         return False
+    gver = gradle_version()
+    if gver:
+        m = re.search(r'const revision\s*=\s*"([^"]+)"', actual)
+        if m and m.group(1) != gver:
+            print(f"FAIL: bootstrap.js revision {m.group(1)} != gradle.properties version {gver} (run `python scripts/bc_tool.py stitch`)")
+            return False
     return True
 
 

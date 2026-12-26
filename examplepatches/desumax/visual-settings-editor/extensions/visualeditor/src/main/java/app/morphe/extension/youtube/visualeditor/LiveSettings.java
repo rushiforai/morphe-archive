@@ -70,6 +70,11 @@ final class LiveSettings {
             try {
                 Row r = rows.get(s.key);
                 PreferenceTree.Node n = r == null ? tree.node(s.key) : null;
+                String[] popup = r == null && n == null ? IN_POPUP.get(s.key) : null;
+                if (popup != null && (rows.containsKey(popup[0]) || tree.node(popup[0]) != null)) {
+                    out.put(s.key, inPopup(s, popup, rows.get(popup[0])));
+                    continue;
+                }
                 if (r == null && n == null) continue; // no row in this build: not in the editor
                 JSONObject m = new JSONObject();
                 m.put("type", typeOf(s));
@@ -106,6 +111,10 @@ final class LiveSettings {
                     if (n.entries == null) putText(m, "summary", n.summary);
                     putEntries(m, n.entries, n.entryValues);
                 }
+                if (s.key.equals(GLASS + "height")) { // its row's own words name all three sizes
+                    String title = str(GLASS + "size_height");
+                    if (title != null) m.put("title", title).put("summary", "");
+                }
                 out.put(s.key, m);
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: meta failed for " + s.key, ex);
@@ -113,6 +122,64 @@ final class LiveSettings {
         }
         addActions(out, settingKeys, actionRows);
         return out;
+    }
+
+    // ------------------------------------------------------------------ settings inside a row's pop-up
+
+    private static final String LIQUID = "morphe_liquid_glass", GLASS = "morphe_navigation_bar_glass_";
+
+    /**
+     * Settings Morphe shows only in the pop-up one row opens: key, then the row, the title string and
+     * the summary string. The redesign shows each as a card of its own instead of opening the pop-up
+     * (the same list as IN_POPUP in editor/tools/extract_catalogue.py).
+     */
+    private static final Map<String, String[]> IN_POPUP = new HashMap<>();
+
+    static {
+        popup(LIQUID, "_studio_title", "_studio_enabled_summary");
+        popup(LIQUID + "_tint_opacity", "_studio_tint_title", "_studio_tint_summary");
+        popup(LIQUID + "_navigation_bar", "_navigation_bar_title", "_navigation_bar_summary");
+        popup(LIQUID + "_detached_search", "_studio_detached_search_title", "_studio_detached_search_summary");
+        popup(LIQUID + "_hold_drag_tabs", "_studio_hold_drag_title", "_studio_hold_drag_summary");
+        popup(LIQUID + "_miniplayer", "_miniplayer_title", "_miniplayer_summary");
+        popup(LIQUID + "_menus", "_menus_title", "_menus_summary");
+        popup(LIQUID + "_badges", "_badges_title", "_badges_summary");
+        popup(LIQUID + "_player_buttons", "_player_buttons_title", "_player_buttons_summary");
+        IN_POPUP.put(GLASS + "width", new String[]{GLASS + "height", GLASS + "size_width", null});
+        IN_POPUP.put(GLASS + "button_spacing", new String[]{GLASS + "height", GLASS + "size_button_spacing", null});
+    }
+
+    private static void popup(String key, String title, String summary) {
+        IN_POPUP.put(key, new String[]{LIQUID + "_settings", LIQUID + title, LIQUID + summary});
+    }
+
+    /** No "available": Morphe locks these in its pop-up's own code, so the page's catalogue has the rule. */
+    private static JSONObject inPopup(Setting<?> s, String[] popup, @Nullable Row row) throws Exception {
+        JSONObject m = new JSONObject();
+        m.put("type", typeOf(s));
+        m.put("rebootApp", s.rebootApp);
+        m.put("default", s.defaultValue);
+        putText(m, "title", str(popup[1]));
+        putText(m, "summary", popup[2] == null ? null : str(popup[2]));
+        if (row != null) {
+            putText(m, "screenTitle", row.screen);
+            putText(m, "subScreenTitle", row.sub);
+        }
+        return m;
+    }
+
+    /**
+     * A text of Morphe's in the language it is set to, or null. Looked up by name, so a Morphe that
+     * moves or renames StringRef costs only the translation.
+     */
+    @Nullable
+    static String str(String key) {
+        try {
+            Object t = Class.forName("app.morphe.extension.shared.StringRef").getMethod("str", String.class).invoke(null, key);
+            return t == null || t.toString().equals(key) ? null : t.toString(); // (a text it does not have comes back as its key)
+        } catch (Throwable ex) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ action rows

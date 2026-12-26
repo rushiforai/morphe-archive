@@ -31,6 +31,15 @@ public final class PinFacts {
     }
 
     /**
+     * The file type of the copy {@link #imageSize} measures, read from its address: JPEG, PNG, WebP or
+     * GIF. Null whenever that is, and when the address doesn't tell.
+     */
+    @Nullable
+    public static String imageType(@Nullable Object pin) {
+        return imageSize(pin) == null ? null : PinMedia.typeName(PinMedia.resolve(pin).source.mime);
+    }
+
+    /**
      * True when the copy {@link #imageSize} measures is the original upload, which Pinterest sends as
      * images.orig when the app asks for it, rather than a display size such as 736x.
      */

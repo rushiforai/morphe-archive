@@ -31,16 +31,72 @@ final class StreamMux {
     private static final int MOST_SAMPLE = 64 << 20;
     private static final int FIRST_BUFFER = 1 << 20;
 
+    /**
+     * One track's times in the joined file. A stream cut from two sources starts its clock again
+     * partway through, and times copied as they come then stall the saved video or play it out of
+     * order. Once a time steps back over a second or jumps ahead over ten, the rest of the track goes
+     * on right after what's written. A smaller step is the stream's own (frames are stored in the
+     * order they decode), so an ordinary stream keeps every time it has.
+     */
+    private static final class Clock {
+        static final long BACK_US = 1_000_000, AHEAD_US = 10_000_000;
+        /** Between two samples when none have shown their spacing yet: one frame at 30 a second. */
+        private static final long FRAME_US = 33_333;
+
+        /** The other track of the video, or null when it has none. */
+        @Nullable Clock other;
+        private boolean started;
+        private long offset, last, highest, spacing;
+
+        /** Where the track's next sample, at [time] in the stream, goes in the joined file. */
+        long at(long time) {
+            if (started) {
+                long step = time - last;
+                if (step < -BACK_US || step > AHEAD_US) {
+                    long next = highest + (spacing == 0 ? FRAME_US : spacing);
+                    offset = next - time;
+                    // Picture and sound start again together, so a move the other track made is taken when it fits.
+                    if (other != null && time + other.offset >= next && time + other.offset <= next + BACK_US) offset = other.offset;
+                } else if (step != 0 && (spacing == 0 || Math.abs(step) < spacing)) {
+                    spacing = Math.abs(step);
+                }
+            }
+            last = time;
+            long at = time + offset;
+            if (!started || at > highest) highest = at;
+            started = true;
+            return at;
+        }
+    }
+
     /** One input file, and which of its tracks go where in the joined file. */
     private static final class Input {
         final MediaExtractor extractor = new MediaExtractor();
         /** The output track for each of this input's tracks, or -1 for one that isn't copied. */
         int[] tracks = new int[0];
+        /** The clock of each of this input's tracks that is copied. */
+        Clock[] clocks = new Clock[0];
         /** Every sample of this input has been copied. */
         boolean ended;
+        /** Where the waiting sample goes in the joined file, once [timed] says it has been worked out. */
+        private long at;
+        private boolean timed;
+
+        /** The waiting sample's time in the joined file. */
+        long at() {
+            if (!timed) {
+                int track = extractor.getSampleTrackIndex();
+                Clock clock = track >= 0 && track < clocks.length ? clocks[track] : null;
+                long time = extractor.getSampleTime();
+                at = clock == null ? time : clock.at(time);
+                timed = true;
+            }
+            return at;
+        }
 
         /** Moves to the next sample, noting the end of the input. */
         void advance() {
+            timed = false;
             if (!extractor.advance()) ended = true;
         }
     }
@@ -69,9 +125,13 @@ final class StreamMux {
             }
             pictures.extractor.selectTrack(pictureTrack);
             pictures.tracks[pictureTrack] = muxer.addTrack(pictureFormat);
+            Clock pictureClock = pictures.clocks[pictureTrack] = new Clock();
             if (soundFormat != null) {
                 sound.extractor.selectTrack(soundTrack);
                 sound.tracks[soundTrack] = muxer.addTrack(soundFormat);
+                Clock soundClock = sound.clocks[soundTrack] = new Clock();
+                pictureClock.other = soundClock;
+                soundClock.other = pictureClock;
             }
             muxer.start();
             started = true;
@@ -85,7 +145,7 @@ final class StreamMux {
                 Input from = null;
                 for (Input input : inputs) {
                     if (input.ended || input.extractor.getSampleTrackIndex() < 0) continue;
-                    if (from == null || input.extractor.getSampleTime() < from.extractor.getSampleTime()) from = input;
+                    if (from == null || input.at() < from.at()) from = input;
                 }
                 if (from == null) break;
                 MediaExtractor extractor = from.extractor;
@@ -105,7 +165,7 @@ final class StreamMux {
                     from.ended = true;
                     continue;
                 }
-                info.set(0, read, Math.max(0, extractor.getSampleTime()),
+                info.set(0, read, Math.max(0, from.at()),
                         (extractor.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
                 muxer.writeSampleData(target, buffer, info);
                 copied++;
@@ -137,6 +197,7 @@ final class StreamMux {
         input.extractor.setDataSource(file.getPath());
         input.tracks = new int[input.extractor.getTrackCount()];
         java.util.Arrays.fill(input.tracks, -1);
+        input.clocks = new Clock[input.tracks.length];
         return input;
     }
 

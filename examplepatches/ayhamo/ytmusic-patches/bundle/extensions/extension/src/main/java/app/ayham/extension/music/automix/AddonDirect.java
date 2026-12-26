@@ -109,7 +109,8 @@ public final class AddonDirect {
         AddonPrep.clearCache(ctx);
         TRACE = "1".equals(Features.prop("directTrace"));
         DUO = "1".equals(Features.prop("directDuo"));
-        if (TEST_HOOKS || "1".equals(Features.prop("directTest"))) registerTest();
+        // (before Android 11 any app may write the file the property comes from)
+        if (TEST_HOOKS || android.os.Build.VERSION.SDK_INT >= 30 && "1".equals(Features.prop("directTest"))) registerTest();
         main.postDelayed(AddonDirect::tick, 2000);
     }
 
@@ -461,7 +462,6 @@ public final class AddonDirect {
         private Method sessionOf;
         private long sessionReadAt;
         int grossSeeks;
-        long lastM;
         float speedSet = 1f;
         /** The lag after a followed speed change (automix's nudges): not a drift, not a lock. */
         final HeldSettle settle = new HeldSettle();
@@ -889,7 +889,6 @@ public final class AddonDirect {
             if (!ytNew || ytClock.n() < 4 || ourClock.n() < 4) return;
             double ytAt = ytClock.at(now, ys);
             long m = Math.round(ourClock.at(now, speedSet) - target(ytAt));
-            lastM = m;
             if (TRACE) Log.i(TAG, "clock " + now + " yt " + Math.round(ytAt) + " err " + m + " " + mode);
             boolean nudging = Engine.nudging(host);
             if (mode == Mode.LOCKING) {

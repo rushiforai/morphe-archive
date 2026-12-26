@@ -42,8 +42,8 @@ internal class TagChipHook(val method: MutableMethod, val index: Int, val chip: 
 /**
  * The tags row builds each chip in one method that takes the [TAG_MODEL] and returns the chip, a
  * text view of Tumblr's own from a pool. One call there writes the tag: the chip's `(String, int)`,
- * the tag and the length it's cut at (Tumblr 47.6.0.109: `PostCardWrappedTags.i`, index 65). Tumblr
- * sets no long press on a chip. Found by reading 47.6.0.109 (2026-12-21).
+ * the tag and the length it's cut at (Tumblr 47.7.0.108: `PostCardWrappedTags.i`, index 65). Tumblr
+ * sets no long press on a chip. Found by reading 47.7.0.108 (2026-12-25).
  */
 internal fun BytecodePatchContext.resolveTagChip(): TagChipHook {
     requireExtensionHook(WHAT, TAG_PRESS_HOOK)

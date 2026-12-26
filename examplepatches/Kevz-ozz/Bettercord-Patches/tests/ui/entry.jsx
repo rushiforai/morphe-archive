@@ -130,7 +130,7 @@ function colorTables() {
 }
 function boot() {
   colorTables();
-  modules[15865] = { SETTING_RENDERER_CONFIG: { ACCOUNT: { type: "route", IconComponent: D.makeIcon("UserCircleIcon") } } };
+  modules[15866] = { SETTING_RENDERER_CONFIG: { ACCOUNT: { type: "route", IconComponent: D.makeIcon("UserCircleIcon") } } };
   modules[16013] = { SettingsList: D.makeSettingsList(() => registry) };
   modules[16016] = { toSettingListItems: node => node };
   modules[16015] = { renderSettingItem: D.makeSettingItem(() => registry) };
@@ -138,7 +138,7 @@ function boot() {
   modules[11240] = { createList: x => x };
   const define = (id, exports) => global.__d((g, r, i, a, module) => { module.exports = exports; }, id, []);
   define(120, { default: () => {} });
-  [17, 19, 1164, 7019, 7327, 16013, 16015, 16016, 15864, 11240, 15865, 591, 589, 590, 1207].concat(S.hooked).forEach(id => define(id, modules[id]));
+  [17, 19, 1164, 7019, 7327, 16013, 16015, 16016, 15864, 11240, 15866, 591, 589, 590, 1207].concat(S.hooked).forEach(id => define(id, modules[id]));
   defined[120].exports.default();
   registry = defined[15865].exports.SETTING_RENDERER_CONFIG;
 }

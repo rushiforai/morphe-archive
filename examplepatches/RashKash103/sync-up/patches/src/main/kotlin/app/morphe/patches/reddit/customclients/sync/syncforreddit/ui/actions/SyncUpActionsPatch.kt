@@ -71,6 +71,21 @@ internal val syncUpActionsPatch = bytecodePatch(
             "$ACTIONS_CLASS_DESCRIPTOR->perform($EXTENSION_ACTIVITY I)Z",
         )
 
+        // More actions and Hide read are carried out with what Sync's floating button calls,
+        // reached by name, so a build where either has moved fails here and not on a device.
+        fun publicIn(type: String, name: String, parameters: String, returns: String) {
+            classDefByOrNull(type)?.methods?.firstOrNull {
+                it.name == name && it.returnType == returns &&
+                    it.parameterTypes.joinToString("") == parameters &&
+                    it.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value != 0
+            } ?: throw PatchException("$type->$name($parameters)$returns is not there")
+        }
+        publicIn("Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/ActionsBottomSheetFragment;",
+            "z4", "Landroid/content/Context;", "V")
+        publicIn("Ln7/a;", "<init>", "", "V")
+        publicIn("Lj9/a;", "a", "", "Lbd/b;")
+        publicIn("Lbd/b;", "i", "Ljava/lang/Object;", "V")
+
         fun answer(named: String, returns: String, answering: String, answered: String) {
             Fingerprint(
                 definingClass = ACTIONS_MANAGER,

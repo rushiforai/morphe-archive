@@ -90,6 +90,8 @@ final class Changelog {
         return filled;
     }
 
+    static final String VIETNAMESE = "Tiếng Việt";
+
     static Kind kindOf(String heading) {
         String lower = heading.toLowerCase(Locale.ROOT);
         // "Updated App Support": releases that add a new Zalo version (bump: commits).

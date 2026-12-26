@@ -90,8 +90,11 @@ private val BRANCHES = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
  * on a part of the feature without the rest, so a build whose reads don't all match gets no hook and the switch stays
  * unapplied. 587 reads it four times, once per plugin.
  */
+/** The methods that load the flag, from findControls' walk, which decodes each method once for every check. */
+internal val inboxTypingReaders = methodCheck { _, method -> method.code().loadsInboxTypingFlag().isNotEmpty() }
+
 internal fun findInboxTyping(classes: Iterable<ClassDef>): List<Method> {
-    val readers = classes.flatMap { it.methods }.filter { it.code().loadsInboxTypingFlag().isNotEmpty() }
+    val readers = inboxTypingReaders.methods(classes)
     if (readers.isEmpty()) return emptyList()
     if (readers.any { it.inboxTypingSites().size != it.code().loadsInboxTypingFlag().size }) return emptyList()
     return readers

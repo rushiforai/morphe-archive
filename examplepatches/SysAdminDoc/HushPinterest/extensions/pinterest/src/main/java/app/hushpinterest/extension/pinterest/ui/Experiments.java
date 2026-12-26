@@ -7,8 +7,10 @@
 package app.hushpinterest.extension.pinterest.ui;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.pinterest.settings.LongPressMenuSetting;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
+import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 import app.hushpinterest.extension.shared.settings.BooleanSetting;
 
@@ -37,12 +39,39 @@ public final class Experiments {
      * Its switch hides them, so it answers the group of accounts outside the test.
      */
     static final String SEE_MORE_SEE_LESS = "android_see_more_see_less_long_press";
-    /** Pinterest's list long-press menu in place of the round one (#69). */
+    /** Whether a long-press opens Pinterest's list menu or the round one (#69), picked by a choice row. */
     static final String LONG_PRESS_LIST = "android_longpress_menu_v2";
+    /**
+     * The search field in the list Save to sheet. Pinterest adds it to a sheet it has finished
+     * loading, for an account with more than ten boards, secret ones included.
+     */
+    static final String BOARD_SEARCH = "hfp_android_board_picker_searchbar";
+    /** The box marked "AI tip" on a pin page, written by Pinterest's AI. */
+    static final String AI_TIPS = "android_closeup_genai_insights";
+    /**
+     * The five tests that move the search bar to the bottom and give the bottom bar fewer buttons.
+     * Pinterest uses that layout when any one of them is on, so the switch answers all five.
+     */
+    static final String BOTTOM_SEARCH_PREFETCHING = "android_search_fos_parity_prefetching";
+    static final String BOTTOM_SEARCH_PARITY = "android_search_fos_parity_v3";
+    static final String BOTTOM_SEARCH_LANGUAGES = "android_fos_global_i18n";
+    static final String BOTTOM_SEARCH_SECOND = "android_search_fos2";
+    static final String BOTTOM_SEARCH_ADS = "ads_l13d_main";
     /** The group every check of these experiments looks for. */
     static final String ENABLED = "enabled";
     /** A group no check looks for: Pinterest's answer for an account outside an experiment. */
     static final String CONTROL = "control";
+    /**
+     * The long-press list's other group: Pinterest checks it exactly, for a list a lift doesn't
+     * close, and the check that shows the list still sees it start with "enabled".
+     */
+    static final String PERSISTING = "enabled_persisting";
+    /**
+     * A group Pinterest has for nothing, for an experiment that does something in "control" too.
+     * One word: Pinterest reads the number after a group's last underscore, and anything else there
+     * throws.
+     */
+    static final String NONE = "none";
 
     /**
      * Injected first thing in Pinterest's experiment group lookup, with the experiment's name. A
@@ -63,8 +92,22 @@ public final class Experiments {
                 return installed(PatchFamily.Capability.LONG_PRESS_SEE_MORE)
                         ? answer(FamilyNames.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_HIDE_SEE_MORE, CONTROL) : null;
             case LONG_PRESS_LIST:
-                return installed(PatchFamily.Capability.LONG_PRESS_LIST)
-                        ? answer(FamilyNames.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_LIST, ENABLED) : null;
+                return installed(PatchFamily.Capability.LONG_PRESS_LIST) ? longPressMenu() : null;
+            case BOARD_SEARCH:
+                return installed(PatchFamily.Capability.BOARD_SEARCH)
+                        ? answer(FamilyNames.EXPAND_BOARD_LIST, Settings.BOARD_SEARCH) : null;
+            case AI_TIPS:
+                // "control" still asks the servers for the tip, and the newer pin page draws whatever a
+                // pin carries without asking about the experiment.
+                return installed(PatchFamily.Capability.AI_TIPS)
+                        ? answer(FamilyNames.HIDE_ASSISTANT, Settings.HIDE_AI_TIPS, NONE) : null;
+            case BOTTOM_SEARCH_PREFETCHING:
+            case BOTTOM_SEARCH_PARITY:
+            case BOTTOM_SEARCH_LANGUAGES:
+            case BOTTOM_SEARCH_SECOND:
+            case BOTTOM_SEARCH_ADS:
+                return installed(PatchFamily.Capability.SEARCH_BAR_TOP)
+                        ? answer(FamilyNames.HIDE_NAVIGATION_BUTTONS, Settings.SEARCH_BAR_TOP, CONTROL) : null;
             default:
                 return null;
         }
@@ -85,15 +128,36 @@ public final class Experiments {
         }
     }
 
+    /** The group for the long-press menu that was picked, or null to leave it to Pinterest. */
+    private static String longPressMenu() {
+        HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
+        try {
+            if (!Utils.settingsReady()) return null;
+            String menu = LongPressMenuSetting.PICKED.get();
+            boolean list = LongPressMenuSetting.LIST.equals(menu);
+            if (!list && !LongPressMenuSetting.ROUND.equals(menu)) return null;
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "experiment answered");
+            if (!list) return CONTROL;
+            // Pinterest's own staying variant of the list: a lift on no row leaves it open, and a tap
+            // outside closes it, which is what Keep the long-press menu open does for the round menu.
+            return installed(PatchFamily.Capability.LONG_PRESS_STAYS) && Settings.LONG_PRESS_STAYS.get()
+                    ? PERSISTING : ENABLED;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "experiment answer", failure);
+            return null;
+        }
+    }
+
     /**
-     * The long-press switches share the lookup with other patches, so a build that went in without
-     * their own hook (an imported settings file can still hold them on) leaves Pinterest's answer.
+     * A switch that sits beside other hooks in its patch shares the lookup with other patches, so a
+     * build that went in without its own hook (an imported settings file can still hold it on)
+     * leaves Pinterest's answer.
      */
     private static boolean installed(PatchFamily.Capability capability) {
         try {
             return capability.installed();
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "capability read", failure);
+            HookStatus.threw(capability.family.patchName, "capability read", failure);
             return false;
         }
     }

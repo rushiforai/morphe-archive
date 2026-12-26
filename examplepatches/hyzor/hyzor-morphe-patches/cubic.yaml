@@ -50,7 +50,7 @@ reviews:
       dependsOn; extensions with extendWith. A patch without compatibleWith is silently treated
       as universal.
     - Option builders (stringOption etc.) surface in the user UI; option names and patch names
-      follow the README conventions: named after what they do, third-person present-tense
+      follow the AGENTS.md conventions: named after what they do, third-person present-tense
       descriptions ending with a period.
     - Patches rewrite client behavior only. Flag any wording or code implying a server-side
       entitlement is being unlocked.
@@ -83,7 +83,7 @@ reviews:
       changed hook, fingerprint, target or verification result that leaves a stale page is a
       finding.
     - Adding or touching an app requires the full checklist to hold: docs/apps/<app>.md, the
-      README app summary, the verify tool markers/targets, the AGENTS.md app table and
+      docs/app-summaries.md paragraph, the verify tool markers/targets, the AGENTS.md app table and
       docs/device-checks.md — half-added apps are a finding.
   ignore:
     # The dev -> main PR is an aggregate of commits already reviewed on their way into dev.

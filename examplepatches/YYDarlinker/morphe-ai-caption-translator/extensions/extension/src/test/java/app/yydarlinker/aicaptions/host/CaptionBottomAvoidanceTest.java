@@ -365,6 +365,127 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         assertEquals(gap(), bar.getTop() - paintedBottom(), 1);
     }
 
+    private View nativeAt(int center) {
+        View window = new View(activity);
+        player.addView(window, params(160, 40, 0, center - 20));
+        NativeCaptionBridge.onNativeRendererAttached(window);
+        frames();
+        return window;
+    }
+
+    private static void mirrorCapability(Boolean enabled) {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(
+                app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class,
+                "overrideCapabilityForTests",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, enabled));
+    }
+
+    @org.junit.After public void resetMirrorCapability() {
+        mirrorCapability(null);
+    }
+
+    @Test public void automaticWatchIgnoresNativeReplacementHeightAndMotionAtEveryRefreshRate() {
+        mirrorCapability(true);
+        addPlayer(false, 1264, 1264);
+        install(true);
+        regular(FIRST);
+        activity.getResources().getConfiguration().orientation = Configuration.ORIENTATION_LANDSCAPE;
+        type(WATCH_WHILE_FULLSCREEN);
+        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        View window = nativeAt(1062);
+        assertEquals(1114, paintedBottom(), 1);
+        controlVsync();
+        for (int hz : new int[]{60, 90, 120}) {
+            Duration period = Duration.ofNanos(1_000_000_000L / hz);
+            ShadowChoreographer.setFrameDelay(period);
+            for (int center : new int[]{1062, 1011, 795, 683, 632, 647, 1014}) {
+                window.setVisibility(View.INVISIBLE);
+                sample();
+                assertEquals(1114, paintedBottom(), 1);
+                window.setVisibility(View.VISIBLE);
+                window.layout(0, center - 48, 160, center + 48);
+                sample();
+                ShadowSystemClock.advanceBy(period);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertEquals(1114, paintedBottom(), 1);
+            }
+        }
+        nativeAt(740);
+        assertEquals(1114, paintedBottom(), 1);
+    }
+
+    @Test public void trueGapRetainsAvoidanceAndResamplesTheBandBeforeShowing() {
+        twoCues = true;
+        open(false, true, false);
+        controlVsync();
+        appear();
+        tick(12);
+        float raised = paintedBottom();
+        assertEquals(gap(), bar.getTop() - raised, 1);
+        time(5100);
+        assertFalse(shows(ORIGINAL));
+        bar.setLayoutParams(params(controls.getWidth(), 40, 0, bar.getTop() - 30));
+        frames();
+        time(6080);
+        awaitCaption(NEXT_CUE);
+        assertEquals(raised - 30, paintedBottom(), 1);
+    }
+
+    @Test public void nativeMotionCannotChangeAvoidanceDuringShowAndHide() {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(
+                app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class,
+                "overrideCapabilityForTests",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, true));
+        try {
+            open(false, true, false);
+            View window = new View(activity);
+            player.addView(window, params(160, 40, 0, 580));
+            NativeCaptionBridge.onNativeRendererAttached(window);
+            frames();
+            baseTop = anchor().getY();
+            baseBottom = paintedBottom();
+            bar.setLayoutParams(params(controls.getWidth(), 40, 0, Math.round(baseBottom) - 40));
+            frames();
+            controlVsync();
+            appear();
+            tick(11);
+            float raised = anchor().getY();
+            assertTrue(shift() > 30);
+            window.setTranslationY(-18);
+            sample();
+            assertEquals(raised, anchor().getY(), 1);
+            visibility(PLAYER_CONTROLS_VISIBILITY_WILL_HIDE);
+            window.setTranslationY(-30);
+            sample();
+            assertEquals(raised, anchor().getY(), 1);
+            window.setTranslationY(0);
+            sample();
+            assertEquals(raised, anchor().getY(), 1);
+            tick(11);
+            assertEquals(baseTop, anchor().getY(), 1);
+        } finally {
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(
+                    app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class,
+                    "overrideCapabilityForTests",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, null));
+        }
+    }
+
+    @Test public void movingBandAdvancesOnEveryVsyncWithoutRestarting() {
+        open(false);
+        controlVsync();
+        appear();
+        for (int i = 1; i <= 12; i++) {
+            bar.setTranslationY(-i * 5f);
+            sample();
+            tick(1);
+        }
+        assertTrue(shift() > 0);
+        tick(11);
+        assertEquals(target() + 60, shift(), 1);
+    }
+
     @Test public void shiftingToAHigherBandStartsFromTheCurrentPaintedPosition() {
         open(false);
         controlVsync();

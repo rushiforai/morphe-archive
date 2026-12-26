@@ -16,7 +16,7 @@ public class OverviewTest {
     }
 
     private static Planner.Plan plan(MixOverride pick, double inBpm) {
-        return Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
+        return Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
                 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null, pick);
     }
 
@@ -76,7 +76,7 @@ public class OverviewTest {
     @Test
     public void bStartsAtItsLateEntryAndRunsOnAtItsSpeed() {
         Overview o = new Overview();
-        o.plan = plan(null, 126);
+        o.plan = plan(null, 124.2);
         o.curves = o.plan.curves;
         o.D = o.plan.durationSec;
         Planner.Plan p = o.plan;
@@ -91,7 +91,7 @@ public class OverviewTest {
     @Test
     public void blendLanesFollowThePlan() {
         Overview o = new Overview();
-        o.plan = plan(null, 126); // the next song faster: the playing one is brought up to its tempo
+        o.plan = plan(null, 124.2); // the next song faster: the playing one is brought up to its tempo
         o.curves = o.plan.curves;
         o.D = o.plan.durationSec;
         Planner.Plan p = o.plan;
@@ -134,7 +134,7 @@ public class OverviewTest {
     @Test
     public void theDrawingRunsEachSongOnPastWhereItIsHeard() {
         Overview o = new Overview();
-        o.plan = plan(null, 126);
+        o.plan = plan(null, 124.2);
         o.curves = o.plan.curves;
         o.D = o.plan.durationSec;
         Planner.Plan p = o.plan;
@@ -185,7 +185,7 @@ public class OverviewTest {
     @Test
     public void thePlayButtonIsStopFromWherePreviewJumpsTo() {
         Overview o = new Overview();
-        o.plan = plan(null, 126);
+        o.plan = plan(null, 124.2);
         o.D = o.plan.durationSec;
         o.toId = "b";
         o.editable = true;

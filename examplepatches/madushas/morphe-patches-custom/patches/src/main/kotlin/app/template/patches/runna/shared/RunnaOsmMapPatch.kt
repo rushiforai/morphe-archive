@@ -29,9 +29,9 @@ val runnaOsmMapPatch = patch(
         "overlay with satellite, terrain and dark map styles, a directional user arrow " +
         "with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map " +
         "style/recenter buttons. Useful after re-signing because Runna's Google Maps key " +
-        "is tied to its original certificate. No API key is needed. Off by default; " +
+        "is tied to its original certificate. No API key is needed. On by default; " +
         "requires internet access for map tiles.",
-    default = false,
+    default = true,
 ) {
     category("Fixes")
     compatibleWith(COMPATIBILITY_RUNNA)

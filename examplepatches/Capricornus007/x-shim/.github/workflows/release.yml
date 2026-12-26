@@ -1,0 +1,52 @@
+name: Build and release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build patches
+        run: ./gradlew --no-daemon :patches:buildAndroid :patches:generatePatchesList
+
+      - name: Show artifacts
+        run: ls -la patches/build/libs/
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-mpp
+          path: patches/build/libs/*.mpp
+          if-no-files-found: error
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER=$(sed -n 's/^version = //p' gradle.properties | head -1)
+          TAG="v${VER}"
+          MPP="patches/build/libs/patches-${VER}.mpp"
+          [ -f "$MPP" ] || { echo "missing $MPP"; ls -la patches/build/libs/; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$MPP" --clobber
+          else
+            gh release create "$TAG" "$MPP" --title "X Shim ${TAG}" \
+              --notes "Fork of inotia00/x-shim built for Morphe Patcher 2.9.2-dev.3 (Gradle plugin 2.3.1)."
+          fi

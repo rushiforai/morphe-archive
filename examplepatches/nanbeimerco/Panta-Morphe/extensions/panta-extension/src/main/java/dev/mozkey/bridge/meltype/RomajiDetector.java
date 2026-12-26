@@ -256,6 +256,15 @@ public final class RomajiDetector {
                 i += consumed;
                 continue;
             }
+            if (composition && s.startsWith("ww", i)) {
+                // As Mozc's table: www is a w and ww waiting on (草www), not っっw.
+                if (i + 2 == len) return new RomajiAnalysis(true, tokens, "ww");
+                if (s.charAt(i + 2) == 'w') {
+                    tokens.add(new RomajiToken("w", "w"));
+                    i += 1;
+                    continue;
+                }
+            }
             if (isDoubledConsonant(s, i)) {
                 if (i == 0 && strictStart) return new RomajiAnalysis(false, tokens, "");
                 tokens.add(new RomajiToken(String.valueOf(c), "っ"));
@@ -357,7 +366,8 @@ public final class RomajiDetector {
             RomajiAnalysis a = analyzeFragment(Chars.toLowerAscii(original));
             int pos = 0;
             for (RomajiToken t : a.tokens) {
-                units.add(new CompositionUnit(t.kana, original.substring(pos, pos + t.romaji.length())));
+                String typed = original.substring(pos, pos + t.romaji.length());
+                units.add(new CompositionUnit("w".equals(t.kana) ? typed : t.kana, typed));
                 pos += t.romaji.length();
             }
             if (a.isValid) {

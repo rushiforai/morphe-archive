@@ -23,6 +23,9 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.PatchBuilder
+import app.morphe.patcher.patch.Option
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -35,30 +38,41 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
-/** Vendor prefix that GmsCore (microG RE) uses in place of "com.google". */
-private const val GMS_CORE_VENDOR = "app.revanced"
+/** Selects the GmsCore provider for this app. */
+fun PatchBuilder<*>.gmsCoreProviderOption() = stringOption(
+    key = "gmsCoreProvider",
+    default = "Morphe",
+    title = "GmsCore provider",
+    description = "Use Morphe for MicroG 8.0 or ReVanced for the legacy app.revanced.android.gms package.",
+    required = true,
+) { it == "Morphe" || it == "ReVanced" }
+
+/** Returns the vendor prefix used in manifest entries and service bindings. */
+private val Option<String>.vendor: String
+    get() = if (value == "ReVanced") "app.revanced" else "app.morphe"
 
 /**
  * Points the app at GmsCore and declares the package [packageName] and the signing certificate SHA-1 [signature]
  * that GmsCore presents to Google in place of the patched app's. The package is the one given, not the manifest's, so
  * an app whose package another patch renames still signs in as the original.
  */
-fun gmsCoreSupportResourcePatch(packageName: String, signature: String) =
-    gmsCoreSupportResourcePatch { packageName to signature }
+fun gmsCoreSupportResourcePatch(packageName: String, signature: String, provider: Option<String>) =
+    gmsCoreSupportResourcePatch(provider) { packageName to signature }
 
 /**
  * Same as above for a patch that targets several apps: the package and certificate are picked by the package the
  * manifest declares.
  */
-fun gmsCoreSupportResourcePatch(signatures: Map<String, String>) = gmsCoreSupportResourcePatch { packageName ->
+fun gmsCoreSupportResourcePatch(signatures: Map<String, String>, provider: Option<String>) = gmsCoreSupportResourcePatch(provider) { packageName ->
     packageName to (signatures[packageName] ?: throw PatchException("No certificate known for $packageName"))
 }
 
 /** [spoof] maps the package the manifest declares to the package and certificate GmsCore presents. */
-private fun gmsCoreSupportResourcePatch(spoof: (String) -> Pair<String, String>) = patch {
+private fun gmsCoreSupportResourcePatch(provider: Option<String>, spoof: (String) -> Pair<String, String>) = patch {
     execute {
+        val gmsCoreVendor = provider.vendor
         val manifest = resourceFile("AndroidManifest.xml")
-        manifest.writeText(manifest.readText().replace("com.google.android.c2dm", "$GMS_CORE_VENDOR.android.c2dm"))
+        manifest.writeText(manifest.readText().replace("com.google.android.c2dm", "$gmsCoreVendor.android.c2dm"))
 
         document("AndroidManifest.xml").use { document ->
             val root = document.documentElement
@@ -72,18 +86,18 @@ private fun gmsCoreSupportResourcePatch(spoof: (String) -> Pair<String, String>)
             }
             application.add(
                 "meta-data",
-                "android:name" to "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_NAME",
+                "android:name" to "$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_NAME",
                 "android:value" to packageName,
             )
             application.add(
                 "meta-data",
-                "android:name" to "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_SIGNATURE",
+                "android:name" to "$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_SIGNATURE",
                 "android:value" to signature,
             )
             application.add(
                 "meta-data",
                 "android:name" to "app.revanced.MICROG_PACKAGE_NAME",
-                "android:value" to "$GMS_CORE_VENDOR.android.gms",
+                "android:value" to "$gmsCoreVendor.android.gms",
             )
             application.add(
                 "provider",
@@ -94,7 +108,7 @@ private fun gmsCoreSupportResourcePatch(spoof: (String) -> Pair<String, String>)
             // Android 11+ hides packages the app doesn't declare.
             val queries = document.getElementsByTagName("queries").item(0) as? Element
                 ?: document.createElement("queries").also { root.insertBefore(it, application) }
-            queries.add("package", "android:name" to "$GMS_CORE_VENDOR.android.gms")
+            queries.add("package", "android:name" to "$gmsCoreVendor.android.gms")
         }
     }
 }
@@ -112,15 +126,16 @@ private const val PLAY_SERVICES_UTIL = "Lcom/google/android/gms/common/GooglePla
  * Sends every Google Play services call of the app to GmsCore and makes GmsCore pass the availability checks.
  * [signature] is the SHA-1 of the app's own signing certificate, which Firebase gets in place of the patched app's.
  */
-fun redirectToGmsCore(signature: String, patchPlayServicesUtil: Boolean = true) {
+fun redirectToGmsCore(signature: String, provider: Option<String>, patchPlayServicesUtil: Boolean = true) {
+    val gmsCoreVendor = provider.vendor
     val replacements = buildMap {
-        put("com.google", GMS_CORE_VENDOR)
-        put("com.google.android.gms", "$GMS_CORE_VENDOR.android.gms")
-        (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { put(it, it.replace("com.google", GMS_CORE_VENDOR)) }
+        put("com.google", gmsCoreVendor)
+        put("com.google.android.gms", "$gmsCoreVendor.android.gms")
+        (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { put(it, it.replace("com.google", gmsCoreVendor)) }
     }
     fun replacement(string: String): String? = replacements[string]
         ?: AUTHORITIES.firstOrNull { string.startsWith("content://$it") }?.let {
-            string.replace("content://$it", "content://${it.replace("com.google", GMS_CORE_VENDOR)}")
+            string.replace("content://$it", "content://${it.replace("com.google", gmsCoreVendor)}")
         }
 
     // The patcher's string index finds the classes that hold one of the strings, a scan of every method takes a second.

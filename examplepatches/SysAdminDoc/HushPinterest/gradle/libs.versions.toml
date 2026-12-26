@@ -73,13 +73,15 @@ httpclient = "4.5.14"
 # (2026-11-11) is the newest release and publishes bcprov, bcpkix and bcutil. Its release notes
 # list twelve CVEs it fixes, CVE-2026-103605 to CVE-2026-103617 apart from 103609, without
 # saying which earlier releases they affect; GitHub's advisory database listed none for 1.86 or
-# 1.87 on 2026-12-07. Like 1.86 it sits outside seven earlier advisories: CVE-2025-8916 (1.44
-# to 1.78), CVE-2026-5588 (1.67 to 1.83, apart from the 1.80.2 and 1.81.1 maintenance
-# releases), CVE-2025-14813 and CVE-2026-0636 (both fixed in 1.84), CVE-2026-8763 and
-# CVE-2026-13506 (both fixed in 1.85), and CVE-2026-97873 (the provider's PBE and PKCS#12 key
-# derivation, everything before 1.86), which is why 1.85.x would not do even with all three
-# modules. The patcher's own 1.77 is inside all seven; the 1.80.2 that AGP 9.5.3's build tools
-# ask for is inside CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873.
+# 1.87 on 2026-12-07. Like 1.86 it sits outside nine earlier advisories: CVE-2025-8916 (1.44
+# to 1.78), CVE-2026-5588 (bcpkix 1.49 up to 1.84, GitHub's range read 2026-12-25),
+# CVE-2026-5598 (bcprov 1.71 up to 1.84, apart from the 1.80.2 and 1.81.1 maintenance
+# releases), CVE-2025-14813 and CVE-2026-0636 (both fixed in 1.84), CVE-2026-8763,
+# CVE-2026-13506 and CVE-2026-12860 (RSA PKCS#1 verification, all three fixed in 1.85), and
+# CVE-2026-97873 (the provider's PBE and PKCS#12 key derivation, everything before 1.86), which
+# is why 1.85.x would not do even with all three modules. The patcher's own 1.77 is inside all
+# nine; the 1.80.2 that AGP 9.5.3's build tools ask for is inside CVE-2026-5588,
+# CVE-2026-8763, CVE-2026-13506, CVE-2026-12860 and CVE-2026-97873.
 bouncycastle = "1.87"
 
 [libraries]

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T03:56:06",
-  "description": "## [1.0.1](https://github.com/koonplo/dimen/compare/v1.0.0...v1.0.1) (2026-12-24)\n\n### 🚀 Updated App Support\n\n* Support any シノネク version on Unity 6000.3.23f1 ([26008b3](https://github.com/koonplo/dimen/commit/26008b3d8135f95169d32c6710b5b17d3b58ba7a))",
-  "download_url": "https://github.com/koonplo/dimen/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-25T15:42:52",
+  "description": "## [1.1.0](https://github.com/koonplo/dimen/compare/v1.0.1...v1.1.0) (2026-12-25)\n\n### ✨ New Features\n\n* add Change app name and Clone app patches ([be18217](https://github.com/koonplo/dimen/commit/be18217ac4355eaa4bde594ff666f60bf4f334a8))",
+  "download_url": "https://github.com/koonplo/dimen/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

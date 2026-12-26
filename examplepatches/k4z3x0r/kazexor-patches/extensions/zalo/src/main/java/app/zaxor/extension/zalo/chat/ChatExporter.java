@@ -390,18 +390,21 @@ public final class ChatExporter {
     public static void showExportDialog(Context context, String convId, String chatName) {
         Activity activity = ZaloEnv.topActivity(context);
         if (activity == null || convId == null || convId.isEmpty()) return;
+        ChatReadScope scope = ChatReadScope.capture(Patch.OFFLINE_CHAT_EXPORTER, convId);
+        if (scope == null) return;
         if (BiometricLock.locksChats(activity) && BiometricLock.isChatLocked(activity, convId)) {
             boolean vi = ZaloEnv.isVietnamese(Patch.OFFLINE_CHAT_EXPORTER, activity);
             BiometricLock.guardSensitiveAction(activity,
                 vi ? "Xác thực để xuất lịch sử hội thoại đã khóa" : "Authenticate to export locked chat",
-                () -> showExportDialogAuthorized(activity, convId, chatName, true));
+                () -> showExportDialogAuthorized(activity, convId, chatName, scope, true));
             return;
         }
-        showExportDialogAuthorized(activity, convId, chatName, false);
+        showExportDialogAuthorized(activity, convId, chatName, scope, false);
     }
 
-    private static void showExportDialogAuthorized(Activity activity, String convId, String chatName, boolean alreadyAuthorized) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+    private static void showExportDialogAuthorized(Activity activity, String convId, String chatName,
+            ChatReadScope scope, boolean alreadyAuthorized) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || !scope.canRead(activity, alreadyAuthorized)) return;
         boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         boolean vi = ZaloEnv.isVietnamese(Patch.OFFLINE_CHAT_EXPORTER, activity);
@@ -433,23 +436,23 @@ public final class ChatExporter {
 
         addOption(activity, box, darkMode,
             vi ? "HTML đẹp — 500 tin gần nhất" : "Styled HTML — last 500 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 500, 1, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 500, 1, scope, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "HTML đẹp — 3000 tin gần nhất" : "Styled HTML — last 3000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 3000, 1, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 3000, 1, scope, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Gói ZIP kèm ảnh cục bộ (.zip) — 1000 tin" : "Portable ZIP + Local Photos (.zip) — 1000 msgs",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 2, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 2, scope, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Tải hàng loạt Ảnh / Video / File vào thư mục riêng (Downloads/ZaloAurora)"
                 : "Bulk save Photos / Videos / Files to folder (Downloads/ZaloAurora)",
-            () -> { dialog.dismiss(); bulkSaveMediaAsync(activity.getApplicationContext(), convId, label, 2000, alreadyAuthorized); });
+            () -> { dialog.dismiss(); bulkSaveMediaAsync(activity.getApplicationContext(), convId, label, 2000, scope, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Văn bản thuần (.txt) — 1000 tin gần nhất" : "Plain text (.txt) — last 1000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 0, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 0, scope, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Văn bản thuần (.txt) — 5000 tin gần nhất" : "Plain text (.txt) — last 5000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 5000, 0, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 5000, 0, scope, alreadyAuthorized); });
 
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
@@ -478,18 +481,19 @@ public final class ChatExporter {
     }
 
     /** mode: 0 = TXT, 1 = HTML, 2 = ZIP (index.html + local cached photos). */
-    private static void exportAsync(Context appContext, String convId, String label, int limit, int mode, boolean alreadyAuthorized) {
-        if (!alreadyAuthorized && BiometricLock.locksChats(appContext) && BiometricLock.isChatLocked(appContext, convId)) {
-            return;
-        }
+    private static void exportAsync(Context appContext, String convId, String label, int limit, int mode,
+            ChatReadScope scope, boolean alreadyAuthorized) {
+        if (!scope.canRead(appContext, alreadyAuthorized)) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.OFFLINE_CHAT_EXPORTER, appContext);
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> Toast.makeText(appContext,
             vi ? "Đang xuất lịch sử chat..." : "Exporting chat history...", Toast.LENGTH_SHORT).show());
         IO_EXECUTOR.execute(() -> {
             try {
+                if (!scope.canRead(appContext, alreadyAuthorized)) return;
                 int clamped = Math.max(1, Math.min(limit, MAX_EXPORT_LIMIT));
                 List<Record> records = loadRecordsFromZaloStore(appContext, convId, clamped, vi);
+                if (!scope.canRead(appContext, alreadyAuthorized)) return;
                 if (records.isEmpty()) {
                     main.post(() -> Toast.makeText(appContext,
                         vi ? "Không tìm thấy tin nhắn cục bộ nào trong hội thoại này"
@@ -514,6 +518,7 @@ public final class ChatExporter {
                 }
                 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
                 String fileName = "ZaloChat_" + sanitizeFilename(label) + "_" + stamp + "." + ext;
+                if (!scope.canRead(appContext, alreadyAuthorized)) return;
                 boolean saved = writeToDownloads(appContext, payload, fileName, mime);
                 if (saved) Hits.offlineChatExporter();
                 main.post(() -> Toast.makeText(appContext,
@@ -609,10 +614,9 @@ public final class ChatExporter {
      * individual ready-to-view photos, videos, voice notes, and documents into
      * {@code Downloads/ZaloX0R/<SanitizedContactName>/}.
      */
-    private static void bulkSaveMediaAsync(Context appContext, String convId, String label, int limit, boolean alreadyAuthorized) {
-        if (!alreadyAuthorized && BiometricLock.locksChats(appContext) && BiometricLock.isChatLocked(appContext, convId)) {
-            return;
-        }
+    private static void bulkSaveMediaAsync(Context appContext, String convId, String label, int limit,
+            ChatReadScope scope, boolean alreadyAuthorized) {
+        if (!scope.canRead(appContext, alreadyAuthorized)) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.OFFLINE_CHAT_EXPORTER, appContext);
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> Toast.makeText(appContext,
@@ -620,8 +624,10 @@ public final class ChatExporter {
             Toast.LENGTH_SHORT).show());
         IO_EXECUTOR.execute(() -> {
             try {
+                if (!scope.canRead(appContext, alreadyAuthorized)) return;
                 int clamped = Math.max(1, Math.min(limit, MAX_EXPORT_LIMIT));
                 List<Record> records = loadRecordsFromZaloStore(appContext, convId, clamped, vi);
+                if (!scope.canRead(appContext, alreadyAuthorized)) return;
                 String folderName = sanitizeFilename(label);
                 String relDir = Environment.DIRECTORY_DOWNLOADS + "/ZaloX0R/" + folderName;
                 Set<String> seenCanonical = new HashSet<>();
@@ -638,6 +644,7 @@ public final class ChatExporter {
                     if (!seenCanonical.add(canon)) continue;
                     index++;
                     String outName = String.format(Locale.US, "Zalo_%s_%04d.%s", stamp, index, ext);
+                    if (!scope.canRead(appContext, alreadyAuthorized)) return;
                     if (copyFileToDownloadsSubfolder(appContext, src, relDir, outName, mimeForBulkExtension(ext))) {
                         savedCount++;
                     }

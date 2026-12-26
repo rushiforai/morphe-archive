@@ -54,7 +54,9 @@ public final class WeatherMasterBridge {
     /** Called by the patched app. Never throws and never blocks the caller. */
     public static void onWeatherUpdated(Context context, Object weather) {
         BridgeLog.init(context);
-        BridgeLog.log("hook fired on " + Thread.currentThread().getName());
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("hook fired on " + Thread.currentThread().getName());
+        }
         if (context == null || weather == null) {
             return;
         }
@@ -99,7 +101,9 @@ public final class WeatherMasterBridge {
                 .setPackage(BridgeConstants.NIAGARA_PACKAGE)
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
             context.sendBroadcast(intent);
-            BridgeLog.log("published " + summary(json) + ", broadcast sent");
+            if (BridgeLog.enabled()) {
+                BridgeLog.log("published " + summary(json) + ", broadcast sent");
+            }
         } catch (Throwable t) {
             Log.e(TAG, "publish failed", t);
         }
@@ -113,7 +117,9 @@ public final class WeatherMasterBridge {
     static String refreshIfStale(Context context, long minAgeMillis) {
         String payload = readPayload(context);
         long now = System.currentTimeMillis();
-        BridgeLog.log("refresh request: payload " + (payload == null ? "none" : summary(payload)));
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("refresh request: payload " + (payload == null ? "none" : summary(payload)));
+        }
         if (payload != null && now - payloadTimeMillis(payload) < minAgeMillis) {
             BridgeLog.log("refresh request: data is fresh, answering at once");
             return payload;
@@ -130,8 +136,10 @@ public final class WeatherMasterBridge {
                 return payload;
             }
             boolean published = waiter.await(REFRESH_WAIT_MS, TimeUnit.MILLISECONDS);
-            BridgeLog.log("refresh request: payload published=" + published + " after "
-                + (System.currentTimeMillis() - now) + " ms, replying now");
+            if (BridgeLog.enabled()) {
+                BridgeLog.log("refresh request: payload published=" + published + " after "
+                    + (System.currentTimeMillis() - now) + " ms, replying now");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
@@ -166,8 +174,12 @@ public final class WeatherMasterBridge {
             manager.getMethod("enqueue", Class.forName("androidx.work.WorkRequest"))
                 .invoke(instance, request);
             Object id = request.getClass().getMethod("getId").invoke(request);
-            BridgeLog.log("update worker enqueued, id=" + id);
-            watchWork(instance, id, System.currentTimeMillis());
+            if (BridgeLog.enabled()) {
+                BridgeLog.log("update worker enqueued, id=" + id);
+            }
+            if (BridgeLog.enabled()) {
+                watchWork(instance, id, System.currentTimeMillis());
+            }
             return true;
         } catch (Throwable t) {
             Log.e(TAG, "could not start the weather update", t);
@@ -194,7 +206,9 @@ public final class WeatherMasterBridge {
                     String name = String.valueOf(state);
                     long since = System.currentTimeMillis() - startedAt;
                     if (!name.equals(last)) {
-                        BridgeLog.log("update worker " + name + " +" + since + " ms");
+                        if (BridgeLog.enabled()) {
+                            BridgeLog.log("update worker " + name + " +" + since + " ms");
+                        }
                         last = name;
                     }
                     if ((Boolean) state.getClass().getMethod("isFinished").invoke(state)) {
@@ -204,14 +218,18 @@ public final class WeatherMasterBridge {
                         } catch (Throwable t) {
                             reason = "n/a";
                         }
-                        BridgeLog.log("update worker finished: " + name + ", stopReason=" + reason
-                            + ", attempts=" + info.getClass().getMethod("getRunAttemptCount").invoke(info)
-                            + ", +" + since + " ms, " + sinceNiagara());
+                        if (BridgeLog.enabled()) {
+                            BridgeLog.log("update worker finished: " + name + ", stopReason=" + reason
+                                + ", attempts=" + info.getClass().getMethod("getRunAttemptCount").invoke(info)
+                                + ", +" + since + " ms, " + sinceNiagara());
+                        }
                         return;
                     }
                     Thread.sleep(250L);
                 }
-                BridgeLog.log("update worker still not finished after 60 s, " + sinceNiagara());
+                if (BridgeLog.enabled()) {
+                    BridgeLog.log("update worker still not finished after 60 s, " + sinceNiagara());
+                }
             } catch (Throwable t) {
                 BridgeLog.log("could not follow the update worker", t);
             }
@@ -241,8 +259,10 @@ public final class WeatherMasterBridge {
         for (int i = 1; i < frames.length && i < 12; i++) {
             stack.append("\n    at ").append(frames[i]);
         }
-        BridgeLog.log("update FAILED: \"" + error + "\" on " + Thread.currentThread().getName()
-            + ", " + sinceNiagara() + stack);
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("update FAILED: \"" + error + "\" on " + Thread.currentThread().getName()
+                + ", " + sinceNiagara() + stack);
+        }
     }
 
     /** DIAGNOSTICS: a short description of a payload. */

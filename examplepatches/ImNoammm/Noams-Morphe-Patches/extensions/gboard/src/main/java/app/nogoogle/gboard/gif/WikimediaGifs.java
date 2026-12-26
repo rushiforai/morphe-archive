@@ -117,7 +117,7 @@ final class WikimediaGifs {
                 .put("size", size);
     }
 
-    private static int parse(String s, int fallback) {
+    static int parse(String s, int fallback) {
         try {
             return s == null ? fallback : Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {

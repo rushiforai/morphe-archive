@@ -47,49 +47,68 @@ final class WordPlace {
     }
 
     /**
-     * What the fields begin with: the segment's word and its reading, without letters at the end
-     * and without a particle behind a word of two or more characters (九紋竜は: 九紋竜).
+     * The particle left out of the fields, "" for none: the one [grammar] tells (木を: を, 又は:
+     * none; MozkeyBridge.wordPart). Null, a word put together by hand, which the conversion does
+     * not know: a particle's letters behind two or more characters (九紋竜は: は).
      */
-    static String[] start(String value, String full) {
-        String r = kana(full), letters = full.substring(r.length()), v = value;
-        if (!letters.isEmpty() && v.endsWith(letters)) v = v.substring(0, v.length() - letters.length());
+    static String particle(String value, String full, String grammar) {
+        String r = kana(full), v = word(value, full);
+        if (grammar != null) return ends(v, r, grammar) ? grammar : "";
         for (String p : PARTICLES) {
-            int n = v.length() - p.length();
-            if (n < 2 || r.length() <= p.length() || !v.endsWith(p) || !r.endsWith(p)) continue;
-            char last = v.charAt(n - 1);
-            if (last >= '\u3041' && last <= '\u309F') break;  // maybe a part of the word (食べに)
-            return new String[] {v.substring(0, n), r.substring(0, r.length() - p.length())};
+            if (!ends(v, r, p) || v.length() < p.length() + 2) continue;
+            char last = v.charAt(v.length() - p.length() - 1);
+            return last >= '\u3041' && last <= '\u309F' ? "" : p;  // maybe a part of the word (食べに)
         }
-        return new String[] {v, r};
+        return "";
     }
 
-    /** What stays before and behind the word, in readings. */
-    static String[] around(String value, String full, String reading) {
+    /** What the fields begin with: the segment's word and its reading, without [particle] and
+     *  without letters at the end. */
+    static String[] start(String value, String full, String particle) {
+        String r = kana(full), v = word(value, full);
+        return new String[] {v.substring(0, v.length() - particle.length()),
+            r.substring(0, r.length() - particle.length())};
+    }
+
+    /** [value] without the letters its reading ends with (ドルマゲドンX: ドルマゲドン). */
+    private static String word(String value, String full) {
+        String letters = full.substring(kana(full).length());
+        return !letters.isEmpty() && value.endsWith(letters)
+            ? value.substring(0, value.length() - letters.length()) : value;
+    }
+
+    private static boolean ends(String v, String r, String p) {
+        return !p.isEmpty() && v.length() > p.length() && r.length() > p.length()
+            && v.endsWith(p) && r.endsWith(p);
+    }
+
+    /** What stays before and behind [word], in readings; [particle] was not in the fields. */
+    static String[] around(String value, String full, String particle, String reading, String word) {
         if (full.isEmpty() || reading.isEmpty()) return new String[] {"", ""};
         int at = full.startsWith(reading) ? 0
             : full.endsWith(reading) ? full.length() - reading.length() : full.indexOf(reading);
         if (at >= 0) return new String[] {full.substring(0, at), full.substring(at + reading.length())};
-        // The reading itself was corrected: only what surely is not of the word stays.
-        String letters = full.substring(kana(full).length()), body = kana(full);
+        // The reading itself was corrected: only what surely is not of the word stays, letters and
+        // the particle that was not in the fields. One that stood in them was the user's to change.
+        String letters = full.substring(kana(full).length());
         if (!letters.isEmpty() && !value.endsWith(letters)) letters = "";
-        if (!reading.startsWith(body)) {
-            String v = value.substring(0, value.length() - letters.length());
-            for (String p : PARTICLES) {
-                if (body.length() > p.length() && body.endsWith(p) && v.length() > p.length()
-                        && v.endsWith(p)) {
-                    return new String[] {"", (reading.endsWith(p) ? "" : p) + letters};
-                }
-            }
-        }
-        return new String[] {"", letters};
+        boolean typed = reading.startsWith(kana(full)) || (reading.endsWith(particle) && word.endsWith(particle));
+        return new String[] {"", (typed ? "" : particle) + letters};
+    }
+
+    /** The segment ends like a particle, and the sentence will not with [word] there: to be shown. */
+    static boolean loses(String value, String full, String word) {
+        String r = kana(full), v = word(value, full);
+        for (String p : PARTICLES) if (ends(v, r, p)) return !word.endsWith(p);
+        return false;
     }
 
     /**
      * The segment's place in the sentence once [word] is registered as [reading], as the engine
      * takes it (mozcjni.cc StashGive): "K TAB reading TAB value" as given, "A TAB reading" converted.
      */
-    static String spec(String value, String full, String reading, String word) {
-        String[] a = around(value, full, reading);
+    static String spec(String value, String full, String particle, String reading, String word) {
+        String[] a = around(value, full, particle, reading, word);
         List<String> lines = new ArrayList<>();
         if (!a[0].isEmpty()) {
             lines.add(value.startsWith(a[0]) ? "K\t" + a[0] + "\t" + a[0] : "A\t" + a[0]);

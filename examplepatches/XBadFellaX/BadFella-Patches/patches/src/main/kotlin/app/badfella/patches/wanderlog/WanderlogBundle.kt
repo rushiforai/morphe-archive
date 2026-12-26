@@ -34,6 +34,11 @@ private val roles = listOf(
             Hermes98Edit(177, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(327, hexBytes("17030503"), hexBytes("96039604")),
         )),
+        Hermes98Variant(339, "35b60c97d4db42a780c1fb71962c9243e203d641e9495d5900a8ad6623f8e3cc", listOf(
+            Hermes98Edit(57, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(177, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(327, hexBytes("17030503"), hexBytes("96039604")),
+        )),
     )),
     Hermes98Role("shouldShowUpgradeOrResubscribeModal", "shouldShowUpgradeOrResubscribeModal", listOf(
         Hermes98Variant(311, "4b09b04dec4ef2ee2ec94c1e69d3c5d9329ed207c49d426e143aae80f9dd2639", listOf(
@@ -51,6 +56,10 @@ private val roles = listOf(
         Hermes98Variant(311, "28312e1e7614107dfeafe6921c1f58f296d41624f442faa47465a04576808fae", listOf(
             Hermes98Edit(39, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(161, hexBytes("4b4e"), hexBytes("0249")),
+        )),
+        Hermes98Variant(322, "85fffc4f0127f7b6d448b2e4422ee13f8f006e00a7a6c8a31bc94034b2f1f8e9", listOf(
+            Hermes98Edit(47, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(169, hexBytes("ec4b"), hexBytes("ad46")),
         )),
     )),
     Hermes98Role("shouldShowProBadge", "shouldShowProBadge", listOf(
@@ -70,6 +79,10 @@ private val roles = listOf(
             Hermes98Edit(46, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(168, hexBytes("4b4e"), hexBytes("0249")),
         )),
+        Hermes98Variant(322, "85fffc4f0127f7b6d448b2e4422ee13f8f006e00a7a6c8a31bc94034b2f1f8e9", listOf(
+            Hermes98Edit(47, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(169, hexBytes("ec4b"), hexBytes("ad46")),
+        )),
     )),
     Hermes98Role("canUserStartSubscription", "canUserStartSubscription", listOf(
         Hermes98Variant(317, "80f020f35bf5a9280dcbd742d767f8eda0c10cdd81995e333d2930eb0ec11fe5", listOf(
@@ -87,6 +100,10 @@ private val roles = listOf(
         Hermes98Variant(317, "fc165f3667d990c3170418ef69feafe1d650e0284d6bbcd466f0f99cb59e10f0", listOf(
             Hermes98Edit(33, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(155, hexBytes("4b4e"), hexBytes("0249")),
+        )),
+        Hermes98Variant(317, "ec92d6a5b951ce0daff214198bad6ec0f0bce5b3aa97620b30fb481255d70a3d", listOf(
+            Hermes98Edit(33, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(155, hexBytes("ec4b"), hexBytes("ad46")),
         )),
     )),
     Hermes98Role("isTrialOrProUser", "isTrialOrProUser", listOf(
@@ -106,6 +123,10 @@ private val roles = listOf(
             Hermes98Edit(33, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(155, hexBytes("4b4e"), hexBytes("0249")),
         )),
+        Hermes98Variant(305, "2aa7238ff79bb7352a76e41fe18b970591aaf8e6c31bc180f98316c3732957af", listOf(
+            Hermes98Edit(33, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(155, hexBytes("ec4b"), hexBytes("ad46")),
+        )),
     )),
     Hermes98Role("getUserTierFromLatestSubscription", "getUserTierFromLatestSubscription", listOf(
         Hermes98Variant(256, "1e7cfae8215431f4324ad9a830ca094c6d76e03e4b0f27ca38aba45fc811cb8a", listOf(
@@ -124,6 +145,10 @@ private val roles = listOf(
             Hermes98Edit(33, hexBytes("4b4e"), hexBytes("0249")),
             Hermes98Edit(152, hexBytes("4b4e"), hexBytes("0249")),
         )),
+        Hermes98Variant(256, "ef4072a547602ed9f98ada72243a987073891ef17b478df29d0d231076c4fb25", listOf(
+            Hermes98Edit(33, hexBytes("ec4b"), hexBytes("ad46")),
+            Hermes98Edit(152, hexBytes("ec4b"), hexBytes("ad46")),
+        )),
     )),
     Hermes98Role("RoundProButton", "RoundProButton", listOf(
         Hermes98Variant(549, "9177a98a0a239013429138728f08a0f6ea86f7a78c4ec68195de000d6466a880", listOf(
@@ -136,6 +161,9 @@ private val roles = listOf(
             Hermes98Edit(0, hexBytes("340700890301"), hexBytes("930076000000")),
         )),
         Hermes98Variant(549, "bbcaa15a7fbb8aed3e18ccdf485a2d140d9ae769fde41fa1be6539ef7e1b614f", listOf(
+            Hermes98Edit(0, hexBytes("340700890301"), hexBytes("930076000000")),
+        )),
+        Hermes98Variant(541, "b625c7af0babd9d99c52068fe503c5e0a54f8ed6877f55c9b9aa00f70bae5f3e", listOf(
             Hermes98Edit(0, hexBytes("340700890301"), hexBytes("930076000000")),
         )),
     )),
@@ -152,6 +180,9 @@ private val roles = listOf(
         Hermes98Variant(258, "9171d0a786b6eed20d4456ce3138b32d2fd73b1469ea5dece6c91b8021219aca", listOf(
             Hermes98Edit(0, hexBytes("340b00890601"), hexBytes("930076000000")),
         )),
+        Hermes98Variant(258, "a4e811cdf82a27823bb97ba6f31f3b9486b6f4d3dac8dfd749498f5bef994088", listOf(
+            Hermes98Edit(0, hexBytes("340b00890601"), hexBytes("930076000000")),
+        )),
     )),
     Hermes98Role("paywallGateA", "getCanAutoShowSubscribeModal_", listOf(
         Hermes98Variant(189, "f6f6deea8dfea57c88d7d79e565c8b6982e468d32522368da27333820fdf402f", listOf(
@@ -166,6 +197,9 @@ private val roles = listOf(
         Hermes98Variant(188, "85d44238c83c05bf547e9a3f1eb157c9716d9a4329caba2ede60f32caa86548c", listOf(
             Hermes98Edit(0, hexBytes("340400040389"), hexBytes("930076000000")),
         )),
+        Hermes98Variant(188, "42566eb614b43f6e9068ac6bd76c04c3024e51fd71c02fd3a095df2100319d6a", listOf(
+            Hermes98Edit(0, hexBytes("340400040389"), hexBytes("930076000000")),
+        )),
     )),
     Hermes98Role("paywallGateB", "getCanAutoShowSubscribeModal_", listOf(
         Hermes98Variant(257, "a06e48f1758f81b9b552e24fc34be8a3fa8f06383b0bd02ec4db30cb5e2c7346", listOf(
@@ -178,6 +212,9 @@ private val roles = listOf(
             Hermes98Edit(0, hexBytes("340500340601"), hexBytes("930076000000")),
         )),
         Hermes98Variant(257, "b2c6f740a0907927d038d2ea1a98209a6a66777b067d7a243102c40c5245fc1c", listOf(
+            Hermes98Edit(0, hexBytes("340500340601"), hexBytes("930076000000")),
+        )),
+        Hermes98Variant(253, "f49c06fc9eea9ff87423cdfdd4414ad468cc50da716288528b1c2f341f49fb15", listOf(
             Hermes98Edit(0, hexBytes("340500340601"), hexBytes("930076000000")),
         )),
     )),
@@ -195,6 +232,10 @@ private val roles = listOf(
             Hermes98Edit(229, hexBytes("d32a0809"), hexBytes("d3040809")),
         )),
         Hermes98Variant(296, "99bf9666f316270ca89fcccd501ebe608524270aab63c9376b01368ffdeaf38f", listOf(
+            Hermes98Edit(189, hexBytes("b2510a"), hexBytes("b2030a")),
+            Hermes98Edit(228, hexBytes("d32a0809"), hexBytes("d3040809")),
+        )),
+        Hermes98Variant(296, "a4d59d80a7291238c33d10ea5c8cfebff02b5a430b74afcb710dbe89e1cf7250", listOf(
             Hermes98Edit(189, hexBytes("b2510a"), hexBytes("b2030a")),
             Hermes98Edit(228, hexBytes("d32a0809"), hexBytes("d3040809")),
         )),

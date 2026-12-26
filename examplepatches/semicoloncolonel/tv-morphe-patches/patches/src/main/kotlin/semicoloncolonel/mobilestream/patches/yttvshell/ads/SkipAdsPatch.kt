@@ -30,7 +30,7 @@ import semicoloncolonel.mobilestream.patches.yttvshell.shared.requireNativeLibsP
 // (yttvshell/TvScripts → src/main/js: ads.js, tracking.js) on every page load. The scripts strip
 // YouTube's server-inserted ads from the InnerTube responses and drop ad and analytics beacons.
 //
-// The injection design is ported from jair1c/farotv-patches (GPLv3), after ysamjo/morphe-patches
+// The injection design is ported from KyVexo/farotv-patches (GPLv3), after ysamjo/morphe-patches
 // (GPLv3) and DylanDuff/utv-runtime (MIT). See the NOTICE file. Commercials inside a live
 // broadcast are part of the broadcast and still play.
 // ─────────────────────────────────────────────────────────────────────────────

@@ -79,7 +79,9 @@ public final class CaptionOverlay {
 
         default void onApplied() {}
 
-        default void onDrawn() {}
+        default boolean sourceOnly() { return false; }
+
+        default boolean onDrawn() { return NativeCaptionBridge.suppressNativeDraw(); }
 
         default void onDisplayFault(RuntimeException fault) { throw fault; }
 
@@ -141,7 +143,7 @@ public final class CaptionOverlay {
     private static final class PendingPage {
         String text = "", identity = "", canonicalHash = "", layout = "";
         long start = -1, end = -1, position = -1;
-        boolean status, waiting, dirty = true, contentNow, layoutFailed, retried;
+        boolean status, waiting, dirty = true, contentNow, layoutFailed, retried, surfaceScanned;
         CaptionRenderSpec spec = CaptionRenderSpec.LEGACY;
         CaptionEventTimeline timeline;
         List<CaptionDisplayPage> pages = Collections.emptyList();
@@ -225,7 +227,11 @@ public final class CaptionOverlay {
     private static final PathInterpolator CONTROL_EASE = new PathInterpolator(.2f, 0f, 0f, 1f);
     private static final Choreographer.FrameCallback CONTROL_FRAME = CaptionOverlay::advanceControlShift;
     private static float controlShift, controlTarget, controlLimit, controlFrom;
-    private static long controlStarted;
+    private static long controlStarted, lastControlFrame;
+    private static long traversal;
+    private static String controlsPhase = "UNKNOWN";
+    private static int sampledBand = -1;
+    private static String baselineSource = "DEFAULT";
     private static boolean controlAnimating, controlsVisible;
 
     /** One frame-aligned UI request; never postpones model authority, clear or quarantine. */
@@ -314,6 +320,7 @@ public final class CaptionOverlay {
                 // pre-draw can only be applied by the next traversal. Pre-draw reads the current
                 // matrices and applies the draw-time scale/translation; content and box geometry
                 // are queued for the next frame's animation phase.
+                traversal++;
                 if (pending.contentNow || nextPageDue()) requestBeforeTraversal();
                 geometryFrame(false);
                 // The caption must never cancel the window draw: a layout request belongs to the
@@ -346,8 +353,7 @@ public final class CaptionOverlay {
 
     /** Display permission and the compact quarantine live in the one player authority. */
     private static boolean suppressed() {
-        return !CaptionPlayer.displayPermitted()
-                && CaptionPlayer.state() != CaptionPlayer.UNKNOWN;
+        return !CaptionPlayer.displayPermitted();
     }
 
     private static boolean guardedExpansion() {
@@ -358,11 +364,6 @@ public final class CaptionOverlay {
 
     private static boolean miniplayer() {
         return CaptionPlayer.state() == CaptionPlayer.MINIPLAYER;
-    }
-
-    public static boolean miniplayerContentReady() {
-        return currentGuard != null && !guardInvalid() && !pending.waiting && !pending.status
-                && hasPendingTimedCaption();
     }
 
     private static boolean drawBilingualProfile(CaptionStyledView text) {
@@ -742,10 +743,10 @@ public final class CaptionOverlay {
                     if (!accepts(g, command, renderEpoch)) return;
                     final long applyStarted = SystemClock.uptimeMillis();
                     invalidatePlayerRender();
-                    forgetPending(g != null && dragging && !blocked());
+                    forgetPending(g != null && !blocked());
                     currentGuard = g;
                     if (miniplayer()) NativeCaptionBridge.syncDrawOwnership();
-                    if (g == null) hideView();
+                    if (g == null || blocked()) hideView();
                     else clearVisibleText(textRef.get());
                     if (g == null) return;
                     // The identity is diagnostic only: a blank is not a pending render.
@@ -789,7 +790,7 @@ public final class CaptionOverlay {
                 });
     }
 
-    private static void forgetPending(boolean keepDraggedBox) {
+    private static void forgetPending(boolean keepGeometry) {
         pending.text = "";
         pending.start = -1;
         pending.end = -1;
@@ -802,8 +803,8 @@ public final class CaptionOverlay {
 
         nextPageAt = 0;
         pending.resetLayout("");
-        pending.contentNow = false;
-        if (!keepDraggedBox) resetGeometry();
+        pending.contentNow = pending.surfaceScanned = false;
+        if (!keepGeometry) resetGeometry();
     }
 
     public static void position(long position, RenderGuard owner) {
@@ -828,6 +829,8 @@ public final class CaptionOverlay {
                                             || !ownsDisplayPosition(before))
                             || timed && (!inWindow(latest) || !inWindow(before))) {
                         pending.dirty = true;
+                        render();
+                    } else if (pending.surfaceScanned) {
                         render();
                     }
                 });
@@ -890,7 +893,9 @@ public final class CaptionOverlay {
      * the single place that decides when a new surface may be discovered. Shorts keep their own
      * isolation, which is a surface fact rather than a player-transition fact.
      */
-    public static void refreshSurface() {
+    public static void refreshSurface() { refreshSurface(false); }
+
+    public static void refreshSurface(boolean beforeSelection) {
         main(
                 () -> {
                     if (suspended) return;
@@ -919,7 +924,10 @@ public final class CaptionOverlay {
                     lastScan = SystemClock.uptimeMillis();
                     // Let renderCaption's bounds/content checks skip unchanged layouts.
                     pending.dirty |= surfaceDirty || prior == null || prior != CaptionSurface.currentSurfaceView();
-                    render();
+                    // The periodic scan precedes selection. Painting here can expire the old
+                    // cue milliseconds before the same tick supplies its successor.
+                    if (beforeSelection && pending.timed() && !blocked()) pending.surfaceScanned = true;
+                    else render();
                 });
     }
 
@@ -960,6 +968,16 @@ public final class CaptionOverlay {
                 });
     }
 
+    public static void traceDisplay(String event) {
+        RenderGuard owner = currentGuard;
+        CaptionDiagnostics.display(traversal, "visit=" + CaptionPlayer.ownerEpoch()
+                + ";type=" + CaptionPlayer.playerType() + ";state=" + CaptionPlayer.stateName()
+                + ";anchor=" + System.identityHashCode(anchorRef.get())
+                + ";event=" + event + ";sourceOnly=" + (owner != null && owner.sourceOnly())
+                + ";timed=" + pending.timed() + ";page=" + shownPage + ";visible=" + anchorVisible()
+                + NativeCaptionBridge.drawState());
+    }
+
     /** Main-thread constant-time retraction; accepted plans and positions are retained. */
     public static void denyDisplay(long ownerEpoch) {
         denyDisplay(ownerEpoch, Reason.DRAW_RELEASED);
@@ -971,7 +989,7 @@ public final class CaptionOverlay {
             return;
         }
         if (ownerEpoch != CaptionPlayer.ownerEpoch()) return;
-        CaptionDiagnostics.mark(activityRef.get(), "DISPLAY_DENY", "visit=" + ownerEpoch + ";reason=" + reason);
+        if (AiCaptionHook.enabled()) traceDisplay("DISPLAY_DENY_" + reason);
         invalidatePlayerRender();
         COMMAND.incrementAndGet();
         Choreographer clock = Choreographer.getInstance();
@@ -1068,9 +1086,14 @@ public final class CaptionOverlay {
     // ---- Attaching ----
 
     private static void hideView() {
+        controlHostChanged();
+        hideContent();
+    }
+
+    // A gap retires the current pixels and interaction, but the controls still own their motion.
+    private static void hideContent() {
         cancelAuxiliaryWake();
         if (textRef.get() instanceof CaptionStyledView text) text.removeBilingual();
-        controlHostChanged();
         removeTouchProxy();
         resetCommentScale(textRef.get());
         nextPageAt = 0;
@@ -1088,7 +1111,8 @@ public final class CaptionOverlay {
 
     private static boolean committedCaptionVisible() {
         return currentGuard != null && !guardInvalid() && !blocked()
-                && !pending.status && !pending.waiting && (!pending.timed() || committedPage != null)
+                && !pending.status && !pending.waiting && pending.timed()
+                && (currentGuard.sourceOnly() || committedPage != null)
                 && committedIdentity.equals(pending.identity) && shownText();
     }
 
@@ -1179,7 +1203,7 @@ public final class CaptionOverlay {
             Rect current = captionVideoBounds(host);
             if (current == null) current = CaptionSurface.refreshedVideoBounds(host);
             if (text != null && current != null && boxWidth > 0)
-                placeVisibleText(a, anchor, text, current, boxWidth);
+                placeVisibleText(a, anchor, text, boxWidth);
             videoGeometry.setEmpty();
             presentationDecision.resetSamples();
             previous.setEmpty();
@@ -1450,7 +1474,7 @@ public final class CaptionOverlay {
         committedIdentity = pending.identity;
         committedPage = page;
         shownPage = next;
-        commitPageBox(activityRef.get(), anchorRef.get(), text, placement, anchorWidth, applied);
+        commitPageBox(activityRef.get(), anchorRef.get(), text, anchorWidth, applied);
         text.invalidate();
         displayResult(
                 activityRef.get(),
@@ -1495,6 +1519,7 @@ public final class CaptionOverlay {
             return;
         }
         if (nothingPending() && !dragging) return;
+        if (!anchorVisible() && !dragging) return;
         FrameLayout host = hostRef.get(), anchor = anchorRef.get();
         TextView text = textRef.get();
         if (guardInvalid() || host == null || anchor == null || text == null
@@ -1531,7 +1556,7 @@ public final class CaptionOverlay {
             return;
         }
         if (commitBilingual && singleBoxWidth > 0) {
-            placeVisibleText(a, anchor, text, video, singleBoxWidth, video.width() > video.height());
+            placeVisibleText(a, anchor, text, singleBoxWidth);
         } else if (hasAuxiliary() && (bilingualVideoWidth != video.width()
                 || bilingualVideoHeight != video.height()
                 || ((CaptionStyledView) text).bilingualFitChanged(
@@ -1567,30 +1592,26 @@ public final class CaptionOverlay {
     }
 
     private static boolean computeTarget(
-            Activity owner, Rect video, int width, int height, float drawnHeight, boolean landscape) {
+            Activity owner, Rect video, int width, int height, float drawnHeight) {
         if (owner == null || video == null || video.isEmpty() || width <= 0 || height <= 0)
             return false;
         boolean shorts = CaptionSurface.isShorts();
         float center;
         float saved = miniplayer() ? Float.NaN
                 : dragging ? dragPosition : AiCaptionConfig.savedCaptionPosition(owner, shorts);
+        boolean bilingual = bilingualContract();
         if (miniplayer()) {
+            baselineSource = "MINI";
             center = video.bottom - dp(owner, 4) - drawnHeight / 2f;
         } else if (Float.isFinite(saved)) {
+            baselineSource = "SAVED";
             center = video.top + video.height() * saved;
-        } else if (mirror.active()) {
-            boolean bilingual = bilingualContract();
-            center = mirror.center(video, drawnHeight, dp(owner, 4), landscapePlayer(owner), shorts,
-                    bilingual, Float.NaN);
-            if (mirror.automaticPosition(bilingual)) {
-                float nativeCenter = NativeCaptionBridge.nativeCaptionCenter(hostRef.get(), video);
-                if (Float.isFinite(nativeCenter))
-                    center = mirror.center(video, drawnHeight, dp(owner, 4), landscapePlayer(owner),
-                            shorts, bilingual, nativeCenter);
-            }
+        } else if (mirror.active() && !mirror.automaticPosition(bilingual)) {
+            baselineSource = "FIXED";
+            center = mirror.fixedCenter(video, drawnHeight, dp(owner, 4), bilingual);
         } else {
-            float y = shorts ? .72f : landscape ? .80f : .82f;
-            center = video.top + video.height() * y;
+            baselineSource = shorts ? "SHORTS" : "BOTTOM";
+            center = CaptionMirrorPresentation.automaticCenter(video, drawnHeight, shorts);
         }
         int top = positionTop(owner, video, center, height, drawnHeight);
         int left = video.left + Math.round((video.width() - width) / 2f);
@@ -1602,6 +1623,7 @@ public final class CaptionOverlay {
                 width > video.width()
                         ? left
                         : Math.max(video.left, Math.min(left, video.right - width));
+        controlLimit = Math.max(0, top + (height - drawnHeight) / 2f - video.top);
         nextTop = top;
         return true;
     }
@@ -1635,29 +1657,33 @@ public final class CaptionOverlay {
         // Placement is in the anchor's own parent coordinates. Reading the video against any
         // other container (a stale hostRef) shifts the box by that container's inset.
         if (!computeTarget(a, video, boxWidth, boxHeight,
-                boxHeight * text.getScaleY(), video.width() > video.height())) return;
+                boxHeight * text.getScaleY())) return;
         updateControlAvoidance(parent, text, image);
-        CaptionPresentationDecision.translate(parent, anchor, nextLeft, avoidedTop());
+        int top = avoidedTop();
+        CaptionPresentationDecision.translate(parent, anchor, nextLeft, top);
+        CaptionDiagnostics.layout(traversal, CaptionPlayer.ownerEpoch(), controlsPhase, baselineSource,
+                nextTop, sampledBand,
+                Math.round(controlShift), Math.round(controlTarget), top, boxHeight);
     }
 
     /** Called on the main thread by the read-only player-controls observer. */
-    public static void setPlayerControlsVisible(boolean visible) {
+    public static void setPlayerControlsVisible(boolean visible, String phase) {
+        controlsPhase = phase;
         if (controlsVisible == visible) return;
         controlsVisible = visible;
         if (!visible) {
             bottomObstacles.stop();
+            sampledBand = -1;
             animateControlShift(0);
         }
-        if (hasAuxiliary()) requestVisualGeometry();
+        requestVisualGeometry();
     }
 
     private static void updateControlAvoidance(FrameLayout parent, TextView text, Rect video) {
-        if (!controlsVisible || miniplayer()) return;
+        if (!controlsVisible || miniplayer() || CaptionSurface.isShorts()) return;
         View root = CaptionSurface.bottomControlsHost();
-        if (root == null || video == null || !root.isAttachedToWindow()) {
-            resetControlAvoidance();
-            return;
-        }
+        // Losing the controls root for one traversal is not a hide notification.
+        if (root == null || video == null || !root.isAttachedToWindow()) return;
         if (!bottomObstacles.observes(root)) {
             bottomObstacles.stop();
             bottomObstacles.start(root);
@@ -1667,27 +1693,42 @@ public final class CaptionOverlay {
         float captionTop = center - halfHeight;
         float captionBottom = center + halfHeight;
         float bandTop = bottomObstacles.bandTop(controlProjection, video);
+        sampledBand = Float.isFinite(bandTop) ? Math.round(bandTop) : -1;
         boolean landscapeFullscreen = "WATCH_WHILE_FULLSCREEN".equals(CaptionPlayer.playerType())
                 && parent.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         float margin = dp(parent.getContext(), landscapeFullscreen ? 8 : 4);
         controlLimit = Math.max(0, captionTop - video.top);
         float target = captionBottom <= bandTop ? 0
                 : Math.min(controlLimit, captionBottom - bandTop + margin);
-        animateControlShift(target);
+        if (!anchorVisible()) {
+            // Re-entry after a real gap has no previous visible frame to animate from.
+            cancelControlAnimation();
+            controlShift = controlTarget = target;
+        } else {
+            animateControlShift(target);
+        }
     }
 
     private static void animateControlShift(float target) {
         if (target == controlTarget && (controlAnimating || controlShift == target)) return;
-        cancelControlAnimation();
         controlTarget = target;
-        if (controlShift == target) return;
+        if (controlShift == target) {
+            cancelControlAnimation();
+            return;
+        }
         controlFrom = controlShift;
-        controlStarted = -1;
+        if (controlAnimating) {
+            // Keep the scheduled callback and spend the actual time since its last sample.
+            controlStarted = lastControlFrame;
+            return;
+        }
+        lastControlFrame = controlStarted = -1;
         controlAnimating = true;
         Choreographer.getInstance().postFrameCallback(CONTROL_FRAME);
     }
 
     private static void advanceControlShift(long frameNanos) {
+        lastControlFrame = frameNanos;
         if (controlStarted < 0) controlStarted = frameNanos;
         float fraction = Math.min(1f, (frameNanos - controlStarted) / 160_000_000f);
         controlShift = controlFrom + (controlTarget - controlFrom) * CONTROL_EASE.getInterpolation(fraction);
@@ -1705,6 +1746,7 @@ public final class CaptionOverlay {
     private static void resetControlAvoidance() {
         bottomObstacles.stop();
         cancelControlAnimation();
+        sampledBand = -1;
         boolean moved = controlShift != 0;
         controlShift = controlTarget = 0;
         if (moved) applyControlTranslation();
@@ -2014,7 +2056,7 @@ public final class CaptionOverlay {
                 || mirror.active()
                 || pending.status
                 || pending.waiting
-                || !hasPendingTimedCaption()) return;
+                || !hasPendingTimedCaption() || currentGuard == null || currentGuard.sourceOnly()) return;
         DisplayMetrics metrics = a.getResources().getDisplayMetrics();
         int screenWidth = metrics.widthPixels, screenHeight = metrics.heightPixels;
         boolean shorts = CaptionSurface.isShorts();
@@ -2068,16 +2110,26 @@ public final class CaptionOverlay {
             renderCaption();
             if (owner != null && owner == currentGuard && committedCaptionVisible()) {
                 boolean acquiring = !NativeCaptionBridge.suppressNativeDraw();
-                owner.onDrawn();
-                if (acquiring && NativeCaptionBridge.suppressNativeDraw()) ensureTouchProxy(activityRef.get());
+                if (!owner.onDrawn()) {
+                    hideView();
+                    traceDisplay("REJECTED");
+                } else if (acquiring) {
+                    ensureTouchProxy(activityRef.get());
+                    traceDisplay("ACQUIRED");
+                }
+            } else if (anchorVisible() && !NativeCaptionBridge.suppressNativeDraw()) {
+                hideView();
+                traceDisplay("UNMASKED");
             }
         } catch (RuntimeException fault) {
+            if (!NativeCaptionBridge.suppressNativeDraw()) hideView();
             if (owner == null) throw fault;
             owner.onDisplayFault(fault);
         }
     }
 
     private static void renderCaption() {
+        pending.surfaceScanned = false;
         final long applyStarted = SystemClock.uptimeMillis();
         boolean forceContent = pending.contentNow;
         pending.contentNow = false;
@@ -2099,7 +2151,7 @@ public final class CaptionOverlay {
             TextView stale = textRef.get();
             if (stale != null) stale.setText("");
             shownPage = -1;
-            hideView();
+            hideContent();
             pending.dirty = true;
             displayResult(a, "empty", "outside_owned_window", false, 0, 0, "", applyStarted);
             return;
@@ -2221,13 +2273,15 @@ public final class CaptionOverlay {
                         presentationDecision.currentClass());
         float preferred = nextBudget.preferredPx, minimum = nextBudget.minimumPx;
         boolean caption = !pending.status && !pending.waiting && !pending.text.isEmpty();
-        boolean ownedCaption = caption && timed;
+        // Source cues and ASR windows are already segmented. Keep their exact text and
+        // line breaks while applying the same temporal and surface gates as model pages.
+        boolean ownedCaption = caption && timed && currentGuard != null && !currentGuard.sourceOnly();
         if (!forceContent
                 && !classChanged
                 && canReuseCommittedPage(preferred, measuredSpec, ownedCaption, inner)) {
             // The video moved or resized inside the same presentation class. Keep its page plan,
             // text width and line breaks; only the class-width centering anchor follows the video.
-            placeVisibleText(a, anchor, text, b, width);
+            placeVisibleText(a, anchor, text, width);
             showAnchor(anchor);
             return;
         }
@@ -2274,7 +2328,7 @@ public final class CaptionOverlay {
                     && committedPage != null && committedPage.contains(pending.position)
                     && ownsDisplayPosition(pending.position);
             if (hold) holdingLayout();
-            else if (anchorVisible()) hideView();
+            else if (anchorVisible()) hideContent();
             displayResult(a, hold ? "caption_hold" : "layout_pending", "preparing_layout",
                     hold, inner, size, "", applyStarted);
             return;
@@ -2319,7 +2373,7 @@ public final class CaptionOverlay {
                         + Math.max(0, compact);
         if (shown.isEmpty()) {
             clearVisibleText(text);
-            if (caption && (!timed || pending.layoutFailed)) failedCaptionLayout();
+            if (caption && (!ownedCaption || pending.layoutFailed)) failedCaptionLayout();
             lastBlankIdentity = pending.identity;
             if (ownedCaption && !reason.isEmpty())
                 presentationDiagnostics(
@@ -2347,7 +2401,7 @@ public final class CaptionOverlay {
                 pending.position = latest;
                 text.setText("");
                 shownPage = -1;
-                hideView();
+                hideContent();
                 pending.dirty = true;
                 displayResult(
                         a, "empty", "outside_owned_window", false, inner, size, "", applyStarted);
@@ -2408,7 +2462,7 @@ public final class CaptionOverlay {
             groupingBudget = planBudget;
         }
         scheduleNextPage(pending.position);
-        commitPageBox(a, anchor, text, b, width, compact);
+        commitPageBox(a, anchor, text, width, compact);
         if (!bilingualDrawAllowed()) ((CaptionStyledView) text).removeBilingual();
         layoutHoldSince = -1;
         showAnchor(anchor);
@@ -2479,13 +2533,13 @@ public final class CaptionOverlay {
             return;
         }
         if (text != null) text.setText("");
-        hideView();
+        hideContent();
     }
 
     private static void commitPageBox(Activity owner, FrameLayout anchor, TextView text,
-            Rect bounds, int width, int measuredWidth) {
+            int width, int measuredWidth) {
         contentWidth = Math.max(0, measuredWidth);
-        placeVisibleText(owner, anchor, text, bounds, width);
+        placeVisibleText(owner, anchor, text, width);
     }
 
     private static void showAnchor(FrameLayout anchor) {
@@ -2495,27 +2549,7 @@ public final class CaptionOverlay {
     }
 
     private static void placeVisibleText(
-            Activity owner,
-            FrameLayout anchor,
-            TextView text,
-            Rect bounds,
-            int anchorWidthPx) {
-        placeVisibleText(
-                owner,
-                anchor,
-                text,
-                bounds,
-                anchorWidthPx,
-                bounds != null && bounds.width() > bounds.height());
-    }
-
-    private static void placeVisibleText(
-            Activity owner,
-            FrameLayout anchor,
-            TextView text,
-            Rect bounds,
-            int anchorWidthPx,
-            boolean landscape) {
+            Activity owner, FrameLayout anchor, TextView text, int anchorWidthPx) {
         if (owner == null || anchor == null || text == null) return;
         FrameLayout parent =
                 anchor.getParent() instanceof FrameLayout ? (FrameLayout) anchor.getParent() : null;
@@ -2546,9 +2580,12 @@ public final class CaptionOverlay {
         boolean bilingualProfile = drawBilingualProfile(styled);
         int width = bilingualProfile ? styled.stackWidth() : singleBoxWidth;
         int height = bilingualProfile ? styled.stackHeight() : text.getMeasuredHeight();
-        if (!computeTarget(owner, video, width, height, height * text.getScaleY(), landscape)) return;
+        if (!computeTarget(owner, video, width, height, height * text.getScaleY())) return;
         boxWidth = width;
         boxHeight = height;
+        if (!anchorVisible() && controlsVisible && !miniplayer() && !CaptionSurface.isShorts()
+                && controlProjection.prepare(parent))
+            updateControlAvoidance(parent, text, image);
         boxClass = presentationDecision.currentClass();
         CaptionPresentationDecision.position(parent, anchor, nextLeft, avoidedTop(), boxWidth, boxHeight);
         if (anchor.isLayoutRequested() || text.isLayoutRequested()
@@ -2910,9 +2947,5 @@ public final class CaptionOverlay {
 
     private static int dp(Context c, float x) {
         return Math.round(x * c.getResources().getDisplayMetrics().density);
-    }
-
-    private static boolean landscapePlayer(Context context) {
-        return context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 }

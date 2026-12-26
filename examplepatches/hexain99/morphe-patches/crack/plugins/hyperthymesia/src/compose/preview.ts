@@ -10,7 +10,7 @@ import type { Recalled, Why } from './recall.ts';
 
 /** The most a message's reminder text may take, in Unicode code points, excluding the block's framing. */
 export const ADDITION_BUDGET = 700;
-/** The longest message Crack's server takes, in code points. */
+/** The longest message Crack's server takes in an edit, in UTF-16 units, as a string's length counts. */
 export const MESSAGE_LIMIT = 2000;
 
 /** What a message's reminders start with, for Crack's AI, unless the player wrote their own. */
@@ -85,8 +85,8 @@ export function preview(
   automatic: ReadonlyArray<Recalled>,
   note: string,
 ): Preview {
-  const frame = size(render([''], note));
-  const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - size(draft) - frame));
+  const frame = render([''], note).length;
+  const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - draft.length - frame));
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
   const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
@@ -94,7 +94,7 @@ export function preview(
     const lines = [...included, entry].map(statement);
     return (
       size(lines.join('\n')) <= ADDITION_BUDGET &&
-      size(draft) + size(render(lines, note)) <= MESSAGE_LIMIT
+      draft.length + render(lines, note).length <= MESSAGE_LIMIT
     );
   };
 

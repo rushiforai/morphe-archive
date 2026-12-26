@@ -16,6 +16,7 @@ internal object ExportBannerText {
         remaining: Int,
         downloadedBytes: Long,
         totalBytes: Long,
+        note: String = "",
     ): BannerLine? {
         if (QueueControls.available(state, remaining).isEmpty()) {
             return null
@@ -23,10 +24,15 @@ internal object ExportBannerText {
         val progress =
             "${ExportText.formatBytes(downloadedBytes)} / ${ExportText.formatBytes(totalBytes)}"
         return when (state) {
-            SessionState.RUNNING -> BannerLine("Downloading • $progress ($remaining left)", false)
+            SessionState.RUNNING -> {
+                val doing = note.ifEmpty { "Downloading" }
+                BannerLine("$doing • $progress ($remaining left)", false)
+            }
             SessionState.PAUSED -> BannerLine("Paused • $remaining left", true)
-            SessionState.COMPLETED ->
-                BannerLine("Freeing up storage • $remaining uploading, checking or trashing", false)
+            SessionState.COMPLETED -> {
+                val doing = note.ifEmpty { "Freeing up storage" }
+                BannerLine("$doing • $remaining uploading, checking or trashing", false)
+            }
             SessionState.IDLE,
             SessionState.CANCELLED -> null
         }

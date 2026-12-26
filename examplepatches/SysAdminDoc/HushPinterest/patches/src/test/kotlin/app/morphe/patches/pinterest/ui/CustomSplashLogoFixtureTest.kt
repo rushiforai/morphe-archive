@@ -72,11 +72,13 @@ class CustomSplashLogoFixtureTest {
         }
     }
 
+    /** The logo needs no code of Pinterest's, so an app with no holiday check still gets the patch, without that switch. */
     @Test
     fun `the patch switches its status on`() {
         val context = PatchContexts.of(ExtensionDex.classes())
         customSplashLogoPatch.execute(context)
         assertEquals(1, flag(context, "customSplashLogo"))
+        assertEquals("the holiday switch with no check to hook (#75)", 0, flag(context, "holidayLaunch"))
     }
 
     /**
@@ -96,6 +98,7 @@ class CustomSplashLogoFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, setOf(gate.definingClass)).values)
             assertEquals(build.name, gate.toString(), context.asCurrent { holidayLaunchGate() }.toString())
             customSplashLogoPatch.execute(context)
+            assertEquals("${build.name}: the holiday switch", 1, flag(context, "holidayLaunch"))
             val stock = gate.instructions()
             val patched = context.mutable(gate).implementation!!.instructions.toList()
             val returns = patched.indices.filter { patched[it].opcode == Opcode.RETURN }

@@ -1,3 +1,16 @@
+## [5.4.0](https://github.com/Blaise0707/Banphimmode/releases/tag/v5.4.0) (2026-12-26)
+
+### Tính năng mới
+
+* **Tự chọn giữ phím phẩy để làm gì**: đổi ngôn ngữ, mở sticker của bạn, hoặc mở emoji như Gboard gốc. Chọn xong là phím đổi ngay.
+* **Tự chọn giữ phím cách để làm gì**: di con trỏ, đổi ngôn ngữ, hoặc không làm gì.
+
+Cả hai nằm trong cài đặt Gboard Việt+, mục **Gõ phím**.
+
+### Sửa lỗi
+
+* Đã chọn di con trỏ thì giữ phím cách không còn bật bảng ngôn ngữ, kể cả khi Gboard trên máy chưa mở chế độ di con trỏ.
+
 ## [5.3.0](https://github.com/Blaise0707/Banphimmode/releases/tag/v5.3.0) (2026-12-22)
 
 ### Tính năng mới

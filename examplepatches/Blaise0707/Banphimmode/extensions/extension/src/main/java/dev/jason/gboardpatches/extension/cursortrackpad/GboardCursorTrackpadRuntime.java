@@ -32,7 +32,7 @@ public final class GboardCursorTrackpadRuntime {
     public static Object applyOverriddenFlagValue(String flagName, Object stockResult) {
         try {
             if (!GboardCursorTrackpadPolicy.FREE_CURSOR_FLAG.equals(flagName)
-                    || !Boolean.FALSE.equals(stockResult)) {
+                    || !(stockResult instanceof Boolean)) {
                 return stockResult;
             }
             SharedPreferences preferences = GboardFlagRuntimeContext.preferencesOrNull();

@@ -53,7 +53,7 @@ private val HOME_WIDGETS = listOf(
 
 /** Files under `/tdtu/widgets` in this bundle, copied to the same path under `res/`. */
 internal val HOME_WIDGET_RESOURCES: List<String> =
-    listOf("bar", "bottom", "cell", "clip", "dot", "middle", "pill", "root", "single", "top")
+    listOf("bar", "bottom", "cell", "clip", "cookie", "dot", "middle", "pill", "root", "single", "top")
         .map { "drawable/tdtu_w_$it.xml" } +
         "drawable-v31/tdtu_w_root.xml" +
         listOf("cell", "countdown", "frame", "header", "label", "list", "row", "tile", "week", "weekday", "weekdays")

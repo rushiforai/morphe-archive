@@ -33,6 +33,39 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/hushpinterest/extension/shared/diagnostics/ExitTraces.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "bd552484f4ed0e56c952af09ff272f54379797e0",
+      "via": [
+        "https://github.com/SysAdminDoc/hushfeed"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "Unchanged apart from the package, app.hushpinterest.extension.shared.diagnostics. Written for Hushfeed, which HushGram ported it from: reads the stack Android keeps with a freeze or a native crash."
+    },
+    {
+      "paths": [
+        "extensions/shared/library/src/main/java/app/hushpinterest/extension/shared/settings/preference/LogBufferManager.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushTelegram",
+      "commit": "8c54a1d9992f5a19c39dd0246abe74dec1292e05",
+      "via": [
+        "https://github.com/SysAdminDoc/HushThreads",
+        "https://github.com/SysAdminDoc/Hushfacebook",
+        "https://github.com/SysAdminDoc/HushGram",
+        "https://github.com/SysAdminDoc/hushfeed",
+        "https://github.com/icysymmetra/tiktok-patches-for-morphe",
+        "https://github.com/MorpheApp/morphe-patches",
+        "https://github.com/MorpheApp/morphe-patches-library",
+        "https://gitlab.com/ReVanced/revanced-patches"
+      ],
+      "license": "GPL-3.0-only with the Morphe section 7 notices",
+      "changes": "The diagnostics log and report, under the shared library's rule until the last exits section took HushGram's code at bd552484f: the main process's last five exits, with the stack Android kept for a freeze or a native crash. Renamed for Pinterest: packages app.hushpinterest.extension.pinterest, app.hushpinterest.extension.shared and app.morphe.patches.pinterest, so the payload can't collide with another Morphe source's classes. Pinterest's application, launcher activity, target build and signer in place of Telegram's, Pinterest's own feature families and wording, and the Telegram-only features taken out. Earlier history: Renamed for Telegram: packages app.hushtelegram.extension.telegram, app.hushtelegram.extension.shared and app.morphe.patches.telegram, so the payload can't collide with another Morphe source's classes. Telegram's application, launcher activity, target build and signer in place of Threads', Telegram's own feature families and wording, and the Threads-only features taken out. Earlier history: Renamed for Threads: packages app.morphe.patches.threads and app.morphe.extension.hushthreads, Threads' names, targets and signers in place of Facebook's, and Facebook-only features taken out."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/shared/compat/**"
       ],
       "origin": "ported",
@@ -141,6 +174,8 @@
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SetupGuidancePreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PushReadiness.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/GoogleSignInReadiness.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/BackupFile.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/MicroGTarget.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/NativeControls.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/NativeSettingsItem.java",
         "patches/src/main/kotlin/app/morphe/patches/pinterest/misc/settings/NativeSettingsEntry.kt",
@@ -154,6 +189,9 @@
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/BoardTabPositionPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/LandingTabPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/BoardSheetSizePreference.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/LongPressMenuPreference.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/LongPressMenuSetting.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PinterestSeesPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SaveSoundPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SaveSoundVolumePreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/FontFilePreference.java",
@@ -206,7 +244,7 @@
         "https://gitlab.com/ReVanced/revanced-patches"
       ],
       "license": "GPL-3.0-only with the Morphe section 7 notices",
-      "changes": "Adapted from Morphe's shared GmsCore support: its permission, action and authority lists, with the identity credentials, App set ID, SMS retriever and ads actions microG-RE 7.2.2 serves only under app.revanced added. Pinterest's own shapes in place of the YouTube fingerprints: Play services' availability check found by its strings, and androidx Credential Manager's framework provider answering unavailable so Android 14 and later fall back to the rerouted Play services path. Every check runs before any edit, and the manifest change is limited to Firebase messaging's c2dm names and a package query. Morphe's checks for an installed GmsCore and its battery optimization prompt were left out.",
+      "changes": "Adapted from Morphe's shared GmsCore support: its permission, action and authority lists, with the identity credentials, App set ID, SMS retriever and ads actions microG-RE 7.2.2 serves only under app.revanced added. Pinterest's own shapes in place of the YouTube fingerprints: Play services' availability check found by its strings, and androidx Credential Manager's framework provider answering unavailable so Android 14 and later fall back to the rerouted Play services path. An option picks which microG-RE the names go to, app.revanced or app.morphe, with both names read from Morphe's own change. Every check runs before any edit, and the manifest change is limited to Firebase messaging's c2dm names and two package queries. Morphe's checks for an installed GmsCore and its battery optimization prompt were left out.",
       "commit": "e72fe6eb324d5499449f85897f001624f4e9a7c7"
     },
     {

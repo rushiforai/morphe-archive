@@ -25,12 +25,18 @@ import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.calls
+import app.morphe.patches.pinterest.ui.fields
 import app.morphe.patches.pinterest.ui.instructions
 import app.morphe.patches.pinterest.ui.methodsWithString
 import app.morphe.patches.pinterest.ui.mutable
 import app.morphe.patches.pinterest.ui.one
+import app.morphe.patches.pinterest.ui.optionalTarget
+import app.morphe.patches.pinterest.ui.parameters
 import app.morphe.patches.pinterest.ui.strings
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -51,6 +57,12 @@ private const val PATCH = "Download board"
 
 internal const val BOARD_DOWNLOADS = "$EXTENSION_PACKAGE/actions/BoardDownloads;"
 internal const val BOARD_MENU_HOOK = "$BOARD_DOWNLOADS->menu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val BOARD_PAGE_BOARD_HOOK = "$BOARD_DOWNLOADS->pageBoard(Ljava/lang/Object;)V"
+internal const val BOARD_PAGE_MENU_HOOK = "$BOARD_DOWNLOADS->pageMenu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val BOARD_SHUFFLE = "$EXTENSION_PACKAGE/actions/BoardShuffle;"
+
+/** What the event that opens the board page's menu writes for itself. */
+internal const val SHOW_BOARD_OPTIONS = "ShowBoardOptions(board="
 
 /** The extra a board screen puts its board id under. Its presenter is found by holding it. */
 internal const val BOARD_ID_EXTRA = "com.pinterest.EXTRA_BOARD_ID"
@@ -72,7 +84,18 @@ private const val STRING = "Ljava/lang/String;"
 private val BOARD_OPTIONS = setOf("Edit", "Merge", "Archive", "Unarchive", "PreviewBoard")
 
 /** The extension's stubs this patch writes. */
-private val STUBS = listOf("menuItems", "menuHandler", "menuCopy", "menuRow", "titleResource", "boardId", "dismissMenu")
+private val STUBS = listOf("menuItems", "menuHandler", "menuCopy", "menuRow", "titleResource", "boardId", "dismissMenu", "dismissPage")
+
+/** What Pinterest's paged list logs as it queues a change of its own. */
+private const val QUEUED = "queueOperation"
+
+/** What the paged list's move names when a position is out of range. */
+private const val MOVED_FROM = "fromPosition:"
+private const val MOVED_TO = "toPosition:"
+private const val QUEUE = "Ljava/util/ArrayDeque;"
+
+/** The extension's Shuffle stubs, written only when the paged list is found. */
+private val SHUFFLE_STUBS = listOf("rows", "waiting", "move")
 
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
@@ -110,14 +133,36 @@ internal class BoardMenu(
     val boardId: FieldReference,
     val events: Field,
     val dismiss: Method,
+    val bus: String,
+    val pages: List<BoardPageMenu>,
+)
+
+/**
+ * The board page's own menu, the one your boards open from your profile, which no presenter builds:
+ * a handler of the show-board-options event reads the board the event carries, builds the board
+ * menu from it and opens the menu on its own event bus.
+ *
+ * @property read where the board hook goes: right after the event's board is read into [board]
+ * @property insert where the menu hook goes: right after the menu is moved into [menu]
+ * @property events the register holding the handler's event bus there
+ */
+internal class BoardPageMenu(
+    val method: Method,
+    val read: Int,
+    val board: Int,
+    val insert: Int,
+    val menu: Int,
+    val events: Int,
 )
 
 @Suppress("unused")
 val downloadBoardPatch = patch(
     name = PATCH,
-    description = "Adds Download board to a board's menu. It saves every pin Pinterest has loaded for that board, up to 500, " +
+    description = "Adds Download board to a board's menu. It loads the rest of the board for you, then saves up to 5,000 of its pins " +
         "and skips ones already in Download history, so you can keep a board without picking pins one at a time. " +
-        "Needs Download pins on too. Starts off. Turn it on in HushPinterest settings > Pin actions.",
+        "Needs Download pins on too. Board folders, a second switch, puts each board's pins in a folder with the board's name. " +
+        "Shuffle boards, a third, adds Shuffle to the same menu to mix up the pins loaded so far, and Original order puts them back. " +
+        "All three start off. Turn them on in HushPinterest settings > Pin actions.",
 ) {
     category("Downloads")
     dependsOn(settingsPatch, pinterestExtensionPatch, feedListHookPatch)
@@ -126,6 +171,7 @@ val downloadBoardPatch = patch(
         requireStatusMethod("downloadBoard")
         requireStatusMethod("boardMenu")
         requireStatusMethod("boardPins")
+        requireStatusMethod("boardShuffle")
         if (feedListHoldersHooked == 0) throw PatchException("$PATCH: no list holder was hooked, so no board's pins can be kept")
         val board = boardMenu()
         val extension = mutableClassDefBy(BOARD_DOWNLOADS)
@@ -137,6 +183,13 @@ val downloadBoardPatch = patch(
         val target = mutable(board.method)
         if ((target.implementation!!.instructions[board.insert] as BuilderInstruction).location.labels.isNotEmpty()) {
             throw PatchException("$PATCH: the instruction after the board menu is built is also a branch target")
+        }
+        val pages = board.pages.map { page -> page to mutable(page.method) }
+        for ((page, method) in pages) {
+            val code = method.implementation!!.instructions
+            if (listOf(page.read, page.insert).any { (code[it] as BuilderInstruction).location.labels.isNotEmpty() }) {
+                throw PatchException("$PATCH: the board page's menu hooks would land on a branch target in ${page.method.definingClass}")
+            }
         }
 
         writeStub(BOARD_DOWNLOADS, "menuItems", 2, """
@@ -189,6 +242,11 @@ val downloadBoardPatch = patch(
             :hush_no_events
             return-void
         """)
+        writeStub(BOARD_DOWNLOADS, "dismissPage", 1, """
+            check-cast p0, ${board.bus}
+            invoke-static { p0 }, ${board.dismiss.smali()}
+            return-void
+        """)
         // The menu goes through the extension and comes back as itself or as a copy with one more row.
         // It borrows nothing: the menu's own register takes the answer, and this is only read.
         target.addInstructions(board.insert, """
@@ -196,22 +254,116 @@ val downloadBoardPatch = patch(
             move-result-object v${board.menu}
             check-cast v${board.menu}, ${board.group}
         """)
+        // The board page's menu goes the same way, beside its event bus, which the rows close it through.
+        // The board it's for is handed over first, where the page reads it. Neither borrows a register.
+        for ((page, method) in pages) {
+            method.addInstructions(page.insert, """
+                invoke-static { v${page.menu}, v${page.events} }, $BOARD_PAGE_MENU_HOOK
+                move-result-object v${page.menu}
+                check-cast v${page.menu}, ${board.group}
+            """)
+            method.addInstructions(page.read, """
+                invoke-static/range { v${page.board} .. v${page.board} }, $BOARD_PAGE_BOARD_HOOK
+            """)
+        }
         enableCapability("boardMenu")
         enableCapability("boardPins")
         enableStatus("downloadBoard")
+
+        // Shuffle rides on the same menu hook and changes nothing of Pinterest's: its stubs only read the
+        // board's list and move rows through the list's own move. A build without that list keeps Download board.
+        optionalTarget(PATCH, "Shuffle boards") {
+            val list = pagedList()
+            val extension = classDefByOrNull(BOARD_SHUFFLE) ?: throw PatchException("$PATCH: missing $BOARD_SHUFFLE")
+            for (name in SHUFFLE_STUBS) {
+                if (extension.methods.count { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {
+                    throw PatchException("$PATCH: missing extension stub $name")
+                }
+            }
+            writeStub(BOARD_SHUFFLE, "rows", 2, """
+                instance-of v0, p0, ${list.type}
+                if-eqz v0, :hush_not_a_list
+                check-cast p0, ${list.type}
+                invoke-virtual { p0 }, ${list.rows.smali()}
+                move-result-object v0
+                return-object v0
+                :hush_not_a_list
+                const/4 v0, 0x0
+                return-object v0
+            """)
+            writeStub(BOARD_SHUFFLE, "waiting", 2, """
+                check-cast p0, ${list.type}
+                iget-object v0, p0, ${list.queue.smali()}
+                invoke-virtual { v0 }, $QUEUE->size()I
+                move-result v0
+                return v0
+            """)
+            writeStub(BOARD_SHUFFLE, "move", 3, """
+                check-cast p0, ${list.type}
+                invoke-virtual { p0, p1, p2 }, ${list.move.smali()}
+                return-void
+            """)
+            enableCapability("boardShuffle")
+        }
     }
+}
+
+/**
+ * Pinterest's paged list, which the lists a board screen keeps its pins in are built on, and what
+ * Shuffle boards uses of it.
+ *
+ * @property rows its method that answers a copy of its rows
+ * @property move its method that moves one row, which a dragged pin goes through
+ * @property queue the changes it still has to make, which it makes one at a time
+ */
+internal class PagedList(val type: String, val rows: Method, val move: Method, val queue: Field)
+
+/** Finds and checks every part of [PagedList]. Throws naming the part that isn't there exactly once. */
+internal fun pagedList(): PagedList {
+    val type = methodsWithString(QUEUED).filter { !it.definingClass.startsWith(EXTENSION_ROOT) }
+        .map { it.definingClass }.distinct().one("$PATCH: paged list")
+    val owner = classDefByOrNull(type) ?: throw PatchException("$PATCH: no paged list class $type")
+    val own = owner.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
+    val move = own.filter { method ->
+        method.returnType == "V" && method.parameters() == listOf("I", "I") && method.strings().containsAll(listOf(MOVED_FROM, MOVED_TO))
+    }.one("$PATCH: paged list move")
+    val rows = own.filter { it.parameterTypes.isEmpty() && it.returnType == LIST }.one("$PATCH: paged list rows")
+    val queue = owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == QUEUE }.one("$PATCH: paged list queue")
+    // The rows answered and the rows moved are one list, and a move waits in the queue like any change of its own.
+    val held = rows.fields().filter { it.definingClass == type && it.type == LIST }.map { it.name }.distinct()
+        .one("$PATCH: paged list rows field")
+    if (move.fields().none { it.definingClass == type && it.name == held && it.type == LIST }) {
+        throw PatchException("$PATCH: the paged list's move isn't of the rows it answers")
+    }
+    val queues = move.calls().filter { it.definingClass == type }.mapNotNull { call ->
+        own.firstOrNull { it.name == call.name && it.parameters() == call.parameters() }
+    }.filter { method -> QUEUED in method.strings() && method.fields().any { it.definingClass == type && it.name == queue.name } }
+    if (queues.isEmpty()) throw PatchException("$PATCH: the paged list's move doesn't go through its queue")
+    return PagedList(type, rows, move, queue)
 }
 
 /** Finds and checks every part of [BoardMenu]. Throws naming the part that isn't there exactly once. */
 internal fun boardMenu(): BoardMenu {
+    // The event that opens the board page's menu carries the board, and its handlers take it by the
+    // event's interface, so they're the methods taking that.
+    val shown = methodsWithString(SHOW_BOARD_OPTIONS).filter { it.name == "toString" }.map { it.definingClass }.distinct()
+        .one("$PATCH: board page menu event")
+    val shownClass = classDefByOrNull(shown) ?: throw PatchException("$PATCH: no board page menu event class $shown")
+    val carried = shownClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.one("$PATCH: board page menu event's board")
+    val taken = shownClass.interfaces.map { it.toString() }.toSet() + shown
     val titles = mutableListOf<Field>()
     val posts = mutableListOf<Method>()
+    val handlers = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         owner.fields.filterTo(titles) { it.name == PLAIN_TEXT && it.type == "I" && AccessFlags.STATIC.isSet(it.accessFlags) }
         owner.methods.filterTo(posts) { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 1 &&
                 method.implementation?.instructions?.let { it.count() == 4 && it.first().opcode == Opcode.NEW_INSTANCE } == true
+        }
+        owner.methods.filterTo(handlers) { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
+                method.parameterTypes.any { it.toString() in taken }
         }
     }
     val group = methodsWithString(GROUP_TEXT).filter { it.name == "toString" }.map { it.definingClass }.distinct()
@@ -293,6 +445,8 @@ internal fun boardMenu(): BoardMenu {
     val bus = dismiss.parameterTypes[0].toString()
     val events = presenter.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == bus }
         .one("$PATCH: board screen event manager")
+    val pages = handlers.mapNotNull { pageMenu(it, carried, group, bus, builders) }
+    if (pages.isEmpty()) throw PatchException("$PATCH: nothing builds the board page's menu from its event's board")
 
     // The board the screen shows: the one id field the presenter puts under the board id extra.
     val boardId = presenter.methods.filter { BOARD_ID_EXTRA in it.strings() }.flatMap { owner ->
@@ -316,11 +470,80 @@ internal fun boardMenu(): BoardMenu {
         }
     }
     if (!AccessFlags.PUBLIC.isSet(presenter.accessFlags)) throw PatchException("$PATCH: ${presenter.type} isn't public")
+    if (classDefByOrNull(bus)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) throw PatchException("$PATCH: $bus isn't public")
 
     return BoardMenu(
         presenter.type, method, insert, menu, self, group, groupInit, label, items, handler,
-        row, rowInit, title, index, text, titleResource, boardId, events, dismiss,
+        row, rowInit, title, index, text, titleResource, boardId, events, dismiss, bus, pages,
     )
+}
+
+/**
+ * The board page menu [method] builds, when it reads the event's board ([carried]) and builds a
+ * board menu answering [group]; null for a handler doing anything else. Throws when it does both
+ * but not in the shape the hooks need: the board read once, the menu built once and kept, and the
+ * handler's own event bus, of type [bus], still in the register it was read into once the menu is.
+ */
+private fun pageMenu(
+    method: Method,
+    carried: Field,
+    group: String,
+    bus: String,
+    builders: MutableMap<String, List<Method>>,
+): BoardPageMenu? {
+    val body = method.instructions()
+    val reads = body.indices.filter { at ->
+        val field = body[at].field
+        body[at].opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == carried.definingClass &&
+            field.name == carried.name && field.type == carried.type
+    }
+    val calls = body.indices.filter { at ->
+        val call = body[at].call
+        (body[at].opcode == Opcode.INVOKE_STATIC || body[at].opcode == Opcode.INVOKE_STATIC_RANGE) && call != null &&
+            call.returnType == group && call.startsWithOptions() &&
+            builders.getOrPut(call.definingClass) { boardBuilders(call.definingClass, group) }.isNotEmpty()
+    }
+    if (reads.isEmpty() || calls.isEmpty()) return null
+    val what = "$PATCH: board page menu in ${method.definingClass}->${method.name}"
+    val read = reads.one("$what: board read")
+    val call = calls.one("$what: board menu build")
+    val kept = body.getOrNull(call + 1)
+    if (read > call || kept?.opcode != Opcode.MOVE_RESULT_OBJECT || call + 2 >= body.size) {
+        throw PatchException("$what: the menu isn't built from the board and kept")
+    }
+    val menu = (kept as OneRegisterInstruction).registerA
+    val busRead = body.indices.filter { at ->
+        val field = body[at].field
+        at < call && body[at].opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == method.definingClass && field.type == bus
+    }.one("$what: event bus")
+    val events = (body[busRead] as TwoRegisterInstruction).registerA
+    if (menu > 15 || events > 15 || menu == events) {
+        throw PatchException("$what: the menu (v$menu) and the event bus (v$events) aren't both in a call's reach")
+    }
+    method.requireHeld(what, busRead, call + 2)
+    return BoardPageMenu(method, read + 1, (body[read] as TwoRegisterInstruction).registerA, call + 2, menu, events)
+}
+
+/**
+ * Throws naming [what] unless every path to instruction [at] carries, in its register, the value
+ * instruction [write] put there: no other write to it, and no way around [write], reaches [at].
+ */
+private fun Method.requireHeld(what: String, write: Int, at: Int) {
+    val flow = ControlFlow.of(this)
+    val register = (flow.instructions[write] as OneRegisterInstruction).registerA
+    val previous = Array(flow.instructions.size) { mutableListOf<Int>() }
+    flow.instructions.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { previous[it] += from } }
+    val pending = ArrayDeque(previous[at])
+    val seen = mutableSetOf<Int>()
+    while (pending.isNotEmpty()) {
+        val index = pending.removeFirst()
+        if (!seen.add(index) || index == write) continue
+        if (index == 0 || writesRegister(flow.instructions[index], register)) {
+            throw PatchException("$what: v$register no longer holds the event bus at instruction $at")
+        }
+        pending.addAll(previous[index])
+    }
+    if (write !in seen) throw PatchException("$what: the event bus never reaches instruction $at")
 }
 
 private fun MethodReference.startsWithOptions() =

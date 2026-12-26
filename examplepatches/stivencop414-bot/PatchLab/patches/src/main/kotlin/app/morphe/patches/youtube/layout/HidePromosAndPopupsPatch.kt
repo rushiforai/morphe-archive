@@ -10,6 +10,7 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.ads.installLithoComponentFilter
+import app.morphe.patches.youtube.settings.PATCHLAB_PREFS_DESCRIPTOR
 import app.morphe.patches.youtube.settings.SettingsPreferenceTreeClickFingerprint
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.util.addCatchAllToMoveException
@@ -167,6 +168,8 @@ val hidePromosAndPopupsPatch = patch(
             helperMethodName = "patchlab_filterPromoComponent",
             predicateDescriptor = PROMO_BLOCKER_DESCRIPTOR,
             predicateMethodName = "isPromoOrPremiumLithoComponent",
+            enabledCheckDescriptor = PATCHLAB_PREFS_DESCRIPTOR,
+            enabledCheckMethodName = "isHidePromos",
         )
 
         // 3. Suppress the "Background play is on — With YouTube Premium..." AlertDialog & notification.

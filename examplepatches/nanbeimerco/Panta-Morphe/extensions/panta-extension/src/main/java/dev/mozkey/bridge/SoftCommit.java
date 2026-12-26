@@ -168,6 +168,14 @@ public final class SoftCommit extends InputConnectionWrapper {
             return cs;
         }
         if (WordOffer.capturing() && !unchanged && selStart >= 0) WordOffer.captureLeft();
+        if (late(ss, se)) {
+            // A slow editor still reports what was before this sentence: not a tap.
+            d("late report " + ss + " of before the sentence");
+            behind = true;
+            fixedCandEnd = ss;
+            ignoreMove(0);
+            return ss;
+        }
         selStart = ss;
         selEnd = se;
         if (passThroughInline() || native_ || cs >= 0) {
@@ -230,7 +238,8 @@ public final class SoftCommit extends InputConnectionWrapper {
                 expected.removeIf(e -> e == h || e[4] < edit);
                 fixedCandEnd = hit[2];
                 // A report of our own edit: a MOVE_CURSOR Gboard sends for it is not the user's.
-                if (hit[7] == 1 && hit[1] >= 0) ignoreMove(ss - hit[1]);
+                if ((hit[7] == 1 || behind) && hit[1] >= 0) ignoreMove(ss - hit[1]);
+                if (expected.isEmpty()) behind = false;
                 if (hit[5] == 1) {
                     // In between: to Gboard the sentence ends at this cursor, as it did at that
                     // moment of the rewrite; else it sees the cursor inside and moves the engine's.
@@ -273,7 +282,9 @@ public final class SoftCommit extends InputConnectionWrapper {
         if (ss == se && start >= 0 && ss >= start && ss <= start + written.length()
                 && stillInEditor(ss)) {
             fixedCandEnd = start + written.length();
+            placed = ss;
             MozkeyBridge.tapCursor(ss - start);
+            scheduleLeave(ss - start);
             scheduleSnap();
             return start;
         }
@@ -340,6 +351,27 @@ public final class SoftCommit extends InputConnectionWrapper {
      * somewhere else than shown. Once the engine has answered, move the editor's cursor to where
      * the engine's is. Runs under LOCK.
      */
+    /**
+     * Gboard sends nothing for a tap where it believed its cursor already (the end of the
+     * sentence), and the engine takes such a tap with the next key. That must not wait for one:
+     * until then the candidate bar stays the one for the place before (食|べ物: 他, 田), a word
+     * something was typed into (山な|師) is not read again (山梨|), and the strip's check fixes
+     * the sentence with the cursor there.
+     */
+    private void scheduleLeave(int offset) {
+        final SoftCommit self = this;
+        MAIN.postDelayed(() -> {
+            synchronized (LOCK) {
+                if (current != self || native_ || start < 0 || WordOffer.capturing()) return;
+            }
+            if (!MozkeyBridge.tapPending()) return;
+            android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
+            if (ims == null) return;
+            MozkeyBridge.requestCursorEnd(MozkeyBridge.CURSOR_TAPPED);
+            if (!pokeCursor(ims, offset)) MozkeyBridge.requestCursorEnd(-1);
+        }, 50);
+    }
+
     private void scheduleSnap() {
         final SoftCommit self = this;
         Runnable snap = () -> {
@@ -410,6 +442,25 @@ public final class SoftCommit extends InputConnectionWrapper {
                 }
                 closedText = "";
                 if (selStart < 0) queryCursor();
+                if (!unreported.isEmpty() && android.os.SystemClock.uptimeMillis() - editedAt < LATE_MS) {
+                    // The editor has not reported our last edits yet, and what it did report since
+                    // is of before them: ask, else the sentence began inside the one just fixed.
+                    int known = selStart, knownEnd = selEnd;
+                    selStart = -1;
+                    queryCursor();
+                    int last = unreported.pollLast();
+                    if (selStart < 0) {
+                        // It does not answer: as it reported since then, else as we left it.
+                        boolean ours = !heard && last != UNKNOWN;
+                        selStart = ours ? last : known;
+                        selEnd = ours ? last : knownEnd;
+                    }
+                    if (selStart >= 0) unreported.addLast(selStart);
+                    if (known != selStart) d("cursor asked: " + known + " -> " + selStart);
+                    expected.clear();  // they are all of the sentence before
+                } else {
+                    unreported.clear();
+                }
                 if (selStart < 0) {
                     // Position unknown: behave like stock Gboard for this sentence.
                     native_ = true;
@@ -466,8 +517,9 @@ public final class SoftCommit extends InputConnectionWrapper {
                 native_ = false;
                 // Gboard's own editor handles Enter and Space itself: the engine's marks for this
                 // commit are dropped here, else the next commit elsewhere would act on them
+                int out = MozkeyBridge.takeEdgeMove();
                 dropCommitMarks();
-                return super.commitText(text, newCursorPosition);
+                return super.commitText(text, out == BACKSPACE_OUT ? 0 : newCursorPosition);
             }
             if (WordOffer.capturing()) {
                 boolean byEnter = MozkeyBridge.takeEnterCommit(), bySpace = MozkeyBridge.takeSpaceCommit();
@@ -480,15 +532,21 @@ public final class SoftCommit extends InputConnectionWrapper {
             boolean space = MozkeyBridge.takeSpaceCommit();
             int commitCursor = MozkeyBridge.takeCommitCursor();
             boolean meltypeEn = MozkeyBridge.takeMeltypeEnglishCommit();
+            // Taken by every commit: left over, it would move the cursor (or delete) at a later one.
+            int edge = MozkeyBridge.takeEdgeMove();
             boolean ok;
+            int left = from(text == null ? 0 : text.length());  // where the cursor goes
+            boolean still = false;  // nothing the editor will report
             char spacePrev = lastChar(text);
             String plain = space ? null : plainSpace(text);
             if (plain != null) {
                 // Space with no sentence open: the width the setting asks for.
                 ok = super.commitText(plain, newCursorPosition);
+                left = from(plain.length());
             } else if (native_) {
                 native_ = false;
-                ok = super.commitText(text, newCursorPosition);
+                left = UNKNOWN;
+                ok = super.commitText(text, edge == BACKSPACE_OUT ? 0 : newCursorPosition);
             } else if (start < 0) {
                 ok = super.commitText(text, newCursorPosition);
             } else {
@@ -496,8 +554,11 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // Enter or Space with the cursor inside the sentence (or at its start, as inside
                 // （|）): the line break or the space goes there, not at its end.
                 String committed = text == null ? "" : text.toString();
-                int enterAt = (enter || space) && selStart == selEnd && selStart >= start
-                    && selStart < start + written.length() && committed.equals(written) ? selStart : -1;
+                int cursor = cursorNow();
+                int enterAt = (enter || space) && cursor >= start
+                    && cursor < start + written.length() && committed.equals(written) ? cursor : -1;
+                still = committed.equals(written) && !waiting();
+                sentenceLeft();
                 replace(committed, newCursorPosition, false);
                 int spaceIdx = committed.length();
                 if (enterAt >= 0) {
@@ -530,26 +591,162 @@ public final class SoftCommit extends InputConnectionWrapper {
                 }
                 SegmentStrip.onSentenceClosed();
                 // An arrow key at the sentence's edge: step out of it, as in any text.
-                int edge = MozkeyBridge.takeEdgeMove();
                 if (edge == 0 && !enter && !space && isBracketPair(text) && bracketCursorOn()) {
                     // A bare （） picked from the suggestions: type inside it.
                     super.setSelection(selStart - 1, selStart - 1);
-                } else if (edge < 0 && sentenceStart > 0) {
-                    super.setSelection(sentenceStart - 1, sentenceStart - 1);
-                } else if (edge > 0) {
-                    CharSequence after = super.getTextAfterCursor(1, 0);
-                    if (after != null && after.length() > 0) {
-                        super.setSelection(selStart + 1, selStart + 1);
+                } else if (edge == BACKSPACE_OUT) {
+                    // Backspace at the sentence's head: the character before it goes. The editor
+                    // deletes it, and knows best what one character is there (an emoji).
+                    super.setSelection(sentenceStart, sentenceStart);
+                    selStart = selEnd = sentenceStart;
+                    if (sentenceStart > 0) {
+                        sendSoftKey(android.view.KeyEvent.KEYCODE_DEL);
+                        selStart = selEnd = -1;  // the next sentence asks where that left it
                     }
+                } else if (edge < 0) {
+                    int to = sentenceStart - characterBefore(selStart - sentenceStart);
+                    super.setSelection(to, to);
+                    selStart = selEnd = to;
+                } else if (edge > 0) {
+                    int to = selStart + characterAfter();
+                    if (to != selStart) super.setSelection(to, to);
+                    selStart = selEnd = to;
                 }
+                left = selStart < 0 ? UNKNOWN : selStart;
+                still &= left == cursor;
             }
+            String after = space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : enter ? "\n" : "";
+            if (!still || !after.isEmpty()) edited(left == UNKNOWN ? UNKNOWN : left + after.length());
             // The text was already in place: this Enter is the user's Enter, not a commit.
             if (enter) sendEnter();
             // Space fixed the sentence (the engine made it SUBMIT); now the space itself.
-            if (space) super.commitText(meltypeEn ? " " : spaceAfter(spacePrev), 1);
+            if (space) super.commitText(after, 1);
             refreshMeltypeContext();
             return ok;
         }
+    }
+
+    // ------------------------------------------------------------------ slow editors
+
+    // An editor busy with its own work reports the cursor late: what it says as a sentence
+    // begins, or shortly after, may still be of the text before it.
+
+    /** How long after an edit its report is waited for. */
+    private static final int LATE_MS = 1500;
+    /** In unreported: a place that cannot be told. */
+    private static final int UNKNOWN = Integer.MAX_VALUE;
+    /** Where our edits outside an open sentence left the cursor, not reported yet, in order. */
+    private final ArrayDeque<Integer> unreported = new ArrayDeque<>();
+    /** The part of the text those edits and the sentence before them are in. */
+    private int lateFrom = -1, lateTo = -1;
+    private long editedAt;
+    /** The editor has reported something since then. */
+    private boolean heard;
+    /** Late reports were kept from Gboard's view of the sentence: its moves are not the user's. */
+    private boolean behind;
+
+    /** The cursor after [by] characters more, outside an open sentence. */
+    private int from(int by) {
+        int at = !unreported.isEmpty() ? unreported.peekLast() : selStart < 0 ? UNKNOWN : Math.min(selStart, selEnd);
+        return at == UNKNOWN ? UNKNOWN : Math.max(0, at + by);
+    }
+
+    /** We changed the text or moved the cursor outside an open sentence: it is at [to] now. */
+    private void edited(int to) {
+        if (unreported.isEmpty() && lateFrom < 0) lateFrom = to == UNKNOWN ? 0 : to;
+        if (to != UNKNOWN) {
+            lateFrom = Math.min(lateFrom, to);
+            lateTo = Math.max(lateTo, to);
+        }
+        unreported.addLast(to);
+        while (unreported.size() > 32) unreported.pollFirst();
+        heard = false;
+        editedAt = android.os.SystemClock.uptimeMillis();
+    }
+
+    /** The open sentence is fixed or closed: its edits still to be reported are before the next one. */
+    private void sentenceLeft() {
+        for (int[] e : expected) if (e[5] == 0) edited(e[0]);
+        lateFrom = lateFrom < 0 ? start : Math.min(lateFrom, start);
+        lateTo = Math.max(lateTo, start + written.length());
+    }
+
+    /** Whether the report [ss, se] is of an edit before the open sentence. */
+    private boolean late(int ss, int se) {
+        heard = true;
+        if (!unreported.isEmpty()) {
+            if (android.os.SystemClock.uptimeMillis() - editedAt > LATE_MS) {
+                unreported.clear();
+            } else if (ss == se && unreported.contains(ss)) {
+                // In order, but the editor may leave some out.
+                while (unreported.pollFirst() != ss) { }
+                if (unreported.isEmpty()) lateFrom = lateTo = -1;
+                return start >= 0;
+            } else if (start >= 0) {
+                boolean own = false;
+                for (int[] e : expected) own |= e[0] == ss;
+                if (ss == se && !own && ss >= lateFrom && ss <= lateTo) return true;
+                unreported.clear();  // it has come to the sentence
+            }
+        }
+        if (unreported.isEmpty()) lateFrom = lateTo = -1;
+        return false;
+    }
+
+    /** Where a key sent to the editor leaves the cursor, as far as it can be told. */
+    private int afterKey(int code) {
+        boolean selected = selStart != selEnd && unreported.isEmpty();
+        switch (code) {
+            case android.view.KeyEvent.KEYCODE_DEL: return from(selected ? 0 : -1);
+            case android.view.KeyEvent.KEYCODE_DPAD_LEFT: return selected ? UNKNOWN : from(-1);
+            case android.view.KeyEvent.KEYCODE_ENTER:
+            case android.view.KeyEvent.KEYCODE_DPAD_RIGHT: return selected ? UNKNOWN : from(1);
+            default: return UNKNOWN;
+        }
+    }
+
+    /** An edit of the open sentence is not reported yet. */
+    private boolean waiting() {
+        for (int[] e : expected) if (e[5] == 0) return true;
+        return false;
+    }
+
+    /** Where our latest edit of the open sentence, or the user's tap since, put the cursor. */
+    private int placed = -1;
+
+    /** The cursor in the open sentence, whatever late reports have said since; -1: a selection. */
+    private int cursorNow() {
+        return waiting() ? placed : selStart == selEnd ? selStart : -1;
+    }
+
+    /** MozkeyBridge.takeEdgeMove(): Backspace, not an arrow, fixed the sentence at its head. */
+    private static final int BACKSPACE_OUT = 2;
+
+    /** How far the editor's text is read to see where one character begins or ends. */
+    private static final int CHARACTER_MAX = 32;
+
+    /**
+     * The length of the character (as one sees it: an emoji of several code points is one) that
+     * ends [back] before the cursor, 0 at the start of the text. Runs under LOCK.
+     */
+    private int characterBefore(int back) {
+        CharSequence t = super.getTextBeforeCursor(back + CHARACTER_MAX, 0);
+        if (t == null) return selStart - back > 0 ? 1 : 0;
+        int end = t.length() - back;
+        if (end <= 0) return 0;
+        android.icu.text.BreakIterator it = android.icu.text.BreakIterator.getCharacterInstance();
+        it.setText(t.subSequence(0, end).toString());
+        return it.last() - it.previous();
+    }
+
+    /** The length of the character after the cursor, 0 at the end of the text. Runs under LOCK. */
+    private int characterAfter() {
+        CharSequence t = super.getTextAfterCursor(CHARACTER_MAX, 0);
+        if (t == null || t.length() == 0) return 0;
+        android.icu.text.BreakIterator it = android.icu.text.BreakIterator.getCharacterInstance();
+        it.setText(t.toString());
+        it.first();
+        return it.next();
     }
 
     /** The cursor sits in an empty bracket pair, outside any open sentence: （|）. */
@@ -564,6 +761,7 @@ public final class SoftCommit extends InputConnectionWrapper {
     }
 
     private boolean pairKeyDown;
+    private static final int FAR = 1000;  // characters: over any field of WordOffer
 
     /** Set while an image, GIF or sticker goes to the editor (main thread). */
     private static volatile boolean exposing;
@@ -571,6 +769,7 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean commitContent(android.view.inputmethod.InputContentInfo info, int flags,
                                  android.os.Bundle opts) {
+        if (forFields()) return true;
         // Wrapped, getCurrentInputConnection() was not the connection exposeContent got, which
         // then gave the editor no permission for the image (Discord: "Failed to find provider
         // info ... fileprovider").
@@ -591,8 +790,10 @@ public final class SoftCommit extends InputConnectionWrapper {
             }
             if (before == 1 && after == 0 && inEmptyPair()) {
                 d("empty bracket pair deleted");
+                edited(from(-1));
                 return super.deleteSurroundingText(1, 1);
             }
+            if (start < 0 && !native_) edited(from(-before));
             return super.deleteSurroundingText(before, after);
         }
     }
@@ -608,6 +809,8 @@ public final class SoftCommit extends InputConnectionWrapper {
                     if (k == android.view.KeyEvent.KEYCODE_ENTER) WordOffer.captureEnter();
                     if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) WordOffer.captureMove(-1);
                     if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) WordOffer.captureMove(1);
+                    if (k == android.view.KeyEvent.KEYCODE_MOVE_HOME) WordOffer.captureMove(-FAR);
+                    if (k == android.view.KeyEvent.KEYCODE_MOVE_END) WordOffer.captureMove(FAR);
                 }
                 return true;
             }
@@ -615,6 +818,7 @@ public final class SoftCommit extends InputConnectionWrapper {
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && inEmptyPair()) {
                     d("empty bracket pair deleted");
                     pairKeyDown = true;
+                    edited(from(-1));
                     super.deleteSurroundingText(1, 1);
                     refreshMeltypeContext();
                     return true;
@@ -628,11 +832,15 @@ public final class SoftCommit extends InputConnectionWrapper {
                 String plain = plainSpace(" ");
                 if (plain != null) {
                     if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        edited(from(plain.length()));
                         super.commitText(plain, 1);
                         refreshMeltypeContext();
                     }
                     return true;
                 }
+            }
+            if (start < 0 && !native_ && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                edited(!e.hasNoModifiers() ? UNKNOWN : afterKey(e.getKeyCode()));
             }
             return super.sendKeyEvent(e);
         }
@@ -691,6 +899,57 @@ public final class SoftCommit extends InputConnectionWrapper {
         synchronized (LOCK) {
             return current != null && current.start >= 0;
         }
+    }
+
+    // Registering a word: what else Gboard asks of the editor (its text editing page, corrections,
+    // pictures) is not for the app behind the fields either.
+
+    private boolean forFields() {
+        return WordOffer.capturing() && !passThroughInline();
+    }
+
+    @Override
+    public boolean performContextMenuAction(int id) {
+        if (!forFields()) return super.performContextMenuAction(id);
+        d("menu action " + id + " kept from the app");
+        if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) WordOffer.capturePaste();
+        return true;
+    }
+
+    @Override
+    public boolean deleteSurroundingTextInCodePoints(int before, int after) {
+        if (!forFields()) return super.deleteSurroundingTextInCodePoints(before, after);
+        WordOffer.captureDelete(before == 0 && after > 0);
+        return true;
+    }
+
+    @Override
+    public boolean replaceText(int s, int e, CharSequence text, int newCursorPosition,
+                               android.view.inputmethod.TextAttribute attr) {
+        return forFields() || super.replaceText(s, e, text, newCursorPosition, attr);
+    }
+
+    @Override
+    public boolean commitCorrection(android.view.inputmethod.CorrectionInfo info) {
+        return forFields() || super.commitCorrection(info);
+    }
+
+    @Override
+    public boolean commitCompletion(android.view.inputmethod.CompletionInfo text) {
+        return forFields() || super.commitCompletion(text);
+    }
+
+    @Override
+    public android.view.inputmethod.ExtractedText getExtractedText(
+            android.view.inputmethod.ExtractedTextRequest request, int flags) {
+        return forFields() ? null : super.getExtractedText(request, flags);
+    }
+
+    @Override
+    public android.view.inputmethod.SurroundingText getSurroundingText(int before, int after, int flags) {
+        if (!forFields()) return super.getSurroundingText(before, after, flags);
+        CharSequence b = getTextBeforeCursor(before, flags), a = getTextAfterCursor(after, flags);
+        return new android.view.inputmethod.SurroundingText("" + b + a, b.length(), b.length(), -1);
     }
 
     /** The text before and after the cursor (WordMaker.WINDOW characters each at most), or null. */
@@ -784,15 +1043,27 @@ public final class SoftCommit extends InputConnectionWrapper {
         android.view.inputmethod.EditorInfo ei = ims != null ? ims.getCurrentInputEditorInfo() : null;
         if (ei == null) return false;
         int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
-        if (cls != android.text.InputType.TYPE_CLASS_TEXT) return false;
         int v = ei.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (cls == android.text.InputType.TYPE_CLASS_NUMBER) {
+            return v == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        }
+        if (cls != android.text.InputType.TYPE_CLASS_TEXT) return false;
         return v == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             || v == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
             || v == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
     }
 
+    /** The editor asks for nothing to be learned from it (a browser's private tab). */
+    private static boolean privateField() {
+        android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
+        android.view.inputmethod.EditorInfo ei = ims != null ? ims.getCurrentInputEditorInfo() : null;
+        return ei != null && (ei.imeOptions
+            & android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
+    }
+
     private void refreshMeltypeContext() {
         try {
+            MeltypeBridge.setPrivateField(privateField());
             boolean pw = passwordField();
             if (pw) {
                 MeltypeBridge.updateEditorContext(null, null, true);
@@ -867,6 +1138,7 @@ public final class SoftCommit extends InputConnectionWrapper {
             if (beforeSentence != null) WordOffer.sentenceFixed(beforeSentence, afterSentence, written, "", "");
             // The text is already committed; just forget the sentence.
             SegmentStrip.onSentenceClosed();
+            if (waiting()) sentenceLeft();
             start = -1;
             written = "";
             expected.clear();
@@ -905,7 +1177,9 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // [9]: 1 marks an ownSelection cursor snap (excluded from pending stale-tap guard).
                 expected.addLast(new int[] {s, start, start + written.length(), now(), ++editSeq, 0, s, own, 0, own});
             }
-            selStart = selEnd = s;
+            selStart = selEnd = placed = s;
+        } else if (!native_ && start < 0) {
+            edited(s == e ? s : UNKNOWN);
         }
         return super.setSelection(s, e);
     }
@@ -965,20 +1239,79 @@ public final class SoftCommit extends InputConnectionWrapper {
     /**
      * Tells Gboard the cursor moved to [offset] inside the open sentence, which makes it send
      * MOVE_CURSOR to the engine (answered with the segment the strip asked for). The editor's
-     * cursor does not move. Main thread.
+     * cursor does not move. A request the engine has not got after a moment is sent again, and
+     * given up at last: left waiting, it would take the user's next tap for its own move. Main
+     * thread.
      */
     static boolean pokeCursor(android.inputmethodservice.InputMethodService ims, int offset) {
-        int s, e;
+        final SoftCommit sc;
+        final int s;
+        final String text;
+        synchronized (LOCK) {
+            sc = current;
+            if (sc == null) return false;
+            s = sc.start;
+            text = sc.written;
+        }
+        if (!sendPoke(ims, offset)) return false;
+        watchPoke(ims, offset, ++pokeSeq, sc, s, text, 1, now());
+        return true;
+    }
+
+    /** Counts the requests carried by pokeCursor: only the last one is watched (main thread). */
+    private static int pokeSeq;
+    private static final int POKE_CHECK_MS = 120;
+    private static final int POKE_TRIES = 3;
+    private static final int POKE_BUSY_MS = 3000;
+
+    private static void watchPoke(android.inputmethodservice.InputMethodService ims, int offset,
+            int seq, SoftCommit sc, int s, String text, int tries, int since) {
+        MAIN.postDelayed(() -> {
+            if (seq != pokeSeq) return;  // a later request, with a watch of its own
+            int waiting = MozkeyBridge.pokeState();
+            if (waiting == 0) return;
+            if (waiting < 0) {  // the engine is at work, on this very request perhaps
+                if (now() - since < POKE_BUSY_MS) watchPoke(ims, offset, seq, sc, s, text, tries, since);
+                return;
+            }
+            boolean same;
+            synchronized (LOCK) {
+                same = current == sc && sc.start == s && sc.written.equals(text);
+            }
+            if (same && tries < POKE_TRIES && sendPoke(ims, offset)) {
+                d("poke sent again " + tries);
+                watchPoke(ims, offset, seq, sc, s, text, tries + 1, since);
+                return;
+            }
+            d("poke given up" + (same ? "" : ", the sentence changed"));
+            MozkeyBridge.dropPokeRequests();
+        }, POKE_CHECK_MS);
+    }
+
+    /**
+     * Gboard drops a report that repeats the last one, and one that matches an edit of its own: a
+     * report of the cursor beside goes first, so that one of the two gets through. The engine
+     * serves the request with the first that comes and drops the other (ignorePoke).
+     */
+    private static boolean sendPoke(android.inputmethodservice.InputMethodService ims, int offset) {
+        int s, e, at, beside;
         synchronized (LOCK) {
             SoftCommit sc = current;
             if (sc == null || sc.native_ || sc.start < 0 || WordOffer.capturing()) return false;
+            String w = sc.written;
+            int o = Math.max(0, Math.min(w.length(), offset));
             s = sc.start;
-            e = sc.start + sc.written.length();
+            e = s + w.length();
+            at = s + o;
+            beside = o < w.length() ? s + w.offsetByCodePoints(o, 1)
+                : o > 0 ? s + w.offsetByCodePoints(o, -1) : at;
         }
-        int at = Math.max(s, Math.min(e, s + offset));
+        MozkeyBridge.ignorePoke(beside - s);
+        MozkeyBridge.ignorePoke(at - s);
         synthetic = true;
         try {
-            ims.onUpdateSelection(e, e, at, at, s, e);
+            if (beside != at) ims.onUpdateSelection(e, e, beside, beside, s, e);
+            ims.onUpdateSelection(beside, beside, at, at, s, e);
         } finally {
             synthetic = false;
         }
@@ -1062,6 +1395,7 @@ public final class SoftCommit extends InputConnectionWrapper {
         MozkeyBridge.takeSpaceCommit();
         MozkeyBridge.takeCommitCursor();
         MozkeyBridge.takeMeltypeEnglishCommit();
+        MozkeyBridge.takeEdgeMove();
     }
 
     /** Lets the editor handle Enter: a new line, or its action (search, send...) when single-line. */
@@ -1087,12 +1421,17 @@ public final class SoftCommit extends InputConnectionWrapper {
                 return;
             }
         }
+        sendSoftKey(android.view.KeyEvent.KEYCODE_ENTER);
+    }
+
+    /** A key pressed and let go, as an on-screen keyboard's. */
+    private void sendSoftKey(int code) {
         long now = android.os.SystemClock.uptimeMillis();
         int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
         super.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
-            android.view.KeyEvent.KEYCODE_ENTER, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+            code, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
         super.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP,
-            android.view.KeyEvent.KEYCODE_ENTER, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+            code, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
     }
 
     /** Reads the cursor from the editor when no selection update has arrived yet. */
@@ -1161,7 +1500,7 @@ public final class SoftCommit extends InputConnectionWrapper {
                 if (diffStart == diffEnd) {
                     // Pure insertion: setSelection + commitText avoids empty setComposingRegion(a, a)
                     // which Android ignores on many editors.
-                    if (selStart != diffStart || selEnd != diffStart) {
+                    if (selStart != diffStart || selEnd != diffStart || cursorNow() != diffStart) {
                         super.setSelection(diffStart, diffStart);
                     }
                     super.commitText(mid, 1);
@@ -1203,12 +1542,12 @@ public final class SoftCommit extends InputConnectionWrapper {
         // The cursor ends where it already was (a rewrite of the same length, ても for てm):
         // the editor reports no selection for it, so none is waited for; an entry that never
         // matches would make the user's cursor moves look like late reports (stale) for 3 s.
-        boolean cursorStays = stillComposing && selStart == cursor && selEnd == cursor;
+        boolean cursorStays = stillComposing && cursorNow() == cursor;
         if (!cursorStays) {
             expected.addLast(stillComposing ? new int[] {cursor, start, start + t.length(), now(), edit, 0, cursor, 1}
                                             : new int[] {cursor, -1, -1, now(), edit, 0, cursor, 1});
         }
         while (expected.size() > 32) expected.pollFirst();
-        selStart = selEnd = cursor;
+        selStart = selEnd = placed = cursor;
     }
 }

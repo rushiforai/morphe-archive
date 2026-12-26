@@ -29,7 +29,10 @@ final class ExtrasSettings {
     static final String KEY_SHORTCUTS = "text_shortcuts";
     static final String KEY_HORN = "horn_fix";
     static final String KEY_TAILS = "keep_tails";
-    static final String KEY_LANGUAGE_KEY = "language_key";
+    static final String KEY_COMMA = "comma_hold";
+    static final String KEY_SPACE_LANGUAGES = "space_languages";
+    /** Of 5.3.0, where the comma key could only have languages or stay as it is. */
+    private static final String KEY_LANGUAGE_KEY = "language_key";
     private static final String KEY_PICK = "pick:";
 
     private static String parsedFrom;
@@ -68,8 +71,16 @@ final class ExtrasSettings {
         return prefs(context).getBoolean(KEY_TAILS, true);
     }
 
-    static boolean languageKey(Context context) {
-        return prefs(context).getBoolean(KEY_LANGUAGE_KEY, true);
+    /** What the middle button of the held comma key does, see {@link LanguageKey}. */
+    static int commaKey(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return prefs.getInt(KEY_COMMA, prefs.getBoolean(KEY_LANGUAGE_KEY, true)
+                ? LanguageKey.LANGUAGE : LanguageKey.EMOJI);
+    }
+
+    /** Whether the held space bar shows the languages if it does not move the cursor. */
+    static boolean spaceLanguages(Context context) {
+        return prefs(context).getBoolean(KEY_SPACE_LANGUAGES, true);
     }
 
     static boolean shakeToUndo(Context context) {

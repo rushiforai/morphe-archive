@@ -1,11 +1,13 @@
 package patapon888.morphe.patches.nova.bubble
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -36,7 +38,7 @@ private val requiredMembers = mapOf(
     "Lcom/teslacoilsw/launcher/NovaLauncher;" to listOf("f1"),
 )
 
-private val openInBubbleResourcePatch = resourcePatch {
+private val openInBubbleResourcePatch = patch {
     execute {
         document("res/values/strings.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0)
@@ -51,7 +53,7 @@ private val openInBubbleResourcePatch = resourcePatch {
             }
         }
 
-        get("res/drawable/morphe_ic_bubble.xml").writeText(
+        resourceFile("res/drawable/morphe_ic_bubble.xml").writeText(
             """
             <?xml version="1.0" encoding="utf-8"?>
             <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -79,7 +81,7 @@ private fun MutableMethod.wrapListResult(index: Int, register: Int, extensionMet
     )
 
 @Suppress("unused")
-val openInBubblePatch = bytecodePatch(
+val openInBubblePatch = patch(
     name = "Open in bubble",
     description = "Requires root. Adds an \"Open in bubble\" long-press option that opens apps as Android 17 app bubbles. " +
         "Can be toggled in Settings > Look & feel > Long-press Menu. Only for Nova Launcher 9.0.5 on Android 16+."

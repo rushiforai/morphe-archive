@@ -17,7 +17,7 @@ private const val ORIGINAL_SIGNATURE_HEX =
 internal val bypassCertificateChecksPatch = bytecodePatch(
     name = "Bypass certificate checks",
     description = "Makes the app's signature checks see the original signing certificate.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOGA)
 

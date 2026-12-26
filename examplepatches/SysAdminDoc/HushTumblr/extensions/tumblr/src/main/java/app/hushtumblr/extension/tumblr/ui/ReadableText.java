@@ -37,7 +37,7 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * third of the row, and the count beside each icon wraps when it doesn't fit, so at a bigger text
  * size "12,345" or "123.5K" shows its last digits on a second line under the rest. Tumblr draws
  * each count with Compose's {@code Text}, which hands it to {@code BasicText}. The count's own
- * function hands the count to {@link #engagementCount} first, and {@code BasicText} asks
+ * function hands the count to {@link #engagementCount} first, and {@code Text} then asks
  * {@link #countAutoSize} for that same string: the answer is a Compose auto size, so the count
  * stays on one line and steps down from its own size, no further than a third of it, until it fits.
  * Its digits are never cut off unless even a third of its size can't fit.
@@ -146,7 +146,7 @@ public final class ReadableText {
     /**
      * Injected in the function that draws a count under a post, right before it hands the count to
      * Compose's {@code Text}, with the count as it will be drawn. Remembers that string, so
-     * {@link #countAutoSize} knows it when {@code BasicText} asks. Never throws.
+     * {@link #countAutoSize} knows it when {@code Text} asks. Never throws.
      */
     public static void engagementCount(@Nullable String count) {
         try {
@@ -167,7 +167,7 @@ public final class ReadableText {
     }
 
     /**
-     * Injected where Compose's {@code BasicText} passes its text on to the version that takes an
+     * Injected where Compose's {@code Text} passes its text on to {@code BasicText}, which takes an
      * auto size, with the text, the auto size's companion (which makes the step-based kind) and the
      * size the text's style asks for. Every piece of text drawn with {@code Text} comes through
      * here, so anything that isn't a count {@link #engagementCount} was handed answers null at

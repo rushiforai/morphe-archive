@@ -168,6 +168,11 @@ final class DraftStore {
         persist(context, all);
     }
 
+    static synchronized void clearAll(Context context) {
+        if (context == null) return;
+        prefs(context).edit().remove(scopedKey(context)).apply();
+    }
+
     private static void persist(Context context, List<LocalDraft> drafts) {
         JSONArray arr = new JSONArray();
         for (LocalDraft d : drafts) {

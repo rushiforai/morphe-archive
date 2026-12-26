@@ -103,6 +103,12 @@ class RamblerEnhancementsPatchTest {
 
         val unifiedScreen = prefScreen("""<PreferenceCategory android:title="Typing"><com.google.android.libraries.inputmethod.preferencewidgets.CustomSelectorWithWidgetPreference android:key="dictation_type_jetson" android:title="Rambler+" /><com.google.android.libraries.inputmethod.preferencewidgets.CustomSelectorWithWidgetPreference android:key="dictation_type_traditional" android:title="Standard" /></PreferenceCategory>""")
         repeat(2) { injectOfflineVoiceSelectorPreference(unifiedScreen) }
+        repeat(2) { injectVoiceRoutingPreference(unifiedScreen) }
+        val route = unifiedScreen.documentElement.childElements("Preference").single()
+        assertEquals("rambler_voice_routing", route.androidAttr("key"))
+        val routeExtra = route.childElements("intent").single().childElements("extra").single()
+        assertEquals("section", routeExtra.androidAttr("name"))
+        assertEquals("voice_routing", routeExtra.androidAttr("value"))
         val selectors = unifiedScreen.getElementsByTagName("com.google.android.libraries.inputmethod.preferencewidgets.CustomSelectorWithWidgetPreference")
         assertEquals(3, selectors.length)
         assertEquals(listOf("dictation_type_jetson", "dictation_type_traditional", "dictation_type_offline"), (0 until selectors.length).map { (selectors.item(it) as Element).androidAttr("key") })

@@ -57,7 +57,7 @@ banners and image albums. Cards, native albums, the tablet layout, moderator too
 With **Fix media links** applied, a Reddit video that rif hasn't loaded with its post, such as one in a comment or a
 `v.redd.it` link, plays from its own playlists without asking Reddit about the post. rif first reads the video's DASH
 playlist from `v.redd.it`: a video without sound, a GIF or a video uploaded muted, loops as Reddit's GIFs do. When
-the playlist can't be read in time, the video plays once; opening it again uses the playlist once it has been read.
+the playlist can't be read, such a video plays once instead, until rif restarts or has loaded 20 other videos.
 
 ## Known issues
 

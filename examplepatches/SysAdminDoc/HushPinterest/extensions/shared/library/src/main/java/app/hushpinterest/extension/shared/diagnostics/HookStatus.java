@@ -47,8 +47,11 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class HookStatus {
     /** Enough detail to describe a broken build; past this a family says it stopped counting. */
     private static final int MAX_ENTRIES_PER_FAMILY = 200;
-    /** Named counts a family keeps; a caller has a handful of fixed ones, never a growing set. */
-    private static final int MAX_COUNTS_PER_FAMILY = 16;
+    /**
+     * Named counts a family keeps. Callers count under fixed names, never a growing set, and the
+     * largest family (Download pins) has about fifty, so none it counts goes missing from the report.
+     */
+    private static final int MAX_COUNTS_PER_FAMILY = 64;
     /** Serializes first observations with diagnostic snapshot, clear, and restore. */
     private static final Object STATE_LOCK = new Object();
 
@@ -232,7 +235,7 @@ public final class HookStatus {
      * hook went where nothing else is counted, such as a filter that ran and found nothing to take.
      *
      * <p>The name is written into the report as it is, so it is fixed text, never anything read
-     * from Pinterest. A family keeps sixteen names at most. Like
+     * from Pinterest. A family keeps sixty-four names at most. Like
      * {@link #invoked}, a repeat costs a hash lookup and an increment, and it never throws.
      */
     public static void counted(String family, String what) {

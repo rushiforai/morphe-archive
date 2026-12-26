@@ -3,7 +3,6 @@ package api
 import (
 	"net/http"
 
-	"twitter-bookmarker/internal/gallery"
 	"twitter-bookmarker/internal/model"
 	"twitter-bookmarker/internal/storage"
 )
@@ -214,7 +213,7 @@ func (s *server) summaryFor(collection model.Collection) model.Collection {
 // for, and the summaries are additive. The real error still reaches the log.
 func (s *server) gallerySummaries() map[string]model.Collection {
 	summaries := map[string]model.Collection{}
-	reader, err := gallery.NewFromConfig(s.log)
+	reader, err := s.galleryReader()
 	if err != nil {
 		s.log.FilesystemError("collections summaries", err)
 		return summaries

@@ -35,6 +35,7 @@ import java.util.Map;
 public final class CloseToIcon {
     static final String ONE_UI_HOME = "com.sec.android.app.launcher";
     private static final String TAG = "NiagaraCloseToIcon";
+    private static final String CONTRACT = "gesture_nav_contract_v1";
     /** Lets the home screen settle after it gains focus. */
     private static final long SETTLE_MS = 500;
 
@@ -58,20 +59,40 @@ public final class CloseToIcon {
     private CloseToIcon() {
     }
 
-    /** Called at the start of {@code HomeActivity.onNewIntent}, before Niagara removes the extra. */
+    /**
+     * Keeps Niagara from covering the icon of the closing app with a copy, which it shows for 800 ms because One UI
+     * never says that its animation is over. The copy stays in place when the list is scrolled in that time.
+     *
+     * <p>Both patches that hook the Home intent call this, in any order, so it also notes One UI's binder.
+     */
+    static void takeContract(Intent intent) {
+        try {
+            if (intent == null || !"samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+                return;
+            }
+            Bundle closing = intent.getBundleExtra(CONTRACT);
+            if (closing == null) {
+                return;
+            }
+            intent.removeExtra(CONTRACT);
+            Message callback = (Message) closing.getParcelable("android.intent.extra.REMOTE_CALLBACK");
+            if (callback != null && callback.replyTo != null) {
+                oneUi = callback.replyTo.getBinder();
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot read the closing app", error);
+        }
+    }
+
+    /** Called at the start of {@code HomeActivity.onNewIntent}. */
     public static void onHomeIntent(Activity activity, Intent intent) {
+        takeContract(intent);
         try {
             if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) {
                 return;
             }
             // With focus, Niagara was already the front app, and Home may open its search page instead.
             returned = !activity.hasWindowFocus();
-            Bundle closing = intent.getBundleExtra("gesture_nav_contract_v1");
-            Message callback = closing == null ? null
-                    : (Message) closing.getParcelable("android.intent.extra.REMOTE_CALLBACK");
-            if (callback != null && callback.replyTo != null) {
-                oneUi = callback.replyTo.getBinder();
-            }
         } catch (Throwable error) {
             Log.w(TAG, "Cannot read the Home intent", error);
         }

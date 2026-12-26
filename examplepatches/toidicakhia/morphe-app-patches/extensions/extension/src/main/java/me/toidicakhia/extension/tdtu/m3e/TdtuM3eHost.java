@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,8 +43,9 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.WeakHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.tdtu.TdtuExtraEntry;
@@ -64,6 +66,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eTodayScreen;
 import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
+import me.toidicakhia.extension.tdtu.TdtuTodayScheduleEngine;
 
 /**
  * Activity host coordinator attaching the native Material 3 Expressive shell directly over
@@ -140,6 +143,10 @@ public final class TdtuM3eHost {
     private static volatile WeakReference<Activity> activeActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Window> activeWindowRef = new WeakReference<>(null);
 
+    private static final long SIGN_OUT_RESTART_DELAY_MS = 300L;
+    private static final long SIGN_OUT_RESTART_TIMEOUT_MS = 3_000L;
+    private static final AtomicBoolean SIGN_OUT_RESTART_PENDING = new AtomicBoolean();
+
     private TdtuM3eHost() {
     }
 
@@ -185,6 +192,8 @@ public final class TdtuM3eHost {
         }
         // The home screen only shows once the app has paused, so this covers every change made in it.
         if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) != 0) {
+            // The classic UI signs out with remove/clear, which no hook reports.
+            TdtuM3eSession.init(activity);
             TdtuWidgets.refresh(activity.getApplicationContext(),
                     EnumSet.allOf(TdtuWidgets.Kind.class), false, false, null);
         }
@@ -229,31 +238,36 @@ public final class TdtuM3eHost {
         return -1;
     }
 
-    /** Call after opening {@code tab}. Any app can send these extras, so the screen validates the date. */
-    private static void consumeOpenDateExtras(HostState state, Intent intent, int tab) {
-        if (state == null || intent == null) {
+    /** Opens {@code tab}. Any app can send the date extras, so the date is validated before it changes anything. */
+    private static void routeOpenTab(HostState state, Intent intent, int tab, boolean showExpressive) {
+        if (state == null || intent == null || tab < 0) {
             return;
         }
         String date = null;
         boolean exams = false;
         try {
-            date = intent.getStringExtra(EXTRA_OPEN_DATE);
-            exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            // Relaunching from recents delivers the original intent again, extras included.
+            if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+                date = TdtuTodayScheduleEngine.parseTdtuDate(intent.getStringExtra(EXTRA_OPEN_DATE));
+                exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            }
             intent.removeExtra(EXTRA_OPEN_DATE);
             intent.removeExtra(EXTRA_OPEN_EXAMS);
         } catch (RuntimeException ignored) {
+            date = null;
         }
-        // Relaunching from recents delivers the original intent again, extras included.
-        if (date == null || tab != TAB_SCHEDULE
-                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
-            return;
+        if (date != null && tab == TAB_SCHEDULE) {
+            TdtuExtraEntry.dismissForActivity(state.activityRef.get());
+            state.closeQrScannerImmediate();
+            state.dismissTrackedDialogs();
+            // Set the destination and start its load before the first build of the schedule tab.
+            state.scheduleScreen.openDate(date, exams);
+            showExpressive = true;
         }
-        TdtuExtraEntry.dismissForActivity(state.activityRef.get());
-        state.closeQrScannerImmediate();
-        state.scheduleScreen.openDate(date, exams);
-        if (!state.expressiveVisible) { // Cold start with "Start in Expressive UI" off.
+        if (showExpressive && !state.expressiveVisible) {
             state.setExpressiveVisible(true, false);
         }
+        state.navigateToTab(tab);
     }
 
     // -------------------------------------------------------------------------
@@ -368,9 +382,12 @@ public final class TdtuM3eHost {
                     TdtuPreferences.init(a);
                     syncPrefs(a);
                     TdtuM3eSession.init(a);
-                    openTabOnMain(a, tab);
+                    HostState state = ensureState(a);
+                    if (state != null) {
+                        state.handleAuthStateChanged();
+                        routeOpenTab(state, intent, tab, true);
+                    }
                 }
-                consumeOpenDateExtras(getState(a), intent, tab);
             }
         });
     }
@@ -452,13 +469,16 @@ public final class TdtuM3eHost {
                 TdtuM3eSession.init(a);
                 HostState state = getState(a);
                 if (state != null) {
-                    state.handleAuthStateChanged(a);
+                    state.handleAuthStateChanged();
                 }
             }
         });
     }
 
     public static void onAuthTokenChanged(final String key, final String value) {
+        if (activeActivityRef.get() == null) {
+            return;
+        }
         TdtuLiveBridge.runOnMainThread(new Runnable() {
             @Override
             public void run() {
@@ -468,7 +488,7 @@ public final class TdtuM3eHost {
                 }
                 HostState state = getState(a);
                 if (state != null) {
-                    state.handleAuthStateChanged(a);
+                    state.handleAuthStateChanged();
                 }
             }
         });
@@ -522,16 +542,13 @@ public final class TdtuM3eHost {
         if (state == null) {
             return;
         }
-        state.syncAuthState();
+        state.handleAuthStateChanged();
         state.applyThemeLive();
         state.syncCoveredAccessibility(state.expressiveVisible);
         state.updatePredictiveBackRegistration();
 
         int tab = consumeOpenTabExtra(activity.getIntent());
-        if (tab >= 0) {
-            state.navigateToTab(tab);
-        }
-        consumeOpenDateExtras(state, activity.getIntent(), tab);
+        routeOpenTab(state, activity.getIntent(), tab, false);
         replayPendingQrResults(state);
         state.onHostResumedInternal();
     }
@@ -572,15 +589,8 @@ public final class TdtuM3eHost {
         }
     }
 
-    private static void clearWebViewSessionData() {
-        try {
-            CookieManager cm = CookieManager.getInstance();
-            if (cm != null) {
-                cm.removeAllCookies(null);
-                cm.flush();
-            }
-        } catch (Throwable ignored) {
-        }
+    /** {@code done} (may be null) runs on the main thread once cookie removal is flushed or has failed. */
+    private static void clearWebViewSessionData(final Runnable done) {
         try {
             WebStorage ws = WebStorage.getInstance();
             if (ws != null) {
@@ -588,15 +598,85 @@ public final class TdtuM3eHost {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            if (cm != null) {
+                cm.removeAllCookies(removed -> {
+                    try {
+                        cm.flush();
+                    } catch (Throwable ignored) {
+                    }
+                    if (done != null) {
+                        done.run();
+                    }
+                });
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        if (done != null) {
+            done.run();
+        }
     }
 
-    private static void openTabOnMain(Activity activity, int tabIndex) {
-        HostState state = ensureState(activity);
-        if (state == null) {
+    /** Removes the session and its files before the process exits. */
+    public static void wipeForRestart(Context app, Runnable redrawWidgets) {
+        TdtuM3eSession.clearSession(app);
+        // clearSession only queues this, and the exit would drop the queue.
+        TdtuM3eApiClient.getInstance(app).clearDiskAndImageCaches();
+        redrawWidgets.run();
+        // Flutter may have written its token back during the redraw.
+        TdtuM3eSession.clearSession(app);
+    }
+
+    /** Runs {@code action} once, when all signals have arrived or after {@code timeoutMs} in total. */
+    public static Thread runAfter(Runnable action, long timeoutMs, CountDownLatch... signals) {
+        Thread waiter = new Thread(() -> {
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+            try {
+                for (CountDownLatch signal : signals) {
+                    signal.await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+                }
+            } catch (InterruptedException ignored) {
+            }
+            action.run();
+        });
+        waiter.start();
+        return waiter;
+    }
+
+    /**
+     * The Flutter engine behind the overlay can write its token back after a native sign-out and sign
+     * the user in again. A dead process writes nothing, so clear up and relaunch.
+     */
+    private static void restartAfterSignOut(Context context, CountDownLatch logoutSent) {
+        Intent launch = context == null ? null
+                : context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (launch == null || launch.getComponent() == null) {
+            clearWebViewSessionData(null);
             return;
         }
-        state.setExpressiveVisible(true, false);
-        state.navigateToTab(tabIndex);
+        if (!SIGN_OUT_RESTART_PENDING.compareAndSet(false, true)) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
+        // ponytail: WebStorage.deleteAllData has no completion callback, so allow it a fixed delay;
+        // use androidx.webkit's WebStorageCompat callback if that dependency is ever added.
+        CountDownLatch cookiesRemoved = new CountDownLatch(1);
+        clearWebViewSessionData(cookiesRemoved::countDown);
+        // The exit would drop an unsent logout request. Neither wait may hold up the restart for long.
+        runAfter(() -> getMainHandler().postDelayed(() -> {
+            try {
+                wipeForRestart(app, () -> TdtuWidgets.redrawBeforeExit(app));
+                app.startActivity(restart);
+            } catch (Throwable t) {
+                Log.w("TdtuM3eHost", "Could not restart after sign-out", t);
+                SIGN_OUT_RESTART_PENDING.set(false);
+                return;
+            }
+            Runtime.getRuntime().exit(0);
+        }, SIGN_OUT_RESTART_DELAY_MS), SIGN_OUT_RESTART_TIMEOUT_MS, logoutSent, cookiesRemoved);
     }
 
     private static HostState ensureState(Activity activity) {
@@ -1154,22 +1234,19 @@ public final class TdtuM3eHost {
             });
             campusScreen.setAccountActionCallback(new M3eCampusScreen.AccountActionCallback() {
                 @Override
-                public void onSignedOut() {
+                public void onSignedOut(CountDownLatch logoutSent) {
                     Activity a = activityRef.get();
                     lastAccountScope = computeAccountScope();
                     didLaunchForceRefresh = false;
                     cancelRefreshRunnables();
                     closeQrScannerImmediate();
                     M3eBlur.applyViewBlur(screenHost, a, false);
-                    if (a != null) {
-                        TdtuM3eApiClient.getInstance(a).clearAllCache();
-                    }
-                    clearWebViewSessionData();
                     resetAllScreensForAccountChange();
                     if (loginScreen != null) {
                         loginScreen.resetForDisplay();
                     }
                     showLoginOverlay();
+                    restartAfterSignOut(a, logoutSent);
                 }
             });
 
@@ -1407,18 +1484,7 @@ public final class TdtuM3eHost {
         }
 
         private static String computeAccountScope() {
-            if (TdtuM3eSession.isLoggedIn()) {
-                String u = TdtuM3eSession.getUsername();
-                if (u == null || u.trim().isEmpty()) {
-                    u = TdtuM3eSession.extractJwtSubject(TdtuM3eSession.getToken());
-                }
-                if (u != null && !u.trim().isEmpty()) {
-                    return "in:u:" + u.trim().toLowerCase(Locale.US);
-                }
-                String t = TdtuM3eSession.getToken();
-                return "in:t:" + (t != null ? t.hashCode() : 0);
-            }
-            return TdtuM3eSession.isGuestMode() ? "guest" : "out";
+            return TdtuM3eSession.getHostAccountScope();
         }
 
         private void resetAllScreensForAccountChange() {
@@ -1431,7 +1497,7 @@ public final class TdtuM3eHost {
             }
         }
 
-        private void handleAuthStateChanged(Activity a) {
+        private void handleAuthStateChanged() {
             if (destroyed) {
                 return;
             }
@@ -1440,16 +1506,11 @@ public final class TdtuM3eHost {
             boolean scopeChanged = !currentScope.equals(previousScope);
             if (scopeChanged) {
                 lastAccountScope = currentScope;
-                if (!TdtuM3eSession.isLoggedIn()) {
-                    didLaunchForceRefresh = false;
-                    cancelRefreshRunnables();
-                    closeQrScannerImmediate();
-                }
-                if (a != null) {
-                    TdtuM3eApiClient.getInstance(a).clearAllCache();
-                }
+                didLaunchForceRefresh = false;
+                cancelRefreshRunnables();
+                closeQrScannerImmediate();
                 if (!TdtuM3eSession.isLoggedIn() || (previousScope != null && previousScope.startsWith("in:"))) {
-                    clearWebViewSessionData();
+                    clearWebViewSessionData(null);
                 }
                 resetAllScreensForAccountChange();
                 if (loginScreen != null) {
@@ -1521,6 +1582,19 @@ public final class TdtuM3eHost {
                 }
             }
             trackedDialogs.add(new WeakReference<>(dialog));
+        }
+
+        private void dismissTrackedDialogs() {
+            for (WeakReference<Dialog> ref : trackedDialogs) {
+                Dialog d = ref.get();
+                if (d != null && d.isShowing()) {
+                    try {
+                        d.dismiss();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            trackedDialogs.clear();
         }
 
         private void cancelLaunchRefreshRunnable() {
@@ -1698,16 +1772,7 @@ public final class TdtuM3eHost {
                 rootView.removeOnLayoutChangeListener(rootLayoutChangeListener);
                 rootLayoutChangeListener = null;
             }
-            for (WeakReference<Dialog> ref : trackedDialogs) {
-                Dialog d = ref.get();
-                if (d != null && d.isShowing()) {
-                    try {
-                        d.dismiss();
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            trackedDialogs.clear();
+            dismissTrackedDialogs();
             navBar.closeFabMenu(false);
             navRail.closeFabMenu(false);
             navBar.detachBackdropSource();
@@ -1737,7 +1802,9 @@ public final class TdtuM3eHost {
         }
 
         private void syncAuthState() {
-            if (!TdtuM3eSession.isLoggedIn() && !TdtuM3eSession.isGuestMode()) {
+            // A late Flutter write must not uncover the signed-in UI while the restart is pending.
+            if (SIGN_OUT_RESTART_PENDING.get()
+                    || (!TdtuM3eSession.isLoggedIn() && !TdtuM3eSession.isGuestMode())) {
                 showLoginOverlay();
             } else {
                 hideLoginOverlay();
@@ -1761,7 +1828,13 @@ public final class TdtuM3eHost {
                         new M3eLoginScreen.OnLoginListener() {
                             @Override
                             public void onLoginSuccess() {
-                                lastAccountScope = computeAccountScope();
+                                // Portal cookies may belong to the previous account.
+                                clearWebViewSessionData(null);
+                                String scope = computeAccountScope();
+                                if (!scope.equals(lastAccountScope)) {
+                                    lastAccountScope = scope;
+                                    resetAllScreensForAccountChange();
+                                }
                                 didLaunchForceRefresh = true;
                                 lastAutoRefreshMs = System.currentTimeMillis();
                                 hideLoginOverlay();
@@ -1852,8 +1925,12 @@ public final class TdtuM3eHost {
                 if (a != null) {
                     applyThemeLive();
                 }
-                if (!wasVisible && !loginVisible && TdtuM3eSession.isLoggedIn()) {
-                    onHostResumedInternal();
+                if (!wasVisible) {
+                    TdtuM3eSession.init(a);
+                    handleAuthStateChanged();
+                    if (!loginVisible && TdtuM3eSession.isLoggedIn()) {
+                        onHostResumedInternal();
+                    }
                 }
             }
             syncCoveredAccessibility(visible);
@@ -1934,7 +2011,20 @@ public final class TdtuM3eHost {
             syncAdaptiveNavigation(true);
             syncQrOverlayAccessibility();
             updateToastBottomMargin(hide);
+            // Posted: this also runs mid-navigation, before the destination sub-screen is chosen.
+            getMainHandler().removeCallbacks(restoreCampusWebView);
+            getMainHandler().post(restoreCampusWebView);
         }
+
+        private final Runnable restoreCampusWebView = new Runnable() {
+            @Override
+            public void run() {
+                if (!destroyed && expressiveVisible && !loginVisible
+                        && currentTab == TAB_ME && !isQrScannerOpen()) {
+                    campusScreen.restoreWebViewIfDestroyed();
+                }
+            }
+        };
 
         private void syncQrOverlayAccessibility() {
             int target = isQrScannerOpen()
@@ -2721,6 +2811,12 @@ public final class TdtuM3eHost {
         public void scheduleSubView(int subMode) {
             navigateToTab(TAB_SCHEDULE);
             scheduleScreen.setMode(subMode);
+        }
+
+        @Override
+        public void openExamDate(String dateIso) {
+            scheduleScreen.openDate(dateIso, true);
+            navigateToTab(TAB_SCHEDULE);
         }
 
         @Override

@@ -226,8 +226,28 @@ public final class SettingsDialog extends DialogFragment {
             // screen is black edge to edge, so the scrim only shows as a grey band.
             window.setNavigationBarContrastEnforced(false);
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            lightBarIcons(window);
         }
         return dialog;
+    }
+
+    /**
+     * The screen is black in every mode, but its window takes Pinterest's theme under ours, and ours
+     * doesn't name the bars' icon look. In light mode that left Pinterest's dark clock, icons and
+     * buttons over the black page, so they're made light here. Android 11 and up keep the look on
+     * the insets controller, and Android 10 in the decor's flags, which the theme set first. The
+     * controller's calls sit right under their own SDK check for the device build's verifier.
+     */
+    @SuppressWarnings("deprecation")
+    static void lightBarIcons(Window window) {
+        View decor = window.getDecorView();
+        int legacy = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if ((decor.getSystemUiVisibility() & legacy) != 0) decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~legacy);
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) bars.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
     }
 
     /** The settings page this dialog holds, or null before it's attached. */

@@ -118,14 +118,14 @@ func (r *Reader) Posts(slug string, query Query) (Page, error) {
 		return Page{}, err
 	}
 
-	conn, err := r.open()
+	conn, release, err := r.open()
 	if err != nil {
 		if errors.Is(err, db.ErrNoDatabase) {
 			return Page{}, fmt.Errorf("%w: %s", ErrCollectionNotFound, slug)
 		}
 		return Page{}, err
 	}
-	defer conn.Close()
+	defer release()
 
 	rows, err := r.readRows(conn, slug)
 	if err != nil {

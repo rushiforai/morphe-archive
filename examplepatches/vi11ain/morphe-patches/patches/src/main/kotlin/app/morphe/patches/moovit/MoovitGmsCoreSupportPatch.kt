@@ -3,6 +3,7 @@ package app.morphe.patches.moovit
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType.STARTS_WITH
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
@@ -11,7 +12,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.replaceStrings
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
-import app.morphe.patches.all.misc.gms.gmsCorePackageQueriesPatch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.util.getEndEntityCertificate
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patches.shared.Constants.COMPATIBILITY_MOOVIT
@@ -19,7 +20,16 @@ import app.morphe.patches.shared.Constants.MOOVIT_PACKAGE_NAME
 import app.morphe.patches.shared.sharedExtensionPatch
 import java.security.MessageDigest
 
-private const val GMS = "app.revanced.android.gms"
+private const val MORPHE_GMS = "app.morphe.android.gms"
+private const val REVANCED_GMS = "app.revanced.android.gms"
+
+private val extensionPackageName = Fingerprint(
+    definingClass = "Lapp/morphe/extension/GmsCore;",
+    name = "microGPackageName",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+)
+
 // SHA-1 of the original base.apk signing certificate for the pinned release.
 private const val MOOVIT_CERT = "c56abf7c6890113ed6654e381e2a1797da3e7f6a"
 
@@ -52,19 +62,19 @@ private val homeCreated = Fingerprint(
 )
 
 // Match service endpoints, never Java class names or Moovit's protocol descriptors.
-private val redirects = buildMap {
-    put("com.google", "app.revanced")
-    put("com.google.android.gsf", "app.revanced.android.gsf")
+private fun redirects(vendor: String, gms: String) = buildMap {
+    put("com.google", vendor)
+    put("com.google.android.gsf", "$vendor.android.gsf")
     for (suffix in listOf(
         "appset.service.START", "auth.api.identity.service.signin.START", "auth.service.START",
         "common.service.START", "common.telemetry.throttling.service.START", "gass.START",
         "measurement.START", "signin.service.START", "wallet.service.BIND", "permission.AD_ID",
-    )) put("com.google.android.gms.$suffix", "$GMS.$suffix")
+    )) put("com.google.android.gms.$suffix", "$gms.$suffix")
 }
 
-private val prefixes = mapOf(
-    "com.google.android.c2dm." to "app.revanced.android.c2dm.",
-    "content://com.google.android.gsf.gservices" to "content://app.revanced.android.gsf.gservices",
+private fun prefixes(vendor: String) = mapOf(
+    "com.google.android.c2dm." to "$vendor.android.c2dm.",
+    "content://com.google.android.gsf.gservices" to "content://$vendor.android.gsf.gservices",
 )
 
 val moovitGmsCoreSupportPatch = patch(
@@ -73,10 +83,19 @@ val moovitGmsCoreSupportPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MOOVIT)
-    dependsOn(gmsCorePackageQueriesPatch, sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch)
     availability { installer, _ ->
         if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.ENABLED
     }
+
+    val microGPackageName by stringOption(
+        key = "microGPackageName",
+        title = "MicroG package name",
+        description = "Choose the installed MicroG package for both maps-only and full redirection.",
+        values = mapOf("Morphe ($MORPHE_GMS)" to MORPHE_GMS, "ReVanced ($REVANCED_GMS)" to REVANCED_GMS),
+        default = MORPHE_GMS,
+        required = true,
+    )
 
     val mapsOnly by booleanOption(
         key = "mapsOnly",
@@ -93,7 +112,25 @@ val moovitGmsCoreSupportPatch = patch(
     )
 
     execute {
+        val gms = microGPackageName ?: MORPHE_GMS
+        require(gms == MORPHE_GMS || gms == REVANCED_GMS) { "Unsupported MicroG package: $gms" }
+        extensionPackageName.method.replaceInstruction(0, "const-string v0, \"$gms\"")
+
+        fun ensureMicroGVisible() {
+            resourceXml("AndroidManifest.xml").use { manifest ->
+                val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
+                fun addPackage(name: String) {
+                    if (queries.children("package").none { it.attribute("android:name") == name }) {
+                        queries.appendChild("package") { setAttribute("android:name", name) }
+                    }
+                }
+                addPackage(gms)
+                if (mapsOnly != true && nativeLocation == true) addPackage("com.google.android.gms")
+            }
+        }
+
         if (mapsOnly == true) {
+            ensureMicroGVisible()
             // Preserve the loader's cache check and original fallback. On the pinned APK
             // v0 is the cache result and p0 is still the caller's Context at index 2.
             val loader = mapsLoader.method
@@ -112,6 +149,10 @@ val moovitGmsCoreSupportPatch = patch(
             return@execute
         }
 
+        val vendor = gms.removeSuffix(".android.gms")
+        val redirects = redirects(vendor, gms)
+        val prefixes = prefixes(vendor)
+
         // Split merging can discard the original signing block. In that case use
         // the known signer of the pinned base APK, as in the original manual patch.
         val certificates = packageMetadata.signingCertificates
@@ -126,23 +167,18 @@ val moovitGmsCoreSupportPatch = patch(
                 for (key in element.attributeNames) {
                     val value = element.attribute(key) ?: continue
                     val replacement = when {
-                        value == "com.google.android.gms" -> GMS
+                        value == "com.google.android.gms" -> gms
                         else -> redirects[value] ?: prefixes.entries.firstOrNull { value.startsWith(it.key) }
                             ?.let { value.replaceFirst(it.key, it.value) }
                     }
                     if (replacement != null) element.setAttribute(key, replacement)
                 }
             }
-            if (nativeLocation == true) {
-                manifest.elements("queries").first().appendChild("package") {
-                    setAttribute("android:name", "com.google.android.gms")
-                }
-            }
             val application = manifest.elements("application").single()
             for ((key, value) in mapOf(
-                "$GMS.SPOOFED_PACKAGE_NAME" to MOOVIT_PACKAGE_NAME,
-                "$GMS.SPOOFED_PACKAGE_SIGNATURE" to signature,
-                "app.revanced.MICROG_PACKAGE_NAME" to GMS,
+                "$gms.SPOOFED_PACKAGE_NAME" to MOOVIT_PACKAGE_NAME,
+                "$gms.SPOOFED_PACKAGE_SIGNATURE" to signature,
+                "$vendor.MICROG_PACKAGE_NAME" to gms,
             )) {
                 application.appendChild("meta-data") {
                     setAttribute("android:name", key)
@@ -151,10 +187,12 @@ val moovitGmsCoreSupportPatch = patch(
             }
         }
 
+        ensureMicroGVisible()
+
         replaceStrings(redirects.map { (from, to) -> string(from) to to })
         // The extension needs the original package name to select the system location service.
         replaceStrings(string("com.google.android.gms")) { method, _, value ->
-            if (method.definingClass == "Lapp/morphe/extension/GmsCore;") value else GMS
+            if (method.definingClass == "Lapp/morphe/extension/GmsCore;") value else gms
         }
         for ((from, to) in prefixes) {
             replaceStrings(string(from, STARTS_WITH)) { _, _, value -> value.replaceFirst(from, to) }

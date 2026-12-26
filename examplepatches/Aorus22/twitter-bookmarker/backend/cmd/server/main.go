@@ -23,10 +23,9 @@ import (
 	"syscall"
 	"time"
 
-	"twitter-bookmarker/internal/api"
+	"twitter-bookmarker/internal/app"
 	"twitter-bookmarker/internal/config"
 	"twitter-bookmarker/internal/logging"
-	"twitter-bookmarker/internal/storage"
 )
 
 const (
@@ -73,26 +72,21 @@ func run(args []string, stdout io.Writer) error {
 		return err
 	}
 
-	dir, err := config.EnsureStorageDir()
-	if err != nil {
-		return fmt.Errorf("storage directory: %w", err)
-	}
-
-	// Opening the store creates the database on a fresh install and fails loudly
-	// on a corrupt or unrecognised one, rather than starting up with an empty
-	// gallery.
-	store, err := storage.NewStore(dir, log)
+	// Build opens the configured database driver (local SQLite by default, or
+	// a registered remote driver like libsql) and assembles the HTTP handler.
+	application, err := app.Build(log)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = store.Close() }()
+	defer func() { _ = application.Close() }()
 
-	stats, err := store.Stats()
+	stats, err := application.Store.Stats()
 	if err != nil {
 		return err
 	}
 
-	handler := api.NewServer(store, log)
+	handler := application.Handler
+	dir := application.Dir
 
 	// Listen explicitly first so a port clash is reported before serving.
 	ln, err := net.Listen("tcp", addr)

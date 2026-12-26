@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: 3kh0/slick-morphe-fixtures
-          ref: a0983954dd6f179c64282b32e72910ae7219a42a
+          ref: 80af815d298715eb6bf0d93c018385abfeb2c8fc
           ssh-key: ${{ secrets.SLACK_FIXTURES_KEY }}
           persist-credentials: false
           path: fixtures

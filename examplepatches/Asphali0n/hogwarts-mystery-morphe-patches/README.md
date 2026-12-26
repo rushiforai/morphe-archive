@@ -40,15 +40,15 @@ All patches are opt-in.
 | Star rewards multiplier | Multiplies the reward chosen among three after each star of an activity. Option: a whole number from 1, with no upper limit (default 10). |
 | Unlimited timer toffees | Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum. Option: a whole number from 0, with no upper limit (default 1). |
 | Maximum energy | Sets the maximum energy. Option: a whole number from 1, with no upper limit (default 100). |
-| Change character gender | Switches your character to female or male when the game loads. The look is replaced by a random starter look. |
+| Change character | Changes your character when the game loads, with one setting for the gender and one for the house (both unchanged by default). A new gender gives a random starter look. The house change waits while an activity or a house-specific quest is in progress: read [its limits](docs/hogwarts-mystery.md#house) first. A third setting copies the recorded Animagus choices, to prepare a change of form. |
 | No page consumption | Keeps your pages when you replay a Memory Book event or exchange pages for notebooks. Events can be started at any balance. |
 | Immediate spell skip | Shows the skip button as soon as a spell has to be traced. Graded traces, where the game never offers it, are unchanged. |
-| Friendship experience multiplier | Multiplies the friendship experience earned with characters by a whole number, from 1 with no upper limit (default 10). One gain stops at the maximum level or, after it, at one friendship reward. Romance experience is not changed. |
+| Friendship and romance experience multiplier | Two whole numbers, one for friendship and one for romance, from 1 with no upper limit (default 10 each). One gain stops at the maximum level or, after it, at one reward. A romance gain also stops at the first level the story still locks. |
 | Easier lesson minigames | Seven parts, each with its own setting: graded spell traces get the skip button, and skipping gives the best grade (this part includes "Immediate spell skip"); the Focus circle is about 4.5 times slower and the space between its two dotted circles, where a tap succeeds, is much wider; the green zone of the tapping bar covers 85% of it; card pairs stay visible; sorting accepts any side; Quidditch targets give the best grade for any hit, without Bludgers, barriers or order; the best answer to a question is shown in green, in lessons, dates, festivals and friendship activities. |
 | Save export and import | Lets the companion app HM Sauvegarde export the game's account to a file and import it back, without root. |
 
 <!-- PATCHES_START -->
-> **[v1.17.1](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/releases/tag/v1.17.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.19.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/releases/tag/v1.19.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ All patches are opt-in.
 
 ## Status and warnings
 
-- **In-game use on 7.4.2:** the repository owner reports having tested every patch of v1.14.0 in the game, except "Change character gender" (24 December 2026). This covers one setup; no detailed results were recorded. Most patches were ported from the 7.3.4 patches, which the original author tested on an emulator. The port was checked statically and in emulation: see [docs/hogwarts-mystery.md](docs/hogwarts-mystery.md), section "7.4.2 port".
+- **In-game use on 7.4.2:** the repository owner reports having tested every patch of v1.14.0 in the game, except the gender change, now part of "Change character" (24 December 2026). This covers one setup; no detailed results were recorded. Most patches were ported from the 7.3.4 patches, which the original author tested on an emulator. The port was checked statically and in emulation: see [docs/hogwarts-mystery.md](docs/hogwarts-mystery.md), section "7.4.2 port".
 - **Your save:** the patched app has a different signature, so the official app must be uninstalled first. Link your save to a Google or Facebook account beforehand. Test on a disposable device or emulator first.
 - **Your account:** modifying the game client most likely breaks Jam City's terms of service and may lead to sanctions. Use at your own risk.
 - The two hidden starter offers are identified by campaign IDs that come from the server. They may no longer be served.

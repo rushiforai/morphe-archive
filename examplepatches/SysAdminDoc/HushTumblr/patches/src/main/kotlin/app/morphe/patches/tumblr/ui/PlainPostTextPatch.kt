@@ -73,8 +73,8 @@ internal class PostTextPlan(val formatter: MutableMethod, val formats: Int, val 
  * paragraph each ask its style for its font and make a typeface of it at once, and the font goes
  * through `PlainPostText.font` in between, with the style, since code keeps its font.
  *
- * In Tumblr 47.6.0.109 the class is `hrl` with `a` for the formats and `e` and `j` for the fonts,
- * the style enum is `q5m` and the font enum `font.a` (2026-12-21). The post editor and the small
+ * In Tumblr 47.7.0.108 the class is `zim` with `a` for the formats and `e` and `j` for the fonts,
+ * the style enum is `kzm` and the font enum `font.a` (2026-12-25). The post editor and the small
  * previews on the activity screen draw their text elsewhere and keep the author's picks.
  */
 @Suppress("unused")

@@ -429,7 +429,7 @@ public final class Steer {
         long nowEl = android.os.SystemClock.elapsedRealtime();
         directionsMode = mode;
         directionsModeElapsed = nowEl;
-        if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
+        if (MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow()) {
             if (isDriveMode(mode)) {
                 onLiveSpeedometer();
             } else if (isNonDrivingMode(mode)) {
@@ -467,7 +467,7 @@ public final class Steer {
         try {
             if (!isCurrentController(controller)) return;
             if (record == null) {
-                boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+                boolean nav = MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow();
                 directionsMode = -1;
                 directionsModeElapsed = 0L;
                 routeClosedSinceSession = true;
@@ -513,7 +513,7 @@ public final class Steer {
     /** Called when Maps tears down its route overlay and restores personal places to the main map. */
     static void onRouteClosedByMaps() {
         routeClosedSinceSession = true;
-        if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
+        if (MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow()) {
             return;
         }
         navNonDrivingHint = false;
@@ -528,7 +528,7 @@ public final class Steer {
 
     /** Positive or negative driving style signal from bjei.b (MinMode / driving map style). */
     static void onLiveDrivingStyle(boolean driving) {
-        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) return;
+        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) return;
         long nowEl = android.os.SystemClock.elapsedRealtime();
         if (driving) {
             lastLiveDrivingSignalElapsed = nowEl;
@@ -549,7 +549,7 @@ public final class Steer {
 
     /** Positive driving-only speedometer / speed-limit / driving-mode heartbeat during active navigation. */
     static void onLiveSpeedometer() {
-        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) return;
+        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) return;
         lastLiveDrivingSignalElapsed = android.os.SystemClock.elapsedRealtime();
         if (navNonDrivingHint) {
             navNonDrivingHint = false;
@@ -568,8 +568,7 @@ public final class Steer {
      * Never suppresses main map pins or route preview pins, and fails open outside navigation.
      */
     static boolean isNonDrivingNavSuppressed() {
-        if (MobileSpeedCameras.isDebugNavActive()) return false;
-        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+        boolean nav = MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow();
         if (!nav) return false;
         long start = navSessionStartElapsed;
         if (start > 0L && lastLiveDrivingSignalElapsed >= start - 500L) {
@@ -602,7 +601,7 @@ public final class Steer {
         try {
             int reqMode = requestMode(request);
             if (isDriveMode(reqMode)
-                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
+                    && (MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) {
                 applyNativeMode(reqMode, true);
             }
             if (debug()) {
@@ -744,7 +743,7 @@ public final class Steer {
             directionsMode = -1;
             directionsModeElapsed = 0L;
         }
-        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
+        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) {
             navNonDrivingHint = false;
         }
         if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
@@ -808,7 +807,7 @@ public final class Steer {
             int reqMode = readRequestObjectMode(request);
             boolean sessOpen = sessionOpen();
             boolean dirOpen = sessOpen || SavedOnMap.isRouteDrawn();
-            boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+            boolean nav = MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow();
             if (reqMode != MODE_BEST) {
                 if (nav) {
                     if (isDriveMode(reqMode) || (reqMode < 0 && driveTrips > 0 && transitTrips == 0)) {

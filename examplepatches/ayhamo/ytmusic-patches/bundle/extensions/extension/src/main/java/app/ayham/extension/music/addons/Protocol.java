@@ -575,6 +575,8 @@ public final class Protocol {
     private static final Pattern KBPS = Pattern.compile("([0-9]{2,4})[" + Js.WS + "]*kbps", Pattern.CASE_INSENSITIVE);
     private static final Pattern AUDIO_EXT = Pattern.compile("\\.(flac|mp3|m4a|aac|ogg|oga|opus|wav|aiff?|alac)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern CONTAINER = Pattern.compile("flac|wav|mp3|aiff");
+    /** Tab and printable ASCII: anything else makes the connection throw. */
+    private static final Pattern HEADER_VALUE = Pattern.compile("[\\t\\x20-\\x7e]*");
     private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9A-Za-z-]+");
 
     private static Object first(Map<String, Object> j, String... keys) {
@@ -674,7 +676,7 @@ public final class Protocol {
                 String k = e.getKey().toLowerCase(Locale.ROOT);
                 if (k.equals("user-agent") || k.equals("range") || k.equals("accept-encoding")) continue;
                 if (HEADER_NAME.matcher(e.getKey()).matches() && (v instanceof String || v instanceof Number)
-                        && Js.string(v).indexOf('\r') < 0 && Js.string(v).indexOf('\n') < 0) {
+                        && HEADER_VALUE.matcher(Js.string(v)).matches()) {
                     s.headers.put(e.getKey(), Js.string(v));
                 }
             }

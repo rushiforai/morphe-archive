@@ -502,6 +502,31 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                             parsed.add(new Entry((NotificationModel) item, null));
                             continue;
                         }
+                        if (item instanceof TweetModel) {
+                            TweetModel tweet = (TweetModel) item;
+                            if (tweet.isNotification) {
+                                NotificationModel notif = NotificationModel.fromTweet(tweet);
+                                if (notif != null) {
+                                    boolean hasTweet = tweet.tweetId > 0L
+                                            || (tweet.text != null && !tweet.text.isEmpty())
+                                            || (tweet.authorHandle != null
+                                                && !tweet.authorHandle.isEmpty())
+                                            || !tweet.mediaUrls.isEmpty();
+                                    if (hasTweet && FilterState.isHiddenTweet(activity, tweet.tweetId)) {
+                                        continue;
+                                    }
+                                    parsed.add(new Entry(notif, hasTweet ? tweet : null));
+                                }
+                                continue;
+                            }
+                            if (!tweet.text.isEmpty() || !tweet.authorHandle.isEmpty()
+                                    || !tweet.mediaUrls.isEmpty()) {
+                                if (!FilterState.isHiddenTweet(activity, tweet.tweetId)) {
+                                    parsed.add(new Entry(null, tweet));
+                                }
+                            }
+                            continue;
+                        }
                         NotificationModel notif = NotificationModel.fromItem(item);
                         if (notif != null) {
                             parsed.add(new Entry(notif, null));
@@ -544,7 +569,8 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    private View buildNotificationCard(final NotificationModel notif) {
+    private View buildNotificationCard(final NotificationModel notif,
+                                       final TweetModel targetTweet) {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -610,6 +636,8 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
             public void onClick(View v) {
                 if (!notif.url.isEmpty() && host != null) {
                     host.openNotificationUrl(notif.url);
+                } else if (targetTweet != null) {
+                    host.openTweetDetail(targetTweet);
                 }
             }
         });
@@ -655,17 +683,35 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
 
         @Override
         public int getViewTypeCount() {
-            return 2;
+            return 3;
         }
 
         @Override
         public int getItemViewType(int position) {
-            return entries.get(position).tweet != null ? 1 : 0;
+            Entry entry = entries.get(position);
+            if (entry.notification != null && entry.tweet != null) return 2;
+            return entry.tweet != null ? 1 : 0;
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             Entry entry = entries.get(position);
+            if (entry.notification != null && entry.tweet != null) {
+                LinearLayout wrapper = new LinearLayout(activity);
+                wrapper.setOrientation(LinearLayout.VERTICAL);
+                wrapper.setPadding(0, 0, 0, dp(16));
+                wrapper.addView(buildNotificationCard(entry.notification, entry.tweet),
+                        new LinearLayout.LayoutParams(-1, -2));
+                TweetCardView card = new TweetCardView(activity, theme, MentionsPage.this);
+                card.setTheme(theme);
+                card.bind(entry.tweet);
+                card.setDetailSelected(selectedDetailTweetId > 0
+                        && entry.tweet.tweetId == selectedDetailTweetId);
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+                cp.topMargin = dp(8);
+                wrapper.addView(card, cp);
+                return wrapper;
+            }
             if (entry.tweet != null) {
                 FrameLayout wrapper;
                 TweetCardView card;
@@ -691,7 +737,7 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
             wrapper.setPadding(0, 0, 0, dp(16));
             wrapper.removeAllViews();
             if (entry.notification != null) {
-                wrapper.addView(buildNotificationCard(entry.notification),
+                wrapper.addView(buildNotificationCard(entry.notification, null),
                         new FrameLayout.LayoutParams(-1, -2));
             }
             return wrapper;

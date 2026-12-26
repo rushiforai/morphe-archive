@@ -10,7 +10,7 @@ object Constants {
     val COMPATIBILITY = Compatibility(
         name = "Movies Anywhere",
         packageName = "com.moviesanywhere.goo",
-        description = "The Android TV app. Patch the Android TV build: version code 46063572 for 1.33.0-tv.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x5A2D82,
         // The phone build has its own version names (1.54.0) and codes.

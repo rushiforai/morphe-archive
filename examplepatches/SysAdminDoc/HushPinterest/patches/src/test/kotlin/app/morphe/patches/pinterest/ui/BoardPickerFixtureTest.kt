@@ -50,6 +50,7 @@ class BoardPickerFixtureTest {
             val height = context.asCurrent { boardPickerHeight("test") }
             val addBefore = original(classes, add.method)
             val heightBefore = original(classes, height)
+            val createdBefore = original(classes, context.asCurrent { boardPickerViewCreated("test") })
             hideSuggestedBoardsPatch.execute(context)
             expandBoardListPatch.execute(context)
             for (name in listOf("hideSuggestedBoards", "suggestedBoards", "expandBoardList", "boardListHeight", "boardSavePause")) {
@@ -84,6 +85,16 @@ class BoardPickerFixtureTest {
             assertEquals(build.name, 1, ask.registerCount)
             assertEquals(build.name, Opcode.MOVE_RESULT, body[at - 1].opcode)
             assertEquals("${build.name}: the answer goes back where the percentage was", percent, (body[at - 1] as OneRegisterInstruction).registerA)
+
+            // The sheet's view goes over first thing in its onViewCreated, for Fit your boards, and nothing else moves.
+            val created = patched(context, createdBefore)
+            assertEquals(build.name, createdBefore.instructions().map { it.opcode }, created.drop(1).map { it.opcode })
+            val handed = created.first()
+            assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, handed.opcode)
+            assertEquals(build.name, SAVE_SHEET_VIEW_HOOK, (handed as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the view onViewCreated gets", createdBefore.implementation!!.registerCount - 2,
+                (handed as RegisterRangeInstruction).startRegister)
+            assertEquals(build.name, 1, handed.registerCount)
         }
     }
 
@@ -180,6 +191,37 @@ class BoardPickerFixtureTest {
         assertEquals("no pause hooked, so its switch stays hidden", 0, flag(context, "boardSavePause"))
     }
 
+    /**
+     * Board search box: the list sheet asks one experiment for its search field, so the switch comes
+     * with the shared ask in the group lookup. Without the lookup, or once nothing but the list of
+     * experiment names holds this one, only that switch is left out.
+     */
+    @Test
+    fun `each declared APK offers the board search box only while Pinterest asks for its experiment`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = boardPickerClasses(build) + FixtureDex.classesWhere(build, { true }) { method ->
+                method.strings().let { EXPERIMENT_ACTIVATED in it || BOARD_SEARCH_EXPERIMENT in it }
+            }.associateBy { it.type }
+            fun patchedWithout(dropped: (Method) -> Boolean): TestPatchContext {
+                val input = classes.values.map { owner -> if (owner.methods.none(dropped)) owner else
+                    ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
+                        owner.annotations, owner.fields, owner.methods.filterNot(dropped)) }
+                return PatchContexts.of(ExtensionDex.classes() + input).also { expandBoardListPatch.execute(it) }
+            }
+            val whole = patchedWithout { false }
+            assertEquals(build.name, 1, flag(whole, "boardSearch"))
+            val first = whole.asCurrent { mutable(experimentGroupLookup()) }.implementation!!.instructions.first()
+            assertEquals(build.name, EXPERIMENT_HOOK, (first as ReferenceInstruction).reference.toString())
+            for ((reason, context) in listOf(
+                "no lookup" to patchedWithout { EXPERIMENT_ACTIVATED in it.strings() },
+                "no reader" to patchedWithout { it.name != "<clinit>" && BOARD_SEARCH_EXPERIMENT in it.strings() },
+            )) {
+                assertEquals("${build.name}, $reason", 0, flag(context, "boardSearch"))
+                assertEquals("${build.name}, $reason: the sheet still expands", 1, flag(context, "expandBoardList"))
+            }
+        }
+    }
+
     @Test
     fun `a missing model, sheet or status stub refuses with the sheet untouched`() {
         val build = Fixtures.declaredBuilds().last()
@@ -203,7 +245,7 @@ class BoardPickerFixtureTest {
                 listOf(noModel, Triple("missing cell loader", dropping(loader), "suggested board add: expected one exact target, found 0"),
                     Triple("missing list sheet rows", dropping(rows), "board list row types: expected one exact target, found 0"),
                     Triple("missing list sheet loader", dropping(names), "suggested board name count write: expected one exact target, found 0"))),
-            Triple(expandBoardListPatch, listOf("expandBoardList", "boardListHeight", "boardSavePause"),
+            Triple(expandBoardListPatch, listOf("expandBoardList", "boardListHeight", "boardSavePause", "boardSearch"),
                 listOf(noModel, Triple("missing Save to sheet", dropping(picker), "Save to sheet: expected one exact target, found 0"),
                     Triple("missing list sheet fragment", dropping(fragment), "board list fragment: expected one exact target, found 0"),
                     Triple("missing list sheet opener", dropping(opener), "board list sheet state: expected one exact target, found 0"))),

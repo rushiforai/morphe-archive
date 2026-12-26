@@ -286,6 +286,24 @@ public enum LocketPatchFeature {
             "Dùng ngón tay vẽ lên bản sao trong phòng ảnh.",
             false
     ),
+    HISTORY_SOUND(
+            "lk_kx_history_sound",
+            Section.APPEARANCE_PERF,
+            "History video sound",
+            "\u00C2m thanh video l\u1ECBch s\u1EED",
+            "Play videos in history with sound instead of muted.",
+            "Ph\u00E1t video trong l\u1ECBch s\u1EED c\u00F3 ti\u1EBFng thay v\u00EC t\u1EAFt ti\u1EBFng.",
+            false
+    ),
+    VOLUME_ZOOM(
+            "lk_kx_volume_zoom",
+            Section.CAMERA_CAPTURE,
+            "Volume key zoom",
+            "Zoom b\u1EB1ng ph\u00EDm \u00E2m l\u01B0\u1EE3ng",
+            "Use the volume keys to zoom while the camera is open.",
+            "D\u00F9ng ph\u00EDm \u00E2m l\u01B0\u1EE3ng \u0111\u1EC3 zoom khi camera \u0111ang m\u1EDF.",
+            false
+    ),
     VIDEO_FX(
             "lk_kx_video_fx",
             Section.CREATIVE_LAB,

@@ -25,5 +25,5 @@ HANDOFF.md › Patches lists every hook and the anchors its fingerprint uses.
    - Build, check all patch names are listed, revert `patches-list.json`.
    - Commit on `dev`: `fix(<App>): Support <App> <version>` (hook changes) or
      `fix(<App>): Add <App> <version> to supported versions` (version list only). `fix:` makes a release; `chore:` wouldn't.
-4. **Release and hand off** — ask the owner first, then `release-morphe-patches`. Update HANDOFF.md: new tested
+4. **Release and hand off** — push `dev` (Actions makes a pre-release); a full release only when the owner asks. Update HANDOFF.md: new tested
    version, new obfuscated names, what broke, and that the new version is untested on a phone.

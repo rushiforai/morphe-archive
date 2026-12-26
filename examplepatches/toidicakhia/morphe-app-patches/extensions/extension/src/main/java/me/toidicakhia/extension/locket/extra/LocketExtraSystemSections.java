@@ -29,12 +29,15 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
+import me.toidicakhia.extension.locket.account.LocketAccounts;
+import me.toidicakhia.extension.locket.friends.LocketPins;
+import me.toidicakhia.extension.locket.widget.LocketWidgetFriends;
+import me.toidicakhia.extension.locket.widget.LocketWidgetTap;
 import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
-import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketIcons;
@@ -58,6 +61,21 @@ final class LocketExtraSystemSections {
     void buildFriendsAndNetworkSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
 
+        if (LocketSettings.isAccountSwitcherPatchApplied()) {
+            TextView accounts = self.ui.addActionRow(card, "ic_person", LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT, LocketStrings.t("locket.accounts"),
+                    LocketStrings.t("locket.accounts_note"), LocketTheme.COLOR_WHITE,
+                    () -> LocketAccounts.showManager(host));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromSubtitle(accounts), null,
+                    "account switcher multiple login sign in profile", "", LocketExtraDialog.FilterCategory.SYSTEM, null);
+        }
+        self.search.addFeatureToggle(host, card, LocketSettings.PIN_FRIENDS, "ic_people", true,
+                LocketStrings.t("locket.pin_friends_groups"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
+                "friends groups chats pin top favourite favorite sort", enabled -> LocketPins.refreshLists());
+        if (LocketSettings.PIN_FRIENDS.isApplied()) {
+            self.ui.addOptionValueRow(card, LocketStrings.t("locket.manage_pins"), LocketStrings.t("locket.edit"), false,
+                    () -> LocketPins.showManager(host));
+        }
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
                 LocketStrings.t("locket.unlock_groups_rollcall_birthday"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
                 "friends groups rollcall birthday frame", null);
@@ -76,6 +94,9 @@ final class LocketExtraSystemSections {
         self.search.addFeatureToggle(host, card, LocketSettings.GROUPS_HEARTBEAT, "ic_flash_small", false,
                 LocketStrings.t("locket.groups_heartbeat_data_saver"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.SYSTEM,
                 "network websocket 5 minutes battery", null);
+        self.search.addFeatureToggle(host, card, LocketSettings.LOW_DATA, "ic_flash_small", false,
+                LocketStrings.t("locket.low_data"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "network mobile data hotspot metered video autoplay", null);
         self.search.addFeatureToggle(host, card, LocketSettings.DATA_SAVER, "ic_flash_small", false,
                 LocketStrings.t("locket.data_saver_lower_image_quality"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.SYSTEM,
                 "network mobile data upload size", null);
@@ -124,6 +145,10 @@ final class LocketExtraSystemSections {
 
     void buildPrivacyAndSpoofersSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
+
+        self.search.addFeatureToggle(host, card, LocketSettings.PRIVATE_UPLOAD, "ic_eye_slash", true,
+                LocketStrings.t("locket.private_upload"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
+                "only me self private send nobody hidden", null);
 
         self.search.addFeatureToggle(
                 host,
@@ -342,7 +367,7 @@ final class LocketExtraSystemSections {
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "sponsored cards remove ads", null);
         self.search.addFeatureToggle(host, card, LocketSettings.DISABLE_TELEMETRY, "ic_shield_verified", false, LocketStrings.t("locket.disable_telemetry"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
-                "analytics firebase sentry appsflyer amplitude", disabled -> LocketTelemetry.apply(host));
+                "analytics firebase sentry appsflyer amplitude", null);
         self.search.addFeatureToggle(host, card, LocketSettings.STREAK_SILENCER, "ic_mute", false, LocketStrings.t("locket.streak_nudge_silencer"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "daily streak reminder silence", null);
         self.search.addFeatureToggle(host, card, LocketSettings.DAILY_REMINDER_SILENCER, "ic_mute", false,
@@ -464,6 +489,19 @@ final class LocketExtraSystemSections {
                             || LocketSettings.WIDGET_LOW_BATTERY_PCT.get()
                                     != LocketSettings.WIDGET_LOW_BATTERY_PCT.defaultValue());
         }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_FRIENDS, "ic_people", true,
+                LocketStrings.t("locket.widget_friends"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "home screen widget only some friends choose filter", enabled -> LocketWidgetFriends.changed(host));
+        if (LocketSettings.WIDGET_FRIENDS.isApplied()) {
+            TextView[] chip = new TextView[1];
+            chip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.widget_friends_choose"),
+                    LocketWidgetFriends.summary(), false, () -> LocketWidgetFriends.showManager(host,
+                            () -> chip[0].setText(LocketWidgetFriends.summary())));
+        }
+        self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_DOUBLE_TAP, "ic_heart", true,
+                LocketStrings.t("locket.widget_double_tap"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "home screen widget like react yellow heart", enabled -> LocketWidgetTap.refresh(host));
 
         if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
             self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_CAPTIONS, "ic_text", false, LocketStrings.t("locket.widget_hide_captions"),

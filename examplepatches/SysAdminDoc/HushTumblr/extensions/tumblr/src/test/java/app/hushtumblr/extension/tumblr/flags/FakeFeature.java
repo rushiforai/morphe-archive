@@ -30,8 +30,11 @@ public enum FakeFeature {
     RENDER_DISPLAY_IO_INTERSCROLLER_S2S_ADS,
     MAKE_NIMBUS_INTERSTITIAL_CLIENT_AD_REQUESTS,
     INTERSTITIAL_ADS_BLOG_OPENING_TRIGGERS,
+    INTERSTITIAL_ADS_POST_OPEN_TRIGGER,
     /** Off, it ends the interstitial cooldown, so it's left to Tumblr. */
     INTERSTITIAL_ADS_CLIENT_COOLDOWN,
+    /** Off, it ends the cap Tumblr puts on an ad it has shown, so it's left to Tumblr. */
+    INTERSTITIAL_ADS_CAP_ON_PRESENTATION,
 
     // Disable analytics
     LIVERAMP_ATS,
@@ -73,4 +76,9 @@ public enum FakeFeature {
 
     // Hide the side menu
     SIDE_NAVIGATION_DRAWER,
+
+    // Remember the comment sort. COMMENT_RANKING, which makes Best first the default, is left to
+    // Tumblr.
+    NON_STICKY_COMMENT_SORT,
+    COMMENT_RANKING,
 }

@@ -26,6 +26,7 @@ private const val MANAGER_CREATE_CHANNEL =
     "Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V"
 
 private val soundProviderPatch = patch{
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document.getElementsByTagName("application").item(0)
@@ -74,8 +75,8 @@ private object OneShotNotificationFingerprint : Fingerprint(
 )
 
 internal val customSoundsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, soundProviderPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(soundProviderPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

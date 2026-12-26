@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T09:07:57",
-  "description": "## [1.36.0](https://github.com/AJcubes/morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-18)\n\n### ✨ New Features\n\n* MicroG Integration Universal patch to work better ([d66a07d](https://github.com/AJcubes/morphe-patches/commit/d66a07d079a5d3b1d7aea8c3ca73375b8f7c8854))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.36.0/patches-1.36.0.mpp",
+  "created_at": "2026-12-26T04:44:18",
+  "description": "## [1.40.0](https://github.com/AJcubes/morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-26)\n\n### ✨ New Features\n\n* fix MacroDroid tamper screen error ([b998e50](https://github.com/AJcubes/morphe-patches/commit/b998e50ecef528fdf66e27dd63d784307f271023))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.40.0/patches-1.40.0.mpp",
   "signature_download_url": "",
-  "version": "1.36.0"
+  "version": "1.40.0"
 }

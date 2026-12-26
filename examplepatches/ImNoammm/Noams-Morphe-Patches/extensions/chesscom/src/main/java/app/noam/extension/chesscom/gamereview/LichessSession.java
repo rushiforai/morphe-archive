@@ -25,12 +25,12 @@ import app.noam.extension.chesscom.Utils;
 /**
  * The user's own Lichess session, in a WebView that stays out of sight: it logs in once (on a
  * Lichess login page), then imports a game and presses "Request computer analysis" the way
- * lichess.org's own pages do, so Lichess's servers analyse it.
+ * lichess.org's own pages do, so Lichess's servers analyze it.
  */
 final class LichessSession {
     static final String ORIGIN = "https://lichess.org";
-    /** Lichess's answer for a game it has analysed before (fishnet Analyser.Result.AlreadyAnalysed). */
-    private static final String ALREADY_ANALYSED = "This game is already analysed";
+    /** Lichess's answer for a game it has analyzed before (fishnet Analyser.Result.AlreadyAnalysed). */
+    private static final String ALREADY_ANALYZED = "This game is already analysed";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final long CALL_MS = 30_000;
     private static final long LOGIN_MS = 10 * 60_000;
@@ -51,10 +51,10 @@ final class LichessSession {
     private LichessSession() {}
 
     /**
-     * Imports the game on Lichess and asks Lichess's servers to analyse it; returns the Lichess
+     * Imports the game on Lichess and asks Lichess's servers to analyze it; returns the Lichess
      * game id. Blocks, so never on the main thread. Fails with a message to show the user.
      */
-    static String analyse(String pgn) throws IOException {
+    static String analyze(String pgn) throws IOException {
         if (!"yes".equals(call("fetch('/', {credentials: 'same-origin'}).then(r => r.text())"
                 + ".then(t => MorpheLichess.answer(t.indexOf('id=\"user_tag\"') >= 0 ? 'yes' : 'no'))"))
                 && !logIn()) {
@@ -70,8 +70,8 @@ final class LichessSession {
         String refused = call("fetch('/game/" + id + "/request-analysis', {method: 'POST', credentials: 'same-origin'})"
             + ".then(r => r.ok ? MorpheLichess.answer('') : r.text().then(t => MorpheLichess.answer(t || ('HTTP ' + r.status))))"
             + ".catch(() => MorpheLichess.answer('No connection to Lichess'))");
-        // A game reviewed before is already analysed on Lichess: its analysis is simply read again.
-        if (refused != null && !refused.isEmpty() && !refused.contains(ALREADY_ANALYSED)) {
+        // A game reviewed before is already analyzed on Lichess: its analysis is simply read again.
+        if (refused != null && !refused.isEmpty() && !refused.contains(ALREADY_ANALYZED)) {
             throw new IOException("Lichess: " + refused);
         }
         return id;

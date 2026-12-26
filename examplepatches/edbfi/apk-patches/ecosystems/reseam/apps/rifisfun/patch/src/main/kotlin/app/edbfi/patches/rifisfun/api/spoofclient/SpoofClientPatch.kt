@@ -3,6 +3,7 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.rifisfun.app.AppTokenKeys
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.app.RifUrls
 import app.edbfi.extension.rifisfun.bindings.SpoofClient
@@ -10,10 +11,9 @@ import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.edbfi.patches.shared.target
 import app.reseam.patch.Type
-import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
-import app.reseam.patch.appEntry
 import app.reseam.patch.before
+import app.reseam.patch.dex.stringValue
 import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.redirectTo
@@ -36,19 +36,6 @@ private val callbackPredicate = webCallback.points("rif WebView callback prefix 
 private val loginUserAgent = RifMembers.LOGIN_SETTINGS.target().points("rif login User-Agent override") {
     invokeVirtual { owner("android.webkit.WebSettings"); name("setUserAgentString"); params(Type.String); returns(Type.Void) }
 }.single().captureArgumentAs("agent", 1)
-
-private val appToken = RifMembers.APP_TOKEN.target()
-
-// It reads the token, then its expiry.
-private val appTokenRead = appToken.points("rif cached app-only token read") {
-    invokeVirtual { params(); returns(Type.String) }
-    then { resultOf(Type.String) }
-}.single().captureAs("token", Type.String)
-
-private val appTokenExpiry = appTokenRead.next {
-    invokeVirtual { params(); returns(Type.Long) }
-    then { resultOf(Type.Long) }
-}.captureAs("expiry", Type.Long)
 
 val spoofClient = patch(RifPatchStrings.spoofclient) {
     description(RifPatchStrings.spoofclientDescription)
@@ -91,13 +78,12 @@ val spoofClient = patch(RifPatchStrings.spoofclient) {
         }
         // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
         RifMembers.TAKES_APP_TOKEN.target().replace { returnValue(SpoofClient.usesAppToken(param(0))) }
-        SpoofClient.clientId.implement { returnValue(string(oauthClientId)) }
-        // A cached app-only token from another client would fail every logged-out request until it expired.
-        appEntry { SpoofClient.init(application) }
-        appTokenExpiry.after {
-            capture("expiry").assign(SpoofClient.appTokenExpiry(capture("token"), capture("expiry")))
+        // A token of another client would fail every logged-out request until it expires: each client gets its own.
+        RifMembers.STORED_APP_TOKEN.forEach { member ->
+            val holder = member.target().method
+            val key = holder.instructions.mapNotNull { it.stringValue }.single()
+            check(holder.replaceAllStrings(key, AppTokenKeys.ofClient(key, oauthClientId)) == 1)
         }
-        appToken.after { SpoofClient.appTokenIssued(result) }
         // Reddit blocks the login page with the API client's User-Agent. An empty string restores WebView's default.
         loginUserAgent.before { capture("agent").assign(string("")) }
         RifMembers.USER_AGENT.target().alwaysReturn(oauthUserAgent)

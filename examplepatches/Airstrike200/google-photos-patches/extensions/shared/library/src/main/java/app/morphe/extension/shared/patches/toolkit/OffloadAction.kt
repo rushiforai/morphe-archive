@@ -1,11 +1,7 @@
 package app.morphe.extension.shared.patches.toolkit
 
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
-import app.morphe.extension.shared.patches.toolkit.source.FilterText
-import app.morphe.extension.shared.patches.toolkit.source.ItemOrder
 import app.morphe.extension.shared.patches.toolkit.source.Source
-import java.time.Instant
-import java.time.ZoneOffset
 
 /** What the Free up storage page can do with its source's items. */
 internal enum class OffloadAction(val title: String) {
@@ -38,25 +34,12 @@ internal enum class OffloadAction(val title: String) {
 
         /** The result line: how many items use storage, and how much they total. */
         @JvmStatic
-        @JvmOverloads
-        fun found(items: List<MediaItem>, order: ItemOrder = ItemOrder.LARGEST): String =
+        fun found(items: List<MediaItem>): String =
             if (items.isEmpty()) {
                 "Nothing here uses storage"
             } else {
                 "${items.size} items, ${ExportText.formatBytes(ExportPreflight.totalBytes(items))}, " +
-                    FilterText.order(order).replaceFirstChar(Char::lowercase)
+                    "largest first"
             }
-
-        /** One item on a line: its name, size and the day it was taken. */
-        fun line(item: MediaItem): String {
-            // The stored time is wall-clock time written as UTC, so reading it as UTC shows it.
-            val taken =
-                item.captureTimestamp
-                    .takeIf { it > 0L }
-                    ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    ?.let(FilterText::day)
-            return listOfNotNull(item.filename, FilterText.bytes(item.sizeBytes), taken)
-                .joinToString(" • ")
-        }
     }
 }

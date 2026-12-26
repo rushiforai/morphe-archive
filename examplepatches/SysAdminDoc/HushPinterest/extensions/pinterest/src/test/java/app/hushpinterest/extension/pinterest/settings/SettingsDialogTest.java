@@ -37,6 +37,8 @@ import android.preference.SwitchPreference;
 import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -624,6 +626,25 @@ public class SettingsDialogTest {
             }
         }
         return null;
+    }
+
+    /** In light mode Pinterest's theme asks for dark bar icons, and the black screen needs light ones. */
+    @Test
+    public void theBarIconsStayLightOverTheBlackScreenInLightMode() {
+        int dark = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        try (ActivityController<Activity> light = Robolectric.buildActivity(Activity.class)) {
+            light.get().setTheme(android.R.style.Theme_Material_Light_LightStatusBar);
+            light.setup();
+            assertTrue("the host asks for dark icons", (light.get().getWindow().getDecorView().getSystemUiVisibility() & dark) != 0);
+            Window window = show(light.get()).getDialog().getWindow();
+            assertEquals("dark icons over the black screen", 0, window.getDecorView().getSystemUiVisibility() & dark);
+            assertEquals("dark icons over the black screen", 0, window.getInsetsController().getSystemBarsAppearance()
+                    & (WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS));
+        }
+        try (ActivityController<Activity> night = Robolectric.buildActivity(Activity.class).setup()) {
+            Window window = show(night.get()).getDialog().getWindow();
+            assertEquals("a dark host keeps light icons", 0, window.getDecorView().getSystemUiVisibility() & dark);
+        }
     }
 
     private static SettingsDialog show(Activity activity) {

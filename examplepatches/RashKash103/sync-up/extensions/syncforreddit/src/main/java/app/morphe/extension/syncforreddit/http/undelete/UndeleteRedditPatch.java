@@ -185,7 +185,7 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
 
         boolean submissionRemoved = submission != null
                 && (isRemoved(submission, "selftext") || isRemoved(submission, "title")
-                    || isDeletedAuthor(submission));
+                    || isDeletedAuthor(submission) || lostGallery(submission));
 
         Map<String, JSONObject> removedComments = new LinkedHashMap<>();
         if (comments != null) {
@@ -237,6 +237,9 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
         if (restoreAuthor(submission, archived)) {
             restored |= NAME;
         }
+        if (restoreGallery(submission, archived)) {
+            restored |= TEXT;
+        }
 
         if ((restored & TEXT) != 0) {
             RestoredNotes.remember(submission.optString("id", ""),
@@ -245,6 +248,106 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
             RestoredNotes.remember(submission.optString("id", ""), "account deleted");
         }
         return restored;
+    }
+
+    /**
+     * Whether a post is a gallery Reddit has stripped of its pictures, which it does to a
+     * removed one: the gallery address stays, and the pictures and their order go.
+     */
+    static boolean lostGallery(JSONObject post) {
+        if (!post.optString("url", "").contains("reddit.com/gallery/")) {
+            return false;
+        }
+        JSONObject meta = post.optJSONObject("media_metadata");
+        JSONObject gallery = post.optJSONObject("gallery_data");
+        JSONArray items = gallery == null ? null : gallery.optJSONArray("items");
+        return meta == null || meta.length() == 0 || items == null || items.length() == 0;
+    }
+
+    /**
+     * Puts a stripped gallery's pictures back from the archive. A picture is pointed at
+     * {@code i.redd.it}, which a removal leaves serving, rather than at the signed preview
+     * address the archive kept, which may have run out; an animation keeps the archive's
+     * addresses, since Sync plays its mp4.
+     *
+     * @return Whether anything was put back.
+     */
+    static boolean restoreGallery(JSONObject post, JSONObject archived) throws JSONException {
+        if (!lostGallery(post)) {
+            return false;
+        }
+        JSONObject gallery = archived.optJSONObject("gallery_data");
+        JSONObject meta = archived.optJSONObject("media_metadata");
+        JSONArray items = gallery == null ? null : gallery.optJSONArray("items");
+        if (items == null || items.length() == 0 || meta == null) {
+            return false;
+        }
+
+        JSONObject kept = new JSONObject();
+        JSONArray keptItems = new JSONArray();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            String id = item == null ? null : item.optString("media_id", null);
+            JSONObject entry = id == null ? null : meta.optJSONObject(id);
+            JSONObject usable = entry == null ? null : usableEntry(id, entry);
+            if (usable != null) {
+                kept.put(id, usable);
+                keptItems.put(item);
+            }
+        }
+        if (keptItems.length() == 0) {
+            return false;
+        }
+
+        JSONObject keptGallery = new JSONObject();
+        keptGallery.put("items", keptItems);
+        post.put("is_gallery", true);
+        post.put("gallery_data", keptGallery);
+        post.put("media_metadata", kept);
+        int count = keptItems.length();
+        Logger.printInfo(() -> "Put back " + count + " picture(s) of removed gallery "
+                + post.optString("id", ""));
+        return true;
+    }
+
+    private static final Pattern MEDIA_ID = Pattern.compile("[A-Za-z0-9]+");
+
+    /** @return The entry as Sync reads one, or null for one it could not show. */
+    @Nullable
+    private static JSONObject usableEntry(String id, JSONObject entry) throws JSONException {
+        if (!"valid".equals(entry.optString("status", "valid"))) {
+            return null;
+        }
+        JSONObject source = entry.optJSONObject("s");
+        if (source == null) {
+            return null;
+        }
+        if (source.has("mp4")) {
+            return entry;
+        }
+        String mime = entry.optString("m", "");
+        if (!"Image".equals(entry.optString("e", "Image")) || !mime.startsWith("image/")
+                || !MEDIA_ID.matcher(id).matches()) {
+            JSONArray previews = entry.optJSONArray("p");
+            return previews != null && previews.length() > 0 ? entry : null;
+        }
+
+        String extension = mime.substring("image/".length());
+        String url = "https://i.redd.it/" + id + "." + extension;
+        JSONObject full = new JSONObject();
+        full.put("u", url);
+        full.put("x", source.optInt("x", 0));
+        full.put("y", source.optInt("y", 0));
+        JSONArray previews = new JSONArray();
+        previews.put(new JSONObject(full.toString()));
+
+        JSONObject written = new JSONObject();
+        written.put("status", "valid");
+        written.put("e", "Image");
+        written.put("m", mime);
+        written.put("s", full);
+        written.put("p", previews);
+        return written;
     }
 
     /**
@@ -270,7 +373,8 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
             JSONObject data = postOf(children.optJSONObject(i));
             if (data == null) continue;
 
-            if (isRemoved(data, "title") || isRemoved(data, "selftext") || isDeletedAuthor(data)) {
+            if (isRemoved(data, "title") || isRemoved(data, "selftext") || isDeletedAuthor(data)
+                    || lostGallery(data)) {
                 String id = data.optString("id", "");
                 if (!id.isEmpty()) {
                     ids.add(id);
@@ -299,6 +403,7 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
                 textRestored = isRemoved(data, "title") && merge(data, source, "title");
                 textRestored |= isRemoved(data, "selftext") && merge(data, source, "selftext");
                 nameRestored = restoreAuthor(data, source);
+                textRestored |= restoreGallery(data, source);
             }
 
             if (textRestored) {

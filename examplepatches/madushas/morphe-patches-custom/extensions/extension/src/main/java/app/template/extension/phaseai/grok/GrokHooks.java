@@ -11,6 +11,11 @@ import java.lang.reflect.Modifier;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Iterator;
+import java.lang.reflect.Field;
 
 import app.template.extension.phaseai.PhaseAiBackup;
 import app.template.extension.phaseai.PhaseAiDiagnostics;
@@ -23,6 +28,36 @@ public final class GrokHooks {
     public static final String WATERMARK_FLAG = "IMAGINE_WATERMARK_ENABLED";
     public static final String PROMOTIONS_FLAG = "ANDROID_IMAGINE_SUPERGROK_REQUIRED";
 
+    // UI-only premium/upsell flags; forcing these false removes the reminder surfaces
+    // (toolbar pill, sidebar/settings banners, model-picker card, offer nags) without
+    // changing account state, model access or server-enforced quotas.
+    public static final Set<String> PREMIUM_REMINDER_FLAGS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(
+                    "ANDROID_SUBSCRIBE_UPSELL_TOOLBAR_PILL_ENABLED",
+                    "ANDROID_SUPERGROK_SETTINGS_ENABLED",
+                    "ANDROID_SUPERGROK_MODELSELECTOR_ENABLED",
+                    "ANDROID_SUBSCRIPTION_DEFERRED_BANNER_ENABLED",
+                    "ANDROID_SUBSCRIPTION_FREE_TRIAL_BANNER_ENABLED",
+                    "ANDROID_SUBSCRIPTION_PROMOTION_BANNER_ENABLED",
+                    "ANDROID_OFFER_AWARE_TOOLBAR_PILL_ENABLED",
+                    "ANDROID_OFFER_INTRO_PRICE_SIDEBAR_ENABLED",
+                    "ANDROID_OFFER_INTRO_PRICE_SETTINGS_ENABLED",
+                    "ANDROID_OFFER_AWARE_PAID_UPGRADE_ENABLED",
+                    "ANDROID_OFFER_AWARE_USAGE_LIMIT_ENABLED",
+                    "ANDROID_OFFER_AWARE_VOICE_SHEET_ENABLED",
+                    "ANDROID_OFFER_UPSELL_GENERAL_COPY_ENABLED",
+                    "ANDROID_USE_WINBACK_UPSELLS_ENABLED",
+                    "ANDROID_USE_DISCOUNT_UPSELLS_ENABLED",
+                    "ANDROID_IMAGINE_USAGE_LIMIT_UPSELL_ENABLED",
+                    "ANDROID_VOICE_USAGE_LIMIT_UPSELL_ENABLED",
+                    "ANDROID_SAND_USAGE_LIMIT_UPSELL_ENABLED",
+                    "ANDROID_CHAT_USAGE_LIMIT_UPSELL_ENABLED",
+                    "ANDROID_AUTOMATION_MODE_UPSELL",
+                    "ANDROID_AUTOMATION_TRIGGER_UPSELL",
+                    "ANDROID_GROK_BOT_UPSELL",
+                    "ANDROID_GROK_BOT_UPSELL_ICON"
+            )));
+
     // Grok credential parser candidates: 1.2.66 uses bu.a, 1.2.60 used a80.d.
     // A decoy owner may still exist in the new dex without the Bundle parser method,
     // so each candidate is validated before use.
@@ -33,11 +68,15 @@ public final class GrokHooks {
     // ks.l/ks.s or vr.k/vr.s classes without hard-coding an owner name.
     static final String[] RESULT_DELIVERY_METHOD_NAMES = {"x1", "L"};
 
+    private static volatile Context appContext;
+
     private GrokHooks() {
     }
 
     public static void onApplicationCreate(Context context) {
         try {
+            Context application = context.getApplicationContext();
+            appContext = application != null ? application : context;
             app.template.extension.phaseai.PhaseAiRuntime.initialize(context);
         } catch (Throwable failure) {
             PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.SETTINGS);
@@ -81,6 +120,13 @@ public final class GrokHooks {
             } else if (PROMOTIONS_FLAG.equals(flag)) {
                 if (!GrokSettingsStatus.promotions()) return null;
                 mode = PhaseAiSettings.savedString(PhaseAiSettings.PROMOTIONS_MODE, "AUTO");
+            } else if (PREMIUM_REMINDER_FLAGS.contains(flag)) {
+                if (!GrokSettingsStatus.premiumReminders()
+                        || !PhaseAiSettings.effectiveBoolean(
+                                PhaseAiSettings.GROK_HIDE_PREMIUM_REMINDERS, true)) {
+                    return null;
+                }
+                return Boolean.FALSE;
             } else {
                 return null;
             }
@@ -90,6 +136,93 @@ public final class GrokHooks {
         } catch (Throwable failure) {
             PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.FLAG_READER);
             return null;
+        }
+    }
+
+    /** True when the premium-reminders switch is installed and enabled. */
+    public static boolean isPremiumRemindersHidden() {
+        try {
+            return premiumRemindersHidden();
+        } catch (Throwable failure) {
+            PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.SETTINGS);
+            return false;
+        }
+    }
+
+    /**
+     * Grok's model-selector upsell banner is the be.v1 lambda branch 3. Hiding that
+     * branch removes the whole banner card (title, subtitle and Upgrade button) while
+     * leaving the model list and locked models untouched.
+     */
+    public static boolean hideModelSelectorUpsell(int branch) {
+        try {
+            return branch == 3 && premiumRemindersHidden();
+        } catch (Throwable failure) {
+            PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.SETTINGS);
+            return false;
+        }
+    }
+
+    /** True when the runtime switch is installed and enabled; fail open on errors. */
+    public static boolean premiumRemindersHidden() {
+        try {
+            return GrokSettingsStatus.premiumReminders()
+                    && PhaseAiSettings.effectiveBoolean(
+                            PhaseAiSettings.GROK_HIDE_PREMIUM_REMINDERS, true);
+        } catch (Throwable failure) {
+            PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.SETTINGS);
+            return false;
+        }
+    }
+
+    /** Skips the "Try {tier}" suggestion chip (Grok's zg.a2 suggestion model). */
+    public static boolean hidePremiumSuggestion(Object suggestion) {
+        try {
+            return suggestion != null
+                    && "zg.a2".equals(suggestion.getClass().getName())
+                    && premiumRemindersHidden();
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** Removes home suggestion chips that ask the user to try a paid tier. */
+    public static java.util.List<?> filterPremiumSuggestions(java.util.List<?> suggestions) {
+        try {
+            if (suggestions == null) return null;
+            if (!premiumRemindersHidden()) return suggestions;
+            java.util.ArrayList<Object> kept = new java.util.ArrayList<>();
+            for (Object item : suggestions) {
+                if (isPremiumSuggestionItem(item)) continue;
+                kept.add(item);
+            }
+            return kept;
+        } catch (Throwable failure) {
+            PhaseAiDiagnostics.error(PhaseAiDiagnostics.Counter.SETTINGS);
+            return suggestions;
+        }
+    }
+
+    static boolean isPremiumSuggestionItem(Object item) {
+        if (item == null) return false;
+        if ("zg.a2".equals(item.getClass().getName())) return true;
+        try {
+            String type = null;
+            for (Field field : item.getClass().getFields()) {
+                Object value = field.get(item);
+                if ("a".equals(field.getName()) && value != null) {
+                    type = value.toString();
+                } else if (field.getType() == String.class && value instanceof String) {
+                    String text = (String) value;
+                    if (text.contains("Try Premium") || text.contains("Try SuperGrok")
+                            || text.contains("Try {tier}")) {
+                        return true;
+                    }
+                }
+            }
+            return "UPSELL".equals(type);
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "patches": [
     {
       "name": "Access content",
@@ -204,12 +204,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.140",
+              "version": "1.1.142",
               "versionCodes": {
-                "ARM64_V8A": 210,
-                "ARMEABI_V7A": 210,
-                "X86_64": 210,
-                "X86": 210
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -817,7 +817,7 @@
           "packageName": "com.angel.klikk",
           "name": "Klikk",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F20519",
           "signatures": [
             "38a6da45b9097c0286b962a804d3c3d65511685fef6ead76cdcfa1690c3bb592"
@@ -825,99 +825,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.7.10",
+              "version": "3.8.6",
               "versionCodes": {
-                "ARM64_V8A": 162,
-                "ARMEABI_V7A": 162,
-                "X86_64": 162,
-                "X86": 162
+                "ARM64_V8A": 171,
+                "ARMEABI_V7A": 171,
+                "X86_64": 171,
+                "X86": 171
               },
               "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.6.3",
-              "versionCodes": {
-                "ARM64_V8A": 150,
-                "ARMEABI_V7A": 150,
-                "X86_64": 150,
-                "X86": 150
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.6",
-              "versionCodes": {
-                "ARM64_V8A": 146,
-                "ARMEABI_V7A": 146,
-                "X86_64": 146,
-                "X86": 146
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.4",
-              "versionCodes": {
-                "ARM64_V8A": 144,
-                "ARMEABI_V7A": 144,
-                "X86_64": 144,
-                "X86": 144
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 142,
-                "ARMEABI_V7A": 142,
-                "X86_64": 142,
-                "X86": 142
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.0",
-              "versionCodes": {
-                "ARM64_V8A": 137,
-                "ARMEABI_V7A": 137,
-                "X86_64": 137,
-                "X86": 137
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.4.7",
-              "versionCodes": {
-                "ARM64_V8A": 136,
-                "ARMEABI_V7A": 136,
-                "X86_64": 136,
-                "X86": 136
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.3.3",
-              "versionCodes": {
-                "ARM64_V8A": 133,
-                "ARMEABI_V7A": 133,
-                "X86_64": 133,
-                "X86": 133
-              },
-              "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1091,12 +1007,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.140",
+              "version": "1.1.142",
               "versionCodes": {
-                "ARM64_V8A": 210,
-                "ARMEABI_V7A": 210,
-                "X86_64": 210,
-                "X86": 210
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1242,112 +1158,6 @@
       "default": false,
       "category": null,
       "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "Bypass device check",
-      "description": "Force device check to succeed.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.angel.klikk",
-          "name": "Klikk",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#F20519",
-          "signatures": [
-            "38a6da45b9097c0286b962a804d3c3d65511685fef6ead76cdcfa1690c3bb592"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.3",
-              "versionCodes": {
-                "ARM64_V8A": 150,
-                "ARMEABI_V7A": 150,
-                "X86_64": 150,
-                "X86": 150
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.6",
-              "versionCodes": {
-                "ARM64_V8A": 146,
-                "ARMEABI_V7A": 146,
-                "X86_64": 146,
-                "X86": 146
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.4",
-              "versionCodes": {
-                "ARM64_V8A": 144,
-                "ARMEABI_V7A": 144,
-                "X86_64": 144,
-                "X86": 144
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 142,
-                "ARMEABI_V7A": 142,
-                "X86_64": 142,
-                "X86": 142
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.0",
-              "versionCodes": {
-                "ARM64_V8A": 137,
-                "ARMEABI_V7A": 137,
-                "X86_64": 137,
-                "X86": 137
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.4.7",
-              "versionCodes": {
-                "ARM64_V8A": 136,
-                "ARMEABI_V7A": 136,
-                "X86_64": 136,
-                "X86": 136
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.3.3",
-              "versionCodes": {
-                "ARM64_V8A": 133,
-                "ARMEABI_V7A": 133,
-                "X86_64": 133,
-                "X86": 133
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            }
-          ]
-        }
-      ],
       "options": []
     },
     {
@@ -2038,7 +1848,7 @@
           "packageName": "com.gotipath.deeptotv",
           "name": "DeeptoPlay",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#235FD9",
           "signatures": [
             "538383c8eef7771c7f76cf89e14aa9dab54c548ef62554fc0bbbcec526bd63fc"
@@ -2046,15 +1856,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.10",
+              "version": "2.3.0",
               "versionCodes": {
-                "ARM64_V8A": 2230,
-                "ARMEABI_V7A": 2230,
-                "X86_64": 2230,
-                "X86": 2230
+                "ARM64_V8A": 2235,
+                "ARMEABI_V7A": 2235,
+                "X86_64": 2235,
+                "X86": 2235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2072,7 +1882,7 @@
           "packageName": "com.gotipath.deeptotvapp",
           "name": "DeeptoTV",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#235FD9",
           "signatures": [
             "760266fd701ea7e4b5b7997c857bef48a395c34deb7211d3d2149465e90fd534"
@@ -2080,12 +1890,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "2.0.4",
+              "version": "2.0.9",
               "versionCodes": {
-                "ARM64_V8A": 204,
-                "ARMEABI_V7A": 204,
-                "X86_64": 204,
-                "X86": 204
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209,
+                "X86_64": 209,
+                "X86": 209
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2114,12 +1924,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.140",
+              "version": "1.1.142",
               "versionCodes": {
-                "ARM64_V8A": 210,
-                "ARMEABI_V7A": 210,
-                "X86_64": 210,
-                "X86": 210
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2467,7 +2277,7 @@
           "packageName": "com.angel.klikk",
           "name": "Klikk",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F20519",
           "signatures": [
             "38a6da45b9097c0286b962a804d3c3d65511685fef6ead76cdcfa1690c3bb592"
@@ -2475,99 +2285,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.7.10",
+              "version": "3.8.6",
               "versionCodes": {
-                "ARM64_V8A": 162,
-                "ARMEABI_V7A": 162,
-                "X86_64": 162,
-                "X86": 162
+                "ARM64_V8A": 171,
+                "ARMEABI_V7A": 171,
+                "X86_64": 171,
+                "X86": 171
               },
               "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.6.3",
-              "versionCodes": {
-                "ARM64_V8A": 150,
-                "ARMEABI_V7A": 150,
-                "X86_64": 150,
-                "X86": 150
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.6",
-              "versionCodes": {
-                "ARM64_V8A": 146,
-                "ARMEABI_V7A": 146,
-                "X86_64": 146,
-                "X86": 146
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.4",
-              "versionCodes": {
-                "ARM64_V8A": 144,
-                "ARMEABI_V7A": 144,
-                "X86_64": 144,
-                "X86": 144
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 142,
-                "ARMEABI_V7A": 142,
-                "X86_64": 142,
-                "X86": 142
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.0",
-              "versionCodes": {
-                "ARM64_V8A": 137,
-                "ARMEABI_V7A": 137,
-                "X86_64": 137,
-                "X86": 137
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.4.7",
-              "versionCodes": {
-                "ARM64_V8A": 136,
-                "ARMEABI_V7A": 136,
-                "X86_64": 136,
-                "X86": 136
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.3.3",
-              "versionCodes": {
-                "ARM64_V8A": 133,
-                "ARMEABI_V7A": 133,
-                "X86_64": 133,
-                "X86": 133
-              },
-              "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2813,7 +2539,7 @@
           "packageName": "com.angel.klikk",
           "name": "Klikk",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F20519",
           "signatures": [
             "38a6da45b9097c0286b962a804d3c3d65511685fef6ead76cdcfa1690c3bb592"
@@ -2821,99 +2547,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.7.10",
+              "version": "3.8.6",
               "versionCodes": {
-                "ARM64_V8A": 162,
-                "ARMEABI_V7A": 162,
-                "X86_64": 162,
-                "X86": 162
+                "ARM64_V8A": 171,
+                "ARMEABI_V7A": 171,
+                "X86_64": 171,
+                "X86": 171
               },
               "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.6.3",
-              "versionCodes": {
-                "ARM64_V8A": 150,
-                "ARMEABI_V7A": 150,
-                "X86_64": 150,
-                "X86": 150
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.6",
-              "versionCodes": {
-                "ARM64_V8A": 146,
-                "ARMEABI_V7A": 146,
-                "X86_64": 146,
-                "X86": 146
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.4",
-              "versionCodes": {
-                "ARM64_V8A": 144,
-                "ARMEABI_V7A": 144,
-                "X86_64": 144,
-                "X86": 144
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 142,
-                "ARMEABI_V7A": 142,
-                "X86_64": 142,
-                "X86": 142
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.5.0",
-              "versionCodes": {
-                "ARM64_V8A": 137,
-                "ARMEABI_V7A": 137,
-                "X86_64": 137,
-                "X86": 137
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.4.7",
-              "versionCodes": {
-                "ARM64_V8A": 136,
-                "ARMEABI_V7A": 136,
-                "X86_64": 136,
-                "X86": 136
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            },
-            {
-              "version": "3.3.3",
-              "versionCodes": {
-                "ARM64_V8A": 133,
-                "ARMEABI_V7A": 133,
-                "X86_64": 133,
-                "X86": 133
-              },
-              "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2965,7 +2607,7 @@
           "packageName": "com.gotipath.deeptotv",
           "name": "DeeptoPlay",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#235FD9",
           "signatures": [
             "538383c8eef7771c7f76cf89e14aa9dab54c548ef62554fc0bbbcec526bd63fc"
@@ -2973,15 +2615,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.10",
+              "version": "2.3.0",
               "versionCodes": {
-                "ARM64_V8A": 2230,
-                "ARMEABI_V7A": 2230,
-                "X86_64": 2230,
-                "X86": 2230
+                "ARM64_V8A": 2235,
+                "ARMEABI_V7A": 2235,
+                "X86_64": 2235,
+                "X86": 2235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2999,7 +2641,7 @@
           "packageName": "com.gotipath.deeptotvapp",
           "name": "DeeptoTV",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#235FD9",
           "signatures": [
             "760266fd701ea7e4b5b7997c857bef48a395c34deb7211d3d2149465e90fd534"
@@ -3007,12 +2649,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "2.0.4",
+              "version": "2.0.9",
               "versionCodes": {
-                "ARM64_V8A": 204,
-                "ARMEABI_V7A": 204,
-                "X86_64": 204,
-                "X86": 204
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209,
+                "X86_64": 209,
+                "X86": 209
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3229,12 +2871,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.140",
+              "version": "1.1.142",
               "versionCodes": {
-                "ARM64_V8A": 210,
-                "ARMEABI_V7A": 210,
-                "X86_64": 210,
-                "X86": 210
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": 24,

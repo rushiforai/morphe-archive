@@ -57,13 +57,13 @@ internal const val HUSH_EXPANDING_TIMELINE = "$EXTENSION_PACKAGE/timeline/HushEx
 // composer's `d`, POST_COMPOSER) and the screen it hands a tap to (the timeline screen,
 // TIMELINE_FRAGMENT, implements it), the row's view holder, a timeline item and the base class
 // that hands back its post, and the timeline screen's list adapter, a Graywater adapter.
-internal const val READ_MORE_BINDER = "Lmeh;"
-internal const val READ_MORE_SCREEN = "Lmpe;"
+internal const val READ_MORE_BINDER = "Ljzh;"
+internal const val READ_MORE_SCREEN = "Lh8f;"
 internal const val READ_MORE_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/ReadMoreViewHolder;"
-internal const val TIMELINE_ITEM = "Ljgg;"
-internal const val TIMELINE_CARD = "Lwjk;"
-internal const val TIMELINE_ADAPTER = "Lxba;"
-internal const val GRAYWATER_ADAPTER = "Lb4a;"
+internal const val TIMELINE_ITEM = "Lv0h;"
+internal const val TIMELINE_CARD = "Ldal;"
+internal const val TIMELINE_ADAPTER = "Llpa;"
+internal const val GRAYWATER_ADAPTER = "Lpha;"
 internal const val RECYCLER_ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$h;"
 
 // Tumblr's own cut of a long post in some feeds, tag pages among them (`pm2.j`, `mm2.o`): a timeline
@@ -71,8 +71,8 @@ internal const val RECYCLER_ADAPTER = "Landroidx/recyclerview/widget/RecyclerVie
 // opened, which its `k2()` then reads, the way Tumblr's inline View post does (`fyn.l`), except when
 // the server sent it with force_truncate (`gf1.G1`). A capped card item is cut to its own height
 // either way.
-internal const val POST_BASE = "Lof1;"
-internal const val CAPPED_ITEM = "Lcyh;"
+internal const val POST_BASE = "Lhj1;"
+internal const val CAPPED_ITEM = "Ljji;"
 private const val LIFT_CUT = "p2"
 private const val CUT_LIFTED = "k2"
 private const val FORCED_CUT = "G1"
@@ -87,9 +87,9 @@ private const val LIST = "Ljava/util/List;"
 private const val SCREEN_FIELD = "b"
 private const val ENTRY_FIELD = "d"
 private const val BUTTON_GETTER = "f1"
-private const val OPEN = "A3"
+private const val OPEN = "r3"
 private const val POST_GETTER = "l"
-private const val ADAPTER_GETTER = "D5"
+private const val ADAPTER_GETTER = "t5"
 private const val ITEMS = "f0"
 private const val REMOVE = "y0"
 private const val INSERT = "V"

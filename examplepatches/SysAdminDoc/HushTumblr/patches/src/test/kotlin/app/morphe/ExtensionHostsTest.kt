@@ -136,6 +136,9 @@ class ExtensionHostsTest {
             // #28: notes Tumblr's own blog pages as they load, and asks Tumblr's API for one of them again
             // for the full-screen viewer, through Tumblr's own client. It names OkHttpClient to sit in front of it.
             "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/ui/BlogViewerPages.java",
+            // Strip photo location: blanks the location in the photos of a post save on its way out and
+            // sends nothing of its own. It names OkHttpClient to sit in front of Tumblr's own client.
+            "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/privacy/PhotoMetadata.java",
         )
         val URL = Regex("""(?:https?|wss?)://([A-Za-z0-9.-]+)""")
         val NETWORK = Regex(

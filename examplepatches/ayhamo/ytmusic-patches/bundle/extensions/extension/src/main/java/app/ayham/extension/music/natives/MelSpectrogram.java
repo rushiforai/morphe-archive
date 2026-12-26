@@ -14,6 +14,4 @@ public final class MelSpectrogram {
     public static native int nativeMelCount();
 
     public static native double nativeSampleRate();
-
-    public static native int nativeHop();
 }

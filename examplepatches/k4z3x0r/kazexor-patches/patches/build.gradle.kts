@@ -15,7 +15,7 @@ group = "app.zaxor.patches"
 patches {
     about {
         name = "KazeXor Patches"
-        description = "Non-root Android patch bundle compatible with Morphe (4 apps: Google Photos, Locket Widget, Netflix and Zalo). Includes modified Mobile Morphe Patches (author = semicoloncolonel, source = https://github.com/semicoloncolonel/mobile-morphe-patches)"
+        description = "Non-root Android patch bundle compatible with Morphe (Google Photos, Locket Widget, Netflix, Zalo and experimental Messenger packaging). Includes modified Mobile Morphe Patches (author = semicoloncolonel, source = https://github.com/semicoloncolonel/mobile-morphe-patches)"
         source = "https://github.com/K4Z3X0R/kazexor-patches"
         author = "K4Z3X0R"
         contact = "https://github.com/K4Z3X0R/kazexor-patches/issues"
@@ -37,6 +37,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.core)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Only the apply-to-APK test collects the patcher result flow.
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
@@ -49,6 +51,11 @@ animalsniffer {
 }
 
 tasks {
+    // Morphe sets the Java bytecode target independently of the JDK used to run Gradle.
+    named<JavaCompile>("compileJava") {
+        sourceCompatibility = targetCompatibility
+    }
+
     jar {
         into("META-INF") {
             from(rootProject.projectDir) {

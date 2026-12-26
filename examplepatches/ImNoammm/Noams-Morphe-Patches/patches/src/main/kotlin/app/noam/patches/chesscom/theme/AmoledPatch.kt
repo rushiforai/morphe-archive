@@ -7,7 +7,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.noam.patches.chesscom.misc.settings.settingsPatch
 import app.noam.patches.chesscom.shared.Constants
+import app.noam.patches.chesscom.shared.indexOfFirstOrThrow
 import app.noam.patches.chesscom.shared.markFeaturePatched
+import app.noam.patches.chesscom.shared.methodReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -21,6 +23,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val AMOLED = "${Constants.EXTENSION_PACKAGE}/theme/Amoled;"
 private const val DARK_SCHEME = "Lcom/chess/designsystem/tokens/StandardChessComColorScheme\$DARK_MODE;"
+/** Reads an animation's file for Rive, the library that plays it. */
+private const val ANIMATION_FILE = "Lapp/rive/RiveFile\$Companion\$load\$file\$fileBytes\$1;"
 /** 0.3f, the strength of the redesign's background shade. */
 private const val SHADE_ALPHA = 0x3e99999a
 /** 0.95f, the strength of the bottom bar's background. */
@@ -28,7 +32,7 @@ private const val BAR_ALPHA = 0x3f733333
 /** chess.com's gray900, the bottom bar's color. */
 private const val GRAY_900 = 0xff262421L
 
-/** Background colours of the dark scheme and the role Amoled gives each (see Amoled.java). */
+/** Background colors of the dark scheme and the role Amoled gives each (see Amoled.java). */
 private val ROLES = mapOf(
     "bgPrimary" to 0, "bgSurface" to 0, "bgOpaque" to 0, "bgOpaqueLighter" to 0,
     "bgSecondary" to 1, "bgSecondaryAlt" to 1, "bgContainerDark" to 1,
@@ -53,7 +57,8 @@ val amoledPatch = bytecodePatch(
 
         // Each background getter of the dark scheme: return Amoled.color(value, role).
         val hooked = mutableSetOf<String>()
-        mutableClassDefBy(DARK_SCHEME).methods.forEach { method ->
+        val darkScheme = mutableClassDefBy(DARK_SCHEME)
+        darkScheme.methods.forEach { method ->
             if (method.parameterTypes.isNotEmpty() || method.returnType != "J") return@forEach
             val body = method.implementation?.instructions?.toList() ?: return@forEach
             if (body.size != 2 || body[0].opcode != Opcode.IGET_WIDE || body[1].opcode != Opcode.RETURN_WIDE) return@forEach
@@ -72,14 +77,17 @@ val amoledPatch = bytecodePatch(
             )
             hooked += field.name
         }
-        val missing = ROLES.keys - hooked
+        // A color no screen uses any more keeps its field, but nothing reads it.
+        val read = darkScheme.methods.flatMap { it.implementation?.instructions.orEmpty() }.filter { it.opcode == Opcode.IGET_WIDE }
+            .map { ((it as ReferenceInstruction).reference as FieldReference).name }
+        val missing = (ROLES.keys - hooked).filter { color -> color in read || darkScheme.fields.none { it.name == color } }
         if (missing.isNotEmpty()) throw PatchException("Dark scheme colors not found: $missing")
 
         // The redesigned screens shade their background from the top: bgSecondary at 30 %
-        // fading out, drawn over the theme background. Over black that is a grey haze, so both of its
+        // fading out, drawn over the theme background. Over black that is a gray haze, so both of its
         // colors become transparent. The method has to run on: in newer versions it then draws the
         // screen's content.
-        val bgSecondary = mutableClassDefBy(DARK_SCHEME).methods.single { method ->
+        val bgSecondary = darkScheme.methods.single { method ->
             val first = method.implementation?.instructions?.firstOrNull() ?: return@single false
             method.parameterTypes.isEmpty() && method.returnType == "J" && first.opcode == Opcode.IGET_WIDE &&
                 ((first as ReferenceInstruction).reference as FieldReference).name == "bgSecondary"
@@ -164,7 +172,7 @@ val amoledPatch = bytecodePatch(
             )
         }
 
-        // The theme background drawn behind the screens (a picture or a colour): black. R8 made it
+        // The theme background drawn behind the screens (a picture or a color): black. R8 made it
         // static, with the manager as an extra first parameter.
         mutableClassDefBy("Lcom/chess/themes/ThemeBackgroundManagerImpl;").methods.single {
             it.returnType == "Landroid/graphics/drawable/Drawable;" &&
@@ -182,6 +190,14 @@ val amoledPatch = bytecodePatch(
                         """,
                     )
                 }
+        }
+
+        // The signup screens' animation hides the far end of its board behind a box in chess.com's
+        // background gray, which shows over black.
+        mutableClassDefBy(ANIMATION_FILE).methods.single { it.name == "invokeSuspend" }.apply {
+            val read = indexOfFirstOrThrow(description = "an animation's bytes") { it.methodReference?.returnType == "[B" }
+            val file = getInstruction<OneRegisterInstruction>(read + 1).registerA
+            addInstructions(read + 2, "invoke-static { v$file }, $AMOLED->animation([B)V")
         }
     }
 }

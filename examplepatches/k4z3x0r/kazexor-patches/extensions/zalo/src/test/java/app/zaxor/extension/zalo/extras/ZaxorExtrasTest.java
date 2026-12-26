@@ -52,7 +52,7 @@ public class ZaxorExtrasTest {
         assertEquals(600_000, ZaxorExtras.limitOutgoingRate(600_000, 1, true, true));
     }
 
-    static final class FakeVideoConfig {
+    public static final class FakeVideoConfig {
         public String a = "480p";
         public String b = "1300000";
         public String c = "1300000";
@@ -75,7 +75,7 @@ public class ZaxorExtrasTest {
     @Test
     public void highVideoQualityUpgradesAllFiveFields() {
         FakeVideoConfig cfg = new FakeVideoConfig();
-        ZaxorExtras.configureVideoQuality(cfg, true, false);
+        ZaxorExtras.configureVideoQuality(cfg, true, false, "a,b,c,d,e,f");
         assertEquals("1080p", cfg.a);
         assertEquals("8000000", cfg.b);
         assertEquals("8000000", cfg.c);
@@ -84,11 +84,30 @@ public class ZaxorExtrasTest {
     }
 
     @Test
+    public void unsupportedSkipReencodePresetDoesNotMutateEarlierFields() {
+        FakeVideoConfig cfg = new FakeVideoConfig();
+        ZaxorExtras.configureVideoQuality(cfg, true, true, "a,b,c,d,e,f");
+        assertEquals("480p", cfg.a);
+        assertEquals("1300000", cfg.b);
+        assertEquals("1300000", cfg.c);
+        assertEquals("30", cfg.d);
+        assertEquals("baseline", cfg.e);
+    }
+
+    @Test
     public void zStyleConversationFilterMatchesOnlyZStyleTitle() {
-        assertTrue(ZaxorExtras.shouldHideZStyleConversation(new FakeConversation("zStyle \u2013 Phong c\u00e1ch Zalo")));
-        assertTrue(ZaxorExtras.shouldHideZStyleConversation(new FakeConversation("zStyle - Phong c\u00e1ch Zalo")));
-        assertFalse(ZaxorExtras.shouldHideZStyleConversation(new FakeConversation("My Cloud")));
-        assertFalse(ZaxorExtras.shouldHideZStyleConversation(null));
+        FakeConversation promo = new FakeConversation("zStyle \u2013 Phong c\u00e1ch Zalo");
+        assertTrue(ZaxorExtras.shouldHideZStyleConversation(promo, true));
+        assertTrue(ZaxorExtras.shouldHideZStyleConversation(new FakeConversation("zStyle - Phong c\u00e1ch Zalo"), true));
+        assertFalse(ZaxorExtras.shouldHideZStyleConversation(new FakeConversation("My Cloud"), true));
+        assertFalse(ZaxorExtras.shouldHideZStyleConversation(null, true));
+        assertFalse(ZaxorExtras.shouldHideZStyleConversation(promo, false));
+    }
+
+    @Test
+    public void profileVisitKeepsNativeGateBeforeAppContextIsReady() {
+        assertTrue(ZaxorExtras.filterZStyleVisitEnabled(true));
+        assertFalse(ZaxorExtras.filterZStyleVisitEnabled(false));
     }
 
     @Test
@@ -114,7 +133,7 @@ public class ZaxorExtrasTest {
         ArrayList<Object> rows = new ArrayList<>(Arrays.asList(
             keep, div1, zBusiness, div2, zStyleCard, div3, safeCard
         ));
-        ZaxorExtras.filterPersonalPromotions(rows);
+        ZaxorExtras.filterPersonalPromotions(rows, true, false, false, false);
         assertEquals(Arrays.asList(keep, div1, safeCard), rows);
     }
 

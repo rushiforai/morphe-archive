@@ -5,23 +5,26 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.regex.Pattern;
+
 @SuppressWarnings("unused")
 public final class ResponseRewriter {
 
     private static final String TAG = "JJ_VIP";
     public static volatile boolean hideVipServers = false;
 
+    private static final Pattern PROXY_RUN_TIME_PATTERN = Pattern.compile("\\\\\"proxyRunTime\\\\\":\\d+");
+    private static final Pattern AD_WAIT_TIME_PATTERN = Pattern.compile("\\\\\"adWaitTime\\\\\":\\d+");
+
     private static final String[][] REPLACEMENTS = {
             {"\\\"adConfig\\\"", "\\\"adConfigX\\\""},
             {"\\\"appVersionNew\\\"", "\\\"appVersionNewX\\\""},
             {"\\\"announcement\\\"", "\\\"announcementX\\\""},
             {"\\\"announcements\\\"", "\\\"announcementsX\\\""},
-            {"\\\"proxyRunTime\\\":5400", "\\\"proxyRunTime\\\":8640000"},
             {"\\\"subscibe\\\":{\\\"visible\\\":true", "\\\"subscibe\\\":{\\\"visible\\\":false"},
             {"\\\"invite\\\":{\\\"visible\\\":true", "\\\"invite\\\":{\\\"visible\\\":false"},
             {"\\\"memberLevel\\\":0,\\\"showServiceExpireTime\\\"", "\\\"memberLevel\\\":2,\\\"showServiceExpireTime\\\""},
             {"\\\"split\\\":{\\\"visible\\\":true,\\\"available\\\":false", "\\\"split\\\":{\\\"visible\\\":true,\\\"available\\\":true"},
-            {"\\\"adWaitTime\\\":2", "\\\"adWaitTime\\\":0"},
             {"\\\"checkAppToken\\\":true", "\\\"checkAppToken\\\":false"},
             {"\\\"trafficConfig\\\":{\\\"enable\\\":true", "\\\"trafficConfig\\\":{\\\"enable\\\":false"},
     };
@@ -36,6 +39,12 @@ public final class ResponseRewriter {
         String out = raw;
         for (String[] pair : REPLACEMENTS) {
             out = out.replace(pair[0], pair[1]);
+        }
+        if (out.contains("proxyRunTime")) {
+            out = PROXY_RUN_TIME_PATTERN.matcher(out).replaceAll("\\\\\"proxyRunTime\\\\\":8640000");
+        }
+        if (out.contains("adWaitTime")) {
+            out = AD_WAIT_TIME_PATTERN.matcher(out).replaceAll("\\\\\"adWaitTime\\\\\":0");
         }
         if (hideVipServers && out.contains("groups") && out.contains("memberLevel")) {
             out = filterOutVipServers(out);

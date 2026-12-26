@@ -98,14 +98,15 @@ public final class DashboardPosts {
      */
     public static PostNote note(@Nullable Object post) {
         int facts = facts(post);
-        String id = null, root = null, fromBlog = null, rootBlog = null;
+        String id = null, root = null, fromBlog = null, rootBlog = null, parent = null;
         try {
             if (post instanceof HushPostIds) {
                 HushPostIds ids = (HushPostIds) post;
                 id = known(ids.hushPostId());
                 root = known(ids.hushReblogRootId());
+                parent = known(ids.hushReblogParentId());
                 // Only a post that names no parent either is an original. A reblog Tumblr sent without its root goes back to nobody knows what.
-                if (root == null && known(ids.hushReblogParentId()) == null) root = id;
+                if (root == null && parent == null) root = id;
             }
             if (post instanceof HushReblogSource) {
                 HushReblogSource source = (HushReblogSource) post;
@@ -113,10 +114,10 @@ public final class DashboardPosts {
                 rootBlog = source.hushRebloggedRootName();
             }
         } catch (Throwable unreadable) {
-            id = root = fromBlog = rootBlog = null;
+            id = root = fromBlog = rootBlog = parent = null;
         }
         return facts == 0 && id == null && fromBlog == null && rootBlog == null ? PostNote.NONE
-                : new PostNote(facts, id, root, fromBlog, rootBlog);
+                : new PostNote(facts, id, root, fromBlog, rootBlog, parent);
     }
 
     @Nullable

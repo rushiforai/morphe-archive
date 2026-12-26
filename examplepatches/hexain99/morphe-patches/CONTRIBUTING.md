@@ -27,9 +27,12 @@ changie new --kind fix --body '**NewX:** Load accounts when the composer account
 | `fix` | 🐛 Bug Fixes |
 | `app-support` | 🚀 Updated App Support |
 
-Start the body with the app the change affects, such as `**NewX:**`, and write it for
-people using the patches. A change users won't notice, such as a refactor or a CI fix,
-needs no fragment. Edit or delete a fragment file directly if you need to.
+Start the body with the app the change affects, such as `**NewX:**`, or with the app and
+the patch when the change is to one patch, such as `**Crack - Hyperthymesia:**`. Morphe
+Manager reads this scope to show each app its own changes and to label them, and it
+highlights names in backticks. Write the body for people using the patches. A change
+users won't notice, such as a refactor or a CI fix, needs no fragment. Edit or delete a
+fragment file directly if you need to.
 
 ## How releases happen
 

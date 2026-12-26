@@ -19,7 +19,7 @@ internal class AppArchive(path: String) : Closeable {
                 }
             }
         }
-        error("Missing app entry '$name' in ${archive.name}; supply the complete original including ARM64 libraries.")
+        error("Missing app entry '$name' in ${archive.name}; supply the complete original including its native libraries.")
     }
 
     override fun close() = archive.close()

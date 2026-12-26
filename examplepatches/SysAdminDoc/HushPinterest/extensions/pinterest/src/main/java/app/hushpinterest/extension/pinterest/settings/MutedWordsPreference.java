@@ -88,7 +88,7 @@ public final class MutedWordsPreference extends Preference {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         field.setMinLines(3);
         field.setMaxLines(8);
-        field.setHint(L10n.t("cake, wedding dress"));
+        field.setHint(L10n.t("cake, wedding dress, example.com"));
         List<String> entries = MutedWordsSetting.entries(Settings.MUTED_WORDS.savedValue());
         field.setText(String.join("\n", entries));
         field.setSelection(field.getText().length());
@@ -103,7 +103,8 @@ public final class MutedWordsPreference extends Preference {
                 .setMessage(L10n.f("Put each word or phrase on its own line or after a comma. Up to %1$d, "
                         + "each up to %2$d characters. Capitals don't matter, and only whole words count.",
                         MutedWordsSetting.MAX_ENTRIES, MutedWordsSetting.MAX_LENGTH)
-                        + " " + L10n.t("Add @username to hide the pins that account saves or makes too."))
+                        + " " + L10n.t("Add @username to hide the pins that account saves or makes too.")
+                        + " " + L10n.t("Add a website, like example.com, to hide the pins that link to it too."))
                 .setView(holder)
                 .setPositiveButton(L10n.t("Save"), (dialog, which) -> save(String.valueOf(field.getText())))
                 .setNegativeButton(L10n.t("Cancel"), null);

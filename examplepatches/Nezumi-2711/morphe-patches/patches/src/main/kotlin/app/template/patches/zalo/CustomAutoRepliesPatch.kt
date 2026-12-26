@@ -93,8 +93,10 @@ private object UnreadCountFingerprint : Fingerprint(
 
 private val MEMBER = Regex("""(L[\w/$]+;)->([\w<>$]+)(?:\(([^)]*)\)|:)(\S+)""")
 
-/** [rewriteBridge] for the auto-reply bridge, after checking that every Zalo member in [body] exists. */
-private fun bridge(name: String, locals: Int, body: String) {
+private fun bridge(name: String, locals: Int, body: String) = rewriteCheckedBridge(name, locals, body, AUTO_REPLY_BRIDGE)
+
+/** [rewriteBridge], after checking that every Zalo member in [body] exists. */
+internal fun rewriteCheckedBridge(name: String, locals: Int, body: String, bridge: String) {
     MEMBER.findAll(body).forEach { match ->
         val (owner, member, _, type) = match.destructured
         if (owner.startsWith("Ljava/") || owner.startsWith("Landroid/") || owner.startsWith("Lapp/template/")) return@forEach
@@ -104,7 +106,7 @@ private fun bridge(name: String, locals: Int, body: String) {
             it.name == member && it.returnType == type && it.parameterTypes.joinToString("") == match.groupValues[3]
         } else classDef.fields.any { it.name == member && it.type == type }) { "Missing ${match.value}" }
     }
-    rewriteBridge(name, locals, body, AUTO_REPLY_BRIDGE)
+    rewriteBridge(name, locals, body, bridge)
 }
 
 @Suppress("unused")

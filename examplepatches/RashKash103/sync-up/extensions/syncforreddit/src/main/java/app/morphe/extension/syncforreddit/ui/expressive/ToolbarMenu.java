@@ -269,6 +269,14 @@ final class ToolbarMenu {
 
     /** Back closes the menu with its exit, rather than taking the sheet away at once. */
     private static void backLeaves(View pane, Dialog dialog) {
+        // From Android 14 the dialog's predictive back draws the menu shrinking toward its
+        // button as the gesture moves, and closes it the same way; either of these would take
+        // it over. The key listener too: the gesture hands the dialog a back key as it completes,
+        // to ask whether the dialog answers back itself, and this would answer by closing.
+        if (android.os.Build.VERSION.SDK_INT >= 34
+                && app.morphe.extension.syncforreddit.ui.gestures.BackWindows.isPatchIncluded()) {
+            return;
+        }
         dialog.setOnKeyListener((shown, key, event) -> {
             if (key != android.view.KeyEvent.KEYCODE_BACK) return false;
             if (event.getAction() == android.view.KeyEvent.ACTION_UP) close(pane, dialog);
@@ -363,8 +371,10 @@ final class ToolbarMenu {
         View outside = new View(context);
         outside.setTag(TAG + "-outside");
         outside.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // Closed as the finger lifts, not as it lands: a back gesture from the screen's edge
+        // reaches this as a touch before Android claims it, and is then cancelled.
         outside.setOnTouchListener((touched, event) -> {
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
                 close(pane, dialog);
             }
             return true;

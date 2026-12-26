@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "patches": [
     {
       "name": "Auto-play SD card recordings",
-      "description": "Adds an App Settings switch for opening eligible SD recordings directly, using the original View on SD Card action.",
+      "description": "Adds an App Settings switch to play eligible SD recordings directly with a stable player header and unified loading screen, using the original SD action.",
       "default": true,
       "category": "​Video & Playback",
       "compatiblePackages": [
@@ -142,6 +142,40 @@
       "name": "Digital zoom",
       "description": "Adds local focal-point pinch-to-zoom and drag for the received single-camera image (1–4x).",
       "default": false,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.5_20261223112652",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix SD card playback seeking",
+      "description": "Adds an App Settings switch for improved SD recording and timeline seeking, timestamp verification, and bounded retries.",
+      "default": true,
       "category": "​Video & Playback",
       "compatiblePackages": [
         {

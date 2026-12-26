@@ -37,7 +37,7 @@ of them.
 | Privacy | Disable analytics | Krisbow | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, and the Tuya SDK's usage, timing, crash statistics and real-time log uploads. |
 | Feature | Swipe between tabs | all | Swipe sideways to go to the next or previous tab of the navigation bar, with a slide animation. Where Scene shows Automation and Tap-to-Run as tabs (BARDI), it switches between them first. Does not act where something under the finger can scroll sideways. |
 | Feature | Spoof signature | all | Lets the patched app start. Without it the app's integrity check closes it a few seconds after it opens. |
-| Feature | GmsCore support | Smart Life, Tuya Smart, BARDI | Makes "Sign in with Google" and location work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Feature | GmsCore support | Smart Life, Tuya Smart, BARDI | Makes "Sign in with Google" and location work by signing in through [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) instead of Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account. |
 | Theme | Themed icon | all | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 Settings has a Fakh Patches row above About that opens a page with one switch for each of these patches, in sections by where they act. They are all on until turned off, except Hide tab labels, Hide Nearby Devices popup and Dark Device Panels, which start off. A change applies after the app restarts, except for Hide Nearby Devices popup and Dark Device Panels.
@@ -58,7 +58,7 @@ first (local data is lost, devices stay in your Tuya account).
 
 The app signs in through Android's Credential Manager, which on Android 14+ goes to Google's own
 Play services and skips GmsCore. **GmsCore support** turns that framework provider off so the app
-falls back to the Play services one, which is pointed at microG RE.
+falls back to the Play services one, which is pointed at Morphe MicroG (or legacy ReVanced MicroG).
 
 ## Build
 

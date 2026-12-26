@@ -1,9 +1,9 @@
 package patapon888.morphe.patches.bejeweled.tracking
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 
@@ -33,7 +33,7 @@ private object KinesisRecorderStreamCreateFingerprint : Fingerprint(
     name = "create"
 )
 
-private val disableTrackingResourcePatch = resourcePatch {
+private val disableTrackingResourcePatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val manifest = document.documentElement
@@ -58,7 +58,7 @@ private val disableTrackingResourcePatch = resourcePatch {
 }
 
 @Suppress("unused")
-val disableTrackingPatch = bytecodePatch(
+val disableTrackingPatch = patch(
     name = "Disable tracking",
     description = "Removes the game's network access, which also removes the data consent pop-up, and turns off analytics."
 ) {

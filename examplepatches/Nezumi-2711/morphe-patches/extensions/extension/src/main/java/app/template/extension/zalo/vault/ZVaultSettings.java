@@ -65,7 +65,7 @@ public final class ZVaultSettings {
         View[] children = new View[9];
         SearchIndex.Entry enabledEntry = SearchIndex.of("vault_enabled");
         String enabledLabel = enabledEntry.title(vi);
-        View enabled = SearchIndex.toggleRow(group, context, enabledEntry, "cloud_upload",
+        View enabled = SearchIndex.toggleRow(group, context, enabledEntry,
             prefs.getBoolean(VaultConfig.ENABLED, false), dark, (button, checked) -> {
                 SharedPreferences.Editor editor = prefs.edit().putBoolean(VaultConfig.ENABLED, checked);
                 if (checked) editor.putLong(VaultConfig.ENABLED_AT, System.currentTimeMillis());
@@ -82,7 +82,7 @@ public final class ZVaultSettings {
         // Server.
         SearchIndex.Entry serverEntry = SearchIndex.of("vault_server");
         String serverLabel = serverEntry.title(vi);
-        View server = SearchIndex.row(context, serverEntry, ZaloUi.icon(context, "server", dark), true, dark, null);
+        View server = SearchIndex.row(context, serverEntry, true, dark);
         Runnable serverNote = () -> note(server, serverLabel, VaultConfig.hasCredentials(context)
             ? hostOf(VaultConfig.endpoint(context)) + " · " + VaultConfig.bucket(context)
             : (vi ? "Chưa thiết lập" : "Not set up"), dark, !VaultConfig.hasCredentials(context));
@@ -93,7 +93,7 @@ public final class ZVaultSettings {
         // Passphrase.
         SearchIndex.Entry passEntry = SearchIndex.of("vault_passphrase");
         String passLabel = passEntry.title(vi);
-        View pass = SearchIndex.row(context, passEntry, ZaloUi.icon(context, "lock", dark), true, dark, null);
+        View pass = SearchIndex.row(context, passEntry, true, dark);
         Runnable passNote = () -> {
             boolean ready = VaultConfig.vaultKey(context) != null;
             note(pass, passLabel, ready ? (vi ? "Đã thiết lập" : "Set up")
@@ -120,7 +120,7 @@ public final class ZVaultSettings {
         });
 
         SearchIndex.Entry textEntry = SearchIndex.of("vault_text");
-        children[7] = SearchIndex.toggleRow(group, context, textEntry, "chat_settings",
+        children[7] = SearchIndex.toggleRow(group, context, textEntry,
             prefs.getBoolean(VaultConfig.TEXT_ENABLED, false), dark, (button, checked) -> {
                 prefs.edit().putBoolean(VaultConfig.TEXT_ENABLED, checked)
                     .putLong(VaultConfig.TEXT_ENABLED_AT, System.currentTimeMillis()).apply();
@@ -129,7 +129,7 @@ public final class ZVaultSettings {
         note(children[7], textEntry.title(vi), vi ? "Khoảng mỗi giờ" : "About once an hour", dark);
 
         SearchIndex.Entry restoreEntry = SearchIndex.of("vault_text_restore");
-        View restore = SearchIndex.row(context, restoreEntry, ZaloUi.icon(context, "chat_settings", dark), true, dark, null);
+        View restore = SearchIndex.row(context, restoreEntry, true, dark);
         Runnable restoreNote = new Runnable() {
             @Override
             public void run() {
@@ -155,19 +155,19 @@ public final class ZVaultSettings {
 
         SearchIndex.Entry wifiEntry = SearchIndex.of("vault_wifi");
         String wifiLabel = wifiEntry.title(vi);
-        children[2] = SearchIndex.toggleRow(group, context, wifiEntry, "wifi", VaultConfig.wifiOnly(context), dark,
+        children[2] = SearchIndex.toggleRow(group, context, wifiEntry, VaultConfig.wifiOnly(context), dark,
             (button, checked) -> prefs.edit().putBoolean(VaultConfig.WIFI_ONLY, checked).apply());
         note(children[2], wifiLabel, vi ? "Dùng 4G nếu chờ quá 3 ngày (2 ngày với tệp ≥ 100 MB)"
             : "Uses mobile data after waiting 3 days (2 days for files of 100 MB or more)", dark);
 
-        children[3] = numberRow(group, context, dark, vi, SearchIndex.of("vault_max_file"), "file",
+        children[3] = numberRow(group, context, dark, vi, SearchIndex.of("vault_max_file"),
             VaultConfig.MAX_FILE_MB, VaultConfig.DEFAULT_MAX_FILE_MB, " MB", 1, 2048);
-        children[4] = numberRow(group, context, dark, vi, SearchIndex.of("vault_group_limit"), "group",
+        children[4] = numberRow(group, context, dark, vi, SearchIndex.of("vault_group_limit"),
             VaultConfig.GROUP_LIMIT, VaultConfig.DEFAULT_GROUP_LIMIT, vi ? " thành viên" : " members", 2, 100000);
 
         SearchIndex.Entry perChatEntry = SearchIndex.of("vault_per_chat");
         String perChatLabel = perChatEntry.title(vi);
-        View perChat = SearchIndex.row(context, perChatEntry, ZaloUi.icon(context, "chat_settings", dark), true, dark, null);
+        View perChat = SearchIndex.row(context, perChatEntry, true, dark);
         Runnable perChatNote = () -> refreshOverridesNote(context, perChat, perChatLabel, dark, vi);
         perChatNote.run();
         perChat.setOnClickListener(view -> conversationsDialog(context, dark, vi, perChatNote));
@@ -176,7 +176,7 @@ public final class ZVaultSettings {
 
         SearchIndex.Entry statusEntry = SearchIndex.of("vault_status");
         String statusLabel = statusEntry.title(vi);
-        View status = SearchIndex.row(context, statusEntry, ZaloUi.icon(context, "status", dark), true, dark, null);
+        View status = SearchIndex.row(context, statusEntry, true, dark);
         Runnable statusNote = () -> refreshStatus(context, status, statusLabel, dark, vi);
         statusNote.run();
         group.addView(status);
@@ -879,9 +879,9 @@ public final class ZVaultSettings {
     }
 
     private static View numberRow(LinearLayout group, Context context, boolean dark, boolean vi, SearchIndex.Entry entry,
-            String icon, String key, int fallback, String unit, int min, int max) {
+            String key, int fallback, String unit, int min, int max) {
         return SearchIndex.tag(ZaloForm.numberRow(group, context, dark, vi, VaultConfig.prefs(context), key,
-            entry.title(vi), icon, fallback, unit, min, max, Patch.CHAT_FILE_KEEPER, TAG), entry);
+            entry.title(vi), entry.icon(), fallback, unit, min, max, Patch.CHAT_FILE_KEEPER, TAG), entry);
     }
 
     private static Integer parseInt(String raw, int min, int max) {

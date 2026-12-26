@@ -80,9 +80,10 @@ final class DataAssets {
 
     static File resolveMozcData(Context ctx) {
         File f = mozcFile(ctx);
+        settleTrial(f);
         // A build that bundles mozc.data (the patch's mozc_data_path option) brings its own
         // dictionary: after each install of it, the bundled file replaces the one in use
-        // (extractAsset's stamp makes that once per install).
+        // (the stamp makes that once per install: one imported since then stays).
         if (hasAsset(ctx, MOZC_ASSET_PATH)) {
             try {
                 return extractAsset(ctx, MOZC_ASSET_PATH, f);
@@ -139,10 +140,9 @@ final class DataAssets {
                 os.write(buf, 0, n);
             }
         }
+        if (MOZC_FILE_NAME.equals(out.getName())) dropTrial(out);
         replaceFile(tmp, out);
-        try (OutputStream os = new FileOutputStream(stamp)) {
-            os.write(Long.toString(installed).getBytes("UTF-8"));
-        }
+        write(stamp, Long.toString(installed));
         return out;
     }
 
@@ -206,8 +206,7 @@ final class DataAssets {
                     throw new IOException("SHA-256 検証に失敗しました（通信破損の可能性があります）");
                 }
             }
-            replaceFile(tmp, target);
-            new File(target.getPath() + ".stamp").delete();
+            install(ctx, tmp, target);
         } catch (Throwable t) {
             tmp.delete();
             throw t;
@@ -263,8 +262,8 @@ final class DataAssets {
                 tmp.delete();
                 throw new IOException("選択されたファイルは GGUF モデル (.gguf) ではありません");
             }
-            replaceFile(tmp, target);
-            new File(target.getPath() + ".stamp").delete();
+            if (!requireGgufMagic) checkDictionary(tmp);
+            install(ctx, tmp, target);
         } catch (Throwable t) {
             tmp.delete();
             throw t;
@@ -272,8 +271,111 @@ final class DataAssets {
     }
 
     static boolean deleteFile(File target) {
-        new File(target.getPath() + ".stamp").delete();
+        beside(target, ".stamp").delete();
+        if (MOZC_FILE_NAME.equals(target.getName())) dropTrial(target);
         return !target.exists() || target.delete();
+    }
+
+    // ---- a dictionary on trial. An engine that cannot read its dictionary starts without one and
+    // types kana only, or ends the process: the one before stays beside the new one (.prev) until
+    // the engine converted with it (dictionary_trial.h clears .trying, which says it is on trial).
+
+    private static File beside(File target, String end) {
+        return new File(target.getPath() + end);
+    }
+
+    /** Puts [tmp] in place of [target], for this install of the app (its own does not come back). */
+    static void install(Context ctx, File tmp, File target) throws Exception {
+        if (MOZC_FILE_NAME.equals(target.getName())) {
+            File prev = beside(target, ".prev"), trying = beside(target, ".trying");
+            // One that is still on trial is not what to go back to.
+            if (target.isFile() && !trying.isFile()) replaceFile(target, prev);
+            write(trying, "new");
+            beside(target, ".rejected").delete();
+        }
+        replaceFile(tmp, target);
+        write(beside(target, ".stamp"), Long.toString(ctx.getPackageManager()
+            .getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime));
+    }
+
+    /** Before the engine starts: the dictionary before comes back when the new one did not work. */
+    static void settleTrial(File target) {
+        File prev = beside(target, ".prev"), trying = beside(target, ".trying");
+        String state = read(trying);
+        if (target.isFile() && "new".equals(state)) return;  // its first start is to come
+        if (state != null) target.delete();
+        if (prev.isFile()) {
+            if (target.isFile()) prev.delete();
+            else prev.renameTo(target);
+        }
+        if (state == null) return;
+        trying.delete();
+        if (!"new".equals(state)) {
+            try {
+                write(beside(target, ".rejected"), "1");
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private static void dropTrial(File target) {
+        for (String s : new String[] {".prev", ".trying", ".rejected"}) beside(target, s).delete();
+    }
+
+    /** The dictionary installed last did not work, and is not in use. */
+    static boolean rejected(File target) {
+        return beside(target, ".rejected").isFile() || "started".equals(read(beside(target, ".trying")));
+    }
+
+    /**
+     * A dictionary of Mozc begins with its mark, and ends with the checksum of what is before it
+     * and the file's size (dataset_reader.cc, which does not look at the checksum).
+     */
+    static void checkDictionary(File f) throws Exception {
+        byte[] mark = {(byte) 0xEF, 'M', 'O', 'Z', 'C', '\r', '\n'}, end = new byte[28];
+        try (java.io.RandomAccessFile in = new java.io.RandomAccessFile(f, "r")) {
+            long size = in.length();
+            byte[] begin = new byte[mark.length];
+            if (size < mark.length + 36) throw new IOException("選択されたファイルは変換辞書 (mozc.data) ではありません");
+            in.readFully(begin);
+            if (!java.util.Arrays.equals(begin, mark)) {
+                throw new IOException("選択されたファイルは変換辞書 (mozc.data) ではありません");
+            }
+            in.seek(size - end.length);
+            in.readFully(end);
+            boolean whole = java.nio.ByteBuffer.wrap(end, 20, 8).getLong() == size;
+            if (whole) {
+                MessageDigest sha = MessageDigest.getInstance("SHA-1");
+                byte[] buf = new byte[1 << 16];
+                in.seek(0);
+                for (long left = size - end.length; left > 0; ) {
+                    int n = in.read(buf, 0, (int) Math.min(buf.length, left));
+                    if (n <= 0) throw new IOException("辞書を読み込めませんでした");
+                    sha.update(buf, 0, n);
+                    left -= n;
+                }
+                whole = java.util.Arrays.equals(sha.digest(), java.util.Arrays.copyOf(end, 20));
+            }
+            if (!whole) throw new IOException("変換辞書が壊れています（途中で切れている可能性があります）");
+        }
+    }
+
+    private static void write(File f, String s) throws IOException {
+        try (OutputStream os = new FileOutputStream(f)) {
+            os.write(s.getBytes("UTF-8"));
+        }
+    }
+
+    /** What the small file [f] says; null when there is none. */
+    private static String read(File f) {
+        if (!f.isFile()) return null;
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[64];
+            int n = in.read(buf);
+            return n <= 0 ? "" : new String(buf, 0, n, "UTF-8").trim();
+        } catch (IOException e) {
+            return "";
+        }
     }
 
     static String formatSize(long bytes) {
@@ -323,12 +425,9 @@ final class DataAssets {
     }
 
     private static long readStamp(File stamp) {
-        try (InputStream in = new java.io.FileInputStream(stamp)) {
-            byte[] buf = new byte[64];
-            int n = in.read(buf);
-            if (n <= 0) return -1;
-            return Long.parseLong(new String(buf, 0, n, "UTF-8").trim());
-        } catch (Exception e) {
+        try {
+            return Long.parseLong(String.valueOf(read(stamp)));
+        } catch (NumberFormatException e) {
             return -1;
         }
     }

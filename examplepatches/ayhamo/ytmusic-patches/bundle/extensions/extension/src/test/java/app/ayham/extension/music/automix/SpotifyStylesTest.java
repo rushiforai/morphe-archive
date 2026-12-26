@@ -72,7 +72,6 @@ public class SpotifyStylesTest {
     @Test
     public void bGlidesBackToItsSpeedAfterTheMix() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         Analysis a = PlannerTest.song("a", 102.3, 220, 0.9), b = PlannerTest.song("b", 93, 210, 0.9);
         Planner.Plan p = Planner.plan(s, "a", "b", a, b, a.durationSec, 60, 60 + PlannerTest.EARLIEST_LEAD, null, null, 0.97057, 1.03228);
         assertEquals("blend", p.style);

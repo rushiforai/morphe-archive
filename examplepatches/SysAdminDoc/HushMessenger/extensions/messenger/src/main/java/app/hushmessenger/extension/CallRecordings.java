@@ -35,6 +35,8 @@ final class CallRecordings {
     static final String NOTIFY = "call_recording_notify";
     /** Takes Pause and Stop off the call while it records, leaving the recording notification to stop it (#341). Off to start with. */
     static final String HIDE_BUTTONS = "call_recording_hide_buttons";
+    /** Asks Android for the screen too as a recording starts, for one video of the call (#411). Off to start with. */
+    static final String VIDEO = "call_recording_video";
     /** The choices the settings row offers, in days. */
     static final List<String> KEEP_CHOICES = Arrays.asList("0", "7", "30", "90");
     /** Every recording's name starts with this, which is how the tidy-up knows its own. */
@@ -117,6 +119,11 @@ final class CallRecordings {
     static VoiceMessages.Format formatOf(String name) {
         return name != null && name.endsWith("." + VoiceMessages.Format.OGG.extension)
             ? VoiceMessages.Format.OGG : VoiceMessages.Format.WAV;
+    }
+
+    /** The type a saved recording goes out as: a call's video, or the sound format its name ends in. */
+    static String mimeOf(String name) {
+        return name != null && name.endsWith("." + CallVideo.EXTENSION) ? CallVideo.MIME : formatOf(name).mime;
     }
 
     /** The folder picked for recordings, or null for the phone's own. */
@@ -208,7 +215,7 @@ final class CallRecordings {
                 NotificationManager.IMPORTANCE_LOW);
             channel.setShowBadge(false);
             manager.createNotificationChannel(channel);
-            String mime = formatOf(name).mime;
+            String mime = mimeOf(name);
             Notification.Builder built = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(text.get("call_recording_saved_title"))
@@ -302,12 +309,20 @@ final class CallRecordings {
     }
 
     /**
-     * Deletes this patch's recordings saved before [before], by the wall clock, and answers how many went. The query
-     * asks only for the name, and the folder and the date are read off each row in Java: MediaStore keeps the date in
-     * whole seconds and writes the folder back with a slash on the end, and neither is worth trusting to SQL.
+     * Deletes this patch's recordings saved before [before], by the wall clock, and answers how many went: the sound
+     * files, and the videos of calls in their own folder (#411).
      */
     static int deleteBefore(Context context, long before) {
-        String folder = CallRecording.SharedAudio.folder();
+        int deleted = deleteBefore(context, VoiceMessages.SharedAudio.collection(), CallRecording.SharedAudio.folder(), before);
+        return deleted + deleteBefore(context, CallRecording.SharedVideo.collection(), CallRecording.SharedVideo.folder(), before);
+    }
+
+    /**
+     * The tidy-up for one of the phone's [collection]s, looking only in [folder]. The query asks only for the name, and
+     * the folder and the date are read off each row in Java: MediaStore keeps the date in whole seconds and writes the
+     * folder back with a slash on the end, and neither is worth trusting to SQL.
+     */
+    private static int deleteBefore(Context context, Uri collection, String folder, long before) {
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED};
         List<Uri> old = new ArrayList<>();
@@ -319,7 +334,7 @@ final class CallRecordings {
             Settings.hookFailedPrivately(CallRecording.KEY, "Couldn't reach the saved recordings", noStore);
             return 0;
         }
-        try (Cursor rows = resolver.query(VoiceMessages.SharedAudio.collection(), columns,
+        try (Cursor rows = resolver.query(collection, columns,
                 MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[] {PREFIX + "%"}, null)) {
             if (rows == null) return 0;
             while (rows.moveToNext()) {
@@ -328,7 +343,7 @@ final class CallRecordings {
                 if (path != null && path.endsWith("/")) path = path.substring(0, path.length() - 1);
                 if (name == null || !name.startsWith(PREFIX) || !folder.equals(path)
                     || rows.isNull(3) || rows.getLong(3) * 1000 >= before) continue;
-                old.add(ContentUris.withAppendedId(VoiceMessages.SharedAudio.collection(), rows.getLong(0)));
+                old.add(ContentUris.withAppendedId(collection, rows.getLong(0)));
             }
         } catch (RuntimeException unreadable) {
             Settings.hookFailedPrivately(CallRecording.KEY, "Couldn't look over the saved recordings", unreadable);

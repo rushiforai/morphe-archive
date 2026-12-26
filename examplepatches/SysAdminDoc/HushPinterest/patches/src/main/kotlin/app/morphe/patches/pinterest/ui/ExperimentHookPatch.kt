@@ -56,9 +56,28 @@ internal fun experimentGroupLookup(): Method {
 /** See more and See less in a grid pin's long-press menu, both behind this one experiment (#69). */
 internal const val SEE_MORE_EXPERIMENT = "android_see_more_see_less_long_press"
 
-/** Whether Pinterest's own code still reads [experiment]. */
+/** The search field in the list Save to sheet. */
+internal const val BOARD_SEARCH_EXPERIMENT = "hfp_android_board_picker_searchbar"
+
+/** The box marked "AI tip" on a pin page, and the request for what it says. */
+internal const val AI_TIPS_EXPERIMENT = "android_closeup_genai_insights"
+
+/**
+ * The five tests that move the search bar to the bottom of the screen. Pinterest's one check for that
+ * layout says yes when any of them is on, and the bottom bar drops Create and Notifications for the same
+ * five, so the switch answers them together.
+ */
+internal val BOTTOM_SEARCH_EXPERIMENTS = listOf(
+    "android_search_fos_parity_prefetching", "android_search_fos_parity_v3", "android_fos_global_i18n",
+    "android_search_fos2", "ads_l13d_main",
+)
+
+/**
+ * Whether Pinterest's own code still reads [experiment]. A class initializer doesn't count: one
+ * lists every experiment's name with its groups, whether or not anything asks for it.
+ */
 internal fun pinterestReads(experiment: String) =
-    methodsWithString(experiment).any { !it.definingClass.startsWith(EXTENSION_ROOT) }
+    methodsWithString(experiment).any { !it.definingClass.startsWith(EXTENSION_ROOT) && it.name != "<clinit>" }
 
 /** An experiment a HushPinterest switch answers for, still read by Pinterest's own code. */
 internal fun requireExperiment(patch: String, experiment: String) {

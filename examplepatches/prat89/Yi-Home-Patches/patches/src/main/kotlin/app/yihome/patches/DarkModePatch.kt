@@ -58,40 +58,7 @@ val darkModePatch = patch(
         // Reuse the actual YI Home LabelLayout row, including its style,
         // text appearance, native zjSwitch, margins, and built-in divider.
         // No new resource ID: the original ViewBinding remains unchanged.
-        document("res/layout/activity_app_settings.xml").use { doc ->
-            val groups = doc.documentElement.childNodes.let { nodes ->
-                (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
-            }.filter { it.tagName == "LinearLayout" }
-            val group = groups.singleOrNull { element ->
-                element.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11
-            } ?: throw PatchException("[YI Dark] Normal settings group missing")
-            val rows = group.childNodes.let { nodes ->
-                (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
-            }.filter { it.tagName == "com.xiaoyi.base.view.LabelLayout" }
-            fun id(row: Element) = row.getAttributeNS(NS, "id").substringAfterLast('/')
-            val network = rows.singleOrNull { id(it) == "llNetWork" }
-                ?: throw PatchException("[YI Dark] Network Usage row missing")
-            val decode = rows.singleOrNull { id(it) == "llDecode" }
-                ?: throw PatchException("[YI Dark] Hardware Decode row missing")
-            val template = rows.singleOrNull { id(it) == "llOptOutSplash" }
-                ?: throw PatchException("[YI Dark] Native switch template missing")
-            val pip = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_pip" }
-            val stream = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_stream_info" }
-            val quality = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_video_quality" }
-            val qualityDefault = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_default_quality" }
-            val autoplay = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_sd_autoplay" }
-            if (rows.indexOf(decode) != rows.indexOf(network) + 1 + listOfNotNull(pip, stream, quality, qualityDefault, autoplay).size)
-                throw PatchException("[YI Dark] Unexpected settings row order")
-            val row = template.cloneNode(true) as Element
-            row.removeAttributeNS(NS, "id")
-            val title = (0 until row.attributes.length).map { row.attributes.item(it) }
-                .singleOrNull { it.localName == "layout_title" || it.nodeName.substringAfter(':') == "layout_title" }
-                ?: throw PatchException("[YI Dark] Native label title missing")
-            title.nodeValue = "Dark Mode"
-            row.setAttributeNS(NS, "android:tag", TAG)
-            row.setAttributeNS(NS, "android:visibility", "gone")
-            group.insertBefore(row, pip ?: stream ?: quality ?: autoplay ?: decode)
-        }
+        addMorpheSettingsRows(MorpheSettingRow(TAG, "Dark Mode"))
 
         // Seed helper methods with a return; use the pinned Patcher assembler.
         fun method(definingClass: String, name: String, params: List<String>, registers: Int, body: String): MutableMethod {
@@ -142,7 +109,13 @@ val darkModePatch = patch(
             invoke-virtual {v3, v1}, $SWITCH->setChecked(Z)V
             const/4 v1, 0x0
             invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+            invoke-virtual {p0}, $SETTINGS->$MORPHE_SETTINGS_SHOW()V
             invoke-virtual {p0, v0}, $SETTINGS->yiPatchNightSettingsRows(Landroid/view/View;)V
+            sget v1, Lcom/ants360/yicamera/R${'$'}id;->llNetWork:I
+            invoke-virtual {p0, v1}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+            move-result-object v1
+            if-eqz v1, :done
+            invoke-virtual {p0, v1}, $SETTINGS->yiPatchNightSettingsRows(Landroid/view/View;)V
             :done
             nop
         """)
@@ -161,7 +134,7 @@ val darkModePatch = patch(
             instruction.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == SWITCH &&
                 ref.name == "setChecked" && ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "V"
         }
-        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..21 ||
+        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..22 ||
             checkedSites.size != 1 || switchOwner.methods.any { it.name == CLICK })
             throw PatchException("[YI Dark] Unexpected native switch structure")
         val click = method(SWITCH, CLICK, emptyList(), 3, """
@@ -210,9 +183,9 @@ val darkModePatch = patch(
             instruction.opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == SETTINGS &&
                 ref.name == "initView" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
         }
-        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..23 || sites.size != 1)
+        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..24 || sites.size != 1)
             throw PatchException("[YI Dark] Unexpected onCreate shape")
         create.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $SETTINGS->$INIT()V")
-        homeUiLog.info("[YI Dark] AppBaseTheme Force Dark enabled; native LabelLayout/zjSwitch inserted after Network Usage (API 31+)")
+        homeUiLog.info("[YI Dark] AppBaseTheme Force Dark enabled; native LabelLayout/zjSwitch in Morphe Settings (API 31+)")
     }
 }

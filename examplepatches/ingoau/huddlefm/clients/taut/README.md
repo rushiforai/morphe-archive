@@ -1,42 +1,47 @@
 # HuddleFM for Taut
 
-A [Taut](https://github.com/jeremy46231/taut) plugin that puts HuddleFM's controls in the huddle itself, drawn with Slack's own components. It talks to the bot over the huddle's Chime data channel, as [docs/data-channel.md](../../docs/data-channel.md) describes, so it needs nothing from the server but a HuddleFM in the huddle.
+Control HuddleFM from Slack’s huddle toolbar with [Taut](https://github.com/jeremy46231/taut). The plugin uses Slack’s own components and the huddle’s [Chime data channel](../../docs/data-channel.md). No extra server setup required.
 
 ## What it does
 
-- **In the huddle's toolbar**, after the thread button: the song playing, with its artwork, play/pause and next, shown as on while its popover is open. When the window is too narrow for that, a music note stands in for it, and narrower still, where Slack leaves out screen sharing, HuddleFM goes too. The toolbar is in the huddle's own window, or at the bottom of Slack's main window while that window is closed.
-- **A popover** from either holds the rest:
-  - the song, with a seek bar that shows the time under the pointer and volume, or **Play something** and **Load a saved session** when nothing is playing
-  - search, or a pasted link, to add songs. The sparkle beside it opens a page of what Slack's Add songs offers before anything's typed, in tabs: **Recommended**, **Recently added** and **Discover**. Someone who has linked Jellyfin can search it too, and pick a show's episodes or where to resume a film there.
-  - the queue, to drag into order, or double-click a song to play it now, with a menu on each to move it to the start or end, up or down, or remove it, and to keep an autoplay pick with **Add to queue**
-  - **Lyrics** beside the queue in music mode: the song's synced lyrics, the line being sung lit and kept in view, and a click on a line jumping there
-  - **Take over** when nobody is host
-- **Settings**, in Session, Host and You tabs, show what each person may change: mode, volume, autoplay, loop, permissions, host and their own scrobbling. These come from the bot, so they match its Settings in Slack, which **Accounts and more in Slack** opens for linking accounts and the rest. **End session** asks, as Slack's does, whether to save the session for next time.
-- When HuddleFM isn't in the huddle, the note offers **Start HuddleFM**, which invites it like the huddle's Invite people does. It searches the workspace for users with HuddleFM in their name, so "HuddleFM [bot]" counts. If there's more than one, the popover asks which, and keeps that choice, which it offers again to change. The HuddleFM last heard in a huddle is the default.
-- A control someone may not use is greyed out, and says on hover who to ask. The bot still decides: when it says no, the popover says why.
-- **Media keys** play, pause, skip and go back, and the song shows in the system's media controls.
-- Everything counts as the user's own, as if they had used the player in Slack: the bot runs the same code for it, and its audit log notes it came over the data channel.
+The player sits next to the thread button in the huddle window, or at the bottom of Slack when that window is closed. It shows artwork, the current song, play/pause and next. In narrow windows it shrinks to a music note, then disappears when Slack hides screen sharing.
+
+Click the player or music note to open the controls.
+
+- Drag the seek bar, hover to preview a time or adjust the volume. When idle, choose **Play something** or **Load a saved session**.
+- Search or paste a link. Click the sparkle for **Recommended**, **Recently added** and **Discover**. With Jellyfin linked, you can also search your library, pick episodes and resume films.
+- Drag songs to reorder them or double-click to play now. Each song’s menu lets you move it up, down, first or last, remove it or keep an autoplay pick with **Add to queue**.
+- In music mode, **Lyrics** follows the current line. Click a line to jump to it.
+- Choose **Take over** if there’s no host.
+- **Settings** shows the same options you can change in Slack, grouped under **Session**, **Host** and **You**. Open **Accounts and more in Slack** to link accounts. **End session** lets you save before leaving.
+- **Start HuddleFM** invites the bot. The plugin searches for names containing HuddleFM and defaults to the last bot it heard. If several match, you can choose one and change it later.
+- Hover over a disabled control to see who can use it. If the bot declines a request, the player tells you why.
+- Use media keys to play, pause, skip or go back.
+
+The bot applies the same HuddleFM permissions as the Slack player and records your actions in the audit log as data channel events.
 
 ### Options
 
-In Slack's **Preferences → Taut → HuddleFM**:
+Find these under **Preferences → Taut → HuddleFM** in Slack.
 
-- **Shrink HuddleFM's message**: the player message in the huddle's thread shrinks to one line while the controls are in the toolbar. On by default.
-- **Hide HuddleFM's tile**: leaves the bot out of the huddle's grid. Its screen share in video mode still shows. Off by default.
-- **Hide captions of HuddleFM's music**: Slack transcribes the music too; this leaves the bot out of the captions over the huddle and in its Captions tab. On by default.
-- **Media keys**: control HuddleFM with the keyboard's media keys, and show its song in the system's media controls. On by default.
+- **Shrink HuddleFM’s message** collapses the thread player to one line while the toolbar player is visible. On by default.
+- **Hide HuddleFM’s tile** hides the bot in the grid. Video mode still shows the screen share. Off by default.
+- **Hide music captions** filters the bot out of the huddle overlay and Captions tab. On by default.
+- **Media keys** enables keyboard controls and shows the song in your system’s media controls. On by default.
 
 ## Build and install
 
-Download `HuddleFM.js`, built from `main`, from [the website](https://ingoau.github.io/huddlefm/#plugins), or copy its link there. The **Client plugins** workflow also builds it for every branch and pull request that changes it, as the `huddlefm-taut-plugin` artifact. To build it yourself, from a checkout of Taut after `npm install`:
+[Download `HuddleFM.js` or copy its link](https://ingoau.github.io/huddlefm/#plugins) for the latest build from `main`. For branches and PRs that change the plugin, get `huddlefm-taut-plugin` from the **Client plugins** workflow.
+
+For a local build, run `npm install` in a Taut checkout, followed by the build command below.
 
 ```sh
 npm run build:user-plugin -- /path/to/huddlefm/clients/taut/HuddleFM.tsx
 ```
 
-That writes `HuddleFM.js` next to the source. Install it from Slack's **Preferences → Taut**, turn it on, and join a huddle with HuddleFM. On desktop, `Ctrl`+`Alt`+`I` (`Cmd`+`Option`+`I`) opens DevTools, where the plugin logs with `[Taut] [HuddleFM]`.
+The build writes `HuddleFM.js` next to the source. Install and enable it in **Preferences → Taut**, then join a huddle with HuddleFM. Look for `[Taut] [HuddleFM]` in DevTools (`Ctrl`+`Alt`+`I` or `Cmd`+`Option`+`I`).
 
-To work on it, link `HuddleFM.tsx` and `../core` into a Taut checkout (`plugins/HuddleFM.tsx`, and `core` beside `plugins/`, as the workflow copies them) and run Taut's dev server, which rebuilds on every change.
+For live rebuilds, link `HuddleFM.tsx` to `plugins/HuddleFM.tsx` and `../core` to `core` beside `plugins/` in a Taut checkout. Start Taut’s dev server.
 
 ## How it's put together
 

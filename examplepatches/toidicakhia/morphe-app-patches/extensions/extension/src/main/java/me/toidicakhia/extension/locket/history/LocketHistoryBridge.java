@@ -35,6 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 
 /**
  * Native 2.5.2 History feed bridge hooked into {@code Lhq7.<init>(List<Lqi7>)},
@@ -325,8 +326,15 @@ public final class LocketHistoryBridge {
         if (uid == null || uid.trim().isEmpty()) {
             return "";
         }
-        String cached = KNOWN_FRIENDS.get(uid.trim());
-        return cached != null ? cached : "";
+        String key = uid.trim();
+        String cached = KNOWN_FRIENDS.get(key);
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
+        }
+        LocketFriendInfo.UserRecord user = LocketFriendInfo.findByUid(key);
+        String name = user != null ? user.originalDisplayName : null;
+        // UserRecord falls back to the uid when the profile has no name.
+        return name != null && !name.equals(key) ? name.trim() : "";
     }
 
     public static List<LocketHistoryMoment> getLastIndexedMomentsSnapshot() {
@@ -410,7 +418,7 @@ public final class LocketHistoryBridge {
             if (!moment.senderName.isEmpty()) {
                 KNOWN_FRIENDS.put(moment.authorUid, moment.senderName);
             } else {
-                KNOWN_FRIENDS.putIfAbsent(moment.authorUid, moment.authorUid);
+                KNOWN_FRIENDS.putIfAbsent(moment.authorUid, "");
             }
         }
     }
@@ -697,7 +705,8 @@ public final class LocketHistoryBridge {
             Field c = findField(cls, "c");
             Field d = findField(cls, "d");
             Field e = findField(cls, "e");
-            Field g = findField(cls, "g");
+            // 2.6.2 hm7: g repeats the moment identity; the sender name is h (null in the main feed).
+            Field h = findField(cls, "h");
             Field i = findField(cls, "i");
             Field j = findField(cls, "j");
             Field n = findField(cls, "n");
@@ -708,7 +717,7 @@ public final class LocketHistoryBridge {
             return new Wl7Accessor(a, b != null && b.getType() == String.class ? b : null,
                     c != null && c.getType() == String.class ? c : null,
                     d != null && d.getType() == String.class ? d : null, e,
-                    g != null && g.getType() == String.class ? g : null,
+                    h != null && h.getType() == String.class ? h : null,
                     i != null && i.getType() == boolean.class ? i : null,
                     j != null && j.getType() == boolean.class ? j : null,
                     n != null && n.getType() == String.class ? n : null, p);

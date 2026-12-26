@@ -56,79 +56,263 @@ private val PLAYER_ENHANCEMENTS_HELPER_SMALI = """
 .method public static filterOverlayState(Ljava/lang/String;I)I
     .locals 2
 
-    .line 18
-    if-eqz p0, :cond_34
+    if-eqz p0, :ret
 
     const/4 v0, 0x3
 
-    if-ne p1, v0, :cond_6
+    if-ne p1, v0, :check_endscreen
 
-    goto :goto_34
+    goto :ret
 
-    .line 19
-    :cond_6
+    :check_endscreen
     const-string v1, "player_overlay_creator_endscreen"
 
     invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v1
 
-    if-eqz v1, :cond_15
+    if-eqz v1, :check_watermark
 
     invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideEndscreen()Z
 
     move-result v1
 
-    if-eqz v1, :cond_15
+    if-eqz v1, :ret
 
-    .line 20
     return v0
 
-    .line 22
-    :cond_15
+    :check_watermark
     const-string v1, "player_overlay_featured_channel_watermark"
 
     invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v1
 
-    if-eqz v1, :cond_24
+    if-eqz v1, :check_autonav
 
     invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideWatermark()Z
 
     move-result v1
 
-    if-eqz v1, :cond_24
+    if-eqz v1, :ret
 
-    .line 23
     return v0
 
-    .line 25
-    :cond_24
+    :check_autonav
     const-string v1, "player_overlay_player_autonav_endscreen"
 
     invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
-    move-result p0
+    move-result v1
 
-    if-eqz p0, :cond_33
+    if-eqz v1, :check_suggested
 
     invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isDisableAutoplay()Z
 
-    move-result p0
+    move-result v1
 
-    if-eqz p0, :cond_33
+    if-eqz v1, :ret
 
-    .line 26
     return v0
 
-    .line 28
-    :cond_33
-    return p1
+    :check_suggested
+    const-string v1, "player_overlay_suggested_actions"
 
-    .line 18
-    :cond_34
-    :goto_34
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_info_teaser
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideSuggestedActions()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_info_teaser
+    const-string v1, "player_overlay_info_card_teaser"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :do_info_cards
+
+    const-string v1, "player_overlay_player_info_card_drawer"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_reaction_anim
+
+    :do_info_cards
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideInfoCards()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_reaction_anim
+    const-string v1, "player_overlay_timed_reaction_animation"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :do_reactions
+
+    const-string v1, "player_overlay_timed_reaction_live"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_seek_edu
+
+    :do_reactions
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideTimedReactions()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_seek_edu
+    const-string v1, "player_overlay_player_seek_edu"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :do_player_edu
+
+    const-string v1, "player_overlay_speedmaster_edu"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_paid
+
+    :do_player_edu
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHidePlayerEdu()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_paid
+    const-string v1, "player_overlay_paid_content"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :do_paid
+
+    const-string v1, "player_overlay_pip_paid_product_badge"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_comment_teaser
+
+    :do_paid
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHidePaidPromoOverlay()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_comment_teaser
+    const-string v1, "player_overlay_comment_teaser"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_product
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideCommentTeaser()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_product
+    const-string v1, "player_overlay_product_in_video"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :check_survey
+
+    const-string v1, "remove_ads"
+
+    invoke-static {v1}, Lapp/patchlab/settings/PatchLabPrefs;->isPatchInstalled(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :check_survey
+    const-string v1, "player_overlay_survey"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHidePromos()Z
+
+    move-result v1
+
+    if-eqz v1, :check_survey_ads
+
+    return v0
+
+    :check_survey_ads
+    const-string v1, "remove_ads"
+
+    invoke-static {v1}, Lapp/patchlab/settings/PatchLabPrefs;->isPatchInstalled(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v1
+
+    if-eqz v1, :ret
+
+    return v0
+
+    :ret
     return p1
 .end method
 """.trimIndent()

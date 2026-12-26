@@ -119,7 +119,23 @@ internal val recentSearchFilterPatch = patch {
             val constructor = mutableClassDefBy(owner).methods.single { candidate ->
                 candidate.name == "<init>" && candidate.parameterTypes.count { it.toString() == LIST_TYPE } == fields.size
             }
-            val instructions = checkNotNull(constructor.implementation).instructions.toList()
+            val implementation = checkNotNull(constructor.implementation)
+            val instructions = implementation.instructions.toList()
+            val parameterTypes = constructor.parameterTypes.map { it.toString() }
+            val receiver = implementation.registerCount - 1 - parameterTypes.sumOf { type ->
+                if (type == "J" || type == "D") 2.toInt() else 1.toInt()
+            }
+            var nextParameter = receiver + 1
+            val listArguments = parameterTypes.mapNotNull { type ->
+                val register = nextParameter
+                nextParameter += if (type == "J" || type == "D") 2 else 1
+                register.takeIf { type == LIST_TYPE }
+            }
+            val init = instructions.indices.single { i ->
+                val call = instructions[i] as? FiveRegisterInstruction ?: return@single false
+                instructions[i].opcode == Opcode.INVOKE_DIRECT && call.registerC == receiver &&
+                    (instructions[i] as? ReferenceInstruction)?.reference?.toString() == "Ljava/lang/Object;-><init>()V"
+            }
             val stores = instructions.indices.filter { index ->
                 val ins = instructions[index]
                 ins.opcode == Opcode.IPUT_OBJECT && ((ins as ReferenceInstruction).reference as FieldReference).type == LIST_TYPE
@@ -130,11 +146,13 @@ internal val recentSearchFilterPatch = patch {
                 val store = instructions[index]
                 val field = (store as ReferenceInstruction).reference as FieldReference
                 check(field.definingClass == owner && field.name == fields[i])
+                val assignment = store as TwoRegisterInstruction
+                check(index > init && assignment.registerB == receiver && assignment.registerA == listArguments[i]) {
+                    "Search list field is not initialized directly from its stock argument"
+                }
                 val handler = handlers[i] ?: continue
-                val register = (store as TwoRegisterInstruction).registerA
-                check(register != store.registerB && instructions.take(index).any { ins ->
-                    ins.opcode == Opcode.INVOKE_DIRECT && ((ins as ReferenceInstruction).reference as MethodReference).name == "<init>"
-                })
+                val register = assignment.registerA
+                assertRegistersNotWritten(instructions.take(index), intArrayOf(receiver, register), "Search list constructor")
                 constructor.addInstructions(index, """
                     invoke-static/range {v$register .. v$register}, $RECENT_FILTER->$handler($LIST_TYPE)$LIST_TYPE
                     move-result-object v$register

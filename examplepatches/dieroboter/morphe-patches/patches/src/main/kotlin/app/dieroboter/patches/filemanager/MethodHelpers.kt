@@ -45,7 +45,15 @@ internal fun BytecodePatchContext.noOpMethod(classType: String, name: String, pa
 
 /** Prepend a constant `true` return to a boolean method. */
 internal fun BytecodePatchContext.trueMethod(classType: String, name: String, parameters: String = "") {
-    fileManagerMethod(classType, name, parameters, "Z").addInstructions(
+    val method = fileManagerMethod(classType, name, parameters, "Z")
+    // The prepended block writes v0; a method with no registers at all
+    // would not assemble.
+    if ((method.implementation?.registerCount ?: 0) < 1) {
+        throw PatchException(
+            "File Manager anchor failed: $classType->$name has no v0 register."
+        )
+    }
+    method.addInstructions(
         0,
         "const/4 v0, 0x1\nreturn v0"
     )

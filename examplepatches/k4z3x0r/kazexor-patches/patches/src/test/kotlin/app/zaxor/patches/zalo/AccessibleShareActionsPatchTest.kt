@@ -62,11 +62,15 @@ class AccessibleShareActionsPatchTest {
         assertFalse(accessibleShareActionsPatch.default)
         assertTrue(accessibleShareActionsPatch.dependencies.isEmpty())
         val targets = checkNotNull(accessibleShareActionsPatch.compatibility).single().targets
-        assertEquals(2, targets.size)
+        assertEquals(3, targets.size)
         assertEquals(32, targets.single { it.version == "26.12.01" }.minSdk)
         val preview = targets.single { it.version == "26.12.02" }
         assertEquals(29, preview.minSdk)
         assertTrue(preview.isExperimental)
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 261202903), preview.versionCodes)
+        val r1 = targets.single { it.version == "26.12.02.r1" }
+        assertEquals(24, r1.minSdk)
+        assertTrue(r1.isExperimental)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 261202911), r1.versionCodes)
     }
 }

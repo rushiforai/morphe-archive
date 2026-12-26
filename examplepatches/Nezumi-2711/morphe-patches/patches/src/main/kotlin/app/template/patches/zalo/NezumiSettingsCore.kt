@@ -51,9 +51,10 @@ internal fun attachNezumiSettings(methodName: String) {
 /**
  * Once per patching run (the injected call doubles as the marker): bakes the bundle version into
  * `NezumiBuildInfo.version()`, starts the update checker from `MainApplication.attachBaseContext`,
- * adds the browser `<queries>` the page's links need and the Hugeicons drawables its rows use.
+ * adds the browser `<queries>` the page's links need and the Hugeicons drawables its rows use, and
+ * serves Google Maps from microG.
  */
-private fun installNezumiCore() {
+internal fun installNezumiCore() {
     val attach = mainApplicationAttachBaseContext()
     if (attach.implementation!!.instructions.any {
         (it as? ReferenceInstruction)?.reference?.toString() == UPDATE_CHECKER_INSTALL
@@ -66,6 +67,7 @@ private fun installNezumiCore() {
     addBrowserQueries()
     // The Hugeicons the page draws its rows with; same reasoning: once here, not per settings-row patch.
     addNezumiIcons()
+    installMicroGMaps()
     // Nezumi's rows in Zalo's own Settings search; skipped as a whole (with a warning) when Zalo's search code differs.
     installNezumiSearch()
 

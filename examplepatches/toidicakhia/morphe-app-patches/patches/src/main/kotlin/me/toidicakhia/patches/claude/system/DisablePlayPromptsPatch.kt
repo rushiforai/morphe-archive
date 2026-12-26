@@ -19,10 +19,10 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg87/b1;",
+    definingClass = "Lg86/b0;",
     name = "K",
     parameters = listOf(
-        "Lo97/b;",
+        "Lo96/b;",
         "Z",
     ),
     returnType = "V",
@@ -35,8 +35,8 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * failed task when Play services are unavailable, which callers handle;
  * the patch makes every request take that path.
  */
-private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lp04/p;", name = "B",
-    parameters = emptyList(), returnType = "Lo67/m;",
+private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lp03/p;", name = "B",
+    parameters = emptyList(), returnType = "Lo66/m;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("requestInAppReview (%s)"))
 
 private fun reviewFailureSmali(): String =
@@ -44,7 +44,7 @@ private fun reviewFailureSmali(): String =
         new-instance v0, Lcom/google/android/play/core/review/ReviewException;
         const/4 v1, -0x1
         invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
-        invoke-static {v0}, Lo67/q;->G(Ljava/lang/Exception;)Lo67/m;
+        invoke-static {v0}, Lo66/q;->G(Ljava/lang/Exception;)Lo66/m;
         move-result-object v0
         return-object v0
     """.trimIndent()

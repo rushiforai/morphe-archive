@@ -356,7 +356,8 @@ final class TwitchTurboFallback {
                 // Primary recovered: hand the stream back immediately.
                 if (TwitchTurboProxy.isPrimaryHealthyForReturn()) {
                     TwitchTurboProxy.markPrimaryRestored(session.channel);
-                    writeRedirect(client, TwitchTurboProxy.primaryServerUrl() + "/master/" + session.channel + ".m3u8", head);
+                    writeRedirect(client, TwitchTurboProxy.primaryMasterUrl(
+                            TwitchTurboProxy.primaryServerUrl(), session.channel), head);
                     return;
                 }
                 FetchOutcome outcome = fetchMaster(session);
@@ -393,10 +394,13 @@ final class TwitchTurboFallback {
                     return;
                 }
                 // Primary recovered mid-stream: redirect this variant's media playlist to the primary server.
-                if (index >= 0 && TwitchTurboProxy.isPrimaryHealthyForReturn()) {
+                // Luminous-style proxies hand out Twitch CDN media URLs in their master and have no
+                // /media/<channel>/<index>.m3u8 endpoint, so keep serving the working alt playlist.
+                if (index >= 0 && TwitchTurboProxy.isPrimaryHealthyForReturn()
+                        && !TwitchTurboProxy.isLuminousStyleServer(TwitchTurboProxy.primaryServerUrl())) {
                     TwitchTurboProxy.markPrimaryRestored(session.channel);
-                    writeRedirect(client, TwitchTurboProxy.primaryServerUrl()
-                            + "/media/" + session.channel + "/" + index + ".m3u8", head);
+                    writeRedirect(client, TwitchTurboProxy.primaryMediaUrl(
+                            TwitchTurboProxy.primaryServerUrl(), session.channel, index), head);
                     return;
                 }
                 String body = fetchAltMedia(session, index);
@@ -657,7 +661,7 @@ final class TwitchTurboFallback {
     private static String fetchPrimaryMaster(Session session) {
         String serverUrl = TwitchTurboProxy.primaryServerUrl();
         if (serverUrl == null || serverUrl.isEmpty()) return null;
-        FetchResult res = fetchPrimary(serverUrl + "/master/" + session.channel + ".m3u8");
+        FetchResult res = fetchPrimary(TwitchTurboProxy.primaryMasterUrl(serverUrl, session.channel));
         if (res.code != 200 || res.text == null) return null;
         String trimmed = res.text.trim();
         if (!trimmed.startsWith("#EXTM3U") || !trimmed.contains("#EXT-X-STREAM-INF")) return null;
@@ -876,7 +880,7 @@ final class TwitchTurboFallback {
                     rememberServed(session, index, text);
                     return text;
                 }
-                return strictFallback(session, index, state, site);
+                return strictFallback(session, index, state, site, text);
             }
             ParsedMedia pbp = null;
             if (hasAd(site)) {
@@ -890,9 +894,16 @@ final class TwitchTurboFallback {
                 return out;
             }
             if (!strict) return out != null ? out : text;
+            if (out == null && isMediaPlaylist(text) && !hasAdSignals(text)) {
+                // Clean playlist before any swap has been needed (state.aligner is created lazily):
+                // pass it through untouched and remember it as the last clean playlist.
+                state.lastSafe = text;
+                rememberServed(session, index, text);
+                return text;
+            }
             // Strict (ad guard) mode: never hand an ad-carrying playlist to the player. Serve the
             // last clean playlist until the on-device swap succeeds or the break ends.
-            return strictFallback(session, index, state, site);
+            return strictFallback(session, index, state, site, text);
         }
     }
 
@@ -902,12 +913,15 @@ final class TwitchTurboFallback {
         }
     }
 
-    private static String strictFallback(Session session, int index, SwapState state, ParsedMedia site) {
+    private static String strictFallback(Session session, int index, SwapState state, ParsedMedia site,
+                                         String upstreamText) {
         if (state != null && state.lastSafe != null) return state.lastSafe;
         String last = lastServedFor(session, index);
         if (last != null) return last;
-        // Nothing clean has been served yet for this variant (e.g. a preroll right at the start):
-        // return an empty live playlist so the player keeps polling instead of receiving ads.
+        // Nothing clean has been served yet for this variant (e.g. a preroll right at the start).
+        // Returning an empty live playlist makes the Twitch player report that the stream ended, so
+        // let the upstream playlist through this once (the ad stays this time, playback continues).
+        if (upstreamText != null && isMediaPlaylist(upstreamText)) return upstreamText;
         int td = site != null && site.targetDuration != null ? site.targetDuration : 6;
         int seq = site != null ? Math.max(0, site.mediaSeq) : 0;
         return "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:" + td

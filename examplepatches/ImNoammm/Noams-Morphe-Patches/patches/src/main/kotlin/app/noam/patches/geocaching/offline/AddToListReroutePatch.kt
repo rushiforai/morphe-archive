@@ -31,17 +31,10 @@ private object AddToListMenuFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/Menu;"),
 )
 
-private object AddToListPrepareMenuFingerprint : Fingerprint(
-    definingClass = "Lcom/groundspeak/geocaching/intro/activities/AddGeocacheToListActivity;",
-    name = "onPrepareOptionsMenu",
-    returnType = "Z",
-    parameters = listOf("Landroid/view/Menu;"),
-)
-
 /** onResume only calls this server-list refresh (onResume itself has no spare register). */
 private object AddToListRefreshFingerprint : Fingerprint(
     definingClass = "Lcom/groundspeak/geocaching/intro/activities/AddGeocacheToListActivity;",
-    name = "F",
+    name = "E",
     returnType = "V",
     parameters = emptyList(),
 )
@@ -87,21 +80,18 @@ internal val addToListReroutePatch = bytecodePatch(
         AddToListRefreshFingerprint.method.apply {
             addInstructionsWithLabels(0, guard, ExternalLabel("noam_stock_lifecycle", getInstruction(0)))
         }
-        // AppCompat prepares the menu even when creating it returned false, so guard both.
-        for (fingerprint in listOf(AddToListMenuFingerprint, AddToListPrepareMenuFingerprint)) {
-            fingerprint.method.apply {
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static/range { p0 .. p0 }, ${Constants.GC_OFFLINE_LIST}->isClaimed(Landroid/app/Activity;)Z
-                        move-result v0
-                        if-eqz v0, :noam_stock_menu
-                        const/4 v0, 0x0
-                        return v0
-                    """,
-                    ExternalLabel("noam_stock_menu", getInstruction(0)),
-                )
-            }
+        AddToListMenuFingerprint.method.apply {
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, ${Constants.GC_OFFLINE_LIST}->isClaimed(Landroid/app/Activity;)Z
+                    move-result v0
+                    if-eqz v0, :noam_stock_menu
+                    const/4 v0, 0x0
+                    return v0
+                """,
+                ExternalLabel("noam_stock_menu", getInstruction(0)),
+            )
         }
     }
 }

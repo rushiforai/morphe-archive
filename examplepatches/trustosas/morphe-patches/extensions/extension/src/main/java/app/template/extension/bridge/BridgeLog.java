@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * TEMPORARY diagnostics. Some ROMs drop app log lines, so every line is also appended to
+ * Debug log, only active when a "debug log" patch is applied. Some ROMs drop app log lines, so
+ * every line is also appended to
  * weather_bridge.log in the app's external files directory, which the shell can read.
  */
 public final class BridgeLog {
@@ -27,8 +28,16 @@ public final class BridgeLog {
     private BridgeLog() {
     }
 
+    /**
+     * Off in every build. The "debug log" patches rewrite this method to return true. While it
+     * is false, nothing is formatted, stored or written.
+     */
+    public static boolean enabled() {
+        return false;
+    }
+
     public static synchronized void init(Context context) {
-        if (context == null || appContext != null) {
+        if (!enabled() || context == null || appContext != null) {
             return;
         }
         Context app = context.getApplicationContext();
@@ -40,10 +49,16 @@ public final class BridgeLog {
     }
 
     public static void log(String message, Throwable error) {
+        if (!enabled()) {
+            return;
+        }
         log(message + (error == null ? "" : " :: " + error));
     }
 
     public static synchronized void log(String message) {
+        if (!enabled()) {
+            return;
+        }
         Log.w(TAG, message);
         String line = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date())
             + " [" + android.os.Process.myPid() + "] " + message;

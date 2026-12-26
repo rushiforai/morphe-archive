@@ -1,0 +1,224 @@
+name: Build, Sign & Release Vixa Keyboard
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      gboard_apk_url:
+        description: "Optional direct download URL for stock Gboard 18.8.3 arm64-v8a (.apk or .apkm)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build Patches, Sign APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up OpenJDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK & build-tools
+        uses: android-actions/setup-android@v4
+
+      - name: Ensure Android build-tools (zipalign, apksigner, aapt2) are installed
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "build-tools;35.0.0" "platforms;android-34" >/dev/null
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Grant execute permission for scripts
+        run: chmod +x pixelboard-patches/gradlew build.sh
+
+      - name: Read patch version
+        id: meta
+        run: |
+          PATCH_VERSION="$(grep -E '^version\s*=' pixelboard-patches/gradle.properties | cut -d'=' -f2 | tr -d '[:space:]')"
+          if [[ -z "$PATCH_VERSION" ]]; then
+            echo "::error::Could not determine version from pixelboard-patches/gradle.properties"
+            exit 1
+          fi
+          echo "patch_version=${PATCH_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=v${PATCH_VERSION}-vixa-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Compile extensions & patches fresh from source and run unit tests
+        env:
+          GITHUB_ACTOR: ${{ secrets.GH_PACKAGES_USER || github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          cd pixelboard-patches
+          ./gradlew clean :extensions:extension:testDebugUnitTest :patches:test :patches:buildAndroid --stacktrace
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vixa-keyboard-test-results
+          path: pixelboard-patches/**/build/test-results/**/TEST-*.xml
+          if-no-files-found: warn
+
+      - name: Stage freshly compiled .mpp bundle
+        run: |
+          PATCH_VERSION="${{ steps.meta.outputs.patch_version }}"
+          COMPILED_MPP="pixelboard-patches/patches/build/libs/patches-${PATCH_VERSION}.mpp"
+          if [[ ! -f "$COMPILED_MPP" ]]; then
+            COMPILED_MPP="$(ls pixelboard-patches/patches/build/libs/patches-*.mpp | grep -vE 'javadoc|sources' | head -n 1)"
+          fi
+          if [[ -z "$COMPILED_MPP" || ! -f "$COMPILED_MPP" ]]; then
+            echo "::error::Compiled .mpp bundle not found"
+            exit 1
+          fi
+          mkdir -p patches release-assets
+          cp "$COMPILED_MPP" patches/PixelBoard.mpp
+          cp "$COMPILED_MPP" "patches/patches-${PATCH_VERSION}.mpp"
+          cp "$COMPILED_MPP" release-assets/Vixa-Keyboard.mpp
+          cp "$COMPILED_MPP" "release-assets/patches-${PATCH_VERSION}.mpp"
+
+      - name: Check for stock Gboard base APK/APKM
+        id: base_apk
+        env:
+          INPUT_URL: ${{ inputs.gboard_apk_url }}
+          SECRET_URL: ${{ secrets.GBOARD_APK_URL }}
+          VAR_URL: ${{ vars.GBOARD_APK_URL }}
+          DEFAULT_URL: "https://github.com/shahariarmahfuz/Key/releases/download/base-gboard/com.google.android.inputmethod.latin_18.8.3.1022711984-release-arm64-v8a-176125038_1dpi_2feat_7a424640b9811cc5be6c82e6681c504a_apkmirror.com.apkm"
+        run: |
+          mkdir -p input
+          STOCK_URL="${INPUT_URL:-${SECRET_URL:-${VAR_URL:-$DEFAULT_URL}}}"
+          STOCK_PATH=""
+
+          if [[ -f "input/gboard.apk" ]]; then
+            STOCK_PATH="input/gboard.apk"
+          elif [[ -f "input/gboard.apkm" ]]; then
+            STOCK_PATH="input/gboard.apkm"
+          elif [[ -n "$STOCK_URL" ]]; then
+            case "$STOCK_URL" in
+              *.apkm* ) STOCK_PATH="input/gboard.apkm" ;;
+              * ) STOCK_PATH="input/gboard.apk" ;;
+            esac
+            echo "Downloading stock Gboard base package..."
+            curl -fL --retry 3 --retry-delay 5 -o "$STOCK_PATH" "$STOCK_URL"
+            if [[ "$STOCK_PATH" == "input/gboard.apk" ]] && unzip -l "$STOCK_PATH" 2>/dev/null | grep -qE 'split_config.*\.apk'; then
+              mv "$STOCK_PATH" input/gboard.apkm
+              STOCK_PATH="input/gboard.apkm"
+            fi
+          fi
+
+          if [[ -n "$STOCK_PATH" && -s "$STOCK_PATH" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "path=${STOCK_PATH}" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No stock Gboard APK/APKM found. Publishing freshly compiled .mpp patch bundle only."
+          fi
+
+      - name: Download APKEditor for .apkm split merging
+        if: steps.base_apk.outputs.found == 'true' && endsWith(steps.base_apk.outputs.path, '.apkm')
+        run: |
+          mkdir -p tools
+          curl -fL --retry 3 --retry-delay 5 -o tools/APKEditor.jar \
+            "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar"
+
+      - name: Configure signing keystore (secret or ephemeral fallback)
+        if: steps.base_apk.outputs.found == 'true'
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.PIXELBOARD_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.PIXELBOARD_KEYSTORE_ALIAS }}
+          KEYSTORE_PASS: ${{ secrets.PIXELBOARD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.PIXELBOARD_KEY_PASSWORD }}
+        run: |
+          mkdir -p tools/patcher-data
+          if [[ -n "$KEYSTORE_B64" && -n "$KEYSTORE_PASS" ]]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/pixelboard-release.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+            echo "PIXELBOARD_KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+            echo "PIXELBOARD_KEYSTORE_ALIAS=${KEYSTORE_ALIAS:-pixelboard}" >> "$GITHUB_ENV"
+            echo "PIXELBOARD_KEYSTORE_PASSWORD=${KEYSTORE_PASS}" >> "$GITHUB_ENV"
+            echo "PIXELBOARD_KEY_PASSWORD=${KEY_PASS:-$KEYSTORE_PASS}" >> "$GITHUB_ENV"
+            echo "mode=secret" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=ephemeral" >> "$GITHUB_OUTPUT"
+            echo "::notice::PIXELBOARD_KEYSTORE_BASE64/PASSWORD not configured; build.sh will generate a fresh random-password keystore for signing. Set those secrets to keep in-place upgrade signatures stable across releases."
+          fi
+
+      - name: Patch, align, sign, and verify APK
+        if: steps.base_apk.outputs.found == 'true'
+        run: |
+          PATCH_VERSION="${{ steps.meta.outputs.patch_version }}"
+          ./build.sh "${{ steps.base_apk.outputs.path }}"
+          if [[ ! -s output/PixelBoard.apk ]]; then
+            echo "::error::Expected signed APK at output/PixelBoard.apk was not created"
+            exit 1
+          fi
+          cp output/PixelBoard.apk "release-assets/Vixa-Keyboard-${PATCH_VERSION}-${{ github.run_number }}.apk"
+          cp output/PixelBoard.apk release-assets/Vixa-Keyboard.apk
+
+      - name: Generate checksums and release notes
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cd ..
+
+          PATCH_VERSION="${{ steps.meta.outputs.patch_version }}"
+          TAG="${{ steps.meta.outputs.release_tag }}"
+          {
+            echo "## Vixa Keyboard ${TAG}"
+            echo ""
+            echo "Automated build from commit \`${{ github.sha }}\` (GPL-3.0, based on PixelBoard / Gboard 18.8.3)."
+            echo ""
+            echo "### Highlights"
+            echo "- Rebranded to **Vixa Keyboard** with minimalist obsidian/emerald adaptive vector icon (package name preserved for clean updates)"
+            echo "- **Quick Paste:** long-press Latin \`V\` to auto-paste (Bangla layout unaffected) + 1-tap **Paste** button in the keyboard menu"
+            echo "- **Smart Bangla / Banglish Voice Router:** ON = **বাংলা (Standard Google Voice Typing)**, OFF = **Avro/Banglish (Gemini Rambler)**, English always uses Rambler"
+            echo "- **Offline Smart Shortcuts:** \`=calc=\` inline calculator, \`;date\`, \`;bdate\`, \`;time\`, and on-device custom snippets (bypassed in password/OTP fields)"
+            echo "- **Power-Up Defaults:** 300 unpinned clipboard clips, **Never** default retention, **Number Row ON**, **200ms** long-press delay (first-run only)"
+            echo "- Removed dead Bengali S3/prompt experiments and diagnostic logging"
+            echo ""
+            if [[ "${{ steps.base_apk.outputs.found }}" == "true" ]]; then
+              echo "### Signing"
+              echo "- Keystore mode: \`${{ steps.signing.outputs.mode }}\`"
+            else
+              echo "> **Note:** Signed APK was skipped because no stock Gboard base APK/APKM was provided."
+            fi
+            echo ""
+            echo "### SHA-256 Checksums"
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-notes.md
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vixa-keyboard-release-assets
+          path: release-assets/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: Vixa Keyboard ${{ steps.meta.outputs.release_tag }}
+          body_path: release-notes.md
+          make_latest: true
+          files: release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

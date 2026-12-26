@@ -158,8 +158,8 @@ final class LiquidGlassRenderer {
             return color;
         }
         """;
-    private final float blurDp, bend, shine, tint;
-    private final int quality;
+    private float blurDp, bend, shine, tint;
+    private int quality;
     /**
      * V12.28: brightness of the content in the dark bar. Clear 10% -> 0.55, Balanced 25% -> 0.42,
      * Tinted 65% -> 0.28. At most 0.62, so white icons stay readable over a white page.
@@ -168,11 +168,22 @@ final class LiquidGlassRenderer {
         return Math.max(0.15f,Math.min(0.62f,0.42f-(tint-0.25f)*(tint<0.25f?0.87f:0.35f)));
     }
     LiquidGlassRenderer(float blurDp, float bend, float shine, float tint, int quality) {
+        configure(blurDp, bend, shine, tint, quality);
+    }
+    /**
+     * V12.44: new values for the same shader, for the preview in the settings. The bar itself keeps
+     * the values it was made with until the app restarts.
+     */
+    void configure(float blurDp, float bend, float shine, float tint, int quality) {
         this.quality = quality;
         this.blurDp = blurDp;
         this.bend = bend;
         this.shine = shine;
         this.tint = tint;
+        // The effects are made again on the next draw.
+        lastWidth = 0;
+        cachedBlur = null;
+        previousProgress = -1f;
     }
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
@@ -240,11 +251,6 @@ final class LiquidGlassRenderer {
         if (missing) {
             rawMissingRetries++;
             rawMissingSince = SystemClock.uptimeMillis();
-            if (rawMissingLogs < 12) { // V12.25.3 TEMPORARY diagnostics
-                rawMissingLogs++;
-                android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG backdrop missing, retry " + rawMissingRetries
-                        + " displaced=" + displaced);
-            }
         }
         lastScan = -10000L;
         return true;
@@ -253,7 +259,7 @@ final class LiquidGlassRenderer {
     // by the closing player. The native copy can then be empty although its bounds are not, which shows
     // the page through the bar without any glass. Asked again a few times, 150 ms apart.
     private boolean rawMissing;
-    private int rawMissingRetries, rawMissingLogs;
+    private int rawMissingRetries;
     private long rawMissingSince;
     private boolean rawSources;
     // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw

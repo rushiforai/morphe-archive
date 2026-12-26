@@ -296,8 +296,8 @@ public class PinManifestTest {
 
         JSONObject board = new JSONObject(PinManifest.json(entries.subList(0, 0), true, 0));
         assertEquals("board_loaded_pins", board.getString("scope"));
-        assertEquals(L10n.f("This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, "
-                + "of the kind chosen. Pins further down the board aren't in it.", BoardDownloads.PINS), board.getString("note"));
+        assertEquals(L10n.f("This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. "
+                + "Pins that hadn't, such as those in a section that wasn't opened, aren't in it.", BoardDownloads.PINS), board.getString("note"));
         assertEquals(0, board.getJSONArray("pins").length());
     }
 
@@ -333,7 +333,7 @@ public class PinManifestTest {
         assertFalse("an omitted link got in", html.contains("utm_source"));
 
         String board = PinManifest.bookmarks(entries.subList(0, 0), true, 0);
-        assertTrue(board, board.contains("up to " + BoardDownloads.PINS + ","));
+        assertTrue(board, board.contains("up to " + BoardDownloads.PINS + "."));
         assertFalse("an empty list still has a bookmark", board.contains("<A "));
     }
 

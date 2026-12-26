@@ -32,7 +32,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -68,7 +69,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -104,7 +106,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -140,7 +143,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -195,7 +199,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -231,7 +236,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -241,7 +247,7 @@
     },
     {
       "name": "Custom splash logo",
-      "description": "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked picture is built into the launch screen, so Android 12 and older and the first start after a force stop show it even with the switch off. Leave it empty for HushPinterest's logo, shown on Android 13 and newer. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked picture is built into the launch screen, so Android 12 and older and the first start after a force stop show it even with the switch off. Leave it empty for HushPinterest's logo, shown on Android 13 and newer. A switch of its own, Hide holiday animation, skips only the seasonal animation and keeps Pinterest's logo. Both start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -267,7 +273,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -313,7 +320,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -349,7 +357,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -385,7 +394,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -395,7 +405,7 @@
     },
     {
       "name": "Download board",
-      "description": "Adds Download board to a board's menu. It saves every pin Pinterest has loaded for that board, up to 500, and skips ones already in Download history, so you can keep a board without picking pins one at a time. Needs Download pins on too. Starts off. Turn it on in HushPinterest settings > Pin actions.",
+      "description": "Adds Download board to a board's menu. It loads the rest of the board for you, then saves up to 5,000 of its pins and skips ones already in Download history, so you can keep a board without picking pins one at a time. Needs Download pins on too. Board folders, a second switch, puts each board's pins in a folder with the board's name. Shuffle boards, a third, adds Shuffle to the same menu to mix up the pins loaded so far, and Original order puts them back. All three start off. Turn them on in HushPinterest settings > Pin actions.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -421,7 +431,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -457,7 +468,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -467,7 +479,7 @@
     },
     {
       "name": "Expand board list",
-      "description": "Opens the Save to sheet all the way up when you save a pin, so more of your boards show without dragging it. Board list height picks full screen, just tall enough for your boards or Pinterest's own height. The Save right away switch skips the short pause Pinterest takes after you tap a board. Both switches start off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Opens the Save to sheet all the way up when you save a pin, so more of your boards show without dragging it. Board list height picks full screen, just tall enough for your boards or Pinterest's own height. The Save right away switch skips the short pause Pinterest takes after you tap a board. Board search box brings out Pinterest's own search box once you have more than 10 boards. All three switches start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -493,7 +505,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -503,7 +516,7 @@
     },
     {
       "name": "Filter feed",
-      "description": "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out of your home feed. Muted pins and blocked people's pins can stay in place instead, blurred until you tap one. It can also open your boards on All saves instead of Pinterest's recommendations. Starts off. Set it up in HushPinterest settings > Feed.",
+      "description": "Lets you take video pins (photos and GIFs stay), pins that mention words you mute, pins from websites you mute and pins from people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out of your home feed. Muted pins and blocked people's pins can stay in place instead, blurred until you tap one. It can also open your boards on All saves instead of Pinterest's recommendations. Starts off. Set it up in HushPinterest settings > Feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -529,7 +542,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -565,7 +579,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -601,7 +616,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -638,7 +654,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -674,7 +691,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -684,7 +702,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Lets Google sign-in and push notifications go through microG-RE instead of Google Play services. Pick it only if microG-RE is on your phone. Without microG-RE, Google sign-in and push notifications stop working in the patched app. It brings Spoof signature for Google sign-in along. It isn't selected by default. Works as soon as you patch it in, with no switch.",
+      "description": "Lets Google sign-in and push notifications go through microG-RE instead of Google Play services. Pick it only if microG-RE is on your phone. Without microG-RE, Google sign-in and push notifications stop working in the patched app. MicroG 8 installs beside MicroG 7 under another name, so pick the one you have in the patch's MicroG version option. It brings Spoof signature for Google sign-in along. It isn't selected by default. Works as soon as you patch it in, with no switch.",
       "category": "Privacy",
       "use": false,
       "dependencies": [
@@ -710,13 +728,27 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microG",
+          "title": "MicroG version",
+          "description": "The microG-RE on your phone. The patched app only talks to the one you pick here.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG 7": "app.revanced",
+            "MicroG 8": "app.morphe"
+          }
+        }
+      ]
     },
     {
       "name": "Hide AI-labeled pins",
@@ -746,7 +778,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -756,7 +789,7 @@
     },
     {
       "name": "Hide Assistant",
-      "description": "Removes Pinterest's AI Assistant from search, boards and pins, so you don't get its buttons or its suggestion row. Regular search keeps working. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Removes Pinterest's AI Assistant from search, boards and pins, so you don't get its buttons or its suggestion row. Regular search keeps working. A second switch leaves out the box marked AI tip that Pinterest's AI writes on some pins. Both start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -782,7 +815,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -818,7 +852,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -854,7 +889,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -890,7 +926,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -926,7 +963,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -962,7 +1000,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -998,7 +1037,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1034,7 +1074,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1070,7 +1111,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1080,7 +1122,7 @@
     },
     {
       "name": "Hide navigation buttons",
-      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of conversations. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an Opening board row names the board tab Home opens on instead of All. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of conversations. The last puts the search bar back at the top on accounts where Pinterest moved it to the bottom. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an Opening board row names the board tab Home opens on instead of All. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -1106,7 +1148,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1142,7 +1185,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1178,7 +1222,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1214,7 +1259,45 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide recent apps preview",
+      "description": "Keeps Pinterest's picture off Android's recent apps screen, so the boards and searches you had open don't show there. Screenshots still work. Needs Android 13 or newer. Starts off. Turn it on in HushPinterest settings > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "HushPinterest settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.pinterest": [
+          "14.47.0"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Pinterest",
+          "packageName": "com.pinterest",
+          "description": null,
+          "appIconColor": 15073315,
+          "signatures": [
+            "341d6881b1ecf38361fbf8c8fbae0aa516b45375c39ef5e78b161869acc1bcfa"
+          ],
+          "targets": [
+            {
+              "version": "14.47.0",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1250,7 +1333,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1286,7 +1370,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1322,7 +1407,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1332,7 +1418,7 @@
     },
     {
       "name": "Hide shopping and product pins",
-      "description": "Hides shoppable pins, shopping stories, other people's shop boards and the Shop the look section under a pin. Your own boards stay. A second switch hides pins tagged Paid link. Good if you want to browse ideas, not products. Both start off. Turn them on in HushPinterest settings > Feed.",
+      "description": "Hides shoppable pins, shopping stories, other people's shop boards, the Shop the look section under a pin and a Deal Board tab on Home. Your own boards stay. A second switch hides pins tagged Paid link. Good if you want to browse ideas, not products. Both start off. Turn them on in HushPinterest settings > Feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -1358,7 +1444,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1394,7 +1481,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1430,7 +1518,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1466,7 +1555,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1502,7 +1592,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1537,7 +1628,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1573,7 +1665,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1609,7 +1702,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1645,7 +1739,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1655,7 +1750,7 @@
     },
     {
       "name": "Long-press download",
-      "description": "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons out of that menu, one swaps the round menu for Pinterest's list, and three more add buttons: View, which shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, Copy, which puts the full-size picture on the clipboard, and Delete, only on your own pins, which opens Pinterest's own question before anything is removed. With Keep the long-press menu open on, the round menu stays open when you lift your finger without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
+      "description": "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons out of that menu, one choice picks Pinterest's round menu or its list, and three more add buttons: View, which shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, Copy, which puts the full-size picture on the clipboard, and Delete, only on your own pins, which opens Pinterest's own question before anything is removed. With Keep the long-press menu open on, the round menu stays open when you lift your finger without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -1682,7 +1777,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1718,7 +1814,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1754,7 +1851,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1790,7 +1888,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1826,7 +1925,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1862,7 +1962,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1898,7 +1999,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1934,7 +2036,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -1944,7 +2047,7 @@
     },
     {
       "name": "Show image size",
-      "description": "Shows a picture's width and height, its file size or both under it when you open a pin, beside the posted date when that's on. Those are for the largest copy Pinterest sends the app, marked Original when that's the original upload. Pick the original a download saves instead and it reads the start of that file, the original when Pinterest's media host has it. A file size takes one HEAD request to Pinterest's media host per pin, and the original a few HEAD requests and one partial download. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Shows a picture's width and height, its file size or both under it when you open a pin, with its file type, beside the posted date when that's on. Those are for the largest copy Pinterest sends the app, marked Original when that's the original upload. Pick the original a download saves instead and it reads the start of that file, the original when Pinterest's media host has it. A file size takes one HEAD request to Pinterest's media host per pin, and the original a few HEAD requests and one partial download. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
       "category": "Pin page",
       "use": true,
       "dependencies": [
@@ -1970,7 +2073,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -2006,7 +2110,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -2042,7 +2147,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -2078,7 +2184,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -2114,7 +2221,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]
@@ -2150,7 +2258,8 @@
               "version": "14.47.0",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 14478010
+                "ARM64_V8A": 14478020,
+                "ARMEABI_V7A": 14478010
               }
             }
           ]

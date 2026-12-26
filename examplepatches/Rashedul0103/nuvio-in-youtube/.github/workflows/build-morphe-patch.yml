@@ -1,0 +1,101 @@
+name: Build and Publish Morphe Patch Bundle
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'morphe-patch/**'
+      - '.github/workflows/build-morphe-patch.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: morphe-patch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: morphe-patch
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK (API 35)
+        shell: bash
+        run: |
+          SDK_MANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "${SDK_MANAGER}" --licenses > /dev/null || true
+          "${SDK_MANAGER}" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Build Android Patch Bundle (.mpp)
+        run: gradle buildAndroid -PpatchVersion="1.0.${{ github.run_number }}" --no-daemon --stacktrace
+
+      - name: Prepare release artifacts and checksums
+        id: meta
+        run: |
+          VERSION="v1.0.${{ github.run_number }}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          mkdir -p release-artifacts
+          cp patches/build/libs/*.mpp release-artifacts/
+          if [ -f patches-list.json ]; then
+            cp patches-list.json release-artifacts/
+          elif [ -f patches/build/patches-list.json ]; then
+            cp patches/build/patches-list.json release-artifacts/
+          fi
+          MPP_PATH="$(find release-artifacts -maxdepth 1 -name '*.mpp' | sort | head -n 1)"
+          if [ -z "${MPP_PATH}" ]; then
+            echo "No .mpp bundle found in patches/build/libs/" >&2
+            exit 1
+          fi
+          MPP_FILE="$(basename "${MPP_PATH}")"
+          VERSION_NUM="${VERSION#v}"
+          sha256sum "release-artifacts/${MPP_FILE}" > release-artifacts/SHA256SUMS.txt
+          cat > release-artifacts/patches-bundle.json <<EOF
+          {
+            "created_at": "$(date -u +%Y-%m-%dT%H:%M:%S)",
+            "description": "TubeStream Stremio inside YouTube patch bundle (build ${{ github.run_number }})",
+            "download_url": "https://github.com/${{ github.repository }}/releases/download/${VERSION}/${MPP_FILE}",
+            "signature_download_url": "",
+            "version": "${VERSION_NUM}"
+          }
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: "TubeStream Patch ${{ steps.meta.outputs.version }}"
+          make_latest: 'true'
+          generate_release_notes: true
+          files: morphe-patch/release-artifacts/*
+
+      - name: Commit patches-bundle.json to main
+        working-directory: .
+        run: |
+          cp morphe-patch/release-artifacts/patches-bundle.json patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          if git diff --cached --quiet; then
+            echo "patches-bundle.json unchanged"
+          else
+            git commit -m "chore: update patches-bundle.json to ${{ steps.meta.outputs.version }} [skip ci]"
+            git push origin HEAD:main
+          fi

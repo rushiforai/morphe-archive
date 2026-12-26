@@ -1,11 +1,15 @@
 package app.template.extension.zalo.messages;
 
+import android.app.Notification;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import app.template.extension.zalo.buglog.NezumiLog;
@@ -161,6 +165,49 @@ public final class OfficialAccounts {
             return isOfficialAccount(uid, stored, profile);
         } catch (RuntimeException | LinkageError failure) {
             NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "notification OA check failed", failure);
+            return false;
+        }
+    }
+
+    /** Zalo's own promotion accounts, as {@link #isPromoSender} normalizes a title. */
+    private static final Set<String> PROMO_SENDERS = new HashSet<>(Arrays.asList(
+        "zstyle", "zbusiness", "zalostyle", "zalobusiness", "zalozstyle", "zalozbusiness"));
+
+    /** Group chats and calls keep notifying even when their title is a promotion account's name. */
+    private static final Set<String> NEVER_PROMO_TYPES = new HashSet<>(Arrays.asList(
+        "chat_group", "group_reaction", "incoming_call", "incall", "miss_call_zalo", "miss_call_native",
+        "miss_call_stranger_zalo", "miss_call_stranger_native"));
+
+    /** True when {@code title} is the name of zStyle or zBusiness, ignoring case, spaces and punctuation. */
+    static boolean isPromoSender(String type, CharSequence title) {
+        if (title == null || (type != null && NEVER_PROMO_TYPES.contains(type))) return false;
+        return PROMO_SENDERS.contains(title.toString().toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", ""));
+    }
+
+    /**
+     * Hook where Zalo posts every notification (pzu.f), for those that do not pass
+     * {@link #shouldSuppressNotification}: refreshed chat notifications and server pushes that carry
+     * their own title. Any failure shows the notification.
+     */
+    public static boolean shouldSuppressPost(Notification notification) {
+        try {
+            Bundle extras = notification == null ? null : notification.extras;
+            if (extras == null) return false;
+            Context context = ZaloEnv.appContext(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+            if (context == null || !isOAMessagesMuted(context)) return false;
+            String type = extras.getString("EXTRA_KEY_TYPE");
+            boolean suppress = isPromoSender(type, extras.getCharSequence(Notification.EXTRA_TITLE));
+            // The sub type of a 1-1 chat notification is the conversation uid.
+            if (!suppress && ("chat_1_1".equals(type) || "hidden".equals(type))) {
+                suppress = isOfficialAccount(context, extras.getString("EXTRA_KEY_SUB_TYPE"));
+            }
+            if (suppress) {
+                NezumiLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts",
+                    "notification suppressed at post, type=" + type);
+            }
+            return suppress;
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "post OA check failed", failure);
             return false;
         }
     }

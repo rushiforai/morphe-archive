@@ -109,7 +109,7 @@ signing keys like Runna 9.1.0 do not silently use the wrong signer.
 
 ## OpenStreetMap base map (no API key) (9.1.0, 2026-12-20)
 
-**What ships:** `OpenStreetMap base map (no API key)` (`com.runbuddy.prod`, `default = false`,
+**What ships:** `OpenStreetMap base map (no API key)` (`com.runbuddy.prod`, `default = true`,
 no options). Enable it in Morphe Manager for a keyless map; it requires internet access for
 the selected tile provider and shows that provider's attribution. It is off by default so
 stock builds and the Google-key path are unchanged unless chosen.

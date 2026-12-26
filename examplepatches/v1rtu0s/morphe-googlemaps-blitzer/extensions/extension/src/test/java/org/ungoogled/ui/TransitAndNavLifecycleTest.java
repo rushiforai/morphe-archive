@@ -21,6 +21,7 @@ final class TransitAndNavLifecycleTest {
         testLiveDrivingHeartbeatOverridesStaleNonDrivingSignal();
         testDirectionsRecordNullOutsideNavResetsRouteState();
         testTransitLookupAndClosePreservesPinsAcrossAllRecoveryPaths();
+        testActiveDrivingNavAlwaysUsesOverlayPinsWithoutDoubleNativePins();
     }
 
     private static void testTransitSessionSuppressesAlertsWithoutKillingBrowsePins() {
@@ -247,5 +248,77 @@ final class TransitAndNavLifecycleTest {
         SavedOnMap.withLocal(stalledGen, Collections.emptyList());
         TestHarness.assertFalse(SavedOnMap.isNativePinsFailsafeActive(),
                 "failsafe must disengage automatically once native withLocal() recovers");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void testActiveDrivingNavAlwaysUsesOverlayPinsWithoutDoubleNativePins() {
+        TestHarness.resetAllState();
+        TestHarness.ensureApp();
+        MobileSpeedCameras.ON = true;
+        MobileSpeedCameras.MAP = true;
+        MobileSpeedCameras.NAV = true;
+        MobileSpeedCameras.RENDER_MODE = MobileSpeedCameras.RENDER_NATIVE;
+
+        MobileSpeedCameras.MobileCamera camAhead = TestHarness.makeCam(
+                "blz:active_nav_pin", 52.5236, 13.4050,
+                MobileSpeedCameras.KIND_MOBILE_SPEED, "50 km/h", 50, "Torstr.", 4);
+        BlitzerApiClient.cached = Collections.singletonList(camAhead);
+        MapsCameraBridge.lastLiveCamLat = 52.5200;
+        MapsCameraBridge.lastLiveCamLng = 13.4050;
+
+        Object gen = new Object();
+        SavedOnMap.registerGenerator(gen);
+        SavedOnMap.shown(gen, true);
+
+        Location loc = TestHarness.makeLocation(52.5200, 13.4050, 12.0f, 0f);
+        MobileSpeedCameras.lastLocation = loc;
+        MobileSpeedCameras.currentHeading = 0f;
+        MobileSpeedCameras.currentSpeedMs = 12.0f;
+
+        // 1. Entering active driving nav in default RENDER_NATIVE mode must engage overlay pins
+        MobileSpeedCameras.applyNavigatingState(true);
+        Looper.drainMainLooper();
+        TestHarness.assertTrue(MobileSpeedCameras.isRealNavPinOverlayActive(),
+                "active driving nav in RENDER_NATIVE mode must activate overlay pin rendering");
+        TestHarness.assertTrue(!MobileSpeedCameras.navVisibleRoadMarkers(10).isEmpty(),
+                "navVisibleRoadMarkers(10) must return the camera ahead during active driving nav");
+
+        // 2. Native generator stays hot (visible/overrideShown true) while avoiding duplicate pins in withLocal()
+        TestHarness.assertTrue(SavedOnMap.visible(gen, false),
+                "SavedOnMap.visible(gen, false) must stay true during active nav for instant browse recovery");
+        TestHarness.assertTrue(SavedOnMap.overrideShown(gen, false),
+                "SavedOnMap.overrideShown(gen, false) must stay true during active nav for instant browse recovery");
+        List<Object> navWithLocal = (List<Object>) SavedOnMap.withLocal(gen, Collections.emptyList());
+        TestHarness.assertEquals(0, navWithLocal.size(),
+                "SavedOnMap.withLocal() must not inject duplicate mobile pins while real nav overlay owns rendering");
+
+        // 3. MAP-only (NAV = false) keeps active nav pins visible on the overlay
+        MobileSpeedCameras.NAV = false;
+        MobileSpeedCameras.invalidateMemoizedLists();
+        TestHarness.assertTrue(MobileSpeedCameras.isRealNavPinOverlayActive(),
+                "MAP-only mode during active driving nav must keep overlay pins active");
+        TestHarness.assertTrue(!MobileSpeedCameras.navVisibleRoadMarkers(10).isEmpty(),
+                "MAP-only mode during active driving nav must still return nav road markers");
+        MobileSpeedCameras.NAV = true;
+
+        // 4. Transit navigation suppresses overlay pins
+        Steer.onLiveDrivingStyle(false);
+        Looper.drainMainLooper();
+        TestHarness.assertFalse(MobileSpeedCameras.isRealNavPinOverlayActive(),
+                "Transit nav must deactivate driving nav overlay pins");
+        TestHarness.assertEquals(0, MobileSpeedCameras.navVisibleRoadMarkers(10).size(),
+                "Transit nav must return 0 nav road markers");
+
+        // 5. Exiting navigation immediately restores native browse + personal pins
+        MobileSpeedCameras.applyNavigatingState(false);
+        MobileSpeedCameras.invalidateMemoizedLists();
+        Looper.drainMainLooper();
+        TestHarness.assertFalse(MobileSpeedCameras.isRealNavPinOverlayActive(),
+                "exiting nav must deactivate real nav pin overlay");
+        List<Object> browseAfterNav = (List<Object>) SavedOnMap.withLocal(gen, Collections.singletonList("maps:saved_home"));
+        TestHarness.assertTrue(browseAfterNav.contains("maps:saved_home"),
+                "personal saved place must be restored after exiting active nav");
+        TestHarness.assertTrue(browseAfterNav.size() >= 2,
+                "Blitzer pin must be restored in SavedOnMap.withLocal() immediately after exiting active nav");
     }
 }

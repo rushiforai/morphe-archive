@@ -34,8 +34,8 @@ tar -xzf "$tools/actionlint.tar.gz" -C "$tools" actionlint
 chmod +x "$tools/ktlint" "$tools/shfmt"
 export PATH="$tools:$PATH" # actionlint runs shellcheck on workflow scripts
 
-java_files=(extension/*.java scripts/*.java)
-shell_files=(*.sh)
+java_files=(extension/*.java scripts/*.java tests/android/*.java)
+shell_files=(*.sh tests/android/*.sh)
 status=0
 run() { "$@" || status=1; }
 if $fix; then

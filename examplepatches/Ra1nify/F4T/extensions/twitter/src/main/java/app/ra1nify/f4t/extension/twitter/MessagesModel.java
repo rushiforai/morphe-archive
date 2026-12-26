@@ -115,8 +115,15 @@ public final class MessagesModel {
         public final List<Long> blockedByVersions = new ArrayList<>();
         public int verifiedPeerCount;
         public boolean hasKeyMaterial;
+        public int encryptedConversationCount;
         public String hostBackupState = "";
         public boolean hostBridgeAvailable;
+
+        /** True when XChat has ever been used on this account (keys or encrypted conversations). */
+        public boolean hasXchatData() {
+            return hasLocalKeypair || hasKeyMaterial || blockedConversationCount > 0
+                    || encryptedConversationCount > 0;
+        }
     }
 
     /** Result of a host Juicebox PIN / recovery-code unlock attempt. */

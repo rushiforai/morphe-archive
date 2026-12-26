@@ -42,6 +42,7 @@ import app.morphe.extension.facebook.profile.BulkDelete.End;
 import app.morphe.extension.facebook.profile.BulkDelete.Item;
 import app.morphe.extension.facebook.profile.BulkDelete.Kind;
 import app.morphe.extension.facebook.profile.BulkDelete.Progress;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.profile.OwnArchivedStories;
 import app.morphe.extension.facebook.profile.OwnPosts;
 import app.morphe.extension.facebook.settings.RecentlyWatchedScreen.Host;
@@ -55,7 +56,7 @@ import app.morphe.extension.shared.Utils;
  *
  * <p>Posts and Shared posts pick the kinds, From and To pick the dates, and Select all ticks every post the
  * filters show. The list is the check: Delete deletes exactly the ticked posts the filters show at
- * that moment, nothing else, one every 3 seconds ({@link BulkDelete}), and the line under the list
+ * that moment, nothing else, 3 to 6 seconds apart ({@link BulkDelete}), and the line under the list
  * counts them off. Stop ends the run before its next delete, the day's limit ends it on its own, and
  * a toast says how it ended. No question is asked before anything is deleted: the list you just
  * read is the question. The button stays off on a build the patch couldn't fill.
@@ -179,8 +180,8 @@ public final class DeleteOwnPostsScreen {
         return L10n.f("Deleted %1$d of %2$d, %3$d failed", progress.deleted, progress.total, progress.failed);
     }
 
-    /** The toast at a run's end. */
-    static String endToast(Progress progress, End end) {
+    /** The toast at a run's end, the list's or Delete old posts on a schedule's. */
+    public static String endToast(Progress progress, End end) {
         switch (end) {
             case STOPPED:
                 return L10n.f("Stopped. Posts deleted: %1$d", progress.deleted);
@@ -426,6 +427,8 @@ public final class DeleteOwnPostsScreen {
                 running[0] = run;
                 refresh.run();
                 if (!picker.needsReview()) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
+                // A scheduled run of old posts ends first, so the two never pace side by side (#635).
+                OldPostsCleanup.byHand(run);
                 run.start();
             });
         }

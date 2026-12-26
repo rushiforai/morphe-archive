@@ -24,7 +24,7 @@ settings	Настройки HushMessenger
 preview_title	Предпросмотр интерфейса HushMessenger
 preview_notice	Предпросмотр интерфейса. Эти функции не меняют Messenger.
 mounted_build_mismatch	Патч сделан для Messenger %1$d, но в Android установлена версия %2$d. Для Root Mount пропатчите %2$d, иначе всплывающие чаты и другие экраны могут вылетать.
-gmscore_without_microg	Поддержка GmsCore встроена в патч, но microG-RE не установлен или выключен, поэтому Messenger не может получать уведомления через push-сервис Google. Установите microG-RE или пропатчите заново без поддержки GmsCore.
+gmscore_without_microg	Поддержка GmsCore встроена в патч, но %1$s не установлен или выключен, поэтому Messenger не может получать уведомления через push-сервис Google. Установите %1$s или пропатчите заново без поддержки GmsCore.
 open_messenger	Открыть Messenger
 back	Назад
 page_up	Страница вверх
@@ -165,6 +165,9 @@ call_recording_notify	Уведомлять о сохранении звонка
 call_recording_notify_help	Уведомление с именем файла, когда запись сохранена. Нажмите на него, чтобы прослушать запись, «Отправить в чат», чтобы отправить её в один из своих чатов, или «Поделиться», чтобы отправить её куда-то ещё.
 call_recording_hide_buttons	Скрывать «Пауза» и «Стоп» во время записи
 call_recording_hide_buttons_help	Кнопки «Пауза» и «Стоп» не показываются на экране звонка, пока он записывается. Остановите запись из её уведомления или завершив звонок. Если Messenger не может показывать уведомления или вы смахнёте это уведомление, кнопки вернутся.
+call_recording_video	Записывать и экран
+call_recording_video_help	Когда начинается запись, Android также просят записать экран. Если вы согласитесь, звонок сохранится одним видео со звуком обеих сторон в Movies/Messenger Calls или в выбранной папке вместо звукового файла. Android спрашивает каждый раз, и начиная с Android 14 этот вопрос ничем не обойти. Если вы откажетесь или видео не получится сделать, вы получите звуковой файл, как обычно. В запись попадает всё, что есть на экране, в том числе уведомления. Звонок, который записывается сам, пока Messenger в фоне, сохраняется только со звуком.
+call_recording_video_on	Идёт запись экрана
 call_recording_saved_channel	Сохранённые записи звонков
 call_recording_saved_title	Запись звонка сохранена
 call_recording_share	Поделиться
@@ -210,7 +213,7 @@ copy_transcript_failed	Не удалось скопировать расшифр
 local_pin_kept	Закреплено на этом телефоне
 local_pin_removed	Откреплено
 pinned_chats_by_activity	Сортировать закреплённые чаты по последнему сообщению
-pinned_chats_by_activity_help	Располагает закреплённые чаты по последнему сообщению, сначала самые новые: и те, что хранит Messenger, и те, что закреплены на этом телефоне. Остальные чаты остаются на своих местах.
+pinned_chats_by_activity_help	Располагает закреплённые чаты по последнему сообщению, сначала самые новые: и те, что хранит Messenger, и те, что закреплены на этом телефоне. Остальные чаты остаются на своих местах. Эта функция работает, даже если «Закреплять больше чатов» выключено, и тогда располагает те, что хранит Messenger.
 hidden_chats_hide	Скрыть из списка чатов
 hidden_chats_show	Показать в списке чатов
 hidden_chats_hidden	Скрыто из списка чатов
@@ -310,6 +313,81 @@ chat_export_header	Экспортировано %1$s из сообщений, к
 chat_export_cut	В этот файл помещаются только последние %1$d сообщений.
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	Чат
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Добавить в папку
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Изменить папки
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Папки чата «%1$s»
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Папок пока нет. Создайте папку здесь или нажмите и удерживайте чат в списке чатов и выберите «Добавить в папку».
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Папок пока нет. Назовите папку ниже, и этот чат попадёт в неё.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Название папки, например «Семья» или «Работа»
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Новая папка
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Папка создана
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d чат
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	Чатов: %d
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d чат, сейчас в списке чатов
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	Чатов: %d, сейчас в списке чатов
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Показать
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Показать все чаты
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Чаты
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Чаты в этой папке. Убранный отсюда чат останется в других ваших папках.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	В этой папке пока нет чатов. Нажмите и удерживайте чат в списке чатов и выберите «Добавить в папку».
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Убрать
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Переименовать
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Переименовать папку
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Удалить
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Папка «%1$s» удалена
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Сохранить
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Отмена
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Готово
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Показать в списке чатов
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Выберите папку или «Все чаты», чтобы снова видеть всё.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Все чаты
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (сейчас)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Настройки HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Показана папка «%1$s»
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Показаны все чаты
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Введите название папки
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Папка с таким названием уже есть
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Больше папок создать нельзя
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Не сохранено. Сначала откройте список чатов.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Папки чатов
+chat_folders.description	Добавляет «Добавить в папку» в меню, которое открывается, если нажать и удерживать чат, чтобы раскладывать чаты по своим папкам, например «Семья» или «Работа». Нажмите и удерживайте логотип Messenger вверху списка чатов, чтобы показать одну папку, и её название займёт место логотипа, пока вы не выберете «Все чаты». Папки хранятся на этом телефоне, а поиск и уведомления по-прежнему охватывают все чаты. Создавайте, переименовывайте и удаляйте папки ниже.
 message_actions_sent	Отправленные вами сообщения
 message_actions_got	Полученные сообщения
 message_actions_empty_sent	Нажмите и удерживайте отправленное вами сообщение, и его действия появятся здесь.
@@ -775,7 +853,7 @@ message_log_restore_failed	Не удалось вернуть журнал
 message_log_now	Только что
 message_log_ago	%s назад
 message_log_quiet_chats	Записывать чаты без уведомлений
-message_log_quiet_chats_help	Также записывает сообщения из чатов с выключенными уведомлениями и из чатов, которые вы ограничили, без уведомлений. Ограниченные зашифрованные чаты ничего не присылают на телефон, поэтому они по-прежнему видны, только когда вы ищете этого человека.
+message_log_quiet_chats_help	Также записывает сообщения из чатов с выключенными уведомлениями и из чатов, которые вы ограничили, без уведомлений. Если уведомления Messenger выключены в настройках Android, сообщает Facebook, что они включены, поэтому сообщения продолжают приходить на телефон для журнала, а Android по-прежнему ничего не показывает. Ограниченные зашифрованные чаты ничего не присылают на телефон, поэтому они по-прежнему видны, только когда вы ищете этого человека.
 message_log_save_expiring	Сохранять сообщения перед удалением
 message_log_save_expiring_help	Прямо перед тем, как журнал удалит сообщение, оно добавляется в текстовый файл в Download/Messenger, по одному файлу в месяц. Этот файл не зашифрован, поэтому приложения с доступом к вашим файлам могут его прочитать.
 message_log_search	Поиск по сообщениям и именам

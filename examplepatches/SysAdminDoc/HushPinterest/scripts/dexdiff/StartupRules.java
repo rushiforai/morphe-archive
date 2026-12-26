@@ -138,23 +138,24 @@ abstract class StartupRules extends SurveyRules {
     static final String HOLIDAY_EXPERIMENT = "android_holiday_launch_screen_animation";
 
     /**
-     * Custom splash logo (#66): the one static boolean method loading the holiday launch
-     * experiment asks the extension at each of its returns, the answer in and a new one out
-     * into the same register, and nothing reaches a return but through its ask. A build
-     * without that method is a build to look at.
+     * Custom splash logo (#66) and its Hide holiday animation switch (#75): the one static boolean
+     * method loading the holiday launch experiment asks the extension at each of its returns, the
+     * answer in and a new one out into the same register, and nothing reaches a return but through
+     * its ask. A build without that method, or with two, leaves the holiday switch out.
      */
     void holidayLaunch(Contract c) {
         String hook = c.strings.get(0);
         List<Method> gates = new ArrayList<>();
         for (Method m : clean.holding(HOLIDAY_EXPERIMENT))
             if (AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("Z") && m.getImplementation() != null) gates.add(m);
-        Method gate = unique(gates, "holiday launch gate");
-        if (gate == null) return;
+        if (gates.size() != 1) { capability(c.callee, false); return; }
+        Method gate = gates.get(0);
         long was = instructions(gate).stream().filter(i -> i.getOpcode() == Opcode.RETURN).count();
         Method m = actual(gate);
         List<Integer> sites = calls(m, hook, (int) was);
         if (m == null || was == 0 || sites.size() != was) {
             if (was == 0) fail("holiday launch gate " + gate + " never returns");
+            capability(c.callee, false);
             return;
         }
         List<Instruction> body = instructions(m);
@@ -169,6 +170,7 @@ abstract class StartupRules extends SurveyRules {
         }
         if (!asked) fail(hook + " doesn't take each answer of the holiday launch gate right at its return in " + m);
         else for (int at : sites) remove(m, at, at + 2);
+        capability(c.callee, asked);
     }
 
     /**

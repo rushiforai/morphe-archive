@@ -2,7 +2,7 @@
 
 [← Back to README](README.md)
 
-> **[v2.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v2.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **10 apps**
+> **[v3.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**64 patches** across **10 apps**
 
 These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
@@ -14,8 +14,8 @@ These tables describe the stable release linked above. For the exact compatibili
 
 | Patch | Description | Options |
 |---|---|---|
-| **Brams Keyboard GmsCore support** | Routes Google sign-in and Firebase Auth through microG RE instead of Google Play services. Requires microG RE installed. |  |
-| **Brams Keyboard Pro and points** | Unlocks local Brams Pass (Pro) features and max Brams Points, and neutralizes PairIP license checks. Server-side Firebase wallet/sync remains server-controlled. |  |
+| **Brams Keyboard GmsCore support** | Routes Google sign-in and Firebase Auth through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed. | • GmsCore vendor namespace |
+| **Brams Keyboard Pro and points** | Unlocks local Brams Pass / Brams Pass One (Pro) features and max Brams Points, and neutralizes PairIP license checks. Server-side Firebase wallet/sync remains server-controlled. |  |
 
 ## Browser (`com.internet.tvbrowser`)
 
@@ -46,9 +46,9 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 4.1.1267 | 4.1.1271 | 4.1.1272 | 4.1.1275 | 4.1.1276 | 4.1.1278 | 4.1.1280 | 4.1.1281 | 4.1.1282.1 | 4.1.1284 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-|  | Version 4.1.1271, build 217900. | Version 4.1.1272, build 218000. | Version 4.1.1275 beta, build 218300. | Version 4.1.1276 beta, build 218400. | Version 4.1.1278, build 218600. | Version 4.1.1280, build 218800. | Version 4.1.1281 beta, build 218900. | Version 4.1.1282.1, build 219001. | Version 4.1.1284 beta, build 219200. |
+| 4.1.1284 | 4.1.1287 | 4.1.1288 |
+| :---: | :---: | :---: |
+| Version 4.1.1284 beta, build 219200. | Version 4.1.1287, build 219500. | Version 4.1.1288, build 219600. |
 
 | Patch | Description | Options |
 |---|---|---|
@@ -65,7 +65,7 @@ These tables describe the stable release linked above. For the exact compatibili
 | **Expand posts** | Adds an option (off by default, turned on in BadFella Patches) to show posts expanded by default. Tapping the text collapses them. |  |
 | **Feed filters** | Adds optional feed filters (focus mode, celebrations, job cards, reposts, games, recommended posts, and more) in BadFella Patches. |  |
 | **Glass navigation bar** | Draws the navigation bar as a floating, translucent capsule with a spring selection pill and no press ripple. |  |
-| **GmsCore support** | Routes Google sign-in and push notifications through microG RE instead of Google Play services. Requires microG RE installed. |  |
+| **GmsCore support** | Routes Google sign-in and push notifications through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed. | • GmsCore vendor namespace |
 | **Hide ads** | Removes promoted, boosted and sponsored posts from the feed. |  |
 | **Hide bottom tabs** | Adds switches to take My Network and Jobs out of the bottom bar. |  |
 | **Hide Premium upsells** | Removes Premium and AI upsell cards and banners, including on profiles and the Me panel. |  |
@@ -112,13 +112,14 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 8.3.0.2 | 8.3.1.1 | 8.3.2.0 |
+| 8.3.1.1 | 8.3.2.0 | 8.3.3.1 |
 | :---: | :---: | :---: |
-| Version 8.3.0.2, build 8302. | Version 8.3.1.1, build 8311. | Version 8.3.2.0, build 8320. |
+| Version 8.3.1.1, build 8311. | Version 8.3.2.0, build 8320. | Version 8.3.3.1, build 8331. |
 
 | Patch | Description | Options |
 |---|---|---|
 | **Disable analytics collection** | Disables declared analytics and crash collection and removes advertising permissions. Keeps Firebase Messaging and location permissions. Does not guarantee zero tracking. |  |
+| **GmsCore support** | Routes Google sign-in, Google Calendar integration and push notifications through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed. | • GmsCore vendor namespace |
 | **Restore notifications** | Restores Firebase certificate metadata on re-signed apps, with an Android 17 compatible token setup. Push delivery still requires device testing. |  |
 | **Restore reminder alarms** | Restores task/reminder alarm scheduling on re-signed apps. |  |
 | **TickTick Premium** | Enables client-side premium features and limits. Does not grant server-side AI access or a subscription. |  |
@@ -139,8 +140,8 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 1.4.5 | 1.4.4 |
-| :---: | :---: |
+| 1.4.5 |
+| :---: |
 
 | Patch | Description | Options |
 |---|---|---|
@@ -157,9 +158,9 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 2.227 | 2.228 | 2.229 | 2.230 |
-| :---: | :---: | :---: | :---: |
-| Version 2.227, build 2026102307 (universal). | Version 2.228, build 2026110208 (universal). | Version 2.229, build 2026111701 (universal). | Version 2.230, build 2026112404 (universal). |
+| 2.229 | 2.230 | 2.232 |
+| :---: | :---: | :---: |
+| Version 2.229, build 2026111701 (universal). | Version 2.230, build 2026112404 (universal). | Version 2.232, build 2026121100 (universal). |
 
 | Patch | Description | Options |
 |---|---|---|
@@ -171,8 +172,8 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 2.9.0 |
-| :---: |
+| 2.9.0 | 2.9.1 |
+| :---: | :---: |
 
 | Patch | Description | Options |
 |---|---|---|

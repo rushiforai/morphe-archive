@@ -187,7 +187,7 @@ final class SvgRaster {
         }
     }
 
-    /** A colour or a url(#gradient) onto {@code paint}; false when it cannot be drawn. */
+    /** A color or a url(#gradient) onto {@code paint}; false when it cannot be drawn. */
     private static boolean applyPaint(Paint paint, String value, float alpha, Map<String, Element> defs) {
         Element gradient = reference(value, defs);
         if (gradient != null) {

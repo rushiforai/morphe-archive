@@ -10,6 +10,15 @@ import org.junit.Test;
 
 public class NotificationPrivacyShieldTest {
     @Test
+    public void onlyDirectAndGroupMessagesMayExposeAStableGroupingKey() {
+        assertTrue(NotificationPrivacyShield.groupableMessageType("chat_1_1"));
+        assertTrue(NotificationPrivacyShield.groupableMessageType("chat_group"));
+        assertFalse(NotificationPrivacyShield.groupableMessageType("hidden"));
+        assertFalse(NotificationPrivacyShield.groupableMessageType("incoming_call"));
+        assertFalse(NotificationPrivacyShield.groupableMessageType(null));
+    }
+
+    @Test
     public void normalizesModesCleanly() {
         assertEquals(NotificationPrivacyShield.MODE_OFF, NotificationPrivacyShield.normalizeMode(0));
         assertEquals(NotificationPrivacyShield.MODE_LOCK_SCREEN, NotificationPrivacyShield.normalizeMode(1));

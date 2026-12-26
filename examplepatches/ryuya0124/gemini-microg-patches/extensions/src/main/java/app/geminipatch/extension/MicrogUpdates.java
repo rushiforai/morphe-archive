@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** An advisory check only. This never downloads an APK or changes account access. */
 public final class MicrogUpdates {
     private static final String PROVIDER = MicrogConfig.PACKAGE;
-    private static final String API = "https://api.github.com/repos/MorpheApp/MicroG-RE/releases/latest";
+    private static final String API = "https://api.github.com/repos/MorpheApp/MicroG-RE/releases?per_page=100";
     private static final String RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases";
     private static final String PREFS = "morphe_microg_updates" + MicrogConfig.PREF_SUFFIX;
     private static final String TAG = "morphe.microg.update";
@@ -37,23 +37,46 @@ public final class MicrogUpdates {
     private MicrogUpdates() {}
 
     static String version(String tag) {
-        if (tag == null || !tag.matches("[vV]?[0-9]{1,8}([.][0-9]{1,8}){2}")) return null;
+        if (tag == null || !tag.matches("[vV]?[0-9]{1,8}([.][0-9]{1,8}){2}(-dev[.][0-9]{1,8})?")) return null;
         return Character.isDigit(tag.charAt(0)) ? tag : tag.substring(1);
     }
 
     static boolean older(String installed, String latest) {
         if (installed == null || latest == null) return false;
-        String[] a = installed.split("[.]");
-        String[] b = latest.split("[.]");
+        String[] a = installed.split("-dev[.]");
+        String[] b = latest.split("-dev[.]");
+        String[] aCore = a[0].split("[.]");
+        String[] bCore = b[0].split("[.]");
         for (int i = 0; i < 3; i++) {
-            int x = Integer.parseInt(a[i]), y = Integer.parseInt(b[i]);
+            int x = Integer.parseInt(aCore[i]), y = Integer.parseInt(bCore[i]);
             if (x != y) return x < y;
         }
-        return false;
+        int x = a.length == 1 ? Integer.MAX_VALUE : Integer.parseInt(a[1]);
+        int y = b.length == 1 ? Integer.MAX_VALUE : Integer.parseInt(b[1]);
+        return x < y;
     }
 
     static boolean shouldUpdate(String current, String latest) {
-        return latest != null && latest.startsWith(MicrogConfig.SERIES) && older(current, latest);
+        return latest != null && latest.startsWith(MicrogConfig.SERIES)
+                && (MicrogConfig.SERIES.equals("8.") || !latest.contains("-dev."))
+                && older(current, latest);
+    }
+
+    private static String releaseTag(JsonReader json) throws Exception {
+        String tag = null;
+        boolean draft = true, preview = true;
+        json.beginObject();
+        while (json.hasNext()) {
+            switch (json.nextName()) {
+                case "tag_name": tag = version(json.nextString()); break;
+                case "draft": draft = json.nextBoolean(); break;
+                case "prerelease": preview = json.nextBoolean(); break;
+                default: json.skipValue();
+            }
+        }
+        json.endObject();
+        return draft || (preview && !MicrogConfig.SERIES.equals("8."))
+                || tag == null || !tag.startsWith(MicrogConfig.SERIES) ? null : tag;
     }
 
     private static String fetch() throws Exception {
@@ -66,19 +89,14 @@ public final class MicrogUpdates {
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             if (connection.getResponseCode() != 200) return null;
             try (JsonReader json = new JsonReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
-                String tag = null;
-                boolean draft = true, preview = true;
-                json.beginObject();
+                String best = null;
+                json.beginArray();
                 while (json.hasNext()) {
-                    switch (json.nextName()) {
-                        case "tag_name": tag = version(json.nextString()); break;
-                        case "draft": draft = json.nextBoolean(); break;
-                        case "prerelease": preview = json.nextBoolean(); break;
-                        default: json.skipValue();
-                    }
+                    String candidate = releaseTag(json);
+                    if (candidate != null && (best == null || older(best, candidate))) best = candidate;
                 }
-                json.endObject();
-                return draft || preview ? null : tag;
+                json.endArray();
+                return best;
             }
         } finally {
             connection.disconnect();
@@ -126,12 +144,12 @@ public final class MicrogUpdates {
         if (current == null || current.startsWith("0.")) return;
         long now = System.currentTimeMillis();
         long next = prefs.getLong("next", 0);
-        String latest = version(prefs.getString("stable", null));
-        if (next <= now || next - now > 24 * HOUR) {
-            prefs.edit().remove("stable").putLong("next", now + HOUR).apply();
+        String latest = version(prefs.getString("latest", null));
+        if (latest == null || next <= now || next - now > 24 * HOUR) {
+            prefs.edit().remove("latest").putLong("next", now + HOUR).apply();
             latest = fetch();
             if (latest == null) return;
-            prefs.edit().putLong("next", now + 24 * HOUR).putString("stable", latest).apply();
+            prefs.edit().putLong("next", now + 24 * HOUR).putString("latest", latest).apply();
         }
         if (shouldUpdate(current, latest)) schedule(ref, permissionTag, Status.UPDATE, current, latest);
     }

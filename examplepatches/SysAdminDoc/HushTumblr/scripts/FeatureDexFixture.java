@@ -112,7 +112,7 @@ public final class FeatureDexFixture {
     private static final String PAGINATION_FRAGMENT = "Lcom/tumblr/ui/fragment/PaginationFragment;";
     private static final String PAGE_LINKS = "Lcom/tumblr/timeline/model/link/TimelinePaginationLink;";
     private static final String PAGE_LINK = "Lcom/tumblr/timeline/model/link/Link;";
-    private static final String LOAD_TYPE = "Lrgm;";
+    private static final String LOAD_TYPE = "Lman;";
     private static final String FEATURE = "Lfixture/Feature;";
     private static final String FEATURE_CHECK = "Lfixture/FeatureCheck;";
     private static final String FEATURE_SWITCHES = BASE + "flags/FeatureSwitches;";
@@ -142,9 +142,9 @@ public final class FeatureDexFixture {
     private static final String PHOTO_CONTAINER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoContainer;";
     private static final String PHOTO_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoViewHolder;";
     private static final String PHOTO_ROW_ITEM = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotosetRowItem;";
-    private static final String PHOTO_BINDER = "Lgva$a;";
-    private static final String GALLERY_BINDER = "Lzgf;";
-    private static final String GALLERY_ROW = "Lwgf;";
+    private static final String PHOTO_BINDER = "Lg9b$a;";
+    private static final String GALLERY_BINDER = "Le1g;";
+    private static final String GALLERY_ROW = "Lb1g;";
     private static final String ALT_TEXT = BASE + "ui/AltTextCaptions;";
     private static final String IMAGE_DESCRIPTION = BASE + "ui/HushImageDescription;";
     private static final String IMAGE_CONTAINER = BASE + "ui/HushImageContainer;";
@@ -154,15 +154,15 @@ public final class FeatureDexFixture {
     private static final Map<String, Boolean> FLAGS = new LinkedHashMap<>();
     /**
      * No fixture dex carries Explore's header presenter, the reblog trail entry, the Read more
-     * binder, the footer's count, the dashboard's tabs or a notes screen's arguments, so those
-     * capabilities are off.
+     * binder, the footer's count, the dashboard's tabs, a notes screen's arguments, a post text's
+     * gesture listener, the badge helper or Tumblr's event log, so those capabilities are off.
      */
     private static final Set<String> ABSENT = Set.of("exploreHeaderAd", "longTrailRows", "longPostExpand", "readableCounts",
-            "forYouTab", "replyKeyboard", "adSdkStartup", "liveRampStartup", "crashReports");
+            "forYouTab", "replyKeyboard", "adSdkStartup", "liveRampStartup", "crashReports", "krakenEvents", "postTextSelection", "nameBadges", "filteredCoverTags");
     private static final List<String> SMALL_CASES = new ArrayList<>();
     private static final String WRAPPED_TAGS = "Lcom/tumblr/ui/widget/PostCardWrappedTags;";
     private static final String TAG_CHIP = "Lcom/tumblr/ui/widget/TagChip;";
-    private static final String PHOTO_FILE = "Lcom/tumblr/rumblr/model/post/blocks/MediaItem;", BLOCK_POST = "Lum2;";
+    private static final String PHOTO_FILE = "Lcom/tumblr/rumblr/model/post/blocks/MediaItem;", BLOCK_POST = "Ljr2;";
     private static final String PHOTO_MENU = "Lphotomenu;", PAGE_PHOTO_MENU = "Lpagephotomenu;";
     private static final String TAG_LISTENER = "Lcom/tumblr/ui/widget/t$b;";
     private static final String TAG_NAVIGATION = "Lcom/tumblr/analytics/NavigationState;";
@@ -687,7 +687,7 @@ public final class FeatureDexFixture {
      * using it. Unless clean, the row and its card go over between the two.
      */
     private static void seenPostRows(Map<String, List<Method>> classes, String variant) {
-        String view = "Landroid/view/View;", hooks = BASE + "timeline/SeenPosts;", card = "Lwjk;", adapter = "Lfixture/PostAdapter;";
+        String view = "Landroid/view/View;", hooks = BASE + "timeline/SeenPosts;", card = "Ldal;", adapter = "Lfixture/PostAdapter;";
         // v0-v1 locals, this in v2, the holder in v3, the position in v4 and the payloads in v5.
         List<Instruction> fill = new ArrayList<>(List.of(invoke(Opcode.INVOKE_SUPER, ref("Lfixture/ListAdapter;", "J", VOID, LIST_HOLDER, "I", LIST), 2, 3, 4, 5),
                 invoke(Opcode.INVOKE_VIRTUAL, ref(adapter, "card", card, "I"), 2, 4), new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 5),
@@ -709,7 +709,7 @@ public final class FeatureDexFixture {
      */
     private static void photoMenu(Map<String, List<Method>> classes, String variant) {
         String view = "Landroid/view/View;", bundle = "Landroid/os/Bundle;", strings = "[Ljava/lang/String;", timelineable = "Lcom/tumblr/rumblr/model/Timelineable;";
-        String hooks = BASE + "ui/PhotoPress;", card = "Lwjk;", array = "Lcom/tumblr/R$array;", resources = "Landroid/content/res/Resources;";
+        String hooks = BASE + "ui/PhotoPress;", card = "Ldal;", array = "Lcom/tumblr/R$array;", resources = "Landroid/content/res/Resources;";
         boolean hooked = !variant.equals("clean");
         ImmutableInstruction11x answer = new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), object = new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0);
         classes.put(card, List.of(method(card, "l", timelineable, false, 2, List.of(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
@@ -812,7 +812,7 @@ public final class FeatureDexFixture {
         // v0-v3 locals, this in v4, the view in v5. Both branches jump to the last return.
         List<Instruction> click = new ArrayList<>(List.of(
                 new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, new ImmutableFieldReference(TAG_SCREEN, "BLOG", TAG_SCREEN)),
-                invoke(Opcode.INVOKE_STATIC, ref("Lbw2;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
+                invoke(Opcode.INVOKE_STATIC, ref("Lq03;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
         if (hooked && !variant.equals("missing")) click.addAll(List.of(
                 invoke(Opcode.INVOKE_STATIC, ref(BLOG_TAGS, "blogScreen", "Z", "I", OBJECT), variant.equals("wrong-answer") ? 1 : 0, 4),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
@@ -997,7 +997,7 @@ public final class FeatureDexFixture {
      * style's register and "uncast" leaves the cast out.
      */
     private static void postText(Map<String, List<Method>> classes, String variant) {
-        String drawer = "Lhrl;", style = "Lq5m;", font = "Lcom/tumblr/font/a;", maker = "Lzd9;", face = "Landroid/graphics/Typeface;",
+        String drawer = "Lzim;", style = "Lkzm;", font = "Lcom/tumblr/font/a;", maker = "Lsq9;", face = "Landroid/graphics/Typeface;",
                 spannable = "Landroid/text/SpannableStringBuilder;", helper = BASE + "ui/PlainPostText;";
         boolean hooked = !variant.equals("clean");
         // The formatter takes v2 to v5: the drawer's context, the text, the paragraph and its formats.
@@ -1024,6 +1024,7 @@ public final class FeatureDexFixture {
                     new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
             drawing.add(method(drawer, name, face, false, 4, body, CONTEXT, style));
         }
+        drawing.add(paragraphText(drawer, "clean"));
         classes.put(drawer, drawing);
         if (hooked) classes.put(helper, List.of(
                 method(helper, "font", OBJECT, true, 3, variant.equals("uncontrolled") ? List.of(new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2))
@@ -1033,14 +1034,62 @@ public final class FeatureDexFixture {
     }
 
     /**
+     * The same class's method that makes a paragraph's text, Fill in Y/N's readerNameText: it gets
+     * the Spannable factory, reads the block's string and has the factory make the text. Unless
+     * clean, the factory and the block go to the hook right after the factory is got, the answer
+     * back in the factory's register. "missing" leaves the hook out, "late" calls it after the
+     * string is read, "wrong-block" hands the factory over twice and "lost" drops the answer into
+     * the block's register.
+     */
+    private static Method paragraphText(String drawer, String variant) {
+        String factory = "Landroid/text/Spannable$Factory;", block = "Lcom/tumblr/rumblr/model/post/blocks/TextBlock;";
+        // The factory goes in v0, over this, and the block's string in v1, over the block.
+        List<Instruction> hook = List.of(invoke(Opcode.INVOKE_STATIC, ref(BASE + "ui/ReaderName;", "factory", factory, factory, OBJECT),
+                0, variant.equals("wrong-block") ? 0 : 1), new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, variant.equals("lost") ? 1 : 0));
+        boolean hooked = !variant.equals("clean") && !variant.equals("missing");
+        List<Instruction> body = new ArrayList<>(List.of(invoke(Opcode.INVOKE_STATIC, ref(factory, "getInstance", factory)),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0)));
+        if (hooked && !variant.equals("late")) body.addAll(hook);
+        body.addAll(List.of(invoke(Opcode.INVOKE_VIRTUAL, ref(block, "s", STRING), 1), new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1)));
+        if (variant.equals("late")) body.addAll(hook);
+        body.addAll(List.of(invoke(Opcode.INVOKE_VIRTUAL, ref(factory, "newSpannable", "Landroid/text/Spannable;", "Ljava/lang/CharSequence;"), 0, 1),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+        return method(drawer, "m", "Landroid/text/Spannable;", false, 2, body, block);
+    }
+
+    /** [postText] clean, its paragraph text made as [paragraphText]'s [variant] says, and the hook asking for the settings unless "uncontrolled". */
+    private static void readerText(Map<String, List<Method>> classes, String variant) {
+        String drawer = "Lzim;", factory = "Landroid/text/Spannable$Factory;", helper = BASE + "ui/ReaderName;";
+        postText(classes, "clean");
+        List<Method> drawing = new ArrayList<>(classes.get(drawer));
+        drawing.removeIf(m -> m.getName().equals("m"));
+        drawing.add(paragraphText(drawer, variant));
+        classes.put(drawer, drawing);
+        classes.put(helper, List.of(method(helper, "factory", factory, true, 3, variant.equals("uncontrolled")
+                ? List.of(new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1))
+                : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)),
+                factory, OBJECT)));
+    }
+
+    /**
      * What sets up Tumblr's tag screen, Quick tags' quickTagRow: the method that takes its views and
-     * reads the gap between the suggestions. Unless clean, the box, suggestions and tags go to the
-     * hook first. "missing" leaves it out, "late" calls it after the box is kept and "wrong-views"
-     * starts one view too far. The hook asks for the settings first unless "uncontrolled".
+     * reads the gap between the suggestions, and its class's method that takes the post. Unless
+     * clean, the box, suggestions and tags go to the hook first, and the screen and its post to the
+     * post hook. "missing" leaves the first out, "missing-post" the second, "late" calls the first
+     * after the box is kept, "wrong-views" starts one view too far and "wrong-post" hands the post
+     * alone. The hooks ask for the settings first unless "uncontrolled".
      */
     private static void tagScreen(Map<String, List<Method>> classes, String variant) {
-        String screen = "Lxhl;", box = "Landroid/widget/EditText;", group = "Landroid/view/ViewGroup;", helper = BASE + "ui/QuickTags;";
+        String screen = "Lk9m;", box = "Landroid/widget/EditText;", group = "Landroid/view/ViewGroup;", helper = BASE + "ui/QuickTags;";
         boolean hooked = !variant.equals("clean") && !variant.equals("missing");
+        // One local, then this in v1 and the post in v2.
+        List<Instruction> post = new ArrayList<>();
+        if (!variant.equals("clean") && !variant.equals("missing-post")) post.add(new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE,
+                variant.equals("wrong-post") ? 0 : 1, 2, ref(helper, "post", VOID, OBJECT, OBJECT)));
+        post.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0));
+        post.add(member(Opcode.IPUT_OBJECT, 0, 1, screen, "g", "Ljava/lang/String;"));
+        post.add(end());
+        Method posted = method(screen, "c", VOID, false, 3, post, "Lcom/tumblr/model/PostData;");
         Instruction hook = new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, variant.equals("wrong-views") ? 4 : 3, 3,
                 ref(helper, "bind", VOID, box, "Landroid/view/View;", group));
         List<Instruction> setup = new ArrayList<>();
@@ -1051,9 +1100,10 @@ public final class FeatureDexFixture {
         setup.add(end());
         // Two locals, then this in v2 and the views from v3.
         classes.put(screen, List.of(method(screen, "e", VOID, false, 9, setup, box, "Landroidx/recyclerview/widget/RecyclerView;", group,
-                "Landroid/widget/TextView;", group, "I")));
-        if (!variant.equals("clean")) classes.put(helper, List.of(method(helper, "bind", VOID, true, 4, variant.equals("uncontrolled") ? List.of(end())
-                : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), box, "Landroid/view/View;", group)));
+                "Landroid/widget/TextView;", group, "I"), posted));
+        List<Instruction> asks = variant.equals("uncontrolled") ? List.of(end()) : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end());
+        if (!variant.equals("clean")) classes.put(helper, List.of(method(helper, "bind", VOID, true, 4, asks, box, "Landroid/view/View;", group),
+                method(helper, "post", VOID, true, 3, asks, OBJECT, OBJECT)));
     }
 
     /**
@@ -1297,7 +1347,7 @@ public final class FeatureDexFixture {
                         new ImmutableFieldReference(PHOTO_BINDER, variant.equals("wrong-photo-field") ? "d" : "c", IMAGE_BLOCK)),
                 invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "photo", VOID, OBJECT, OBJECT), variant.equals("wrong-photo-holder") ? 3 : 2, 0)));
         photo.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0)); photo.add(end());
-        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Lwjk;", STRING)));
+        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Ldal;", STRING)));
         List<Instruction> gallery = new ArrayList<>(), full = new ArrayList<>();
         if (hooked && !variant.equals("missing-gallery")) gallery.add(invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "gallery", VOID, OBJECT, OBJECT),
                 2, variant.equals("wrong-gallery-image") ? 1 : 3));
@@ -1305,7 +1355,7 @@ public final class FeatureDexFixture {
                 variant.equals("wrong-clear-row") ? 5 : 6));
         gallery.add(end()); full.add(end());
         classes.put(GALLERY_BINDER, List.of(method(GALLERY_BINDER, "r", VOID, false, 4, gallery, CONTEXT, PHOTO_ROW_ITEM, IMAGE_BLOCK),
-                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lbho;", "Ld48;", "Lgoe;", GALLERY_ROW, "Lwjk;", "Lek2;")));
+                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lacp;", "Lke8;", "Lx6f;", GALLERY_ROW, "Ldal;", "Lto2;")));
     }
 
     private static void smallCase(File root, String name, Map<String, List<Method>> classes, String family, String reason) throws Exception {
@@ -1426,13 +1476,25 @@ public final class FeatureDexFixture {
                     : variant.equals("uncast") ? "answer isn't cast back to" : variant.equals("uncontrolled") ? "no compiled family control"
                     : "doesn't take what its rule hands it");
         }
-        for (String variant : List.of("good", "missing", "late", "wrong-views", "uncontrolled")) {
+        for (String variant : List.of("good", "missing", "late", "wrong-block", "lost", "uncontrolled")) {
+            reset(); enable("fillReaderName");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            readerText(classes, variant);
+            smallCase(root, "feature-small-reader-name-" + variant, classes, "fillReaderName", switch (variant) {
+                case "good" -> "";
+                case "missing" -> "has 0 calls";
+                case "late" -> "is not where its rule puts it";
+                case "uncontrolled" -> "no compiled family control";
+                default -> "doesn't take what its rule hands it";
+            });
+        }
+        for (String variant : List.of("good", "missing", "missing-post", "late", "wrong-views", "wrong-post", "uncontrolled")) {
             reset(); enable("quickTags");
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             tagScreen(classes, variant);
             smallCase(root, "feature-small-quick-tags-" + variant, classes, "quickTags", switch (variant) {
                 case "good" -> "";
-                case "missing" -> "has 0 calls";
+                case "missing", "missing-post" -> "has 0 calls";
                 case "late" -> "is not where its rule puts it";
                 case "uncontrolled" -> "no compiled family control";
                 default -> "doesn't take what its rule hands it";
@@ -1616,7 +1678,7 @@ public final class FeatureDexFixture {
 
     private static void postJsonPresence(Map<String, List<Method>> classes, boolean patched, String fault) {
         String adapter = POST.substring(0, POST.length() - 1) + "JsonAdapter;";
-        String[] parameters = new String[159]; Arrays.fill(parameters, "I"); parameters[158] = "Lp97;";
+        String[] parameters = new String[159]; Arrays.fill(parameters, "I"); parameters[158] = "Lhi7;";
         List<Method> model = new ArrayList<>(classes.get(POST));
         model.removeIf(m -> m.getName().equals("<init>") && m.getParameterTypes().size() == 159);
         model.add(new ImmutableMethod(POST, "<init>", Arrays.stream(parameters).map(p -> new ImmutableMethodParameter(p, Set.of(), null)).toList(),
@@ -1654,11 +1716,11 @@ public final class FeatureDexFixture {
         reader.set(2132, new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 4, new ImmutableTypeReference(POST)));
         reader.set(2133, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 162, 7));
         reader.set(2147, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 158, 10));
-        // The range's last register is the constructor's Lp97; marker, which a null fills here.
+        // The range's last register is the constructor's Lhi7; marker, which a null fills here.
         reader.set(2204, new ImmutableInstruction21s(Opcode.CONST_16, 163, 0));
         reader.set(2205, new ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 4, 160, ref(POST, "<init>", VOID, parameters)));
         reader.set(2206, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 4));
-        reader.set(2219, invoke(Opcode.INVOKE_STATIC, ref("Ltib;", "a", VOID, STRING), 0));
+        reader.set(2219, invoke(Opcode.INVOKE_STATIC, ref("Llwb;", "a", VOID, STRING), 0));
         reader.set(2220, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 161));
         int error = 2207;
         if (patched && !fault.equals("missing-presence-hook")) {
@@ -1671,7 +1733,7 @@ public final class FeatureDexFixture {
         reader.set(2103, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, codeOffset(reader, 2103, error)));
         if (patched && fault.equals("missing-error-return")) reader.set(error + 13, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1));
         List<Method> adapterMethods = new ArrayList<>(classes.get(adapter)); adapterMethods.removeIf(m -> m.getName().equals("fromJson"));
-        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 182, reader, "Lskb;")); classes.put(adapter, adapterMethods);
+        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 182, reader, "Lkyb;")); classes.put(adapter, adapterMethods);
     }
 
     private static String postKey(String name) {

@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **11 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **11 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
 ## eduVULCAN (pl.edu.vulcan.hebe.ce)
 
-**Supported versions:** `26.09.01 (G)`
+**Supported versions:** `26.09.02 (G)`
 
 | Patch | Details |
 |---|---|
@@ -52,7 +52,7 @@
 
 ## StepsApp (com.stepsappgmbh.stepsapp)
 
-**Supported versions:** `6.20.0`
+**Supported versions:** `6.21.1`
 
 | Patch | Details |
 |---|---|

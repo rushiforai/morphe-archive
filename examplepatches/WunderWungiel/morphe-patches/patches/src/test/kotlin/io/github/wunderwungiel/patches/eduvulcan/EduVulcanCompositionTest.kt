@@ -14,35 +14,35 @@ class EduVulcanCompositionTest {
     }
 
     private val premiumFixtures = mapOf(
-        0xfb1f04 to "c0820091c0035fd6",
-        0xfb1f8c to "c0c20091c0035fd6",
-        0xfb1d5c to "c0c20091c0035fd6",
-        0xf3caf8 to "44ff0694",
-        0xfd6f20 to "5e000014",
+        0xfa8c04 to "c0820091c0035fd6",
+        0xfa8c88 to "c0c20091c0035fd6",
+        0xfa8a60 to "c0c20091c0035fd6",
+        0x10c8e8c to "67d30094",
+        0xfcd214 to "5e000014",
     ).mapValues { hex(it.value) }
 
     private val webFixtures = mapOf(
-        0xa08d60 to "023002b8",
-        0xc2e608 to "c0820091",
-        0x8b838c to "6127409121dc45f9",
-        0x86d354 to "c0820091",
-        0x85dfd4 to "c0820091",
-        0x120c574 to "c0820091",
-        0xe0b2cc to "c0c20091",
-        0xe491dc to "c0820091",
-        0xeeb050 to "d4cc0e94",
-        0x129e3a0 to "a0835ff800f040b87033409110ca46f91f00106b61000054c0c20091c0035fd6f34ef417",
-        0x126cb1c to "c0820091",
-        0xe40164 to "5f0800f120010054",
-        0x7907e to "7765626d7367",
-        0x82347 to "7765626d7367",
-        0x8dc9d to "7765626d7367",
-        0xba3d2 to "7765626d7367",
-        0x111015 to "7765626d7367",
-        0x124856 to "7765626d7367",
-        0x12fe8b to "7765626d7367",
-        0x1315e8 to "7765626d7367",
-        0x13c8c8 to "7765626d7367",
+        0xaa4bcc to "023002b8",
+        0xce8908 to "c0820091",
+        0x8b4dc0 to "6127409121dc45f9",
+        0x869cb4 to "c0820091",
+        0x85a934 to "c0820091",
+        0x120b978 to "c0820091",
+        0xe0d110 to "c0c20091",
+        0xe4b074 to "c0820091",
+        0xeed238 to "bec50e94",
+        0x129e930 to "a0835ff800f040b87033409110ca46f91f00106b61000054c0c20091c0035fd6ce28f417",
+        0x126ac80 to "c0820091",
+        0xe41ff4 to "5f0800f120010054",
+        0x790d6 to "7765626d7367",
+        0x823e0 to "7765626d7367",
+        0x8dd26 to "7765626d7367",
+        0xba73b to "7765626d7367",
+        0x11145b to "7765626d7367",
+        0x124cd2 to "7765626d7367",
+        0x130345 to "7765626d7367",
+        0x131abb to "7765626d7367",
+        0x13ccb1 to "7765626d7367",
     ).mapValues { hex(it.value) }
 
     // The recorded output hashes pin these bytes.
@@ -60,9 +60,9 @@ class EduVulcanCompositionTest {
     )
 
     private fun sizeFor(state: Set<Patch>) = when {
-        Patch.Refresh in state -> "8cf9b30000000000"
-        Patch.Messages in state -> "c4e3b30000000000"
-        else -> "a0e3b30000000000"
+        Patch.Refresh in state -> "1cffb30000000000"
+        Patch.Messages in state -> "54e9b30000000000"
+        else -> "30e9b30000000000"
     }
 
     @Test
@@ -81,10 +81,10 @@ class EduVulcanCompositionTest {
                 val output = build.compatibleInputs[input] ?: build.patchedSha256
                 assertEquals(digests.getValue(state + patch), output)
                 assertEquals(sizeFor(state) != sizeFor(state + patch), build.edits.isNotEmpty())
-                assertEquals("26.09.01 (G)", build.version)
-                assertEquals(1037, build.versionCode)
+                assertEquals("26.09.02 (G)", build.version)
+                assertEquals(1042, build.versionCode)
                 assertEquals(SupportedAbi.ARM64_V8A, build.abi)
-                assertEquals(32, build.minSdk)
+                assertEquals(29, build.minSdk)
             }
         }
     }
@@ -109,7 +109,7 @@ class EduVulcanCompositionTest {
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
         val states = digests.keys.associateWith { fixtureState(original, it) }
         assertEquals(digests, states.mapValues { NativePatcher.sha256(it.value) })
-        assertContentEquals(ByteArray(36), states.getValue(setOf(Patch.Refresh)).copyOfRange(0x129e3a0, 0x129e3c4))
+        assertContentEquals(ByteArray(36), states.getValue(setOf(Patch.Refresh)).copyOfRange(0x129e930, 0x129e954))
 
         fun checkOrders(input: ByteArray, order: List<Patch>) {
             for (patch in Patch.entries) {
@@ -129,7 +129,7 @@ class EduVulcanCompositionTest {
     @Test
     fun `integration - reject mutations inside and outside patch locations`() {
         val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
-        for ((offset, patch) in listOf(0xfb1f04 to Patch.Premium, 0xa08d60 to Patch.Messages, 0x87c95c to Patch.Refresh)) {
+        for ((offset, patch) in listOf(0xfa8c04 to Patch.Premium, 0xaa4bcc to Patch.Messages, 0x8792b8 to Patch.Refresh)) {
             val mutated = original.copyOf().also { it[offset] = it[offset].inc() }
             assertFailsWith<PatchException> { patch.apply(mutated) }
         }

@@ -45,16 +45,16 @@ public class LocketIndependentExtensionTest {
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.VOLUME_TIMER));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.WIDGET_PRIVACY));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.GRID_HORIZON));
-        assertEquals(60, LocketSettings.appliedCount());
+        assertEquals(62, LocketSettings.appliedCount());
         assertFalse(LocketSettings.isActiveById("lk_kx_screenshot_pii"));
         assertFalse(LocketSettings.isActiveById("lk_kx_torch_mic"));
         assertTrue(LocketSettings.isActiveById(LocketPatchFeature.GALLERY_IMPORT.id));
-        assertEquals(53, LocketSettings.liveControlCount());
-        assertEquals(53, LocketSettings.activeCount());
+        assertEquals(55, LocketSettings.liveControlCount());
+        assertEquals(55, LocketSettings.activeCount());
         LocketSettings.setMasterPaused(true);
         assertTrue(LocketSettings.isActive(LocketPatchFeature.APP_LOCK));
         assertEquals(1, LocketSettings.activeCount());
-        assertEquals(53, LocketSettings.liveControlCount());
+        assertEquals(55, LocketSettings.liveControlCount());
     }
 
     @Test
@@ -115,7 +115,7 @@ public class LocketIndependentExtensionTest {
 
     @Test
     public void featureIdsAndLocalizedStringsArePresent() {
-        assertEquals(60, LocketPatchFeature.values().length);
+        assertEquals(62, LocketPatchFeature.values().length);
         for (LocketPatchFeature f : LocketPatchFeature.values()) {
             assertTrue(f.id.startsWith("lk_kx_"));
             assertNotNull(LocketPatchFeature.fromId(f.id));
@@ -197,9 +197,9 @@ public class LocketIndependentExtensionTest {
             assertTrue(keys.add(flag.key));
             assertTrue(LocketSettings.supportsUiFlag(flag.key));
         }
-        assertEquals(19, keys.size());
+        assertEquals(26, keys.size());
         assertEquals(9, LocketSettings.UiFlag.group(false).length);
-        assertEquals(10, LocketSettings.UiFlag.group(true).length);
+        assertEquals(17, LocketSettings.UiFlag.group(true).length);
         assertFalse(LocketSettings.supportsUiFlag("gold"));
         String key = "android_camera_quality_setting_enabled";
         LocketSettings.setRemoteFlagOverride(key, "true");

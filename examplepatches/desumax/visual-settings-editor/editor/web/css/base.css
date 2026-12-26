@@ -73,8 +73,9 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- device ---------- */
+@property --page { syntax: "*"; inherits: false; } /* the page's colour, on the boxes that paint it (pageRules, layout.js) */
 .phone {
-  width: 400px; height: 820px; background: var(--m-bg); border-radius: 34px; border: 8px solid #000;
+  width: 400px; height: 820px; background: var(--page, var(--m-bg)); border-radius: 34px; border: 8px solid #000;
   box-shadow: 0 0 0 1px #2c2c2c, 0 30px 80px rgba(0,0,0,.6);
   display: flex; flex-direction: column; overflow: hidden; overflow: clip; position: relative; transform-origin: top left;
 }
@@ -86,13 +87,13 @@ button { font: inherit; color: inherit; }
    so controls keep their size and only their text grows. The live preview draws YouTube at its own sizes. */
 #app { --tx: 1.1; font-size: calc(16px * var(--tx)); }
 #app .stagebox, #app .ringlayer { --tx: 1; font-size: 16px; }
-.status { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on); font-weight: 500; background: var(--m-bg); }
+.status { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on); font-weight: 500; background: var(--page, var(--m-bg)); }
 .status .dots { display: flex; gap: 5px; align-items: center; }
 .status .dots i { width: 14px; height: 9px; border: 1.5px solid var(--m-on); border-radius: 2px; display: block; }
 /* the editor fills a real phone's screen here: the drawn status bar ("9:41 5G") would sit under the real one */
 @media (max-width: 860px) { .status { display: none; } }
 
-.appbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px 4px; background: var(--m-bg); position: relative; z-index: 30; }
+.appbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px 4px; background: var(--page, var(--m-bg)); position: relative; z-index: 30; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; flex: none; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
 .iconbtn:hover { background: rgba(227,226,230,.08); }
 html .iconbtn:active:not(.touchwait) { transform: scale(.92); }
@@ -123,6 +124,7 @@ html .secpill:active:not(.touchwait) { transform: scale(.96); }
   transform-origin: 60px 0; opacity: 0; transform: scale(.95) translateY(-6px); pointer-events: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); max-height: calc(100% - 70px); overflow: auto; }
 .picker.open { opacity: 1; transform: none; pointer-events: auto; }
 .picker .grid { display: grid; gap: 4px; }
+.picker > .pgout { position: absolute; pointer-events: none; } /* the cards a change of the menu replaced, fading out (list-menu.js menuSwap) */
 .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 0; background: transparent; text-align: left; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: background var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .picker.open .pick { opacity: 1; transform: none; }
 .pick:hover { background: rgba(227,226,230,.06); }
@@ -138,7 +140,7 @@ html .secpill:active:not(.touchwait) { transform: scale(.96); }
 /* editor body: one column on phones, two panes from 600dp (Manager's Medium window class) */
 .editor { flex: 1; min-height: 0; container-type: inline-size; container-name: ed; position: relative; }
 .scroller { height: 100%; overflow-y: auto; overflow-x: hidden; position: relative; overscroll-behavior: contain; }
-.stick { position: sticky; top: 0; z-index: 5; background: var(--m-bg); }
+.stick { position: sticky; top: 0; z-index: 5; background: var(--page, var(--m-bg)); }
 .tabs7 { display: none; gap: 6px; padding: 0 10px 8px; overflow-x: auto; scrollbar-width: none; }
 .tabs7::-webkit-scrollbar { display: none; }
 .stick.grouped .tabs7 { display: flex; }

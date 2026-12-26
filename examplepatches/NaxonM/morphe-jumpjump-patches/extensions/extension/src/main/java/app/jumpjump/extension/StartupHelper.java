@@ -21,7 +21,17 @@ public final class StartupHelper {
                     + "\"com.tara360.tara.production\",\"ir.nasim\",\"cab.snapp.passenger\","
                     + "\"ir.torob\",\"com.okala\",\"com.basalam.app\",\"ir.divar\",\"com.digikala\","
                     + "\"ir.mci.ecareapp\",\"com.myirancell\",\"ir.rightel.myrightel\","
-                    + "\"ir.sep.sesoot\",\"com.farsitel.bazaar\",\"com.emofid.rnmofid\",\"ir.khabgoo.khabgoo\"]";
+                    + "\"ir.sep.sesoot\",\"com.farsitel.bazaar\",\"com.emofid.rnmofid\",\"ir.khabgoo.khabgoo\","
+                    + "\"com.behpardakht.mobilebank\",\"ir.tejaratbank.tata.mobile.android.tejarat\","
+                    + "\"com.saderat.mobilebank\",\"ir.sepah.mobilebank\",\"com.fcp.bpi\","
+                    + "\"com.bki.mobilebanking\",\"ir.refahbank.mobilebank\",\"com.ayandeh.mobilebank\","
+                    + "\"ir.rqbank.mobilebank\",\"com.sep.app724\",\"ir.eitaa.messenger\","
+                    + "\"ir.resaneh1.iptv\",\"mobi.mmdt.ottplus\",\"net.iGap\",\"ir.medu.shad\","
+                    + "\"taxi.tap30.passenger\",\"com.zoodfood.android\","
+                    + "\"org.rajman.neshan.traffic.tehran.navigator\",\"ir.balad\","
+                    + "\"ir.mservices.market\",\"com.sheypoor.mobile\",\"com.aparat\","
+                    + "\"com.aparat.filimo\",\"ir.namava.app\",\"ir.alibaba\","
+                    + "\"ir.shatel.myshatel\",\"ir.iran.mygov\"]";
 
     private StartupHelper() {
     }

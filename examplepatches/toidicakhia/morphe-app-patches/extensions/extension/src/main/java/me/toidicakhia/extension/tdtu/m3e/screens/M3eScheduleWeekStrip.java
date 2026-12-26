@@ -9,6 +9,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -145,7 +146,7 @@ final class M3eScheduleWeekStrip {
             navRow.addView(prevBtn, new LinearLayout.LayoutParams(arrowSize, arrowSize));
 
             TextView wTv = M3eTypography.tabularText(self.ctx, weekTitle, M3eTypography.Role.TITLE_SMALL, self.scheme.onSurface);
-            wTv.setSingleLine(true);
+            wTv.setMaxLines(2);
             wTv.setEllipsize(TextUtils.TruncateAt.END);
             wTv.setGravity(Gravity.CENTER);
             navRow.addView(wTv, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
@@ -156,6 +157,7 @@ final class M3eScheduleWeekStrip {
             card.addView(navRow, M3eComponents.matchWrap());
             daysRow = M3eComponents.hRow(self.ctx);
         }
+        View selectedPill = null;
         for (int i = 0; i < 7; i++) {
             final int thu = 2 + i;
             final String dayIso = TdtuM3eModels.addDaysToIsoDate(weekStartIso, i);
@@ -172,6 +174,9 @@ final class M3eScheduleWeekStrip {
             pill.setClickable(true);
             pill.setFocusable(true);
             pill.setSelected(isSelectedDate);
+            if (isSelectedDate || (selectedPill == null && isToday)) {
+                selectedPill = pill;
+            }
 
             int bg = isSelectedDate
                     ? self.scheme.primary
@@ -198,7 +203,7 @@ final class M3eScheduleWeekStrip {
                         self.ctx, shortName + " " + dayNum, M3eTypography.Role.LABEL_SMALL, fgNum);
                 compactTv.setGravity(Gravity.CENTER);
                 compactTv.setIncludeFontPadding(false);
-                compactTv.setSingleLine(true);
+                compactTv.setMaxLines(2);
                 compactTv.setEllipsize(TextUtils.TruncateAt.END);
                 pill.addView(compactTv, M3eComponents.wrapWrap());
             } else {
@@ -282,17 +287,30 @@ final class M3eScheduleWeekStrip {
                 }
             }
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    M3eComponents.dp(self.ctx, 48), M3eScheduleScreen.WRAP, 1f);
             if (i > 0) {
                 lp.leftMargin = M3eComponents.dp(self.ctx, 3);
             }
             daysRow.addView(pill, lp);
         }
-
+        HorizontalScrollView daysScroll = new HorizontalScrollView(self.ctx);
+        daysScroll.setFillViewport(true);
+        daysScroll.setHorizontalScrollBarEnabled(false);
+        daysScroll.setHorizontalFadingEdgeEnabled(true);
+        daysScroll.addView(daysRow, new FrameLayout.LayoutParams(M3eScheduleScreen.WRAP, M3eScheduleScreen.WRAP));
         if (land) {
-            card.addView(daysRow, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
+            card.addView(daysScroll, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
         } else {
-            card.addView(daysRow, M3eComponents.marginLp(M3eScheduleScreen.MATCH, M3eScheduleScreen.WRAP, 0, M3eComponents.dp(self.ctx, 2), 0, 0));
+            card.addView(daysScroll, M3eComponents.marginLp(M3eScheduleScreen.MATCH, M3eScheduleScreen.WRAP, 0, M3eComponents.dp(self.ctx, 2), 0, 0));
+        }
+        if (selectedPill != null) {
+            final View target = selectedPill;
+            daysScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r - l != or - ol) {
+                    daysScroll.scrollTo((target.getLeft() + target.getRight() - daysScroll.getWidth()) / 2, 0);
+                }
+            });
         }
         return card;
     }
@@ -323,7 +341,7 @@ final class M3eScheduleWeekStrip {
         wrap.setClickable(true);
         wrap.setFocusable(true);
         wrap.setSelected(selected);
-
+        wrap.setContentDescription(label);
         float outer = 20f;
         float inner = 6f;
         float tl;
@@ -367,13 +385,15 @@ final class M3eScheduleWeekStrip {
         tv.setMinimumWidth(0);
         tv.setIncludeFontPadding(false);
         tv.setHorizontallyScrolling(false);
-        tv.setMaxLines(1);
+        tv.setMaxLines(2);
         tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setGravity(Gravity.CENTER);
+        tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         seg.addView(tv, M3eComponents.wrapWrap());
 
+        seg.setMinimumHeight(M3eComponents.dp(self.ctx, 40));
         FrameLayout.LayoutParams segLp = new FrameLayout.LayoutParams(
-                M3eScheduleScreen.MATCH, M3eComponents.dp(self.ctx, 40), Gravity.CENTER);
+                M3eScheduleScreen.MATCH, M3eScheduleScreen.WRAP, Gravity.CENTER);
         wrap.addView(seg, segLp);
 
         M3eMotion.attachSpringPress(wrap, 0.94f);

@@ -123,7 +123,10 @@ Global sed (every patched APK): `Build.MANUFACTURER`/`BRAND` → dummy string; `
 | Item | Original source | When to add |
 |------|-----------------|-------------|
 | **`$this$isRooted` dex stub** | `apply_shealth_knox_bypass.py` | ✅ v1.0.16+ — static `(File)Z` methods containing `$this$isRooted` |
-| **Hide home promotion (ad) panel** | Community request (#6) | ✅ v1.4.0 — `PromotionPanelStubber.kt` replicates the app's offline early-exit in `PromotionDiscoverCardViewModel`'s load coroutine (content-scanned on the stable `SHEALTH#PromotionDiscoverCardViewModel` log tag; 6.32 `j` / 7.00.6 `q`) || **New Health version** | — | Add `AppTarget` + verify fingerprints when Samsung ships 6.33+ |
+| **Hide home promotion (ad) panel** | Community request (#6) | ✅ v1.4.0 — `PromotionPanelStubber.kt` replicates the app's offline early-exit in `PromotionDiscoverCardViewModel`'s load coroutine (content-scanned on the stable `SHEALTH#PromotionDiscoverCardViewModel` log tag; 6.32 `j` / 7.00.6 `q`) |
+| **New Health version** | — | Add `AppTarget` + verify fingerprints when Samsung ships 6.33+ (an experimental catch-all target lets unlisted builds be patched unverified) |
+| **Disable Samsung diagnostics** | Port of smortthings' "Block Samsung telemetry" | ✅ v1.7.0 — `DiagnosticsPatch.kt` null-routes the `di.atlas.samsung.com` collector and no-ops the DiagMon writers (string-anchored; desktop-verified on 7.1.4.003) |
+| **Health data sharing on non-Samsung phones** | Port of bearinmindcat/morphe-patches | ✅ v1.7.0 — `HealthSharingPatch.kt` forces the maker-check result inside the sharing screens only (log-line anchored; desktop-verified on 7.1.4.003) |
 
 Mining sweep (2026-10, 7.00.6.011 + 6.32.0.001 dex): every Knox-gate caller
 routes through the SDK methods already stubbed (no uncovered gates); the only
@@ -156,7 +159,7 @@ Do **not** port to Morphe unless requirements change:
 
 - Multi-user manifest patch
 - Seven watch plugin custom-cert patches
-- Global manufacturer sed (non-Samsung hosts)
+- Global manufacturer sed (non-Samsung hosts) — `enableHealthDataSharingPatch` deliberately does *not* do this: it changes the maker-check result only inside the sharing screens and leaves the app-wide check alone
 - PC `keystore.jks` workflow
 
 ---

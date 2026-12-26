@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.1** (`main`) · **219 patches** across **27 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.3** (`main`) · **220 patches** across **27 apps** · back to [README](README.md)
 
 ---
 
@@ -74,6 +74,7 @@
 | **Disable trackers** | Disables Grok analytics, Mixpanel/session replay, Castle, Firebase and Braze marketing telemetry by default, with runtime troubleshooting switches in Morphe Settings. Removes advertising-ID permissions and analytics/performance registrars. Braze marketing push is disabled; chat, login, uploads, support chat and non-Braze notifications stay intact. Crashlytics registration remains available for app compatibility with collection disabled. Manifest cleanup is static and cannot be restored by Pause. |
 | **Enable debug menu** | Adds an AUTO/ON/OFF control for ANDROID_SHOW_DEBUG_MENU in Morphe Settings. AUTO preserves Grok's original value. This exposes the built-in debug surface where present; it does not change subscription, model or quota flags. |
 | **Google Sign-In support** | Enables native GmsCore sign-in compatibility, original-certificate metadata, package visibility and account-permission explanation for Grok after re-signing. Uses the installed MicroG account UI where supported; Google and Grok server-side account, attestation and region checks still apply. |
+| **Hide premium reminders** | Hides Grok's Try Premium pill, sidebar and settings Upgrade banners, model-picker premium card and subscription offer nags. Chat, sign-in, account state, model access and quotas are unchanged. Switchable from Morphe settings at runtime. |
 | **Morphe settings** | Adds a long-press launcher shortcut opening Morphe Settings, with runtime feature flags, telemetry controls, quick setups, pause/safe mode, backup/restore and diagnostics. No home-screen icon is added. Static compatibility changes remain built in; no subscriptions or quotas are changed. |
 | **Suppress paywall pop-ups** | Stops Grok's app-open paywall popup from opening on top of the chat screen. Chat, sign-in, generation and account features are unaffected. Switchable from Morphe settings at runtime. |
 | **Suppress premium promotions** | Adds an AUTO/ON/OFF control for ANDROID_IMAGINE_SUPERGROK_REQUIRED in Morphe Settings. AUTO preserves Grok's original value. This is a UI experiment only: model access, generation and quotas remain server-enforced. |
@@ -337,7 +338,7 @@
 | **Fix Firebase (push after re-signing)** | Makes Firebase Installations (and therefore FCM push registration) work again by sending the original app certificate hash to Firebase instead of the re-signing certificate. Fixes the 403 on FirebaseInstallations registration. |
 | **Morphe settings** | Adds a native Morphe settings entry (own launcher icon) with runtime privacy switches, recovery, backup/restore and diagnostics. Static compatibility changes remain built in. |
 | **Neutralize JavaScript event trackers** | Points Runna's in-app JavaScript event uploader at a dead endpoint so app events never leave the device. The Snowplow endpoint is resolved at runtime and cannot be rewritten statically. Works as soon as you patch it in, with no switch. |
-| **OpenStreetMap base map (no API key)** | Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. Off by default; requires internet access for map tiles. |
+| **OpenStreetMap base map (no API key)** | Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. On by default; requires internet access for map tiles. |
 | **Remove Expo dev tools** | Strips the leftover expo-development-client deep links (staging/dev/prod schemes) from the production app, so it no longer advertises itself as an Expo development client. |
 | **Remove advertising identifier permissions** | Strips the AD_ID and ACCESS_ADSERVICES_* permissions from the manifest so Play services returns a zeroed advertising ID. Works as soon as you patch it in, with no switch. |
 | **Runtime overlay colours (Morphe settings)** | Recolours Runna's share gradients, personal-best badges and other Skia SVG overlays from a Morphe settings table: pick a palette preset (or match the app theme) and optionally override colours per overlay, in Morphe settings → Appearance. Overlays stay stock when nothing is configured. |

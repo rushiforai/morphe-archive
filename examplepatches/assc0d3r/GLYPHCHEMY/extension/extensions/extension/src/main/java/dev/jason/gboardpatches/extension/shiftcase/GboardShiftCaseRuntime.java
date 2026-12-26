@@ -22,6 +22,7 @@ import android.widget.EditText;
 import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarCursorSender;
+import dev.jason.gboardpatches.extension.typing.ShiftRecaseGuard;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarLanguageNavigator;
 
@@ -304,6 +305,7 @@ public final class GboardShiftCaseRuntime {
                     return false;
                 }
                 editable.replace(start, end, transformed);
+                ShiftRecaseGuard.onShiftRecase(start, start + transformed.length());
                 internalEditor.setSelection(start, Math.min(editable.length(), start + transformed.length()));
                 return true;
             }
@@ -323,6 +325,7 @@ public final class GboardShiftCaseRuntime {
             int start = selStart - bounds.leftLen;
             int end = selStart + bounds.rightLen;
             editable.replace(start, end, transformed);
+            ShiftRecaseGuard.onShiftRecase(start, start + transformed.length());
             int targetSel = Math.min(editable.length(), start + bounds.leftLen);
             internalEditor.setSelection(targetSel);
             return true;
@@ -362,6 +365,7 @@ public final class GboardShiftCaseRuntime {
             try {
                 ic.commitText(transformed, 1);
                 if (absStart >= 0) {
+                    ShiftRecaseGuard.onShiftRecase(absStart, absStart + transformed.length());
                     ic.setSelection(absStart, absStart + transformed.length());
                 }
             } finally {

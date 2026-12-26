@@ -11,6 +11,10 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private object ExifPhotoUploadEntryFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -26,9 +30,8 @@ private object ExifPhotoUploadEntryFingerprint : Fingerprint(
 )
 
 internal val stripPhotoExifPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -36,16 +39,27 @@ internal val stripPhotoExifPatch = patch {
         check(ExifPhotoUploadEntryFingerprint.matchAll(1..1).size == 1)
         val upload = ExifPhotoUploadEntryFingerprint.method
         val impl = upload.implementation!!
-        // Static 8-param method (with one wide J = 9 param regs) requires at least 1 free local (v0).
-        check(impl.registerCount >= 10) { "Photo upload builder lacks free local register v0" }
-        // p2 is the source local image file path passed into Lifa.n(String) and Ln4s.<init>.
+        val params = upload.parameterTypes.map(CharSequence::toString)
+        val paramStart = impl.registerCount - params.sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val pathRegister = paramStart + 2
+        check(pathRegister in 0..255) { "Photo source-path register cannot hold move-result-object" }
+        val instructions = impl.instructions.toList()
+        val constructor = instructions.filterIsInstance<RegisterRangeInstruction>().single { ins ->
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+            ins.opcode == Opcode.INVOKE_DIRECT_RANGE && ref != null && ref.name == "<init>" &&
+                ref.definingClass == upload.returnType && ref.returnType == "V" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf(params[0], params[1]) + params.drop(1)
+        }
+        val constructorPath = constructor.startRegister + 4
+        check(instructions.filterIsInstance<TwoRegisterInstruction>().any {
+            it.opcode == Opcode.MOVE_OBJECT_FROM16 && it.registerB == pathRegister &&
+                it.registerA == constructorPath
+        }) { "Photo upload builder no longer passes p2 to the source-path slot" }
         upload.addInstructions(
             0,
             """
-                move-object/from16 v0, p2
-                invoke-static {v0}, $EXIF_STRIPPER->sanitizePhotoPath(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v0
-                move-object/from16 p2, v0
+                invoke-static/range {p2 .. p2}, $EXIF_STRIPPER->sanitizePhotoPath(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p2
             """.trimIndent(),
         )
         registerHooks(PatchId.STRIP_PHOTO_EXIF, upload)

@@ -17,42 +17,70 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
- * Puts "next language" where the comma key has its emoji button when held down, now that holding
- * the space bar moves the cursor. The way to change a key's popup follows the Custom Symbols patch
- * of jasonwu1994's Gboard-patches (GPLv3).
+ * Puts "next language" or our stickers where the comma key has its emoji button when held down.
+ * The way to change a key's popup follows the Custom Symbols patch of jasonwu1994's Gboard-patches
+ * (GPLv3).
  */
 final class LanguageKey {
     private static final String METADATA = "com.google.android.libraries.inputmethod.metadata.";
+    static final int LANGUAGE = 0;
+    static final int STICKERS = 1;
+    static final int EMOJI = 2;
+
     /** What Gboard's own globe key sends. */
     static final int NEXT_LANGUAGE = -10011;
     static final String GLOBE = "globe";
+    /** With this instead, the key code is only a carrier that Gboard knows. */
+    private static final String OUR_STICKERS = "viet_extras_stickers";
+    private static final int SPACE = 62;
     private static final int LANGUAGE_LIST = -10022;
     private static final int SETTINGS = -10019;
     private static final int ONE_HANDED = -10057;
     /** Ways to open another keyboard, which is what the emoji button does. */
     private static final List<Integer> OPENS_PANEL = Arrays.asList(-10058, -10123, -10129, -10004);
-    private static final String LABEL = "\uD83C\uDF10";
+    private static final String GLOBE_LABEL = "\uD83C\uDF10";
+    private static final String SMILEY_LABEL = "\uD83D\uDE42";
 
     private static Handles handles;
     private static boolean broken;
 
-    /** The comma key has few variants, and it is bound again at every shift. */
-    private static final Object[] SEEN = new Object[6];
-    private static final Object[] CHANGED = new Object[6];
+    /** The comma key has few variants in each language, and is bound again at every shift. */
+    private static final Change[] CHANGES = new Change[64];
     private static int next;
+    /** Comma keys on screen or kept by Gboard, with the definition Gboard has for them. */
+    private static final Map<View, Object> BOUND = new WeakHashMap<>();
     private static int switched;
     private static WeakReference<Object> changedView = new WeakReference<>(null);
+
+    /** What a key was turned into. The key itself stands for "nothing to change here". */
+    private static final class Change {
+        final Object key;
+        final int wanted;
+        final Object result;
+
+        Change(Object key, int wanted, Object result) {
+            this.key = key;
+            this.wanted = wanted;
+            this.result = result;
+        }
+    }
 
     private LanguageKey() {
     }
 
     static String status() {
         int changed = 0;
-        for (int i = 0; i < SEEN.length; i++) if (SEEN[i] != CHANGED[i]) changed++;
-        return (broken ? "broken, " : "") + changed + " changed, " + switched + " used";
+        for (Change change : CHANGES) {
+            if (change != null && change.key != change.result) changed++;
+        }
+        return (broken ? "broken, " : "") + changed + " changed, " + switched + " used, "
+                + BOUND.size() + " views";
     }
 
     /** What to show on this key instead of {@code key}, a SoftKeyDef. */
@@ -64,32 +92,59 @@ final class LanguageKey {
             broken = false;
         }
         if (!handles.isComma(key)) return key;
-        for (int i = 0; i < CHANGED.length; i++) {
-            if (CHANGED[i] != key) continue;
-            if (SEEN[i] != key) changedView = new WeakReference<>(view);
-            return key;
+        // Gboard can hand back what it got from here.
+        for (Change change : CHANGES) {
+            if (change != null && change.result == key) key = change.key;
         }
-        Context context = ((View) view).getContext();
-        if (!KeyboardHost.has(context, ExtrasSettings.FEATURE_LANGUAGE_KEY)
-                || !ExtrasSettings.languageKey(context)) {
-            return key;
-        }
+        BOUND.put((View) view, key);
+        // Left over if the key already had what it was given.
+        if (changedView.get() == view) changedView = new WeakReference<>(null);
+        int wanted = wanted(((View) view).getContext());
+        if (wanted == EMOJI) return key;
         Object changed = null;
-        for (int i = 0; i < SEEN.length && changed == null; i++) {
-            if (SEEN[i] == key) changed = CHANGED[i];
+        for (Change change : CHANGES) {
+            if (change != null && change.key == key && change.wanted == wanted) {
+                changed = change.result;
+            }
         }
         if (changed == null) {
             broken = true;
-            changed = handles.withLanguage(key);
+            changed = handles.withButton(key, wanted == LANGUAGE);
             broken = false;
-            // The key itself stands for "nothing to change here".
             if (changed == null) changed = key;
-            SEEN[next] = key;
-            CHANGED[next] = changed;
-            next = (next + 1) % SEEN.length;
+            CHANGES[next] = new Change(key, wanted, changed);
+            next = (next + 1) % CHANGES.length;
         }
-        if (changed != key) changedView = new WeakReference<>(view);
+        if (changed != key && wanted == LANGUAGE) changedView = new WeakReference<>(view);
         return changed;
+    }
+
+    static int wanted(Context context) {
+        if (!KeyboardHost.has(context, ExtrasSettings.FEATURE_LANGUAGE_KEY)) return EMOJI;
+        int wanted = ExtrasSettings.commaKey(context);
+        return wanted == STICKERS && !KeyboardHost.has(context, ExtrasSettings.FEATURE_STICKERS)
+                ? EMOJI : wanted;
+    }
+
+    /** The setting has changed. Gboard gives a key its definition again only when it has to. */
+    static void refresh() {
+        for (Map.Entry<View, Object> entry : new HashMap<>(BOUND).entrySet()) {
+            View view = entry.getKey();
+            KeyboardHost.attempt("comma key", () -> {
+                try {
+                    handles.bind(view, entry.getValue());
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        }
+    }
+
+    /** Whether this SoftKeyDef types a space. */
+    static boolean isSpace(Object key) throws ReflectiveOperationException {
+        if (key == null || broken) return false;
+        if (handles == null) handles = new Handles(key.getClass().getClassLoader());
+        return handles.pressed(key) == SPACE;
     }
 
     /** The small smiley on the comma key says what holding it does. Now that is a globe. */
@@ -137,14 +192,22 @@ final class LanguageKey {
 
     /**
      * Picked from the popup, the button arrives as a long press. Gboard's globe key is tapped, so
-     * this turns it into a tap. True if that was one.
+     * this turns it into a tap. True if that was one, or the button for our stickers.
      */
     static boolean onKey(InputMethodService service, Object event)
             throws ReflectiveOperationException {
-        if (KeyEvents.code(event) != NEXT_LANGUAGE || !GLOBE.equals(KeyEvents.payload(event))
+        if (KeyEvents.code(event) != NEXT_LANGUAGE
                 || !KeyEvents.LONG_PRESS.equals(KeyEvents.action(event))) {
             return false;
         }
+        Object what = KeyEvents.payload(event);
+        if (OUR_STICKERS.equals(what)) {
+            switched++;
+            KeyboardHost.MAIN.post(() ->
+                    KeyboardHost.attempt("comma stickers", StickerPanel::openSoon));
+            return true;
+        }
+        if (!GLOBE.equals(what)) return false;
         switched++;
         KeyEvents.sendAsPress(service, event);
         return true;
@@ -225,8 +288,27 @@ final class LanguageKey {
                     && ",".equals(payload.get(((List<?>) value).get(0)));
         }
 
+        /** The code of a tap on this key, or 0. */
+        int pressed(Object key) throws ReflectiveOperationException {
+            Object tapped = actionOf.invoke(key, press);
+            Object value = tapped == null ? null : entries.get(tapped);
+            return value instanceof List && !((List<?>) value).isEmpty()
+                    ? code.getInt(((List<?>) value).get(0)) : 0;
+        }
+
+        /** Gives a SoftKeyView its definition, as Gboard does. */
+        void bind(View view, Object key) throws ReflectiveOperationException {
+            Class<?> type = view.getClass();
+            while (!type.getName().endsWith(".SoftKeyView")) {
+                type = type.getSuperclass();
+                if (type == null) throw new NoSuchMethodException("SoftKeyView");
+            }
+            method(type, "s", key.getClass(), long.class)
+                    .invoke(view, key, field(type, "f").getLong(view));
+        }
+
         /** Null if this key has nothing to change. */
-        Object withLanguage(Object key) throws ReflectiveOperationException {
+        Object withButton(Object key, boolean language) throws ReflectiveOperationException {
             Object held = actionOf.invoke(key, longPress);
             Object value = held == null ? null : entries.get(held);
             if (!(value instanceof List) || ((List<?>) value).isEmpty()) return null;
@@ -244,12 +326,14 @@ final class LanguageKey {
             // Some layouts have punctuation there, which has to stay.
             if (place < 0 && !menu) return null;
             int size = place < 0 ? old.length + 1 : old.length;
-            if (place < 0) place = old.length;
+            boolean added = place < 0;
+            if (added) place = old.length;
 
             Object changed = Array.newInstance(newEntry.getDeclaringClass(), size);
             for (int i = 0; i < old.length; i++) Array.set(changed, i, old[i]);
             Array.set(changed, place,
-                    newEntry.newInstance(NEXT_LANGUAGE, null, GLOBE, Integer.MAX_VALUE));
+                    newEntry.newInstance(NEXT_LANGUAGE, null,
+                            language ? GLOBE : OUR_STICKERS, Integer.MAX_VALUE));
             Object texts = popupLabels.get(held);
             String[] newLabels = texts instanceof List
                     ? spread(((List<?>) texts).toArray(new String[0]), size, new String[size])
@@ -258,7 +342,9 @@ final class LanguageKey {
             for (int i = 0; i < size; i++) {
                 if (newLabels[i] != null && newLabels[i].isEmpty()) newLabels[i] = null;
             }
-            newLabels[place] = LABEL;
+            // The smiley that is there already fits stickers as well.
+            boolean label = language || added;
+            if (label) newLabels[place] = language ? GLOBE_LABEL : SMILEY_LABEL;
             Object icons = popupIcons.get(held);
             int[] newIcons = new int[size];
             if (icons instanceof int[]) {
@@ -268,7 +354,7 @@ final class LanguageKey {
                     else if (i < known.length) newIcons[i] = known[i];
                 }
             }
-            newIcons[place] = 0;
+            if (label) newIcons[place] = 0;
 
             Object action = newAction.newInstance();
             copyAction.invoke(action, held);

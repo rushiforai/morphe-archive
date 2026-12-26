@@ -76,6 +76,9 @@ public final class UpdateChecker {
         final String notes;
         final boolean preview;
 
+        /** False when nothing in this release, or since the installed one, changed Zalo or the shared core. */
+        boolean relevant = true;
+
         Release(String version, Version parsed, String notes) {
             this.version = version;
             this.parsed = parsed;
@@ -186,7 +189,6 @@ public final class UpdateChecker {
             if (context == null || manualRunning) return;
             manualRunning = true;
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            boolean vietnamese = ZaloEnv.isVietnamese(Patch.CORE, context);
             boolean preview = isPreviewEnabled(context);
             String installed = installedVersion();
             WeakReference<Context> host = new WeakReference<>(context);
@@ -196,11 +198,13 @@ public final class UpdateChecker {
                     manualRunning = false;
                     try {
                         if (result.failed) {
-                            toast(app, vietnamese ? "Không kiểm tra được cập nhật. Hãy thử lại sau."
-                                : "Couldn't check for updates. Try again later.");
+                            toast(app, "Không kiểm tra được cập nhật. Hãy thử lại sau.\nCouldn't check for updates. Try again later.");
                         } else if (result.newer == null) {
-                            toast(app, vietnamese ? "Bạn đang dùng bản mới nhất (" + installed + ")"
-                                : "You're on the latest version (" + installed + ")");
+                            toast(app, "Bạn đang dùng bản mới nhất (" + installed + ")\nYou're on the latest version ("
+                                + installed + ")");
+                        } else if (!result.newer.relevant) {
+                            toast(app, "Bản " + result.newer.version + " không đổi gì cho Zalo, không cần vá lại.\n"
+                                + result.newer.version + " has no Zalo changes, no need to patch again.");
                         } else {
                             Context target = host.get();
                             Activity activity = target == null ? null : ZaloEnv.activityOf(target);
@@ -261,7 +265,7 @@ public final class UpdateChecker {
         boolean preview = isPreviewEnabled(app);
         startThread(() -> {
             Result result = check(app, installed, preview);
-            if (result.failed || result.newer == null) return;
+            if (result.failed || result.newer == null || !result.newer.relevant) return;
             String skipped = ZaxorPrefs.of(app).getString(ZaxorPrefs.UPDATE_SKIPPED_VERSION, null);
             if (result.newer.version.equals(skipped)) {
                 ZaxorLog.i(Patch.CORE, TAG, "update " + skipped + " was skipped by the user");
@@ -322,9 +326,43 @@ public final class UpdateChecker {
         }
         if (!anySucceeded) return new Result(false, null);
         Release newer = best != null && best.parsed.compareTo(current) > 0 ? best : null;
+        if (newer != null) newer.relevant = changedFor(fetchAppChanges(newer.preview ? PREVIEW_URL : STABLE_URL), current);
         ZaxorLog.i(Patch.CORE, TAG, "checked: installed " + installed + ", latest "
             + (best == null ? "none" : best.version) + (preview ? " (with preview)" : ""));
         return new Result(false, newer);
+    }
+
+    /** Whether {@code app-changes.json} lists a Zalo or core change after {@code installed}; true when unreadable. */
+    static boolean changedFor(String json, Version installed) {
+        if (json == null) return true;
+        try {
+            JSONObject apps = new JSONObject(json);
+            Version zalo = Version.parse(apps.getString("zalo"));
+            Version core = Version.parse(apps.getString("core"));
+            return zalo == null || core == null || zalo.compareTo(installed) > 0 || core.compareTo(installed) > 0;
+        } catch (org.json.JSONException unreadable) {
+            return true;
+        }
+    }
+
+    private static String fetchAppChanges(String bundleUrl) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(
+                bundleUrl.replace("patches-bundle.json", "app-changes.json")).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setUseCaches(false);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            try (InputStream in = connection.getInputStream()) {
+                return readLimited(in);
+            }
+        } catch (IOException | RuntimeException failure) {
+            ZaxorLog.swallowedOnce(Patch.CORE, TAG, "app change list unavailable", failure);
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private static Release fetch(String address) throws IOException, org.json.JSONException {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.media;
 
+import app.edbfi.behaviour.net.http.WebLinks;
 import java.io.IOException;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -146,16 +146,10 @@ public final class GalleryRepair {
         return copy;
     }
 
-    /** An https URL on one of Reddit's media hosts, with no port or user info. */
+    /** An https URL on one of Reddit's media hosts. */
     static boolean isRedditMedia(String value) {
-        if (value == null) return false;
-        try {
-            URI url = new URI(value);
-            return "https".equals(url.getScheme()) && url.getPort() == -1 && url.getRawUserInfo() == null
-                    && MEDIA_HOSTS.contains(url.getHost());
-        } catch (URISyntaxException error) {
-            return false;
-        }
+        URI url = WebLinks.https(value);
+        return url != null && MEDIA_HOSTS.contains(WebLinks.host(url));
     }
 
     /**
@@ -169,19 +163,14 @@ public final class GalleryRepair {
                 return type.substring("image/".length());
             }
         }
-        if (thumbnail == null) return null;
-        try {
-            URI uri = new URI(thumbnail);
-            String host = uri.getHost();
-            String path = uri.getPath();
-            if (host == null || !(host.equals("preview.redd.it") || host.equals("i.redd.it")) || path == null) return null;
-            String prefix = "/" + id + ".";
-            if (!path.startsWith(prefix)) return null;
-            String extension = path.substring(prefix.length());
-            return EXTENSIONS.contains(extension) ? extension : null;
-        } catch (URISyntaxException error) {
-            return null;
-        }
+        URI uri = WebLinks.parse(thumbnail);
+        String host = uri == null ? "" : WebLinks.host(uri);
+        if (!host.equals("preview.redd.it") && !host.equals("i.redd.it")) return null;
+        String path = uri.getPath();
+        String prefix = "/" + id + ".";
+        if (!path.startsWith(prefix)) return null;
+        String extension = path.substring(prefix.length());
+        return EXTENSIONS.contains(extension) ? extension : null;
     }
 
     static String imageUrl(String id, String extension) {

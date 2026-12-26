@@ -65,34 +65,45 @@ val stripAdTrackingPatch = resourcePatch(
                         "$AD_PERMISSIONS, found $removedNames."
                 )
             }
-            deadPermissions.forEach { it.parentNode?.removeChild(it) }
-
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "WiFi FTP Server anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
+            val expectedChildren = mapOf(
+                "meta-data" to ADS_APPLICATION_ID_META,
+                "provider" to MOBILE_ADS_INIT_PROVIDER,
+                "uses-library" to PRIVACY_PASS_LIBRARY
+            )
             val deadChildren = mutableListOf<Node>()
+            val matchedCounts = expectedChildren.keys.associateWith { 0 }.toMutableMap()
             val children = application.childNodes
             for (i in 0 until children.length) {
                 val node = children.item(i)
                 if (node !is Element) continue
                 val name = node.getAttribute("android:name")
-                val remove = when (node.tagName) {
-                    "meta-data" -> name == ADS_APPLICATION_ID_META
-                    "provider" -> name == MOBILE_ADS_INIT_PROVIDER
-                    "uses-library" -> name == PRIVACY_PASS_LIBRARY
-                    else -> false
+                if (expectedChildren[node.tagName] == name) {
+                    deadChildren += node
+                    matchedCounts[node.tagName] =
+                        matchedCounts.getValue(node.tagName) + 1
                 }
-                if (remove) deadChildren += node
             }
             // The application ID meta-data, init provider and Privacy Pass
-            // library are all present in 2.4.3; anything missing means the
-            // manifest shape changed and the strip is incomplete.
-            if (deadChildren.size != 3) {
-                throw PatchException(
-                    "Strip ad tracking anchor failed: expected 3 application " +
-                        "children to remove, found ${deadChildren.size}."
-                )
+            // library are each present exactly once in 2.4.3; a missing
+            // or duplicated one means the manifest shape changed and the
+            // strip is incomplete. Assert per element, not just a total
+            // count a duplicate could satisfy while another is missing.
+            for ((tag, name) in expectedChildren) {
+                if (matchedCounts.getValue(tag) != 1) {
+                    throw PatchException(
+                        "Strip ad tracking anchor failed: expected exactly " +
+                            "one $tag $name, found ${matchedCounts.getValue(tag)}."
+                    )
+                }
             }
+            deadPermissions.forEach { it.parentNode?.removeChild(it) }
             deadChildren.forEach { application.removeChild(it) }
         }
     }

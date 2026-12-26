@@ -19,7 +19,6 @@ public final class Mix {
     public static final double H = 0.025;
 
     public String style, outId, inId, note, title, sub;
-    public boolean v2;
     public Planner.Plan plan;
     /** The loop mix's plan (stats for nerds), or null for a blend. */
     public Planner.LoopPlan loopPlan;
@@ -386,20 +385,19 @@ public final class Mix {
 
     // ---- building ----
 
-    /**
-     * A blend, filter mix or crossfade (not a fallback onto Morphe's crossfade). [outDuration]: the
-     * playing song's length as the player reports it.
-     */
     /** A's speed over the hand lead: its playlist speed (spotify-mixes.md rule 10), else x1. */
     static double leadRate(Planner.Plan p) {
         return !Double.isNaN(p.speedOut) ? p.speedOut : 1;
     }
 
+    /**
+     * A blend, filter mix or crossfade (not a fallback onto Morphe's crossfade). [outDuration]: the
+     * playing song's length as the player reports it.
+     */
     public static Mix blend(Planner.Plan p, String outId, String inId, double outDuration) {
         Mix m = new Mix();
         m.plan = p;
         m.style = p.style;
-        m.v2 = p.v2 && !p.style.equals("crossfade");
         m.outId = outId;
         m.inId = inId;
         double R = p.outRate > 0 ? p.outRate : 1, b = p.beatSec, mixOut = p.mixOutTrackTime, rate = p.rate;
@@ -608,11 +606,11 @@ public final class Mix {
 
     /** The planner's own fader, EQ and filters (scheduleDeckBlend, blendShape). */
     private static void planned(Mix m, Planner.Plan p) {
-        // gains: AutoDJ's fader for a version 2 blend or filter mix, else equal power; Automix v2's loudness trim on either
+        // gains: AutoDJ's fader, a crossfade's equal power; Automix v2's loudness trim on either
         // B held into the mix (a late entry): its trim from B's heard gain, sampled every 5 ms so A's
         // trim follows B's 10 ms rise rather than a step between coarser points
         double late = m.inStart > 0 ? m.inStart - m.t0 : 0;
-        float[][] dj = !m.v2 ? null : late > 0 && p.shape == null
+        float[][] dj = p.style.equals("crossfade") ? null : late > 0 && p.shape == null
                 ? djShape(p.style, p.clash, m.D, p.bpm, p.swapAt, (int) Math.max(EP, Math.min(8000, Math.ceil(m.D * 200))), late)
                 : djShape(p, m.D);
         float[][] g = Curves.trimmed(p, dj != null ? dj[0] : ep(true), dj != null ? dj[1] : ep(false));
@@ -621,22 +619,11 @@ public final class Mix {
         m.in.gain.set(0, 0).curve(gIn, m.t0, m.D).set(1, m.t0 + m.D);
 
         // the EQ and filters (blendShape)
-        double mid = m.t0 + m.D / 2, bar = Math.min(p.barSec, m.D / 2);
         if (dj != null) {
             m.in.hpHz.set(dj[2][0], 0).curve(dj[2], m.t0, m.D);
             double ease = Math.max(0.01, m.t0 - 0.03);
             m.out.lpHz.set(20000, ease).lin(dj[4][0], m.t0 - 0.001).curve(dj[4], m.t0, m.D);
             m.out.hpHz.set(20, ease).lin(dj[3][0], m.t0 - 0.001).curve(dj[3], m.t0, m.D);
-        } else if (p.style.equals("blend") || p.style.equals("filter")) {
-            m.in.lowDb.set(p.swapDb, 0).set(p.swapDb, mid - bar / 2).lin(0, mid + bar / 2);
-            m.out.lowDb.set(0, mid - bar / 2).lin(p.swapDb, mid + bar / 2);
-            if (p.style.equals("blend")) {
-                m.out.highDb.set(0, m.t0).lin(-8, m.t0 + m.D);
-                m.in.highDb.set(-8, 0).set(-8, m.t0).lin(0, m.t0 + m.D);
-            } else {
-                m.out.hpHz.set(20, m.t0).exp(1800, m.t0 + m.D);
-                m.in.lpHz.set(350, 0).set(350, m.t0).exp(20000, m.t0 + m.D);
-            }
         }
         // Auto's own tail and loop (versions.md "Auto's tools"; a lane move plays as a preset)
         if (p.tools != null && p.curves != null) extras(m, p, p.curves, p.curves.durationSec > 0 ? p.curves.durationSec : m.D);

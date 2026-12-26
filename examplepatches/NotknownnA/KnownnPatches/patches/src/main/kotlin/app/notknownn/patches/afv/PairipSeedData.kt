@@ -42,8 +42,9 @@ internal class PairipSeed(
 )
 
 /**
- * Reads the 32 string-holder classes (1,443 fields) and the 4 Method-holder classes (8 fields)
- * recovered from the original app, with the values captured from the PairIP VM at runtime.
+ * Reads the 32 string-holder classes (1,440 fields) and the 3 Method-holder classes (8 fields)
+ * recovered from the original app (AFV 5.2.1), with the values captured from the PairIP VM at
+ * runtime.
  */
 internal fun loadPairipSeed(): PairipSeed = bundledResourceStream(PAIRIP_SEED_RESOURCE).use { stream ->
     val input = DataInputStream(stream)

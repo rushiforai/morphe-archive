@@ -9,6 +9,7 @@ import { sectionOf } from "./stories/members.js";
 import { listQuiet, fitCards } from "./list.js";
 import { editorRuleUnmet, blockerOf } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
+import { rowHid } from "./list-render.js";
 import { LOCK_COVER, lockHost, lockOpening, lockClosed, lockLens } from "./list-lock.js";
 import { sizeAnim } from "./select.js";
 import { liquidGlide } from "./liquid.js";
@@ -929,7 +930,7 @@ function carryUnlocks(list) {
   unlocking.forEach((t, k) => {
     if (now - t >= ULK_MS) return unlocking.delete(k);
     const r = list.querySelector(`.row[data-row="${k}"]`);
-    if (!r || r.dataset.ulk || r.classList.contains("hide")) return;
+    if (!r || r.dataset.ulk || rowHid(r)) return;
     unlockFx(r, r.classList.contains("dis") || !parentsOk(k));
   });
 }

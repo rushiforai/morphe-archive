@@ -19,6 +19,14 @@
       declares. A provenance rule can't name a source the ledger doesn't allow.
     - Every index people find patch sources through records whether Hushfacebook is listed there,
       when that was checked, or the dated submission.
+    - A repository an index lists on a host the audit can't read, like Codeberg, is recorded under
+      otherHosts with the packages it was checked for, since none of the forge reads reach it.
+    - A fork whose name a tracked file may not hold, one the pre-push machine-name check refuses,
+      is recorded in forkIds by its repository id, and the census matches it by that id.
+    - A renamed source keeps its old addresses in renamedFrom. GitHub redirects them, so a
+      provenance rule or NOTICE line written before the rename still works there, but it would
+      match nothing in the ledger and pass every check unseen. Either one naming an old address is
+      refused.
 
     scripts/audit-facebook-sources.ps1 refreshes the ledger against those indexes and the forges.
     validate-release-facts.ps1 refuses a release whose census is more than two weeks old. Nothing in
@@ -150,6 +158,23 @@ function ConvertTo-SourceKey {
         return $null
     }
     return ($sourceHost + '/' + ($segments -join '/')).ToLowerInvariant()
+}
+
+function ConvertTo-SourceAddress {
+    <#
+    .SYNOPSIS
+        One spelling for a repository on any host: host/path in lower case, with no scheme, .git
+        suffix or trailing slash, or $null when it isn't an http(s) address with a path.
+    .DESCRIPTION
+        For the repositories an index lists on a host the audit can't read (Codeberg, a project's
+        own forge), which ConvertTo-SourceKey has no spelling for.
+    #>
+    param([string]$Repository)
+    $uri = $null
+    if (-not [Uri]::TryCreate("$Repository".Trim(), [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -notin @('http', 'https')) { return $null }
+    $path = [Uri]::UnescapeDataString($uri.AbsolutePath).Trim('/') -replace '\.git$', ''
+    if (-not $path) { return $null }
+    return (($uri.Host -replace '^www\.', '') + '/' + $path).ToLowerInvariant()
 }
 
 function Test-SourceDate {
@@ -314,6 +339,8 @@ function Test-SourceLedger {
     $entriesByKey = @{}
     # Recorded forks and mirrors carry their entry's code, so they carry its disposition too.
     $copiesByKey = @{}
+    # The addresses a source had before a rename, each to its entry.
+    $formerByKey = @{}
     $ids = @{}
     $entries = @(Get-SourceProperty $Ledger 'entries' | Where-Object { $null -ne $_ })
     if ($entries.Count -eq 0) { $problems.Add('The ledger has no entries.') }
@@ -335,6 +362,13 @@ function Test-SourceLedger {
         $upstream = Get-SourceProperty $entry 'upstream'
         if ($null -ne $upstream -and -not (ConvertTo-SourceKey $upstream)) {
             $problems.Add("$label upstream '$upstream' is not a repository address.")
+        }
+        foreach ($former in @(Get-SourceProperty $entry 'renamedFrom' | Where-Object { $null -ne $_ })) {
+            $formerKey = Add-Key "$former" "$label renamedFrom"
+            if ($formerKey) { $formerByKey[$formerKey] = $entry }
+            if (-not (Test-SourceHttpsUrl $former @('github.com', 'gitlab.com'))) {
+                $problems.Add("$label renamedFrom '$former' must be an https GitHub or GitLab address.")
+            }
         }
         $kind = [string](Get-SourceProperty $entry 'kind')
         if ($kinds -notcontains $kind) { $problems.Add("$label kind '$kind' is not one of $($kinds -join ', ').") }
@@ -439,6 +473,17 @@ function Test-SourceLedger {
                 $copiesByKey["$(($key -split '/')[0])/$fork".ToLowerInvariant()] = [pscustomobject]@{ Entry = $entry; What = 'fork' }
             }
         }
+        # A fork whose name no tracked file may hold is recorded by its repository id on the
+        # entry's host instead, and the census matches it by that id.
+        $forkIds = @{}
+        foreach ($forkId in @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ })) {
+            if (-not ($forkId -is [int] -or $forkId -is [long]) -or $forkId -le 0) {
+                $problems.Add("$label fork id '$forkId' must be a repository id, a whole number above 0.")
+            } elseif ($forkIds.ContainsKey("$forkId")) {
+                $problems.Add("$label records fork id $forkId twice.")
+            }
+            $forkIds["$forkId"] = $true
+        }
         foreach ($hash in @(Get-SourceProperty $entry 'contentHashes')) {
             if ($null -ne $hash -and "$hash" -notmatch '^[0-9a-f]{40}$') { $problems.Add("$label content hash '$hash' is not a git blob id.") }
         }
@@ -478,6 +523,32 @@ function Test-SourceLedger {
             }
         }
         Add-DateProblem (Get-SourceProperty $item 'lastChecked') "outOfScope $repository lastChecked"
+    }
+    # Repositories an index lists on a host the audit can't read, each checked by hand for the
+    # packages it's listed under. One on GitHub or GitLab is an entry or an outOfScope record.
+    $addresses = @{}
+    foreach ($item in @(Get-SourceProperty $Ledger 'otherHosts' | Where-Object { $null -ne $_ })) {
+        $repository = [string](Get-SourceProperty $item 'repository')
+        $label = "otherHosts $repository"
+        $address = ConvertTo-SourceAddress $repository
+        if (-not (Test-SourceHttpsUrl $repository) -or -not $address) {
+            $problems.Add("$label is not an https repository address.")
+        } elseif (ConvertTo-SourceKey $repository) {
+            $problems.Add("$label is on GitHub or GitLab, so it belongs in entries or outOfScope.")
+        } elseif ($addresses.ContainsKey($address)) {
+            $problems.Add("$label is listed twice.")
+        } else {
+            $addresses[$address] = $true
+        }
+        if ([string]::IsNullOrWhiteSpace([string](Get-SourceProperty $item 'reason'))) {
+            $problems.Add("$label gives no reason.")
+        }
+        $listedFor = @(Get-SourceProperty $item 'listedFor' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
+        if ($listedFor.Count -eq 0) { $problems.Add("$label names no package it was checked for in listedFor.") }
+        foreach ($package in $listedFor) {
+            if ($packages -notcontains $package) { $problems.Add("$label listedFor names '$package', which is not a Facebook-family package.") }
+        }
+        Add-DateProblem (Get-SourceProperty $item 'lastChecked') "$label lastChecked"
     }
 
     # The adopted gates, and provenance.json held to the ledger.
@@ -546,9 +617,36 @@ function Test-SourceLedger {
             $problems.Add("$label lacks fixture evidence: it names $(@($builds).Count) build(s) and is missing $missing.")
         }
     }
+    # A renamed source's old address still redirects, so nothing breaks on GitHub, but it matches
+    # no record here and every check below would pass it by. Hushfacebook names it by its current
+    # address; the old name can stay in words.
+    function Get-CurrentName([string]$Address) {
+        $formerKey = ConvertTo-SourceKey $Address
+        if ($formerKey -and $formerByKey.ContainsKey($formerKey)) { return [string](Get-SourceProperty $formerByKey[$formerKey] 'repository') }
+        return $null
+    }
+    if ($null -ne $notice) {
+        foreach ($formerKey in $formerByKey.Keys) {
+            foreach ($match in [regex]::Matches($notice, 'https?://(?:www\.)?' + [regex]::Escape($formerKey) + '(?![\w.-])', 'IgnoreCase')) {
+                $problems.Add("NOTICE names $($match.Value), the old name of $(Get-CurrentName $match.Value). Name it by its current address.")
+            }
+        }
+    }
     foreach ($rule in $rules) {
         $origin = [string](Get-SourceProperty $rule 'origin')
         $upstreamKey = ConvertTo-SourceKey (Get-SourceProperty $rule 'upstream')
+        $current = Get-CurrentName (Get-SourceProperty $rule 'upstream')
+        if ($current) {
+            $verb = if ($origin -eq 'ported') { 'ports files from' } else { 'names its upstream' }
+            $problems.Add(("provenance.json $verb $(Get-SourceProperty $rule 'upstream'), the old name of $current. " +
+                "Name it by its current address, in NOTICE and the file headers too."))
+        }
+        foreach ($via in @(Get-SourceProperty $rule 'via' | Where-Object { $null -ne $_ })) {
+            $current = Get-CurrentName $via
+            if ($current) {
+                $problems.Add("provenance.json credits $via, the old name of $current. Name it by its current address, in NOTICE and the file headers too.")
+            }
+        }
         if ($upstreamKey -and $entriesByKey.ContainsKey($upstreamKey)) {
             $entry = $entriesByKey[$upstreamKey]
             $disposition = [string](Get-SourceProperty $entry 'disposition')

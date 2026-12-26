@@ -18,12 +18,15 @@ import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.findMethodOrThrow
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val CARD = "$UTILS_PATH/NativeFeedCard"
+private const val QUEUE_CLASS = "Lapp/morphe/extension/youtube/patches/queue/ThumbnailQueuePatch;"
 private const val GROUP = "Landroid/view/ViewGroup;"
 private const val CANVAS = "Landroid/graphics/Canvas;"
 
@@ -46,6 +49,8 @@ internal val nativeFeedCardPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch, versionCheckPatch)
     execute {
         if (!is_21_49_or_greater) return@execute
+        // The cards converted to the Classic layout keep their video in the label, where the native card finds it.
+        findMethodOrThrow(QUEUE_CLASS) { name == "drawsNativeCards" }.returnEarly(true)
         PaintUnitOwnerOnDrawFingerprint.matchAll().forEach {
             mutableClassDefBy(it.method.definingClass).readField(
                 "Owner", "rvxUnits", it.instructionMatches.first().fieldReference, "Ljava/util/List;"
@@ -62,7 +67,13 @@ internal val nativeFeedCardPatch = bytecodePatch {
         mutableClassDefBy(PAINT_UNIT_CLASS).apply {
             val bounds = methods.single { it.returnType == "Landroid/graphics/Rect;" && it.parameters.isEmpty() }
             val draw = PaintUnitDrawFingerprint.method
+            val owner = methods.single { it.returnType == PAINT_UNIT_OWNER_CLASS && it.parameters.isEmpty() }
             interfaces.add("$CARD\$Unit;")
+            addBridge("rvxOwner", emptyList(), "Ljava/lang/Object;", 2, """
+                invoke-interface { p0 }, $owner
+                move-result-object v0
+                return-object v0
+            """, AccessFlags.PUBLIC.value)
             addBridge("rvxBounds", emptyList(), bounds.returnType, 2, """
                 invoke-interface { p0 }, $bounds
                 move-result-object v0

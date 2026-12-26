@@ -19,3 +19,24 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code
+----------------
+
+This project is GPLv3. The following patches are ports of GPLv3-licensed
+code from other Morphe patch bundles; the original work remains the
+copyright of their authors and is redistributed under the same license.
+
+`patches/src/main/kotlin/app/bigyank/patches/shealth/DiagnosticsPatch.kt`
+    Adapted from "Block Samsung telemetry" (`BlockTelemetryPatch.kt`) in
+    neoKushan/smortthings — https://github.com/neoKushan/smortthings
+    Changes: string replacement through the patcher's `replaceStrings`
+    instead of a per-instruction rewrite; constructors and class
+    initializers are excluded from the DiagMon stubs.
+
+`patches/src/main/kotlin/app/bigyank/patches/shealth/HealthSharingPatch.kt`
+    Adapted from "Health sharing on non-Samsung phones"
+    (`HealthSharingPatch.kt`) in bearinmindcat/morphe-patches —
+    https://github.com/bearinmindcat/morphe-patches
+    Changes: default-on and fail-soft (a sharing screen whose shape drifted
+    is skipped and logged instead of failing the patch run).

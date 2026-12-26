@@ -20,13 +20,16 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * Every way into the Assistant asks this one method whether it's available: the search cell, the board
  * button and options, the image search overlays and the deep link. The business profile's button has its
  * own gate and isn't touched.
+ *
+ * The box marked "AI tip" on a pin page isn't part of the Assistant. It stands on an experiment of its
+ * own, which the shared group lookup answers for its own switch.
  */
 @Suppress("unused")
 val hideAssistantPatch = patch(
     name = "Hide Assistant",
     description = "Removes Pinterest's AI Assistant from search, boards and pins, so you don't get its buttons or " +
-        "its suggestion row. Regular search keeps working. Starts off. Turn it on in HushPinterest settings > " +
-        "Interface.",
+        "its suggestion row. Regular search keeps working. A second switch leaves out the box marked AI tip that " +
+        "Pinterest's AI writes on some pins. Both start off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -34,6 +37,7 @@ val hideAssistantPatch = patch(
     execute {
         requireStatusMethod("hideAssistant")
         requireStatusMethod("assistantEntries")
+        requireStatusMethod("aiTips")
         val target = methodsWithString("ai_fwd_android_assistant_ask_mode").filter {
             it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
         }.one("Assistant availability")
@@ -42,6 +46,11 @@ val hideAssistantPatch = patch(
             return v0
         """)
         enableCapability("assistantEntries")
+        optionalTarget("Hide Assistant", "AI tips on pins") {
+            requireExperiment("Hide Assistant", AI_TIPS_EXPERIMENT)
+            askExtensionFirstForExperiments()
+            enableCapability("aiTips")
+        }
         enableStatus("hideAssistant")
     }
 }

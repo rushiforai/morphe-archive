@@ -31,15 +31,15 @@ export function joinRefusedMessage(
 ) {
   if (reason === CHANNEL_BLOCKED_REASON) {
     const where = channelId ? `<#${channelId}>` : "this channel";
-    return `HuddleFM is turned off in ${where}, so I can’t start a session there.`;
+    return `HuddleFM is off in ${where}.`;
   }
   if (reason === HUDDLE_BLOCKED_REASON)
-    return "HuddleFM was kept out of the rest of this huddle when its session ended, so I can’t join it again. I can join the next huddle here.";
+    return "I’m blocked for the rest of this huddle. I can join the next one.";
   if (source === "auto_join")
-    return "I didn’t auto-join this huddle because you’re already in another huddle with HuddleFM.";
+    return "I didn’t auto-join because you’re in another huddle with HuddleFM.";
   if (source === "manual_restore")
-    return "You’re already in a huddle with HuddleFM. Leave that huddle first before restoring another session.";
-  return "You’re already in a huddle with HuddleFM. Leave that huddle first before starting another session.";
+    return "Leave your other huddle with HuddleFM before restoring a session.";
+  return "Leave your other huddle with HuddleFM before starting another session.";
 }
 
 /**
@@ -60,7 +60,7 @@ export function channelBlockedNotice(
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `${text} You can turn it back on.`,
+          text,
         },
         accessory: {
           type: "button",
@@ -95,7 +95,7 @@ export function huddleBlockedNotice(
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `${text} You can remove the block.`,
+          text,
         },
         accessory: {
           type: "button",

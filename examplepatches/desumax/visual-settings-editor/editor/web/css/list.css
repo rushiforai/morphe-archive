@@ -316,14 +316,16 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .tut .tseg b { font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 3px 7px; text-align: center; border-radius: 999px; color: var(--m-on-var); transition: color 300ms var(--ease); }
 .tut .tseg #tOrig.on { color: #fff; }
 .tut .tseg #tMorphe.on { color: #fff; }
-.tut .tq { position: absolute; inset: 3px 3px 3px 3px; border-radius: 14px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); display: flex; align-items: center; padding: 0 10px; opacity: 0; pointer-events: none; clip-path: inset(0 var(--cr, 0px) 0 var(--cl, 50%) round 14px); transition: clip-path 300ms var(--ease), opacity 120ms linear 180ms; }
+.tut .tbar7 > :is(.tpill, .tic, .tseg) { transition: opacity .2s var(--ease); }
+.tut .tbar7:has(.tq.show) > :is(.tpill, .tic, .tseg):not(#tBack) { opacity: 0; } /* the search bar takes their place, only the back arrow stays */
+.tut .tq { position: absolute; inset: 3px 3px 3px 36px; border-radius: 14px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); display: flex; align-items: center; padding: 0 10px; opacity: 0; pointer-events: none; clip-path: inset(0 var(--cr, 0px) 0 var(--cl, 50%) round 14px); transition: clip-path 300ms var(--ease), opacity 120ms linear 180ms; }
 .tut .tq.show { opacity: 1; clip-path: inset(0 round 14px); transition: clip-path 300ms var(--ease), opacity 80ms linear; }
 .tut .tq span { white-space: pre; overflow: hidden; }
 .tut .tq::after { content: ""; width: 1px; height: 14px; background: var(--m-primary); margin-left: 1px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .tut .tpick { position: absolute; inset: 8px; border-radius: 10px; opacity: 0; transform: scale(.96); transition: opacity 200ms, transform 200ms; pointer-events: none; z-index: 5; }
 .tut .tpick { grid-template-columns: 1fr 1fr; align-content: start; gap: 3px; padding: 6px; background: #212121; }
-.tut .tpg span { display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-size: calc(10.5px * var(--tx, 1)); font-weight: 500; color: #f1f1f1; border-radius: 6px; }
+.tut .tpg span { display: flex; align-items: center; gap: 6px; padding: 3px 6px; font-size: calc(10.5px * var(--tx, 1)); font-weight: 500; color: #f1f1f1; border-radius: 6px; }
 .tut .tpg span svg { width: 14px; height: 14px; fill: #f1f1f1; flex: none; }
 .tut .tpg span.hit { background: rgba(255,255,255,.14); }
 .tut .tpick.show { opacity: 1; transform: none; }
@@ -350,10 +352,11 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .tut .tpick { display: flex; flex-direction: column; justify-content: space-between; }
 .tut .tpg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .tut .tpg.many { grid-template-columns: 1fr 1fr 1fr; gap: 1px 3px; }
-.tut .tpg span.sm { font-size: calc(8.5px * var(--tx, 1)); padding: 3px 5px; }
+.tut .tpg span.sm { font-size: calc(8.5px * var(--tx, 1)); padding: 2px 5px; }
 .tut .tpfoot { display: grid; gap: 3px; border-top: 1px solid #3a3a3a; padding-top: 4px; }
 .tut .tprow { display: flex; align-items: center; justify-content: space-between; font-size: calc(10px * var(--tx, 1)); color: #f1f1f1; padding: 0 4px; }
-.tut .tprow .sw { transform: scale(.55); transform-origin: right center; margin: -7px 0; }
+.tut .tprow .lt7 { height: 18px; font-size: calc(9px * var(--tx, 1)); }
+.tut .tprow .lt7 > span { min-width: 26px; padding: 0 4px; }
 .tut .tseg3 { display: flex; border-radius: 999px; background: #303134; padding: 2px; }
 .tut .tseg3 b { font-size: calc(9px * var(--tx, 1)); font-weight: 600; padding: 2px 7px; border-radius: 999px; color: #aaa; transition: background .3s var(--ease), color .3s var(--ease); }
 .tut .tseg3 b.on { background: #3ea6ff; color: #0f0f0f; }

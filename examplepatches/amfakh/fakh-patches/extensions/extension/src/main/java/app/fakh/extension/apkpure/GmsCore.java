@@ -27,7 +27,6 @@ import app.fakh.extension.shared.GmsCoreCheck;
 @SuppressWarnings("deprecation")
 public final class GmsCore {
     private static final String TAG = "FakhPatches";
-    private static final String GMS_CORE = "app.revanced.android.gms";
     private static final String SIGN_IN = "com.google.android.gms.auth.api.signin.";
     /** The OAuth client of APKPure's server, which the ID token is issued for. The plugin asks for the same one. */
     private static final String SERVER_CLIENT_ID = "445297986467-palrvcjdafooi4pu4cg7hdua3jkjr54q.apps.googleusercontent.com";
@@ -48,7 +47,7 @@ public final class GmsCore {
             SignInFragment fragment = new SignInFragment();
             fragment.auth = auth;
             fragment.listener = listener;
-            fragment.request = request(auth.getClass().getClassLoader(), context.getPackageName());
+            fragment.request = request(auth.getClass().getClassLoader(), context);
             ((Activity) context).getFragmentManager().beginTransaction().add(fragment, TAG).commitAllowingStateLoss();
         } catch (Exception e) {
             fail(listener, e);
@@ -56,15 +55,16 @@ public final class GmsCore {
     }
 
     /** The intent the Play services auth library starts for an ID token and the email address, aimed at GmsCore. */
-    private static Intent request(ClassLoader plugin, String packageName) throws ReflectiveOperationException {
+    private static Intent request(ClassLoader plugin, Context context) throws ReflectiveOperationException {
         Class<?> options = plugin.loadClass(SIGN_IN + "GoogleSignInOptions");
         Class<?> builder = plugin.loadClass(SIGN_IN + "GoogleSignInOptions$Builder");
         Object request = builder.getConstructor(options).newInstance(options.getField("DEFAULT_SIGN_IN").get(null));
         builder.getMethod("requestIdToken", String.class).invoke(request, SERVER_CLIENT_ID);
         builder.getMethod("requestEmail").invoke(request);
         Object config = plugin.loadClass(SIGN_IN + "internal.SignInConfiguration").getConstructor(String.class, options)
-                .newInstance(packageName, builder.getMethod("build").invoke(request));
-        return new Intent(GMS_CORE + ".auth.GOOGLE_SIGN_IN").setPackage(GMS_CORE).putExtra("config", (Parcelable) config);
+                .newInstance(context.getPackageName(), builder.getMethod("build").invoke(request));
+        String provider = GmsCoreCheck.packageName(context);
+        return new Intent(provider + ".auth.GOOGLE_SIGN_IN").setPackage(provider).putExtra("config", (Parcelable) config);
     }
 
     /** Reads the account out of a SignInAccount. Newer versions of the auth library obfuscate the getter's name. */

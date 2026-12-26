@@ -409,7 +409,8 @@ final class KeyboardHost {
             View anchor = anchor();
             InputMethodService service = lastService();
             if (anchor == null || service == null || !isKeyArea(anchor)) return;
-            if (isLetters(anchor)) {
+            // Faded keys, as while the space bar moves the cursor, have other colors.
+            if (isLetters(anchor) && anchor.getAlpha() == 1f) {
                 KeyboardTheme.sample(anchor, service, frame());
             } else if (++sampleTries < SAMPLE_TRIES) {
                 MAIN.postDelayed(SAMPLE, SAMPLE_MS);
@@ -677,6 +678,7 @@ final class KeyboardHost {
     }
 
     static void hidden() {
+        SpaceBar.stop();
         StickerPanel.onKeyboardHidden();
         ShakeToUndo.onKeyboardHidden();
         hideChips();

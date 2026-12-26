@@ -12,9 +12,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 internal val conversationGlassMenuPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, liquidGlassNavigationBarPatch)
+    dependsOn(liquidGlassNavigationBarPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T07:10:03",
-  "description": "## [1.2.2](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **issue-template:** Point the duplicate search at this repository ([a5bbdfe](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/a5bbdfe93bfc8274473e0123a86e4c7f24599335))",
-  "download_url": "https://github.com/thebugsmith/bugsmith-morphe-patches/releases/download/v1.2.2/patches-1.2.2.mpp",
+  "created_at": "2026-12-25T18:03:11",
+  "description": "## [1.4.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* enable app patches by default ([504dc21](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/504dc21b577f250825a94c09aa6d5c36139e748c))",
+  "download_url": "https://github.com/thebugsmith/bugsmith-morphe-patches/releases/download/v1.4.1/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.2.2"
+  "version": "1.4.1"
 }

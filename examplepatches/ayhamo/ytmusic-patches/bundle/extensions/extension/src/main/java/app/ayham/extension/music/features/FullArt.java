@@ -242,8 +242,6 @@ final class FullArt {
         return new float[]{k, v};
     }
 
-    /** Where the banner would end as a square (its stats line sits there). */
-    private static int squareEnd;
     /** The banner's side now, px: eases between the cover's zoom and an animated cover's zone. */
     private static float bannerS;
     private static boolean clipMode;
@@ -300,10 +298,6 @@ final class FullArt {
     /** The banner's side now, px (0 before the first frame). */
     static float bannerSide() {
         return bannerS;
-    }
-
-    static int squareBottom() {
-        return squareEnd;
     }
 
     /** The art's drawn bottom this frame (apply returns the layout's, which never moves). */
@@ -394,7 +388,7 @@ final class FullArt {
         if (!own) {
             // YT's own layout: where its art ends
             View end = card != null ? card : pager;
-            end.getLocationOnScreen(loc);
+            end.getLocationInWindow(loc);
             drawn = Math.round(loc[1] + end.getHeight() * end.getScaleY());
             return drawn;
         }
@@ -461,7 +455,7 @@ final class FullArt {
         }
         float e = FAST_OUT_SLOW_IN.getInterpolation(t);
         // where YT draws its art (our transform taken out: YT's translation, and its scale around its pivot)
-        ((View) move.getParent()).getLocationOnScreen(loc);
+        ((View) move.getParent()).getLocationInWindow(loc);
         float baseX = loc[0] + move.getLeft(), baseY = loc[1] + move.getTop();
         float natX = baseX + yt[0] + yt[4] * (1 - yt[2]), natY = baseY + yt[1] + yt[5] * (1 - yt[3]);
         // where the card sits inside the moved view (0 when the card is the moved view)
@@ -486,7 +480,6 @@ final class FullArt {
         // ...and the banner, from the page's top, centred: the cover at Morphe's size, or an
         // animated cover filling the zone above the seam (a square card: the larger side wins)
         int W = decor.getWidth(), H = decor.getHeight();
-        squareEnd = Math.round(pageTop + W);
         clipMode = clip;
         screenW = W;
         screenH = H;
@@ -672,6 +665,7 @@ final class FullArt {
         fadeFor = -1;
         fadeKey = 0;
         bannerS = 0;
+        clipMode = false;
         logged = false;
     }
 
@@ -695,8 +689,4 @@ final class FullArt {
         return FAST_OUT_SLOW_IN.getInterpolation(t);
     }
 
-    /** The banner is up (or on its way): the column below is laid out for it. */
-    static boolean shown() {
-        return t > 0f;
-    }
 }

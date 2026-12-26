@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Checks a patched APK against the official one, without any patch code.
+#   tools/audit actions APK
+#   tools/audit changes INPUT OUTPUT
+#   tools/audit types INPUT OUTPUT
+#   tools/audit verify INPUT OUTPUT CHANGES MODE [base|full|huawei]
+#   tools/audit selftest INPUT OUTPUT CHANGES
+set -euo pipefail
+umask 077
+
+t=audit
+desktop_sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583
+
+usage() {
+  echo "usage: tools/$t actions APK | changes INPUT OUTPUT | types INPUT OUTPUT | verify INPUT OUTPUT CHANGES MODE [base|full|huawei] | selftest INPUT OUTPUT CHANGES" >&2
+  exit 2
+}
+
+# Which positional arguments are paths; suite names stay as given.
+case "${1-}:$#" in
+  actions:2) entry=Main; paths=(2) ;;
+  verify:5|verify:6) entry=Main; paths=(2 3 4) ;;
+  changes:3|types:3) entry=Main; paths=(2 3) ;;
+  selftest:4) entry=TestMain; paths=(2 3 4) ;;
+  *) usage ;;
+esac
+for argument in "${@:2}"; do
+  [[ -n "$argument" ]] || usage
+done
+
+# Relative paths name files from the caller's directory: make them absolute before leaving it.
+args=("$@")
+for i in "${paths[@]}"; do
+  argument="${args[$((i - 1))]}"
+  [[ "$argument" == /* ]] || args[$((i - 1))]="$PWD/$argument"
+done
+if [[ -n "${DESKTOP-}" && "$DESKTOP" != /* ]]; then DESKTOP="$PWD/$DESKTOP"; fi
+
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+: "${JAVA_HOME:?JAVA_HOME must point to the setup Temurin 21}"
+: "${DESKTOP:?DESKTOP must point to the setup Morphe Desktop 2.7.0 all.jar}"
+[[ -f "$DESKTOP" && ! -L "$DESKTOP" ]] || { echo "$t: DESKTOP is not a regular file" >&2; exit 3; }
+
+src=()
+while IFS= read -r -d '' file; do src+=("$file"); done < <(find "tools/$t-src/main" -type f -name '*.java' -print0 | sort -z)
+if [[ "$entry" == TestMain ]]; then
+  while IFS= read -r -d '' file; do src+=("$file"); done < <(find "tools/$t-src/test" -type f -name '*.java' -print0 | sort -z)
+fi
+
+mkdir -p build
+d=$(mktemp -d build/"$t".XXXXXX)
+trap 'rm -rf -- "$d"' EXIT
+
+# A private copy of the jar is hashed and used, so the pinned bytes are the ones that run.
+cp -- "$DESKTOP" "$d/desktop.jar"
+read -r actual _ < <(sha256sum -- "$d/desktop.jar")
+[[ "$actual" == "$desktop_sha256" ]] || { echo "$t: DESKTOP does not match the pinned SHA-256" >&2; exit 3; }
+DESKTOP="$PWD/$d/desktop.jar"
+export DESKTOP
+
+mkdir "$d/classes"
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -encoding UTF-8 -cp "$DESKTOP" -d "$d/classes" "${src[@]}"
+"$JAVA_HOME/bin/java" -Xmx2g -XX:+UseSerialGC -cp "$d/classes:$DESKTOP" "tools.$t.$entry" "${args[@]}"

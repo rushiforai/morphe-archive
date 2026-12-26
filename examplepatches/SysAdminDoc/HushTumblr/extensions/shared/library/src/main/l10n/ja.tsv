@@ -154,11 +154,13 @@ Disable analytics	アナリティクスを無効化
 Firebase and Google Analytics collection is turned off	FirebaseとGoogleアナリティクスの収集をオフにしています
 Hide advertising ID	広告IDを隠す
 Sanitize sharing links	共有リンクから追跡情報を削除
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	写真の位置情報を削除
 Remove ad tracking permissions	広告トラッキングの権限を削除
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	TumblrはGoogleの広告IDの権限やAndroidの広告サービスを使えなくなっています。これはパッチ適用時に設定されました。元に戻すには、このパッチを外して、アプリにパッチを適用し直してください.
 Tumblr's access to the ad ID and Android's ad services is removed	Tumblrが広告IDとAndroidの広告サービスを使えないようにしています
 Spoof signature for Google sign-in	Googleログイン用に署名を偽装
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	このアプリが公式のTumblrであるとAndroidに伝え、microG-REまたはXSpoofSignaturesモジュールでGoogleログインを使えるようにします。標準のGoogle Play開発者サービスには効果がありません。これはパッチ適用時に設定されました。取り除くには、このパッチを外して、アプリにパッチを適用し直してください.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	このアプリが公式のTumblrであるとAndroidに伝え、Morphe MicroGまたはXSpoofSignaturesモジュールでGoogleログインを使えるようにします。標準のGoogle Play開発者サービスには効果がありません。これはパッチ適用時に設定されました。取り除くには、このパッチを外して、アプリにパッチを適用し直してください.
 Tumblr's original signature is added to the app	Tumblrの元の署名をアプリに追加しています
 %1$s (%2$s to %3$s)	%1$s（%2$sから%3$sに変更）
 Your choice is saved, but this build doesn't include the patch for it.	設定は保存されましたが、このビルドには対応するパッチが含まれていません.
@@ -217,6 +219,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	プッシュ通知
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Androidの設定で広告IDを削除したときと同じように、Tumblrとアプリ内の広告会社には、空の広告IDと、広告トラッキングが制限された状態だけが見えるようになります.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	共有またはコピーするリンクから、Tumblrが付ける共有用の識別情報を取り除きます。開く投稿は変わりません.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	投稿するJPEG写真から、撮影場所、カメラのシリアル番号、メーカーノートを取り除いてアップロードします。向きはそのままで、端末内の写真は変わりません.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Tumblrアカウントのメールアドレスと、Tumblrのパスワードを使ってください。このアプリは別の鍵で署名されているため、Googleログインは使えないことがあります。プッシュ通知の動作は未確認です.
 # context: the Feed page and its Hide ads switch.
 Feed	フィード
@@ -252,6 +256,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	動くプロフィール画像を停止
 Shows a still picture for blogs with a moving avatar.	動くプロフィール画像を使っているブログで、静止画を表示します.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	名前の横のバッジを非表示
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	投稿、返信、メッセージでブログ名の後ろにバッジを表示しません。ブログのページには引き続きバッジが表示されます.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	文字サイズ
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblrの文字を、端末のフォントサイズ設定による大きさよりも大きく、または小さくします。大きさは下で選べます.
@@ -266,6 +273,24 @@ Fix hard-to-read text	読みにくい文字を見やすくする
 Plain post text	投稿の文字をシンプルに表示
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	投稿の文字を、投稿者が選んだ筆記体、セリフ体、チャット用のフォントや色ではなく、アプリのフォントと色で表示します。リンクとコードはそのままです.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Y/Nを名前に置き換え
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	夢小説のY/Nを、下で設定した名前で表示します。変わるのは画面だけで、コピー、リブログ、編集する内容はY/Nのままです.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Y/Nに入れる名前
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	名前
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	投稿の文中で単独のY/N、y/n、(Y/N)をこの名前で表示します。空欄にするとオフになります.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	1行、40文字以内で入力してください.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	名前が未設定なので、Y/Nはそのままです。タップして設定します.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/Nを%1$sとして表示
+# context: a toast after the name for Y/N is saved.
+Name saved	名前を保存しました
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	文字サイズを大きくするとTumblrで半分に切れてしまう、人気のトピックの下の関連タグを収まるようにします。投稿の下の数字は、入りきらないときに少し小さくして1行に収め、最後の桁が2行目にはみ出さないようにします。ブログ内検索の入力欄にも影を付け、明るいヘッダーの上でも文字が見えるようにします。画面上部のタブの列は、タブ名が入りきらないときに高くなります.
 Dark search bar and Follow button	検索バーとフォローボタンをダークにする
@@ -370,6 +395,10 @@ Hide posts with these words	特定のワードを含む投稿を非表示
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	下で選んだ項目に非表示のワードと一致するものがあれば、その投稿をフィードから取り除きます.
 Hide filtered posts	フィルタリングされた投稿を非表示
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	フィルタリングしたタグやワードのためにTumblrが覆い隠す投稿を、フィードから取り除きます.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	フィルタリングされた投稿にタグを表示
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	フィルターのためにTumblrが投稿にかぶせるカバーに、その投稿のタグを一致したものから順に表示します。フィルタリングされた投稿を非表示がオフのときに使えます.
+Tags on this post: %s	この投稿のタグ: %s
 Words to hide	非表示にするワード
 One word or phrase a line	1行に1つのワードまたはフレーズ
 Changes are saved only when you tap Save.	変更は「保存」をタップしたときだけ保存されます.
@@ -394,6 +423,10 @@ Reorder the bottom bar	下部バーを並べ替え
 Puts the bottom bar's tabs in the order set below.	下部バーのタブを、下で設定した順序に並べます.
 Start on another tab	別のタブから始める
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	アイコンからTumblrを起動したときに、下で選んだタブを開きます。リンクや通知からは、これまでどおりそれぞれの画面が開きます.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	ダッシュボードの位置を復元
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Androidや強制停止でTumblrが終了しても、「フォロー中」は一番上ではなく読んでいた投稿から開きます。保存されるのはその投稿のIDだけで、スマートフォン内に残ります.
+Couldn't find your place, so Following starts at the top.	読んでいた位置が見つからなかったため、「フォロー中」を一番上から表示します.
 Start tab	開始タブ
 Couldn't save the tab. Try again.	タブを保存できませんでした。もう一度お試しください.
 Tab order	タブの順序
@@ -467,6 +500,18 @@ Nothing to clear yet.	消去するものはまだありません.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	この端末に既読として記録された投稿%1$s件の記録を消去します.
 Seen posts cleared. Tap again to put them back.	既読の記録を消去しました。もう一度タップすると元に戻せます.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	リブログ済みの投稿に印をつける
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	この端末からリブログした投稿と、同じ投稿のほかのリブログは、リブログボタンが強調表示され、TalkBackでは「リブログ済み」と読み上げられます。リストはこの端末に保存され、最大5,000件です.
+Hide posts you already reblogged	リブログ済みの投稿を非表示
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	「リブログ済みの投稿に印をつける」がオンのとき、次に読み込んだダッシュボードには表示されません。自分の投稿とリブログはそのまま表示されます.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	リブログ済みの記録を消去
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	この端末にリブログ済みとして記録された投稿%1$s件の記録を消去します.
+Reblogged posts forgotten. Tap again to put them back.	リブログ済みの記録を消去しました。もう一度タップすると元に戻せます.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	リブログ済み
 Hide liked posts	「スキ!」した投稿を非表示
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	すでに「スキ!」をつけた投稿をダッシュボードから取り除きます。「スキ!」の一覧やTumblrのほかの場所には引き続き表示されます.
 Hide followed blogs in For you	「あなたへのオススメ」でフォロー中のブログを非表示
@@ -595,6 +640,9 @@ Couldn't save the length. Try again.	長さを保存できませんでした。�
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	長い文章を展開
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	「もっと読む」や「投稿を表示」の代わりに、投稿全体を表示します。ブログの説明、Tumblr TVのキャプション、返信のプレビューも全文を表示します.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	投稿のテキストを選択
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	投稿内の単語を長押しして選択し、ハンドルをドラッグしてテキストをコピー、共有、翻訳できます.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	動画のリンクを共有
 Copy video link	動画のリンクをコピー
@@ -610,6 +658,12 @@ Download all photos	すべての画像をダウンロード
 Quick tags	クイックタグ
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	投稿にタグを付ける画面に、自分のタグセットの列を追加します。1回タップするだけで、セットのタグをまとめて付けられます.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	質問者をタグ付け
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	質問に回答するとき、クイックタグの列に質問者のブログ名もタグとして表示します。匿名の質問では何も表示しません.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	質問者%1$sをタグ付け
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	タグセット
 # context: that row's summary with nothing in it.
@@ -660,6 +714,18 @@ your folder	選択したフォルダ
 This phone has no folder picker, so files keep going to Downloads.	この端末にはフォルダの選択画面がないため、ファイルは引き続きダウンロードに保存されます.
 Couldn't open the folder picker. Try again.	フォルダの選択画面を開けませんでした。もう一度お試しください.
 Couldn't use that folder. Try another one.	このフォルダは使用できませんでした。別のフォルダをお試しください.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	設定を自動でエクスポート
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	選んだフォルダに設定のコピーを置き、変更のたびに更新します。アンインストールしても設定が残ります。タップしてフォルダを選んでください.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	変更のたびに、設定が%2$sとして%1$sにコピーされます。タップして変更できます.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	Tumblrが%1$sに書き込めなくなったため、設定はコピーされていません。タップしてフォルダを選び直してください.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	%1$sへの前回のコピーを保存できませんでした。フォルダがまだあるか確認するか、タップして別のフォルダを選んでください.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	この端末にはフォルダの選択画面がないため、設定のコピー先を選べません.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	%1$d枚の画像をすべてダウンロード
 # context: %1$s is a folder's name.
@@ -688,6 +754,8 @@ tabs across the top	画面上部のタブ
 opening a cut post in place	省略された投稿をその場で開く機能
 LiveRamp at launch	起動時のLiveRamp
 Crashlytics at launch	起動時のCrashlytics
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	Tumblr独自のイベントログ
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	投稿の例で試す
 Nothing you type here is saved.	ここに入力した内容は保存されません.
@@ -773,6 +841,13 @@ Don't count photos	画像を長さに含めない
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	長い投稿を折りたたむとき、画像を長さに含めず、文章の長さだけで判断します.
 Open replies without the keyboard	キーボードを出さずに返信を開く
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	キーボードを閉じたまま投稿の返信を開きます。入力するときは返信欄をタップしてください.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	コメントの並び順を記憶
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	どの投稿の返信も、毎回「ベスト順」にせず、最後に選んだ並び順で開きます.
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	リブログ元の投稿を開く
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	投稿のヘッダーでリブログ元のブログ名をタップすると、そのブログの最新の投稿ではなく、そのリブログが開きます.
 Hide the For you tab	「あなたへのオススメ」タブを非表示
 Takes For you out of the tabs at the top of your dashboard.	ダッシュボード上部のタブから「あなたへのオススメ」を取り除きます.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

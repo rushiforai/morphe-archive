@@ -241,26 +241,38 @@ abstract class GuardRules extends RuleSupport {
         for (String anchor : c.strings) {
             // A hook goes for the anchors after it, up to the next one.
             if (anchor.contains(";->")) { hook = anchor; continue; }
-            List<Method> holders = new ArrayList<>();
-            for (Method m : clean.holding(anchor)) if (m.getName().equals("toString") && descriptor(m).equals("()Ljava/lang/String;")) holders.add(m);
-            if (holders.isEmpty()) continue;
-            Method description = unique(holders, "feed " + anchor);
-            if (description == null) continue;
-            for (Method ctor : clean.classes.get(description.getDefiningClass()).getMethods()) {
-                if (!ctor.getName().equals("<init>") || ctor.getImplementation() == null) continue;
-                int parameter = -1;
-                for (int p = 0; p < ctor.getParameterTypes().size(); p++) if (ctor.getParameterTypes().get(p).toString().equals("Ljava/util/List;")) {
-                    if (parameter != -1) { parameter = -2; break; }
-                    parameter = p;
-                }
-                if (parameter < 0) continue;
-                Method m = actual(ctor);
-                if (m != null) prefix(m, hook, List.of(parameter(m, parameter)), true);
-                count++;
-            }
+            count += listHolder(hook, anchor);
         }
         if (count == 0) fail("feed filter has no usable clean constructor");
         capability(c.callee, count > 0);
+    }
+
+    /** The class whose toString writes [anchor] hands each constructor's one list to [hook] first thing. How many it has. */
+    private int listHolder(String hook, String anchor) {
+        List<Method> holders = new ArrayList<>();
+        for (Method m : clean.holding(anchor)) if (m.getName().equals("toString") && descriptor(m).equals("()Ljava/lang/String;")) holders.add(m);
+        if (holders.isEmpty()) return 0;
+        Method description = unique(holders, "feed " + anchor);
+        if (description == null) return 0;
+        int count = 0;
+        for (Method ctor : clean.classes.get(description.getDefiningClass()).getMethods()) {
+            if (!ctor.getName().equals("<init>") || ctor.getImplementation() == null) continue;
+            int parameter = -1;
+            for (int p = 0; p < ctor.getParameterTypes().size(); p++) if (ctor.getParameterTypes().get(p).toString().equals("Ljava/util/List;")) {
+                if (parameter != -1) { parameter = -2; break; }
+                parameter = p;
+            }
+            if (parameter < 0) continue;
+            Method m = actual(ctor);
+            if (m != null) prefix(m, hook, List.of(parameter(m, parameter)), true);
+            count++;
+        }
+        return count;
+    }
+
+    /** Hide shopping's Deal Board: Pinterest's answer with Home's extra tabs goes through the hook as it's built. */
+    void dealBoardTab(Contract c) {
+        capability(c.callee, listHolder(c.strings.get(0), c.strings.get(1)) == 1);
     }
 
     void views(Contract c) {

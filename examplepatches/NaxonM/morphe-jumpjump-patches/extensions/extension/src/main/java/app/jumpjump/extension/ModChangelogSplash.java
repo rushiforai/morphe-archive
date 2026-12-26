@@ -2,13 +2,12 @@ package app.jumpjump.extension;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.app.LocaleManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -37,10 +36,8 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -56,19 +53,29 @@ public final class ModChangelogSplash {
     private static final String KEY_HIDE = "hide_splash_v365";
     private static final String BADGE_TAG = "jj_mod_badge_overlay";
 
-    // Palette matched to JumpJump's own dark UI.
-    private static final int COL_SHEET_BG = 0xFF111216;
-    private static final int COL_CARD_BG = 0xFF181A21;
-    private static final int COL_SURFACE_ALT = 0xFF1F222B;
-    private static final int COL_BORDER = 0xFF282C38;
-    private static final int COL_DIVIDER = 0xFF232630;
-    private static final int COL_BRAND = 0xFF5A8DFF;
-    private static final int COL_TEXT_PRIMARY = 0xFFF3F4F6;
-    private static final int COL_TEXT_SECONDARY = 0xFF9CA3AF;
-    private static final int COL_TEXT_MUTED = 0xFF6B7280;
-    private static final int COL_UPDATE_BG = 0xFF10241A;
+    // JumpJump-native centered modal palette
+    private static final int COL_SCRIM = 0xCC06080D;
+    private static final int COL_DIALOG_BG = 0xFF14161D;
+    private static final int COL_DIALOG_BORDER = 0xFF242834;
+    private static final int COL_DIVIDER = 0xFF1E222D;
+    private static final int COL_SURFACE_ALT = 0xFF1C202B;
+    private static final int COL_BORDER = 0xFF2B3140;
+    private static final int COL_PILL_BG = 0xE6131824;
+    private static final int COL_PILL_BORDER = 0xFF2A354D;
+
+    private static final int COL_TEXT_PRIMARY = 0xFFF4F6FA;
+    private static final int COL_TEXT_SECONDARY = 0xFF939CAE;
+    private static final int COL_TEXT_MUTED = 0xFF6B7385;
+
+    private static final int COL_BRAND = 0xFF4F7CFF;
+    private static final int COL_CYAN = 0xFF22D3EE;
+    private static final int COL_UPDATE_BG = 0xFF102A1E;
     private static final int COL_UPDATE_BORDER = 0xFF22C55E;
-    private static final int COL_UPDATE_TEXT = 0xFF86EFAC;
+    private static final int COL_UPDATE_TEXT = 0xFF4ADE80;
+    private static final int COL_TOGGLE_ON_BG = 0xFF1A2D50;
+    private static final int COL_TOGGLE_ON_BORDER = 0xFF4F7CFF;
+    private static final int COL_TOGGLE_OFF_BG = 0xFF1D212C;
+    private static final int COL_TOGGLE_OFF_BORDER = 0xFF2D3343;
 
     private static volatile boolean shownInProcess = false;
     private static WeakReference<Dialog> activeDialogRef = null;
@@ -88,20 +95,23 @@ public final class ModChangelogSplash {
         }
         try {
             registerShortcuts(activity);
-            attachBadgeOverlay(activity);
             if (isShowInfoIntent(activity.getIntent())) {
+                attachBadgeOverlay(activity, true);
                 shownInProcess = true;
                 postDialog(activity, true);
                 return;
             }
             if (shownInProcess) {
+                attachBadgeOverlay(activity, false);
                 return;
             }
             final SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             if (prefs.getBoolean(KEY_HIDE, false)) {
+                attachBadgeOverlay(activity, false);
                 PatchUpdateChecker.checkAndPromptOnLaunch(activity);
                 return;
             }
+            attachBadgeOverlay(activity, true);
             shownInProcess = true;
             postDialog(activity, false);
         } catch (Throwable t) {
@@ -125,7 +135,7 @@ public final class ModChangelogSplash {
         return intent != null && ACTION_SHOW_MOD_INFO.equals(intent.getAction());
     }
 
-    private static void attachBadgeOverlay(final Activity activity) {
+    private static void attachBadgeOverlay(final Activity activity, final boolean willShowDialog) {
         final Window window = activity.getWindow();
         if (window == null) {
             return;
@@ -147,7 +157,6 @@ public final class ModChangelogSplash {
                         return;
                     }
 
-                    // Minimal obsidian capsule pill matching JumpJump's top-bar aesthetic.
                     LinearLayout pill = new LinearLayout(activity);
                     pill.setTag(BADGE_TAG);
                     pill.setOrientation(LinearLayout.HORIZONTAL);
@@ -159,15 +168,15 @@ public final class ModChangelogSplash {
                     pill.setAlpha(0f);
                     pill.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 9), dp(activity, 4));
                     GradientDrawable pillBg = new GradientDrawable();
-                    pillBg.setColor(COL_CARD_BG);
+                    pillBg.setColor(COL_PILL_BG);
                     pillBg.setCornerRadius(dp(activity, 999));
-                    pillBg.setStroke(dp(activity, 1), COL_BORDER);
+                    pillBg.setStroke(dp(activity, 1), COL_PILL_BORDER);
                     pill.setBackground(pillBg);
 
                     TextView label = new TextView(activity);
                     label.setText("MOD");
                     label.setTextColor(COL_TEXT_PRIMARY);
-                    label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+                    label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
                     label.setTypeface(Typeface.DEFAULT_BOLD);
                     label.setLetterSpacing(0.08f);
                     pill.addView(label);
@@ -175,7 +184,7 @@ public final class ModChangelogSplash {
                     View dot = new View(activity);
                     GradientDrawable dotBg = new GradientDrawable();
                     dotBg.setShape(GradientDrawable.OVAL);
-                    dotBg.setColor(COL_BRAND);
+                    dotBg.setColor(COL_CYAN);
                     dot.setBackground(dotBg);
                     LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(activity, 6), dp(activity, 6));
                     dotLp.leftMargin = dp(activity, 6);
@@ -200,16 +209,18 @@ public final class ModChangelogSplash {
                     content.addView(pill, lp);
                     pill.bringToFront();
 
-                    PatchUpdateChecker.checkInBackground(activity, false, new PatchUpdateChecker.Callback() {
-                        @Override
-                        public void onResult(boolean hasUpdate, String latestVersion, String releaseUrl, String statusKey) {
-                            updatePillIndicator(activity, hasUpdate);
-                        }
-                    });
+                    if (!willShowDialog) {
+                        PatchUpdateChecker.checkInBackground(activity, false, new PatchUpdateChecker.Callback() {
+                            @Override
+                            public void onResult(boolean hasUpdate, String latestVersion, String releaseUrl, String statusKey) {
+                                updatePillIndicator(activity, hasUpdate);
+                            }
+                        });
+                    }
 
                     scheduleHomeCheck(activity, 900L);
-                    scheduleHomeCheck(activity, 2200L);
-                    Log.i("JJ_SPLASH", "Attached redesigned Home-only MOD pill");
+                    scheduleHomeCheck(activity, 2400L);
+                    Log.i("JJ_SPLASH", "Attached Home-only MOD pill");
                 } catch (Throwable t) {
                     Log.e("JJ_SPLASH", "attachBadgeOverlay error", t);
                 }
@@ -384,15 +395,15 @@ public final class ModChangelogSplash {
             if (dot != null) {
                 GradientDrawable bg = new GradientDrawable();
                 bg.setShape(GradientDrawable.OVAL);
-                bg.setColor(hasUpdate ? COL_UPDATE_BORDER : COL_BRAND);
+                bg.setColor(hasUpdate ? COL_UPDATE_BORDER : COL_CYAN);
                 dot.setBackground(bg);
             }
         }
         if (badgePillBgRef != null) {
             GradientDrawable pillBg = badgePillBgRef.get();
             if (pillBg != null) {
-                pillBg.setColor(hasUpdate ? COL_UPDATE_BG : COL_CARD_BG);
-                pillBg.setStroke(dp(ctx, 1), hasUpdate ? COL_UPDATE_BORDER : COL_BORDER);
+                pillBg.setColor(hasUpdate ? COL_UPDATE_BG : COL_PILL_BG);
+                pillBg.setStroke(dp(ctx, 1), hasUpdate ? COL_UPDATE_BORDER : COL_PILL_BORDER);
             }
         }
     }
@@ -480,7 +491,7 @@ public final class ModChangelogSplash {
                     }
                     showDialog(activity, prefs, forced);
                 } catch (Throwable t) {
-                    Log.e("JJ_SPLASH", "Failed to show changelog sheet", t);
+                    Log.e("JJ_SPLASH", "Failed to show centered Mod Info dialog", t);
                 }
             }
         }, forced ? 80L : 280L);
@@ -526,12 +537,9 @@ public final class ModChangelogSplash {
     private static String currentLang(Context ctx) {
         try {
             if (ctx != null && Build.VERSION.SDK_INT >= 33) {
-                LocaleManager lm = ctx.getSystemService(LocaleManager.class);
-                if (lm != null && !lm.getApplicationLocales().isEmpty()) {
-                    Locale loc = lm.getApplicationLocales().get(0);
-                    if (loc != null && loc.getLanguage() != null) {
-                        return loc.getLanguage().toLowerCase(Locale.US);
-                    }
+                String appLang = Api33LocaleHelper.getAppLanguage(ctx);
+                if (appLang != null) {
+                    return appLang;
                 }
             }
             if (ctx != null) {
@@ -544,6 +552,22 @@ public final class ModChangelogSplash {
         }
         String lang = Locale.getDefault().getLanguage();
         return lang == null ? "en" : lang.toLowerCase(Locale.US);
+    }
+
+    private static final class Api33LocaleHelper {
+        private Api33LocaleHelper() {
+        }
+
+        static String getAppLanguage(Context ctx) {
+            android.app.LocaleManager lm = ctx.getSystemService(android.app.LocaleManager.class);
+            if (lm != null && !lm.getApplicationLocales().isEmpty()) {
+                Locale loc = lm.getApplicationLocales().get(0);
+                if (loc != null && loc.getLanguage() != null) {
+                    return loc.getLanguage().toLowerCase(Locale.US);
+                }
+            }
+            return null;
+        }
     }
 
     private static int sysDimen(Context ctx, String name, int fallbackDp) {
@@ -561,93 +585,73 @@ public final class ModChangelogSplash {
                 return;
             }
         }
-        String lang = currentLang(activity);
-        boolean isRtl = "fa".equals(lang) || "ar".equals(lang);
-        LocalizedCopy copy = copyFor(lang);
+        final String lang = currentLang(activity);
+        final boolean isRtl = "fa".equals(lang) || "ar".equals(lang);
+        final LocalizedCopy copy = copyFor(lang);
 
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
 
-        // Transparent backdrop -> JumpJump-style bottom sheet overlay.
-        FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setBackgroundColor(0xB8000000);
-        backdrop.setOnClickListener(new View.OnClickListener() {
+        // Full-screen dim scrim
+        FrameLayout scrim = new FrameLayout(activity);
+        scrim.setBackgroundColor(COL_SCRIM);
+        scrim.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
-                scheduleHomeCheck(activity, 200L);
             }
         });
 
-        LinearLayout sheet = new LinearLayout(activity);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setClickable(true);
+        // Centered modal dialog (no fake drag handle, no nested boxes)
+        LinearLayout modal = new LinearLayout(activity);
+        modal.setOrientation(LinearLayout.VERTICAL);
+        modal.setClickable(true);
         if (isRtl) {
-            sheet.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            sheet.setTextDirection(View.TEXT_DIRECTION_RTL);
+            modal.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            modal.setTextDirection(View.TEXT_DIRECTION_RTL);
         } else {
-            sheet.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            sheet.setTextDirection(View.TEXT_DIRECTION_LTR);
+            modal.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            modal.setTextDirection(View.TEXT_DIRECTION_LTR);
         }
-        GradientDrawable sheetBg = new GradientDrawable();
-        sheetBg.setColor(COL_SHEET_BG);
-        float r = dp(activity, 24);
-        sheetBg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
-        sheetBg.setStroke(dp(activity, 1), 0xFF20232C);
-        sheet.setBackground(sheetBg);
-        int padH = dp(activity, 20);
-        int padBot = Math.max(sysDimen(activity, "navigation_bar_height", 20) + dp(activity, 16), dp(activity, 26));
-        sheet.setPadding(padH, dp(activity, 10), padH, padBot);
+        GradientDrawable modalBg = new GradientDrawable();
+        modalBg.setColor(COL_DIALOG_BG);
+        modalBg.setCornerRadius(dp(activity, 24));
+        modalBg.setStroke(dp(activity, 1), COL_DIALOG_BORDER);
+        modal.setBackground(modalBg);
+        modal.setPadding(dp(activity, 20), dp(activity, 20), dp(activity, 20), dp(activity, 18));
 
-        // Subtle drag handle
-        View handle = new View(activity);
-        GradientDrawable handleBg = new GradientDrawable();
-        handleBg.setColor(0xFF343846);
-        handleBg.setCornerRadius(dp(activity, 999));
-        handle.setBackground(handleBg);
-        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 4));
-        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
-        handleLp.bottomMargin = dp(activity, 16);
-        sheet.addView(handle, handleLp);
+        // Top row: brand accent dot + JumpJump + close button
+        LinearLayout topRow = new LinearLayout(activity);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        // Header row: title/meta + circular close button
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        headerLp.bottomMargin = dp(activity, 14);
-
-        LinearLayout titleCol = new LinearLayout(activity);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tcLp.setMarginEnd(dp(activity, 12));
+        View accentDot = new View(activity);
+        GradientDrawable dotBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{COL_BRAND, COL_CYAN}
+        );
+        dotBg.setShape(GradientDrawable.OVAL);
+        accentDot.setBackground(dotBg);
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(activity, 10), dp(activity, 10));
+        dotLp.setMarginEnd(dp(activity, 9));
+        topRow.addView(accentDot, dotLp);
 
         TextView title = new TextView(activity);
-        title.setText(copy.title);
+        title.setText("JumpJump");
         title.setTextColor(COL_TEXT_PRIMARY);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(isRtl ? Gravity.RIGHT : Gravity.LEFT);
-        titleCol.addView(title);
-
-        TextView subtitle = new TextView(activity);
-        subtitle.setText(copy.subtitle);
-        subtitle.setTextColor(COL_TEXT_SECONDARY);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        subtitle.setGravity(isRtl ? Gravity.RIGHT : Gravity.LEFT);
-        subtitle.setPadding(0, dp(activity, 2), 0, 0);
-        titleCol.addView(subtitle);
-
-        header.addView(titleCol, tcLp);
+        topRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView closeBtn = new TextView(activity);
         closeBtn.setText("\u2715");
         closeBtn.setTextColor(COL_TEXT_SECONDARY);
-        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         closeBtn.setGravity(Gravity.CENTER);
+        closeBtn.setContentDescription("Close");
         GradientDrawable closeBg = new GradientDrawable();
         closeBg.setShape(GradientDrawable.OVAL);
         closeBg.setColor(COL_SURFACE_ALT);
@@ -656,53 +660,24 @@ public final class ModChangelogSplash {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
-                scheduleHomeCheck(activity, 200L);
             }
         });
-        header.addView(closeBtn, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
-        sheet.addView(header, headerLp);
+        topRow.addView(closeBtn, new LinearLayout.LayoutParams(dp(activity, 30), dp(activity, 30)));
+        modal.addView(topRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Compact update status row
-        LinearLayout updateRow = new LinearLayout(activity);
-        updateRow.setOrientation(LinearLayout.HORIZONTAL);
-        updateRow.setGravity(Gravity.CENTER_VERTICAL);
-        updateRow.setPadding(dp(activity, 13), dp(activity, 10), dp(activity, 13), dp(activity, 10));
-        final GradientDrawable updateBg = new GradientDrawable();
-        updateBg.setColor(COL_CARD_BG);
-        updateBg.setCornerRadius(dp(activity, 12));
-        updateBg.setStroke(dp(activity, 1), COL_BORDER);
-        updateRow.setBackground(updateBg);
-        LinearLayout.LayoutParams updLp = new LinearLayout.LayoutParams(
+        // Inline version + live update status line (tappable)
+        final TextView statusLine = new TextView(activity);
+        statusLine.setText(copy.metaBase + "  ·  " + copy.statusChecking);
+        statusLine.setTextColor(COL_TEXT_MUTED);
+        statusLine.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        statusLine.setGravity(isRtl ? Gravity.RIGHT : Gravity.LEFT);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        updLp.bottomMargin = dp(activity, 12);
+        statusLp.topMargin = dp(activity, 4);
+        statusLp.bottomMargin = dp(activity, 14);
+        modal.addView(statusLine, statusLp);
 
-        final View updDot = new View(activity);
-        final GradientDrawable updDotBg = new GradientDrawable();
-        updDotBg.setShape(GradientDrawable.OVAL);
-        updDotBg.setColor(COL_BRAND);
-        updDot.setBackground(updDotBg);
-        LinearLayout.LayoutParams udLp = new LinearLayout.LayoutParams(dp(activity, 7), dp(activity, 7));
-        udLp.setMarginEnd(dp(activity, 10));
-        updateRow.addView(updDot, udLp);
-
-        final TextView updText = new TextView(activity);
-        updText.setText(copy.checkingUpdate);
-        updText.setTextColor(COL_TEXT_SECONDARY);
-        updText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        updText.setGravity(isRtl ? Gravity.RIGHT : Gravity.LEFT);
-        updateRow.addView(updText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        final TextView updAction = new TextView(activity);
-        updAction.setText(copy.checkAction);
-        updAction.setTextColor(COL_BRAND);
-        updAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        updAction.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams uaLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        uaLp.setMarginStart(dp(activity, 10));
-        updateRow.addView(updAction, uaLp);
-
-        final LocalizedCopy finalCopy = copy;
         final String[] updateUrlHolder = new String[]{REPO_URL + "/releases"};
         final boolean[] hasUpdateHolder = new boolean[]{false};
         final PatchUpdateChecker.Callback updateCb = new PatchUpdateChecker.Callback() {
@@ -712,105 +687,94 @@ public final class ModChangelogSplash {
                 hasUpdateHolder[0] = hasUpdate;
                 updateUrlHolder[0] = (releaseUrl != null && !releaseUrl.isEmpty()) ? releaseUrl : (REPO_URL + "/releases");
                 if (hasUpdate) {
-                    updText.setText(finalCopy.updateAvailable.replace("{v}", latestVersion));
-                    updText.setTextColor(COL_UPDATE_TEXT);
-                    updAction.setText(finalCopy.updateAction);
-                    updAction.setTextColor(COL_UPDATE_BORDER);
-                    updDotBg.setColor(COL_UPDATE_BORDER);
-                    updateBg.setColor(COL_UPDATE_BG);
-                    updateBg.setStroke(dp(activity, 1), COL_UPDATE_BORDER);
+                    statusLine.setText(copy.metaBase + "  ·  " + copy.statusUpdate.replace("{v}", latestVersion));
+                    statusLine.setTextColor(COL_UPDATE_TEXT);
                 } else if ("up_to_date".equals(statusKey) || "no_release".equals(statusKey)) {
-                    updText.setText(finalCopy.upToDate);
-                    updText.setTextColor(COL_TEXT_PRIMARY);
-                    updAction.setText(finalCopy.checkAction);
-                    updAction.setTextColor(COL_BRAND);
-                    updDotBg.setColor(COL_BRAND);
-                    updateBg.setColor(COL_CARD_BG);
-                    updateBg.setStroke(dp(activity, 1), COL_BORDER);
+                    statusLine.setText(copy.metaBase + "  ·  " + copy.statusLatest);
+                    statusLine.setTextColor(COL_TEXT_SECONDARY);
                 } else {
-                    updText.setText(finalCopy.updateCheckFailed);
-                    updText.setTextColor(COL_TEXT_MUTED);
-                    updAction.setText(finalCopy.checkAction);
-                    updAction.setTextColor(COL_TEXT_SECONDARY);
-                    updDotBg.setColor(COL_TEXT_MUTED);
-                    updateBg.setColor(COL_CARD_BG);
-                    updateBg.setStroke(dp(activity, 1), COL_BORDER);
+                    statusLine.setText(copy.metaBase + "  ·  " + copy.statusRetry);
+                    statusLine.setTextColor(COL_TEXT_MUTED);
                 }
             }
         };
-        updateRow.setOnClickListener(new View.OnClickListener() {
+        statusLine.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (hasUpdateHolder[0]) {
                     PatchUpdateChecker.openMorpheOrReleases(activity, updateUrlHolder[0]);
                 } else {
-                    updText.setText(finalCopy.checkingUpdate);
+                    statusLine.setText(copy.metaBase + "  ·  " + copy.statusChecking);
                     PatchUpdateChecker.checkInBackground(activity, true, updateCb);
                 }
             }
         });
-        sheet.addView(updateRow, updLp);
         PatchUpdateChecker.checkInBackground(activity, forced, updateCb);
 
-        // Single clean grouped card with hairline dividers
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scrollLp.bottomMargin = dp(activity, 14);
+        // Top hairline divider
+        modal.addView(buildDivider(activity));
 
-        LinearLayout groupCard = new LinearLayout(activity);
-        groupCard.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable groupBg = new GradientDrawable();
-        groupBg.setColor(COL_CARD_BG);
-        groupBg.setCornerRadius(dp(activity, 16));
-        groupBg.setStroke(dp(activity, 1), COL_BORDER);
-        groupCard.setBackground(groupBg);
-
-        for (int i = 0; i < copy.rows.length; i++) {
-            String[] row = copy.rows[i];
-            groupCard.addView(buildChangeRow(activity, row[0], row[1], isRtl));
-            if (i < copy.rows.length - 1) {
-                View divider = new View(activity);
-                divider.setBackgroundColor(COL_DIVIDER);
-                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1));
-                divLp.setMarginStart(dp(activity, 30));
-                divLp.setMarginEnd(dp(activity, 14));
-                groupCard.addView(divider, divLp);
-            }
+        // 4 concise editorial rows (flat, spacious, no boxes-inside-boxes)
+        for (int i = 0; i < copy.items.length; i++) {
+            String[] item = copy.items[i];
+            modal.addView(buildSummaryRow(activity, item[0], item[1], isRtl));
+            modal.addView(buildDivider(activity));
         }
-        scroll.addView(groupCard);
-        sheet.addView(scroll, scrollLp);
 
-        // Quiet "don't show on launch" checkbox
-        final CheckBox dontShow = new CheckBox(activity);
-        dontShow.setText(copy.dontShowAgain);
-        dontShow.setChecked(prefs.getBoolean(KEY_HIDE, false));
-        dontShow.setTextColor(COL_TEXT_SECONDARY);
-        dontShow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        dontShow.setButtonTintList(ColorStateList.valueOf(COL_BRAND));
-        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cbLp.bottomMargin = dp(activity, 12);
-        sheet.addView(dontShow, cbLp);
+        // Quiet inline launch toggle
+        final boolean[] showOnLaunchHolder = new boolean[]{!prefs.getBoolean(KEY_HIDE, false)};
+        LinearLayout toggleRow = new LinearLayout(activity);
+        toggleRow.setOrientation(LinearLayout.HORIZONTAL);
+        toggleRow.setGravity(Gravity.CENTER_VERTICAL);
+        toggleRow.setPadding(0, dp(activity, 12), 0, dp(activity, 14));
 
-        // Bottom actions: GitHub + Done
+        TextView toggleLabel = new TextView(activity);
+        toggleLabel.setText(copy.showOnLaunch);
+        toggleLabel.setTextColor(COL_TEXT_SECONDARY);
+        toggleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        toggleLabel.setGravity(isRtl ? Gravity.RIGHT : Gravity.LEFT);
+        toggleRow.addView(toggleLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView toggleBadge = new TextView(activity);
+        toggleBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        toggleBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        toggleBadge.setPadding(dp(activity, 10), dp(activity, 3), dp(activity, 10), dp(activity, 3));
+        final GradientDrawable toggleBg = new GradientDrawable();
+        toggleBg.setCornerRadius(dp(activity, 999));
+        toggleBadge.setBackground(toggleBg);
+        applyToggleStyle(activity, toggleBadge, toggleBg, showOnLaunchHolder[0], copy);
+        LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tbLp.setMarginStart(dp(activity, 10));
+        toggleRow.addView(toggleBadge, tbLp);
+
+        toggleRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showOnLaunchHolder[0] = !showOnLaunchHolder[0];
+                applyToggleStyle(activity, toggleBadge, toggleBg, showOnLaunchHolder[0], copy);
+            }
+        });
+        modal.addView(toggleRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Footer actions: subtle GitHub link button + solid JumpJump-blue OK button
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 44));
 
         Button repoBtn = new Button(activity);
         repoBtn.setText(copy.repoLabel);
-        repoBtn.setTextColor(COL_TEXT_PRIMARY);
+        repoBtn.setTextColor(COL_TEXT_SECONDARY);
         repoBtn.setAllCaps(false);
-        repoBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        repoBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         repoBtn.setTypeface(Typeface.DEFAULT_BOLD);
         repoBtn.setStateListAnimator(null);
+        repoBtn.setPadding(0, 0, 0, 0);
         GradientDrawable repoBg = new GradientDrawable();
         repoBg.setColor(COL_SURFACE_ALT);
-        repoBg.setCornerRadius(dp(activity, 14));
+        repoBg.setCornerRadius(dp(activity, 12));
         repoBg.setStroke(dp(activity, 1), COL_BORDER);
         repoBtn.setBackground(repoBg);
         repoBtn.setOnClickListener(new View.OnClickListener() {
@@ -823,39 +787,54 @@ public final class ModChangelogSplash {
                 }
             }
         });
-        LinearLayout.LayoutParams repoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.85f);
+        LinearLayout.LayoutParams repoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.8f);
         repoLp.setMarginEnd(dp(activity, 10));
         actions.addView(repoBtn, repoLp);
 
-        Button doneBtn = new Button(activity);
-        doneBtn.setText(copy.continueLabel);
-        doneBtn.setTextColor(Color.WHITE);
-        doneBtn.setAllCaps(false);
-        doneBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        doneBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        doneBtn.setStateListAnimator(null);
-        GradientDrawable doneBg = new GradientDrawable();
-        doneBg.setColor(COL_BRAND);
-        doneBg.setCornerRadius(dp(activity, 14));
-        doneBtn.setBackground(doneBg);
-        doneBtn.setOnClickListener(new View.OnClickListener() {
+        Button okBtn = new Button(activity);
+        okBtn.setText(copy.okLabel);
+        okBtn.setTextColor(Color.WHITE);
+        okBtn.setAllCaps(false);
+        okBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        okBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        okBtn.setStateListAnimator(null);
+        okBtn.setPadding(0, 0, 0, 0);
+        GradientDrawable okBg = new GradientDrawable();
+        okBg.setColor(COL_BRAND);
+        okBg.setCornerRadius(dp(activity, 12));
+        okBtn.setBackground(okBg);
+        okBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                prefs.edit().putBoolean(KEY_HIDE, dontShow.isChecked()).apply();
                 dialog.dismiss();
+            }
+        });
+        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f);
+        actions.addView(okBtn, okLp);
+
+        modal.addView(actions, actionsLp);
+
+        int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+        int modalW = Math.min(screenW - dp(activity, 40), dp(activity, 360));
+        FrameLayout.LayoutParams modalLp = new FrameLayout.LayoutParams(
+                modalW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        scrim.addView(modal, modalLp);
+
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface d) {
+                try {
+                    prefs.edit().putBoolean(KEY_HIDE, !showOnLaunchHolder[0]).apply();
+                } catch (Throwable ignored) {
+                }
+                if (activeDialogRef != null && activeDialogRef.get() == d) {
+                    activeDialogRef = null;
+                }
                 scheduleHomeCheck(activity, 200L);
             }
         });
-        LinearLayout.LayoutParams doneLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f);
-        actions.addView(doneBtn, doneLp);
 
-        sheet.addView(actions, actionsLp);
-
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        backdrop.addView(sheet, sheetLp);
-
-        dialog.setContentView(backdrop);
+        dialog.setContentView(scrim);
         Window dw = dialog.getWindow();
         if (dw != null) {
             dw.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -863,33 +842,27 @@ public final class ModChangelogSplash {
             dw.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
         }
 
-        // Subtle slide-up reveal
-        sheet.setTranslationY(dp(activity, 48));
-        sheet.setAlpha(0f);
+        // Crisp centered scale + fade entrance
+        modal.setScaleX(0.94f);
+        modal.setScaleY(0.94f);
+        modal.setAlpha(0f);
         activeDialogRef = new WeakReference<Dialog>(dialog);
         dialog.show();
-        sheet.animate().translationY(0f).alpha(1f).setDuration(220L).start();
-        Log.i("JJ_SPLASH", "Displayed redesigned bottom sheet for lang=" + lang + " forced=" + forced);
+        modal.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180L).start();
+        Log.i("JJ_SPLASH", "Displayed centered Mod Info dialog for lang=" + lang + " forced=" + forced);
     }
 
-    private static View buildChangeRow(Context ctx, String titleText, String descText, boolean isRtl) {
+    private static View buildDivider(Context ctx) {
+        View div = new View(ctx);
+        div.setBackgroundColor(COL_DIVIDER);
+        div.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 1)));
+        return div;
+    }
+
+    private static View buildSummaryRow(Context ctx, String titleText, String detailText, boolean isRtl) {
         LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.TOP);
-        row.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
-
-        View dot = new View(ctx);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(COL_BRAND);
-        dot.setBackground(dotBg);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(ctx, 6), dp(ctx, 6));
-        dotLp.topMargin = dp(ctx, 7);
-        dotLp.setMarginEnd(dp(ctx, 10));
-        row.addView(dot, dotLp);
-
-        LinearLayout textCol = new LinearLayout(ctx);
-        textCol.setOrientation(LinearLayout.VERTICAL);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(ctx, 11), 0, dp(ctx, 11));
 
         int align = isRtl ? Gravity.RIGHT : Gravity.LEFT;
         TextView t = new TextView(ctx);
@@ -898,18 +871,27 @@ public final class ModChangelogSplash {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(align);
-        textCol.addView(t);
+        row.addView(t);
 
         TextView d = new TextView(ctx);
-        d.setText(descText);
+        d.setText(detailText);
         d.setTextColor(COL_TEXT_SECONDARY);
-        d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f);
+        d.setLineSpacing(0f, 1.15f);
         d.setGravity(align);
         d.setPadding(0, dp(ctx, 2), 0, 0);
-        textCol.addView(d);
+        row.addView(d);
 
-        row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return row;
+    }
+
+    private static void applyToggleStyle(
+            Context ctx, TextView badge, GradientDrawable bg, boolean enabled, LocalizedCopy copy
+    ) {
+        badge.setText(enabled ? copy.toggleOn : copy.toggleOff);
+        badge.setTextColor(enabled ? COL_CYAN : COL_TEXT_MUTED);
+        bg.setColor(enabled ? COL_TOGGLE_ON_BG : COL_TOGGLE_OFF_BG);
+        bg.setStroke(dp(ctx, 1), enabled ? COL_TOGGLE_ON_BORDER : COL_TOGGLE_OFF_BORDER);
     }
 
     private static int dp(Context ctx, int value) {
@@ -918,169 +900,154 @@ public final class ModChangelogSplash {
     }
 
     private static final class LocalizedCopy {
-        final String title;
-        final String subtitle;
-        final String checkingUpdate;
-        final String upToDate;
-        final String updateAvailable;
-        final String updateCheckFailed;
-        final String checkAction;
-        final String updateAction;
-        final String dontShowAgain;
+        final String metaBase;
+        final String statusChecking;
+        final String statusLatest;
+        final String statusUpdate;
+        final String statusRetry;
+        final String showOnLaunch;
+        final String toggleOn;
+        final String toggleOff;
         final String repoLabel;
-        final String continueLabel;
-        final String[][] rows;
+        final String okLabel;
+        final String[][] items;
 
         LocalizedCopy(
-                String title, String subtitle,
-                String checkingUpdate, String upToDate, String updateAvailable, String updateCheckFailed,
-                String checkAction, String updateAction,
-                String dontShowAgain, String repoLabel, String continueLabel, String[][] rows
+                String metaBase, String statusChecking, String statusLatest, String statusUpdate, String statusRetry,
+                String showOnLaunch, String toggleOn, String toggleOff,
+                String repoLabel, String okLabel, String[][] items
         ) {
-            this.title = title;
-            this.subtitle = subtitle;
-            this.checkingUpdate = checkingUpdate;
-            this.upToDate = upToDate;
-            this.updateAvailable = updateAvailable;
-            this.updateCheckFailed = updateCheckFailed;
-            this.checkAction = checkAction;
-            this.updateAction = updateAction;
-            this.dontShowAgain = dontShowAgain;
+            this.metaBase = metaBase;
+            this.statusChecking = statusChecking;
+            this.statusLatest = statusLatest;
+            this.statusUpdate = statusUpdate;
+            this.statusRetry = statusRetry;
+            this.showOnLaunch = showOnLaunch;
+            this.toggleOn = toggleOn;
+            this.toggleOff = toggleOff;
             this.repoLabel = repoLabel;
-            this.continueLabel = continueLabel;
-            this.rows = rows;
+            this.okLabel = okLabel;
+            this.items = items;
         }
     }
 
     private static LocalizedCopy copyFor(String lang) {
         if ("fa".equals(lang)) {
             return new LocalizedCopy(
-                    "JumpJump MOD",
-                    "نسخه 3.6.5  •  پچ v" + PatchUpdateChecker.PATCH_VERSION,
-                    "در حال بررسی نسخه جدید...",
-                    "به‌روز هستید (v" + PatchUpdateChecker.PATCH_VERSION + ")",
-                    "نسخه جدید v{v} در Morphe آماده است",
-                    "خطا در بررسی آپدیت",
-                    "بررسی",
-                    "آپدیت",
-                    "در شروع برنامه نمایش داده نشود",
-                    "GitHub",
+                    "3.6.5  ·  پچ v" + PatchUpdateChecker.PATCH_VERSION,
+                    "در حال بررسی…",
+                    "به‌روز",
+                    "آپدیت v{v} در Morphe",
+                    "تلاش مجدد",
+                    "نمایش در شروع برنامه",
+                    "روشن",
+                    "خاموش",
+                    "GitHub ↗",
                     "تایید",
                     new String[][]{
-                            {"بدون تبلیغات و تله‌متری", "SDKهای تبلیغاتی، ردیابی و لاگ‌های اضافی حذف شدند (~۱۶ مگابایت سبک‌تر)."},
-                            {"بدون محدودیت زمانی و بنر", "تایمر ۹۰ دقیقه‌ای قطع اتصال، بنرهای VIP و پاپ‌آپ‌ها غیرفعال شدند."},
-                            {"فقط سرورهای رایگان", "۵۲ سرور قفل‌شده‌ی VIP مخفی شدند تا فقط ۱۳ گروه رایگان نمایش داده شود."},
-                            {"کاشی سریع J", "اتصال و قطع مستقیم از Quick Settings حتی وقتی برنامه بسته است."},
-                            {"DNS و بای‌پس آماده", "AdGuard + Cloudflare DNS و استثنای ۲۱ اپ ایرانی از ابتدا تنظیم شده."}
+                            {"سبک و بدون تبلیغ (~۲۶ مگابایت کمتر)", "SDK تبلیغات، تله‌متری و فایل‌های اضافی حذف شدند."},
+                            {"بدون محدودیت زمانی و بنر", "تایمر ۹۰ دقیقه‌ای و پاپ‌آپ‌های VIP غیرفعال شدند."},
+                            {"فقط سرورهای رایگان", "۵۲ سرور قفل‌شده VIP مخفی و ۱۳ گروه رایگان حفظ شدند."},
+                            {"DNS، بای‌پس و کاشی سریع", "DNS دلخواه، عبور LAN، ۴۸ اپ ایرانی و کاشی J."}
                     }
             );
         }
         if ("ar".equals(lang)) {
             return new LocalizedCopy(
-                    "JumpJump MOD",
-                    "الإصدار 3.6.5  •  الباتش v" + PatchUpdateChecker.PATCH_VERSION,
-                    "جاري التحقق من التحديثات...",
-                    "أنت على أحدث إصدار (v" + PatchUpdateChecker.PATCH_VERSION + ")",
-                    "يتوفر تحديث v{v} عبر Morphe",
-                    "تعذر التحقق من التحديث",
-                    "تحقق",
-                    "تحديث",
-                    "عدم الإظهار عند التشغيل",
-                    "GitHub",
+                    "3.6.5  ·  الباتش v" + PatchUpdateChecker.PATCH_VERSION,
+                    "جاري التحقق…",
+                    "محدث",
+                    "تحديث v{v} في Morphe",
+                    "إعادة المحاولة",
+                    "إظهار عند التشغيل",
+                    "مفعّل",
+                    "متوقف",
+                    "GitHub ↗",
                     "حسناً",
                     new String[][]{
-                            {"بدون إعلانات أو تتبع", "تمت إزالة حزم الإعلانات والتحليلات والسجلات (~16 ميجابايت أخف)."},
-                            {"بدون مؤقت أو إشعارات VIP", "تعطيل فصل الاتصال بعد 90 دقيقة والبنرات والنوافذ الترويجية."},
+                            {"أخف وبلا إعلانات (~26 ميجابايت أقل)", "تمت إزالة الإعلانات والتتبع والملفات غير المستخدمة."},
+                            {"بلا قيود زمنية أو بنرات", "تعطيل مؤقت 90 دقيقة ونوافذ VIP الترويجية."},
                             {"الخوادم المجانية فقط", "إخفاء 52 خادم VIP مقفل وإبقاء 13 مجموعة مجانية."},
-                            {"زر الإعدادات السريعة J", "اتصال وفصل مباشر حتى عند إغلاق التطبيق."},
-                            {"DNS وقائمة استثناء جاهزة", "AdGuard + Cloudflare DNS واستثناء 21 تطبيقاً افتراضياً."}
+                            {"DNS واستثناءات وزر سريع", "DNS مخصص، تجاوز LAN، 48 تطبيقاً وزر J."}
                     }
             );
         }
         if ("ru".equals(lang)) {
             return new LocalizedCopy(
-                    "JumpJump MOD",
-                    "3.6.5  •  Патч v" + PatchUpdateChecker.PATCH_VERSION,
-                    "Проверка обновлений...",
-                    "Актуальная версия (v" + PatchUpdateChecker.PATCH_VERSION + ")",
-                    "Доступно v{v} в Morphe",
-                    "Не удалось проверить",
-                    "Проверить",
-                    "Обновить",
-                    "Не показывать при запуске",
-                    "GitHub",
+                    "3.6.5  ·  Патч v" + PatchUpdateChecker.PATCH_VERSION,
+                    "Проверка…",
+                    "Актуален",
+                    "Обновление v{v} в Morphe",
+                    "Повторить",
+                    "Показывать при запуске",
+                    "ВКЛ",
+                    "ВЫКЛ",
+                    "GitHub ↗",
                     "Готово",
                     new String[][]{
-                            {"Без рекламы и телеметрии", "Удалены рекламные SDK, аналитика и логи (~16 МБ легче)."},
-                            {"Без таймера и промо", "Отключён 90-минутный таймер и баннеры VIP."},
-                            {"Только бесплатные серверы", "Скрыты 52 заблокированных VIP-сервера (13 бесплатных групп)."},
-                            {"Плитка Quick Settings J", "Подключение и отключение даже при закрытом приложении."},
-                            {"DNS и готовый обход", "AdGuard + Cloudflare DNS и преднастроенный список исключений."}
+                            {"Без рекламы (~26 МБ легче)", "Удалены рекламные SDK, телеметрия и лишние файлы."},
+                            {"Без лимита и баннеров", "Отключён 90-минутный таймер и промо VIP."},
+                            {"Только бесплатные серверы", "Скрыты 52 VIP-сервера, оставлены 13 бесплатных групп."},
+                            {"DNS, обход и плитка J", "Настраиваемый DNS, обход LAN, 48 приложений и плитка J."}
                     }
             );
         }
         if ("tr".equals(lang)) {
             return new LocalizedCopy(
-                    "JumpJump MOD",
-                    "3.6.5  •  Yama v" + PatchUpdateChecker.PATCH_VERSION,
-                    "Güncellemeler kontrol ediliyor...",
-                    "Güncel sürüm (v" + PatchUpdateChecker.PATCH_VERSION + ")",
-                    "Morphe'da v{v} mevcut",
-                    "Kontrol edilemedi",
-                    "Kontrol et",
-                    "Güncelle",
-                    "Açılışta gösterme",
-                    "GitHub",
+                    "3.6.5  ·  Yama v" + PatchUpdateChecker.PATCH_VERSION,
+                    "Kontrol…",
+                    "Güncel",
+                    "Morphe'da v{v}",
+                    "Tekrar dene",
+                    "Açılışta göster",
+                    "AÇIK",
+                    "KAPALI",
+                    "GitHub ↗",
                     "Tamam",
                     new String[][]{
-                            {"Reklam ve telemetri yok", "Reklam SDK'ları, takip ve günlükler kaldırıldı (~16 MB hafif)."},
-                            {"Süre sınırı ve banner yok", "90 dakikalık zamanlayıcı ve VIP uyarıları kapatıldı."},
-                            {"Sadece ücretsiz sunucular", "52 kilitli VIP sunucu gizlendi (13 ücretsiz grup)."},
-                            {"Hızlı Ayar kutucuğu J", "Uygulama kapalıyken bile bağlanır/keser."},
-                            {"DNS ve hazır bypass", "AdGuard + Cloudflare DNS ve 21 önceden seçili uygulama."}
+                            {"Reklamsız (~26 MB hafif)", "Reklam SDK'ları, takip ve gereksiz dosyalar kaldırıldı."},
+                            {"Süre sınırı ve banner yok", "90 dakikalık kesinti ve VIP uyarıları kapatıldı."},
+                            {"Sadece ücretsiz sunucular", "52 kilitli VIP sunucu gizlendi, 13 ücretsiz grup kaldı."},
+                            {"DNS, bypass ve Hızlı Kutu", "Özel DNS, LAN bypass, 48 uygulama ve J kutucuğu."}
                     }
             );
         }
         if ("zh".equals(lang)) {
             return new LocalizedCopy(
-                    "JumpJump MOD",
-                    "3.6.5  •  补丁 v" + PatchUpdateChecker.PATCH_VERSION,
-                    "正在检查更新...",
-                    "已是最新版本 (v" + PatchUpdateChecker.PATCH_VERSION + ")",
+                    "3.6.5  ·  补丁 v" + PatchUpdateChecker.PATCH_VERSION,
+                    "检查中…",
+                    "已是最新",
                     "Morphe 有新版本 v{v}",
-                    "检查更新失败",
-                    "检查",
-                    "更新",
-                    "启动时不再显示",
-                    "GitHub",
-                    "完成",
+                    "重试",
+                    "启动时显示",
+                    "开启",
+                    "关闭",
+                    "GitHub ↗",
+                    "确定",
                     new String[][]{
-                            {"无广告与遥测", "移除广告 SDK、统计与冗余日志（体积减少约 16 MB）。"},
+                            {"精简无广告（减少约 26 MB）", "移除广告 SDK、遥测与冗余资源。"},
                             {"无时长限制与弹窗", "禁用 90 分钟断开计时及 VIP 横幅提示。"},
                             {"仅显示免费服务器", "隐藏 52 个不可选 VIP 节点，保留 13 个免费分组。"},
-                            {"快捷磁贴 J", "关闭应用时也可直接连接或断开。"},
-                            {"DNS 与预设分流", "内置 AdGuard + Cloudflare DNS 与 21 个绕过应用。"}
+                            {"DNS、分流与快捷磁贴", "自定义 DNS、局域网直连、48 个绕过应用与 J 磁贴。"}
                     }
             );
         }
         return new LocalizedCopy(
-                "JumpJump MOD",
-                "v3.6.5  •  Patch v" + PatchUpdateChecker.PATCH_VERSION,
-                "Checking for updates...",
-                "Up to date (v" + PatchUpdateChecker.PATCH_VERSION + ")",
-                "v{v} ready in Morphe Manager",
-                "Update check failed",
-                "Check",
-                "Update",
-                "Don't show on launch",
-                "GitHub",
+                "3.6.5  ·  Patch v" + PatchUpdateChecker.PATCH_VERSION,
+                "Checking…",
+                "Up to date",
+                "Update v{v} in Morphe",
+                "Retry",
+                "Show on launch",
+                "ON",
+                "OFF",
+                "GitHub ↗",
                 "Done",
                 new String[][]{
-                        {"Ad-free & lighter", "Ad SDKs, trackers, and logs removed (~16 MB smaller)."},
-                        {"No timeout or banners", "90-minute cutoff, VIP banners, and promo prompts disabled."},
+                        {"Ad-free & lighter (~26 MB smaller)", "Ad SDKs, trackers, and unused libs removed."},
+                        {"No timeout or banners", "90-minute cutoff and VIP prompts disabled."},
                         {"Free servers only", "52 locked VIP entries hidden; 13 free groups kept."},
-                        {"Quick Settings tile", "Monochrome J tile connects or disconnects without opening the app."},
-                        {"DNS & preset bypass", "AdGuard + Cloudflare DNS and 21 Iranian apps bypassed by default."}
+                        {"DNS, LAN bypass & Quick Tile", "Custom DNS, unmetered tunnel, LAN + 48 Iran bypass apps, and J tile."}
                 }
         );
     }

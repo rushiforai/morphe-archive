@@ -25,6 +25,13 @@ public final class TweetModel {
 
     public String entryId = "";
     public String text = "";
+    public boolean isNotification;
+    public String notificationId = "";
+    public String notificationMessage = "";
+    public String notificationContext = "";
+    public String notificationIcon = "";
+    public String notificationUrl = "";
+    public long notificationTimestampMs;
     public long tweetId;
     public long parentTweetId;
     public long createdAtMs;

@@ -215,12 +215,13 @@ test("runAgentCommand turns away who can't use the player, and stops a user afte
       );
     allowed.add("U1").add("U2");
     // Without a key each request fails, but still counts.
+    const missingKeyReply = "I couldn’t do that. Try the player instead.";
     for (let index = 0; index < 3; index++)
-      expect((await ask("U1")).text).not.toContain("asked me a lot");
+      expect((await ask("U1")).text).toBe(missingKeyReply);
     const limited = await ask("U1");
     expect(limited.ok).toBe(false);
-    expect(limited.text).toContain("You've asked me a lot just now.");
-    expect((await ask("U2")).text).not.toContain("asked me a lot");
+    expect(limited.text).toContain("You’ve hit your request limit.");
+    expect((await ask("U2")).text).toBe(missingKeyReply);
   } finally {
     resetAgentRateLimits();
     if (previous === undefined) delete process.env.OPENROUTER_API_KEY;

@@ -133,16 +133,16 @@ public final class Engine {
         }
     }
 
-    public Result analyse(String fen, int depth, int lines, Progress progress) {
+    public Result analyze(String fen, int depth, int lines, Progress progress) {
         return search("position fen " + fen, !fen.contains(" b "), depth, 0, lines, progress);
     }
 
     /**
-     * Analyses one position of a game review, with the full move history so Stockfish sees
+     * Analyzes one position of a game review, with the full move history so Stockfish sees
      * repetitions and the 50-move rule. Falls back to the bare FEN when the history is unknown
      * or does not apply ({@code history} null or empty).
      */
-    public Result analyseGame(String startFen, List<String> history, String positionFen, int depth, long nodes,
+    public Result analyzeGame(String startFen, List<String> history, String positionFen, int depth, long nodes,
                               int lines) {
         String position = history != null && !history.isEmpty()
             ? "position fen " + startFen + " moves " + String.join(" ", history)

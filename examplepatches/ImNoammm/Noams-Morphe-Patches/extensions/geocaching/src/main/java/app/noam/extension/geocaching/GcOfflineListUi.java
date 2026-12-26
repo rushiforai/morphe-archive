@@ -103,18 +103,28 @@ public final class GcOfflineListUi {
 
     private static Object listInfo(String code, String name, String description, int count, String owner,
                                    String date, Object offline, Class<?> statusClass) throws Exception {
-        return Class.forName("qc6").getConstructor(String.class, String.class,
+        return Class.forName("vz6").getConstructor(String.class, String.class,
             String.class, String.class, boolean.class, boolean.class, boolean.class,
-            boolean.class, int.class, String.class, String.class, int.class, statusClass, long.class)
+            boolean.class, int.class, String.class, String.class, int.class, statusClass, long.class, Integer.class)
             .newInstance(code, name, description, owner, false, false, false, true, count, date, date, 2, offline,
-                System.currentTimeMillis());
+                System.currentTimeMillis(), null);
     }
 
     public static boolean showOfflineList(Activity activity) {
         if (!isOfflineList(activity)) {
             return false;
         }
-        activity.setContentView(createView(activity, listCode(activity)));
+        View root = createView(activity, listCode(activity));
+        activity.setContentView(root);
+        // The app draws edge to edge under its own toolbar; this screen has its own header instead.
+        View toolbar = activity.findViewById(
+            activity.getResources().getIdentifier("action_bar_container", "id", activity.getPackageName()));
+        if (toolbar != null) toolbar.setVisibility(View.GONE);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
         return true;
     }
 
@@ -190,7 +200,20 @@ public final class GcOfflineListUi {
         TextView count = new TextView(ctx);
         count.setTextColor(SUB);
         count.setPadding(pad, 0, pad, Utils.dp(8));
-        root.addView(count);
+        if (GcFeatures.gpxExport() && android.os.Build.VERSION.SDK_INT >= 29) {
+            LinearLayout countRow = new LinearLayout(ctx);
+            countRow.setGravity(Gravity.CENTER_VERTICAL);
+            countRow.addView(count, new LinearLayout.LayoutParams(0, -2, 1f));
+            Button export = new Button(ctx);
+            export.setText("Export GPX");
+            export.setTextColor(SUB);
+            export.setBackgroundColor(Color.TRANSPARENT);
+            export.setOnClickListener(v -> GcGpx.export(ctx, listCode));
+            countRow.addView(export);
+            root.addView(countRow);
+        } else {
+            root.addView(count);
+        }
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
@@ -299,7 +322,7 @@ public final class GcOfflineListUi {
     private static void openCache(Context ctx, String code) {
         try {
             Intent intent = new Intent();
-            intent.setClassName(ctx, "com.groundspeak.geocaching.intro.geocachedetails.GeocacheDetailsActivity2");
+            intent.setClassName(ctx, "com.groundspeak.geocaching.intro.geocachedetails.GeocacheDetailsActivity");
             intent.putExtra("geocacheRefCode", code);
             intent.putExtra("analyticsSource", "Local List");
             intent.putExtra("refresh", true);

@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -186,6 +187,28 @@ public class ExtendedUtils extends PackageUtils {
         return mainLayout;
     }
 
+    /**
+     * A slide dialog is as tall as its content, which is taller than the screen in landscape if it has many items.
+     * The window is then as tall as the screen: the dialog loses the margin it keeps to the bottom edge,
+     * and its top goes under the system bars.
+     *
+     * @return The height measure spec for the content of a slide dialog, which is at most the part of the screen
+     *         that its window can use, minus the margin that the dialog keeps above and below.
+     */
+    public static int limitSlideDialogHeight(View content, int heightMeasureSpec) {
+        Rect frame = new Rect();
+        content.getWindowVisibleDisplayFrame(frame);
+        final int usableHeight = frame.height() > 0
+                ? frame.height()
+                : content.getResources().getDisplayMetrics().heightPixels;
+        final int maxHeight = usableHeight - 2 * dipToPixels(6);
+        if (maxHeight <= 0 || (View.MeasureSpec.getMode(heightMeasureSpec) != View.MeasureSpec.UNSPECIFIED
+                && View.MeasureSpec.getSize(heightMeasureSpec) <= maxHeight)) {
+            return heightMeasureSpec;
+        }
+        return View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST);
+    }
+
     public static void showBottomSheetDialog(Context mContext, LinearLayout mainLayout) {
         showBottomSheetDialog(mContext, mainLayout, null);
     }
@@ -214,7 +237,12 @@ public class ExtendedUtils extends PackageUtils {
         wrapperLayout.setPadding(dip8, 0, dip8, 0); // 8dp side margins.
         wrapperLayout.addView(mainLayout);
 
-        ScrollView scrollView = new ScrollView(mContext);
+        ScrollView scrollView = new ScrollView(mContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, limitSlideDialogHeight(this, heightMeasureSpec));
+            }
+        };
         scrollView.addView(wrapperLayout);
 
         dialog.setContentView(scrollView);

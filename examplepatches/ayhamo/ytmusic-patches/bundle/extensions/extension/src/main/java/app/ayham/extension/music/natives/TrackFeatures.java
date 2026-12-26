@@ -10,6 +10,4 @@ public final class TrackFeatures {
     public static native String nativeAnalyze(float[] samples, double sampleRate, double duration);
 
     public static native double nativeSampleRate();
-
-    public static native float[] nativeResample(float[] samples, double inputRate, double outputRate);
 }

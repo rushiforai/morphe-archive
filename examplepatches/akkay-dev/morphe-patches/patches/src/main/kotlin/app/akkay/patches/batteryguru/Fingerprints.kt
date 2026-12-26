@@ -3,15 +3,28 @@ package app.akkay.patches.batteryguru
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 
-/**
- * Matches the primary subscription entitlement check in Battery Guru:
- * Method: public final c()Z in BillingProvider (obfuscated as class Ll26; in classes2.dex)
- *
- * Smali anchors:
- *   Contains product strings "one_year_subscription", "one_month_subscription", "one_week_subscription".
- *   This fingerprint matches uniquely across all DEX files without using obfuscated identifiers.
- */
+internal object BillingProviderClassFingerprint : Fingerprint(
+    strings = listOf(
+        "one_year_subscription",
+        "one_month_subscription",
+        "one_week_subscription"
+    ),
+    custom = { _, classDef ->
+        // Community 2.5.1.5 has two boolean state fields (the previous
+        // Play Store build exposed three). Keep the product-id anchors above
+        // so this remains scoped to the entitlement provider.
+        classDef.fields.count { it.type == "Z" } >= 2
+    }
+)
+
+internal object BillingWrapperClassFingerprint : Fingerprint(
+    strings = listOf(
+        "BillingClient already connected, running queries."
+    )
+)
+
 object SubscriptionCheckFingerprint : Fingerprint(
+    classFingerprint = BillingProviderClassFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = emptyList(),
@@ -22,15 +35,8 @@ object SubscriptionCheckFingerprint : Fingerprint(
     )
 )
 
-/**
- * Matches the individual Play Billing purchase query in Battery Guru:
- * Method: public final l(Ljava/lang/String;)Z in PlayBillingWrapper (obfuscated as class Lnt0; in classes.dex)
- *
- * Scoped to Battery Guru 2.5.1.1.
- */
 object PurchaseQueryFingerprint : Fingerprint(
-    definingClass = "Lnt0;",
-    name = "l",
+    classFingerprint = BillingWrapperClassFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf("Ljava/lang/String;")

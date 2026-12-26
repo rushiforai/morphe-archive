@@ -1,10 +1,10 @@
 ![HushTumblr. Tumblr, on your terms.](assets/readme-hero.png)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.0.13-92BFFF" alt="Version 0.0.13">
+  <img src="https://img.shields.io/badge/version-0.0.14-92BFFF" alt="Version 0.0.14">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%208%2B-3DDC84" alt="Platform Android 8+">
-  <img src="https://img.shields.io/badge/Tumblr-47.6.0.109-001935" alt="Tumblr 47.6.0.109">
+  <img src="https://img.shields.io/badge/Tumblr-47.7.0.108-001935" alt="Tumblr 47.7.0.108">
   <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
 </p>
 
@@ -18,7 +18,7 @@
 
 [Morphe](https://morphe.software) patches for Tumblr on Android. Patch the Tumblr bundle in Morphe Manager and you get a quieter Tumblr with its own HushTumblr settings page. It can drop ads and paid Blaze posts, hide suggestions, filter posts by type or by your own words, and trim the bottom bar.
 
-The latest release is [v0.0.13](https://github.com/SysAdminDoc/HushTumblr/releases/tag/v0.0.13), with 70 patches. Add this repo to Morphe Manager as a patch source and it'll offer each new release when it comes out. Changes are listed in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.14](https://github.com/SysAdminDoc/HushTumblr/releases/tag/v0.0.14), with 88 patches. Add this repo to Morphe Manager as a patch source and it'll offer each new release when it comes out. Changes are listed in the [changelog](CHANGELOG.md).
 
 **[Add HushTumblr to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushTumblr)**
 
@@ -29,7 +29,7 @@ The latest release is [v0.0.13](https://github.com/SysAdminDoc/HushTumblr/releas
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
 2. Add HushTumblr as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushTumblr
-3. Download the Tumblr 47.6.0.109 bundle (`.apkm`, version code 1470600109) from [APKMirror](https://www.apkmirror.com/apk/tumblr-inc/tumblr/tumblr-social-media-art-47-6-0-109-release/).
+3. Download the Tumblr 47.7.0.108 bundle (`.apkm`, version code 1470700108) from [APKMirror](https://www.apkmirror.com/apk/tumblr-inc/tumblr/tumblr-social-media-art-47-7-0-108-release/).
 4. Patch it with the default selection. That's every patch except Spoof signature for Google sign-in, which you can pick after turning on **Settings → Advanced → Expert mode** in Morphe Manager.
 5. Uninstall stock Tumblr, then install the patched app. Your blogs and follows come back when you sign in, but drafts kept only on the phone don't.
 
@@ -39,13 +39,13 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 
 ## Settings
 
-Long-press the Tumblr logo at the top of your dashboard or the Home tab in the bottom bar. You can also tap **HushTumblr** at the bottom of Tumblr's Settings, or long-press the Tumblr icon. The settings are grouped into Privacy, Content, Look and App, with a search box and a **?** beside each switch that explains it. For a switch that changes how Tumblr looks, the **?** also shows small Off and On pictures. A red **!** marks the few switches Tumblr can see. Switches apply without patching again, though a few, like Disable analytics, finish after Tumblr restarts, and a green **Tap to apply changes** button under the page does that for you. **Pause** keeps your saved choices and makes the switches act as off, apart from Debug logging. Changes made while patching stay in the app. Export and Import at the bottom of the main page back up your settings.
+Long-press the Tumblr logo at the top of your dashboard or the Home tab in the bottom bar. You can also tap **HushTumblr** at the bottom of Tumblr's Settings, or long-press the Tumblr icon. The settings are grouped into Privacy, Content, Look and App, with a search box and a **?** beside each switch that explains it. For a switch that changes how Tumblr looks, the **?** also shows small Off and On pictures. A red **!** marks the few switches Tumblr can see. Switches apply without patching again, though a few, like Disable analytics, finish after Tumblr restarts, and a green **Tap to apply changes** button under the page does that for you. **Pause** keeps your saved choices and makes the switches act as off, apart from Debug logging. Changes made while patching stay in the app. Export and Import under **Pause, backup and diagnostics** back up your settings. **Auto-export settings** on the same page keeps a copy, `hushtumblr-settings-auto.json`, in a folder you pick and rewrites it a few seconds after each change, so an uninstall forced by a key change doesn't take your choices with it.
 
 ![HushTumblr settings overview, Feed and Privacy pages](assets/settings-preview.png)
 
 ## Patches
 
-There are 79 patches.
+There are 88 patches.
 
 | Patch | What it does |
 |---|---|
@@ -58,6 +58,7 @@ There are 79 patches.
 | `Fit full-screen videos` | Shows tall videos whole in the full-screen player, instead of filling the screen's height and cutting off the sides. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Fix hard-to-read text` | Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit. On by default. Turn it off in Tumblr settings > HushTumblr > Interface. |
 | `Plain post text` | Shows the text of every post in Tumblr's own font and color, or in App font's when that's on, instead of the ones its author picked. Sizes, bold, links and code stay as they are. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
+| `Fill in Y/N` | Shows Y/N, y/n and (Y/N) in post text as a name you set, for reader-insert fics. What you copy, reblog or edit keeps Y/N. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Fix push notifications` | Lets the patched app sign up for push notifications. Firebase can refuse a patched Tumblr whose request doesn't name Tumblr's original signature, so this sends its fingerprint. On by default. Turn it off in Tumblr settings > HushTumblr > Notifications. |
 | `Full screen stays on the blog` | When you open a blog's post full screen, swiping goes on through that blog's posts instead of related posts from elsewhere. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. Tumblr can see this one. |
 | `Hide Blaze prompts` | Hides the prompts to pay for Blaze, Tumblr's way to promote a post. That covers the Blaze buttons on your blog and dashboard, the nudge after you post, the Blaze banners, and the Blaze buttons on posts: the flame under your own posts, Blaze in a post's menu and the share sheet, and Promote in community posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
@@ -65,10 +66,12 @@ There are 79 patches.
 | `Hide More posts like this` | Takes the "More posts like this" grid out from under a post you open, along with its heading. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide Tumblr TV` | Takes the Tumblr TV tab out of the bottom bar, and stops sign-up from sending you there. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide Watch it rows` | Takes Tumblr TV's Watch it rows and video hub cards out of your dashboard and other feeds, along with their headings. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
-| `Hide ads` | Takes ad cards and paid Blaze posts out of your dashboard and other feeds. Sponsored banners go too, along with the one-line app promos (Made with WordPress and its Install button) on tag pages and in search. A sponsored header at the top of Explore stays empty. Tumblr stops asking its ad networks for more and stops showing a full-screen ad when you open a blog, and the ad networks don't start when Tumblr launches. Its Keep Blaze posts option leaves the Blaze posts in. On by default. Turn it off in Tumblr settings > HushTumblr > Feed. |
+| `Hide ads` | Takes ad cards and paid Blaze posts out of your dashboard and other feeds. Sponsored banners go too, along with the one-line app promos (Made with WordPress and its Install button) on tag pages and in search. A sponsored header at the top of Explore stays empty. Tumblr stops asking its ad networks for more and stops showing a full-screen ad when you open a blog or a post, and the ad networks don't start when Tumblr launches. Its Keep Blaze posts option leaves the Blaze posts in. On by default. Turn it off in Tumblr settings > HushTumblr > Feed. |
 | `Hide advertising ID` | Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you'd deleted your ad ID in Android. On by default. Turn it off in Tumblr settings > HushTumblr > Privacy. Tumblr can see this one. |
+| `Hide badges beside names` | Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide blog notification reminders` | Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide filtered posts` | Takes the posts Tumblr covers with "This post contains filtered content" out of your dashboard, searches and other feeds, so your filtered tags and words hide them completely. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
+| `Show tags on filtered posts` | Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide gift purchase popups` | Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Line between posts` | Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `App font` | Replaces Tumblr's own font with your phone's font, or a font file you choose in settings. Fonts a post's author picked stay as they are. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
@@ -84,6 +87,7 @@ There are 79 patches.
 | `Hide reblogs of your posts` | Takes other people's reblogs of your posts out of your dashboard as each page loads. Your blog and the rest of Tumblr still show them. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide repeated reblogs` | Shows a post once on your dashboard when several blogs you follow reblogged it. Reblogs with something added stay unless you hide those too. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Dim seen posts` | Dims the posts on your dashboard that you scrolled past before, so new ones stand out, or takes them out. The list of what you've seen stays on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
+| `Mark posts you already reblogged` | Lights the reblog button on any reblog of a post you already reblogged from this phone, and can take those posts off your dashboard. The list stays on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide suggested blogs` | Takes the blogs Tumblr suggests you follow out of your dashboard and other feeds, whether as cards, rows or carousels, along with their headings. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide suggested communities` | Takes the communities Tumblr suggests you join out of your dashboard and other feeds, along with their headings. Two more switches take community posts off your dashboard, Explore, tag pages and search results, all of them or only those from communities you haven't joined. A community's own page keeps its posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide suggested tags` | Takes the tags Tumblr suggests you follow out of your dashboard and other feeds, along with their headings. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
@@ -108,14 +112,19 @@ There are 79 patches.
 | `Hide your own reblogs` | Takes the reblogs you made out of your dashboard as each page loads. Your blog and the rest of Tumblr still show them. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Mute posts locally` | Adds a local mute action to post menus. Originals and their reblogs stay hidden for this account. On the dashboard the menu can also hide one blog's reblogs or its originals. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Open replies without the keyboard` | Opens a post's replies with the keyboard down, so you can read them first. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
+| `Open the exact reblog` | Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Pause animated avatars` | Shows a still picture for blogs with a moving avatar. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
+| `Remember the comment sort` | Opens every post's replies sorted the way you picked last, instead of Best first each time. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Reorder the bottom bar` | Puts the bottom bar's tabs in an order you pick, from a list in its settings. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Start on another tab` | Opens Tumblr on the tab you pick instead of the dashboard when you start it from its icon. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
+| `Restore the dashboard position` | After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. It looks through 3 pages at most, then starts at the top and tells you. Only that post's id is kept, on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Reveal allowed mature content` | Removes mature-content covers only when Tumblr explicitly allows them for the signed-in adult account. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one. |
 | `Sanitize sharing links` | Links you share or copy from Tumblr leave out the ?source=share tag Tumblr adds to them, and still open the same post or blog. On by default. Turn it off in Tumblr settings > HushTumblr > Privacy. |
+| `Select post text` | Touch and hold a word in a post to select its text, then copy, share or translate it. Links and taps work as before. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
+| `Strip photo location` | Takes the location, the camera's serial numbers and its maker notes out of the JPEG photos you post, on their way to Tumblr. The photo keeps its rotation, and the file on your phone isn't changed. PNG, GIF and video go up as before. Starts off. Turn it on in Tumblr settings > HushTumblr > Privacy. |
 | `Share video links` | Long-press a video in a post to share or copy its direct link, or save the video to your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Download all photos` | Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once. Can also save photos and videos to a folder you pick. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
-| `Quick tags` | Adds a row of your own tag sets to the screen where you tag a post or reblog, so one tap puts a whole set on it. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
+| `Quick tags` | Adds a row of your own tag sets to the screen where you tag a post or reblog, so one tap puts a whole set on it. It can also offer the asker's blog name when you answer an ask. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Sharper images` | Loads images in posts at a higher resolution when Tumblr has a larger copy, up to twice the width Tumblr shows them at, even on a slow connection. GIFs go up too, but never past the pixel count of a 1280 by 960 one. Uses more data. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one. |
 | `Show post timestamps` | Shows when posts were made using Tumblr's own timestamp layout. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Show mutual markers` | Marks blogs that follow your primary blog when you follow them. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one. |
@@ -132,18 +141,22 @@ These three have no switch:
 |---|---|
 | `HushTumblr settings` | Adds a HushTumblr page where you turn features on or off, pause HushTumblr, back up your settings and read the licenses. Open it by long-pressing the Tumblr logo at the top of your dashboard or the Home tab in the bottom bar, from Tumblr's Settings or by long-pressing the Tumblr icon. Works as soon as you patch it in, with no switch. |
 | `Remove ad tracking permissions` | Removes Google's advertising ID permission and Android's Privacy Sandbox ad services from Tumblr, so it can't use them. Google Play services then answers with zeros. Works as soon as you patch it in, with no switch. |
-| `Spoof signature for Google sign-in` | Helps Google sign-in work in the patched app by naming Tumblr's original signature. It only helps with microG-RE or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't selected by default. Works as soon as you patch it in, with no switch. |
+| `Spoof signature for Google sign-in` | Helps Google sign-in work in the patched app by naming Tumblr's original signature. It only helps with Morphe MicroG (formerly microG-RE) or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't selected by default. Works as soon as you patch it in, with no switch. |
 
 ## Privacy
 
-HushTumblr collects nothing and has no server. The release check is off until you turn it on. Then it asks `api.github.com` for the latest release at most once a day, and when you tap **Check now**. Links to `github.com`, `gitlab.com`, `www.gnu.org`, `ko-fi.com` and `help.tumblr.com` open in your browser only when you tap them. **Report a problem** opens a GitHub issue form with your versions, phone model and the switches you have on filled in, and nothing is posted until you submit it there. Muted posts and word lists stay on your phone. With `More images per post` on, a post with more than 20 new images goes to Tumblr in two saves, because Tumblr takes 20 at a time. Each one goes through Tumblr's own connection to the address the post was already going to. With `Full screen stays on the blog` on, the full-screen viewer asks Tumblr for the blog's own pages of posts, the same ones the blog shows you, through Tumblr's own connection. Which post sits on which page is kept in memory only, and it's gone when Tumblr closes.
+HushTumblr collects nothing and has no server. The release check is off until you turn it on. Then it asks `api.github.com` for the latest release at most once a day, and when you tap **Check now**. Links to `github.com`, `gitlab.com`, `www.gnu.org`, `ko-fi.com` and `help.tumblr.com` open in your browser only when you tap them. **Report a problem** opens a GitHub issue form with your versions, phone model and the switches you have on filled in, and nothing is posted until you submit it there. Muted posts and word lists stay on your phone. With `More images per post` on, a post with more than 20 new images goes to Tumblr in two saves, because Tumblr takes 20 at a time. Each one goes through Tumblr's own connection to the address the post was already going to. With `Full screen stays on the blog` on, the full-screen viewer asks Tumblr for the blog's own pages of posts, the same ones the blog shows you, through Tumblr's own connection. Which post sits on which page is kept in memory only, and it's gone when Tumblr closes. With `Strip photo location` on, the photos in a post are cleaned in memory as they're sent, and nothing else is sent anywhere.
 
 ## Help
 
-- **Android won't install it.** Uninstall stock Tumblr first. Check any Work Profile, Dual Apps, Second space or other user profile on the phone too, because a copy signed with a different key in another profile also blocks installation. Updating a patched copy needs the same signing key.
-- **Android blocks an unverified developer.** On phones where Android Developer Verification is active, enable Google's one-time Advanced flow under Android's **Developer options** (it has a 24-hour wait; keep it enabled so future updates install), or install the patched APK over ADB (`adb install`), which isn't subject to the check.
-- **Morphe Manager says the APK isn't supported.** It has to be the Tumblr 47.6.0.109 `.apkm` bundle with version code 1470600109.
+- **Android won't install it.** Uninstall stock Tumblr first. Check any Work Profile, Samsung Secure Folder, Android's Private Space, Dual Apps, Second space or other user profile on the phone too. A second Tumblr can hide in any of them, and one signed with a different key blocks installation. Updating a patched copy needs the same signing key.
+- **A Tumblr someone else patched.** A ready-made HushTumblr APK from another site is signed with that site's key, so Morphe Manager can't update it. To move to your own build, tap **Export settings** under Pause, backup and diagnostics, uninstall that copy, then install yours and import the file.
+- **Android blocks an unverified developer.** On phones where Android Developer Verification is active, enable Google's one-time Advanced flow under Android's **Developer options** (it has a 24-hour wait, and leaving it on lets future updates install), or install the patched APK over ADB (`adb install`), which isn't subject to the check.
+- **Morphe Manager says the APK isn't supported.** It has to be the Tumblr 47.7.0.108 `.apkm` bundle with version code 1470700108.
+- **Morphe Manager says "Unable to find explicit activity class".** Manager shows that when its own install step fails. Report it on [Morphe Manager's tracker](https://github.com/MorpheApp/morphe-manager/issues).
+- **Patching fails with patches from more than one source.** Patch Tumblr with one source at a time. A patch from one source can change the code another source's patch looks for, and then patching stops.
 - **A switch seems to do nothing.** Feed filters work as pages load, so scroll or refresh. Tracking and ad changes wait for Tumblr to restart.
+- **"Something went wrong" when Tumblr opens, or you get logged out.** Tumblr has acknowledged both as bugs in its own app, so they happen without the patches too.
 - **A second Tumblr next to the regular one.** Turn on Expert mode in Morphe Manager and pick Morphe's Clone app patch along with HushTumblr's. Keep its `updatePermissions` and `updateProviders` options on. The copy installs beside your regular Tumblr under its own package name. Sign in to it with your email. `Fix push notifications` only works in the regular app, so don't count on notifications in the copy.
 - **Anything else.** [Open an issue](https://github.com/SysAdminDoc/HushTumblr/issues/new/choose) with your HushTumblr and Tumblr versions.
 
@@ -153,8 +166,8 @@ HushTumblr collects nothing and has no server. The release check is off until yo
 |---|---|
 | App | Tumblr for Android |
 | Package | `com.tumblr` |
-| Version | **47.6.0.109** |
-| Version code | `1470600109` |
+| Version | **47.7.0.108** |
+| Version code | `1470700108` |
 | Android | 8.0 or newer |
 | Architecture | Any (the bundle carries ARM64, 32-bit ARM and x86 builds) |
 | Input | Tumblr's split APK bundle (`.apkm`) |
@@ -163,10 +176,10 @@ Every patch is checked against this exact build, and other versions aren't suppo
 
 ## Verify a download
 
-Each release ships `SHA256SUMS.txt`, signed as `SHA256SUMS.txt.asc` with the HushTumblr release key. Its fingerprint is `2143 368A A5CE 6E5D FFEA  79CF BBC1 3768 83CF 3AB4` and the public key is [keys/hushtumblr-release.asc](keys/hushtumblr-release.asc). Morphe Manager doesn't check it, so that's up to you. The v0.0.13 bundle's line:
+Each release ships `SHA256SUMS.txt`, signed as `SHA256SUMS.txt.asc` with the HushTumblr release key. Its fingerprint is `2143 368A A5CE 6E5D FFEA  79CF BBC1 3768 83CF 3AB4` and the public key is [keys/hushtumblr-release.asc](keys/hushtumblr-release.asc). Morphe Manager doesn't check it, so that's up to you. The v0.0.14 bundle's line:
 
 ```text
-49dd01245c186ca37c0109664d5e73fde830ca44cad1ee28e5bbac3f48269d23  patches-0.0.13.mpp
+270ebaa3a91cbd0dffde358b9ce691ce2355e463d06dbffbdccfe53353418bb7  patches-0.0.14.mpp
 ```
 
 ```text
@@ -197,7 +210,7 @@ The walk also runs Android's verifier against the clean reference and the signed
 - `patches/src/main/kotlin/app/morphe/patches/tumblr/` holds the patches, and `shared/compat/AppCompatibilities.kt` names the supported build.
 - `extensions/tumblr/` and `extensions/shared/library/` are the Java code that runs inside Tumblr, settings and translations included.
 - `patches-list.json` is the generated catalog. `patches-bundle.json` is the Morphe source index and only changes at release time.
-- `docs/` maps the hooks in Tumblr 47.6.0.109, and `scripts/release/release.ps1` cuts a release.
+- `docs/` maps the hooks in Tumblr 47.7.0.108, and `scripts/release/release.ps1` cuts a release.
 
 ## Credits and license
 

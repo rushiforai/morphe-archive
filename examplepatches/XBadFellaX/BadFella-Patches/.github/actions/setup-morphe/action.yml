@@ -1,0 +1,19 @@
+name: Set up pinned Morphe sources
+description: Build the existing Morphe dependencies without GitHub Packages credentials.
+runs:
+  using: composite
+  steps:
+    - name: Check out Morphe Gradle plugin 2.0.0
+      uses: actions/checkout@v7
+      with:
+        repository: MorpheApp/morphe-patches-gradle-plugin
+        ref: c158697065aa77ee87996991281220949e603728
+        path: .gradle/morphe-source/morphe-patches-gradle-plugin
+        persist-credentials: false
+    - name: Check out Morphe patcher 2.0.1
+      uses: actions/checkout@v7
+      with:
+        repository: MorpheApp/morphe-patcher
+        ref: c3363f717344c74fb3f160f8c788022981d3110f
+        path: .gradle/morphe-source/morphe-patcher
+        persist-credentials: false

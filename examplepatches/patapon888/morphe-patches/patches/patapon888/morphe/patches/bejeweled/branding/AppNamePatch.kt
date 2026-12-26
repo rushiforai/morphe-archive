@@ -1,13 +1,14 @@
 package patapon888.morphe.patches.bejeweled.branding
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val appNamePatch = resourcePatch(
+val appNamePatch = patch(
     name = "Change app name",
     description = "Renames the app from \"Classic\" in the launcher."
 ) {

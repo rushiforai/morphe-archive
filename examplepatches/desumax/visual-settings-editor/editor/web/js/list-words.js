@@ -3,7 +3,7 @@
 import "./list-menu.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { TEXT, textOf } from "./text-plan.js";
-import { esc, PREF, defaults, V, SHOWS_NOTHING_UNLESS, title, design, cleanOf, shownTitle } from "./core.js";
+import { esc, PREF, state, defaults, SHOWS_NOTHING_UNLESS, title, design, cleanOf, shownTitle } from "./core.js";
 import { entriesFor } from "./stories/version.js";
 import { KIDS } from "./stories/members.js";
 import { fmtSum, sameVal, isListBox, listNumeric, listJSON, listNames } from "./list-controls.js";
@@ -68,12 +68,12 @@ const DYN_SUMMARY = {
   // launcher has that name (MorpheApp.icon("label")), nothing needs saying.
   morphe_custom_branding_name: () => {
     const k = "morphe_custom_branding_name", e = entriesFor(k), last = e[e.length - 1];
-    if (!last || !/^custom$/i.test(String(last.label)) || !sameVal(V(k), last.value)) return "";
+    if (!last || !/^custom$/i.test(String(last.label)) || !sameVal(state[k], last.value)) return "";
     let live = ""; try { if (window.MorpheApp && typeof MorpheApp.icon === "function") live = String(MorpheApp.icon("label", String(last.value)) || ""); } catch { /* an older app */ }
     return live ? "" : "Custom uses the name typed into the \u201cApp name\u201d patch option in Morphe Manager while patching. Without one, patch again with a name: Morphe offers Custom only then.";
   },
   morphe_spoof_video_streams_about: () => {
-    const c = String(V("morphe_spoof_video_streams_client_type") ?? defaults.morphe_spoof_video_streams_client_type ?? "");
+    const c = String(state.morphe_spoof_video_streams_client_type ?? defaults.morphe_spoof_video_streams_client_type ?? "");
     const fx = c === "ANDROID_CREATOR" ? ["tracks", "stable", "av1", "p720", "orig"] : /^ANDROID_(VR|XR)_DASH$/.test(c) ? ["tracks", "stable", "vr"]
       : /^ANDROID_(VR|XR)_/.test(c) ? ["stable", "vr"] : /^VISIONOS_/.test(c) ? ["fail", "early"] : /^(TV_|MWEB$|WEB$)/.test(c) ? ["js"] : [];
     if (!/^ANDROID_(VR|XR)_/.test(c)) fx.push("immersive"); // (ClientType.supportsVRImmersiveMode: the VR and XR clients)
@@ -81,7 +81,7 @@ const DYN_SUMMARY = {
   },
 };
 // (v: the words for another value than today's, list-fit.js)
-function summaryFor(k, v = V(k)) { const p = PREF[k];
+function summaryFor(k, v = state[k]) { const p = PREF[k];
   // the engine's words for the clean design (text-plan.js): a description for each state of a switch, or one in place
   // of Morphe's; they already say which state they describe, so no "Off:" goes in front (cleanSum)
   const tp = design === "clean" && textOf(k);

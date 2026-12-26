@@ -7,13 +7,16 @@
 package app.hushpinterest.extension.pinterest.ads;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
@@ -89,5 +92,36 @@ public final class Shopping {
         String name = story instanceof Enum ? ((Enum<?>) story).name()
                 : story instanceof String ? (String) story : null;
         return name != null && STORIES.contains(name.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * What Pinterest's server calls the Deal Board, a board of store deals it can add to the tabs
+     * along the top of Home. Tabs for your own boards come as board_more_ideas and aren't touched.
+     */
+    static final String DEAL_BOARD = "deal_ads_board";
+
+    /** What a Deal Board tab taken out of Home is counted as. English, for the report. */
+    static final String DEAL_BOARD_REMOVED = "Deal Board tab removed";
+
+    /**
+     * Called first thing as Pinterest builds its answer with Home's extra tabs, which it keeps, compares
+     * and draws the tabs from. Returns [tabs] itself unless a Deal Board leaves. Never throws.
+     */
+    public static List<?> withoutDealBoards(List<?> tabs) {
+        try {
+            if (tabs == null || !PatchFamily.Capability.DEAL_BOARD_TAB.installed()) return tabs;
+            HookStatus.invoked(FamilyNames.HIDE_SHOPPING);
+            if (!active()) return tabs;
+            List<Object> kept = new ArrayList<>(tabs.size());
+            for (Object tab : tabs) {
+                if (tab == null || !DEAL_BOARD.equals(ModelFields.read(ModelFields.of(tab.getClass()), tab, "tab_type"))) kept.add(tab);
+            }
+            if (kept.size() == tabs.size()) return tabs;
+            HookStatus.counted(FamilyNames.HIDE_SHOPPING, DEAL_BOARD_REMOVED);
+            return kept;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_SHOPPING, "Home tabs", t);
+            return tabs;
+        }
     }
 }

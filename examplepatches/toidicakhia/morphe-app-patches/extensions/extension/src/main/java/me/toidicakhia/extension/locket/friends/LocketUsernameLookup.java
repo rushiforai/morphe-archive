@@ -53,6 +53,8 @@ import org.json.JSONObject;
 public final class LocketUsernameLookup {
 
     private static final String TAG = "LocketUsernameLookup";
+    /** Locket 2.6.2 no longer serves these on cloudfunctions.net. */
+    private static final String FUNCTIONS_HOST = "api.locketcamera.com";
     private static final String PUBLIC_PROFILE = "https://locket.cam/";
     private static final Pattern PUBLIC_UID =
             Pattern.compile("users(?:%2F|/)([A-Za-z0-9]{10,})", Pattern.CASE_INSENSITIVE);
@@ -220,7 +222,7 @@ public final class LocketUsernameLookup {
                 LocketLogger.d(
                         TAG,
                         "fetchUserV2 trying candidate " + candidateIndex + "/" + candidates.size() + " via "
-                                + functionsHost());
+                                + FUNCTIONS_HOST);
                 JSONObject response = fetchUserV2("{\"data\":{\"user_uid\":\"" + uid + "\"}}");
                 if (response == null) {
                     return null;
@@ -528,22 +530,6 @@ public final class LocketUsernameLookup {
         return sb.toString();
     }
 
-    private static String functionsHost() throws Exception {
-        try {
-            Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
-            Object app = appClass.getMethod("getInstance").invoke(null);
-            Object options = appClass.getMethod("getOptions").invoke(app);
-            Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
-            if (projectId instanceof String && !((String) projectId).trim().isEmpty()) {
-                return "us-central1-" + ((String) projectId).trim() + ".cloudfunctions.net";
-            }
-            return "us-central1-locket-4252a.cloudfunctions.net";
-        } catch (Throwable ignored) {
-
-            return "us-central1-locket-4252a.cloudfunctions.net";
-        }
-    }
-
     private static boolean hasAppCheckToken() {
         if (appCheckState == 2) {
             return false;
@@ -686,21 +672,37 @@ public final class LocketUsernameLookup {
         }
     }
 
+    /** Locket 2.6.2 inlined getUid(): the UID is field {@code a} of the user's profile, field {@code b}. */
+    static String uidFromProfile(Object user) {
+        try {
+            java.lang.reflect.Field profileField = user.getClass().getDeclaredField("b");
+            profileField.setAccessible(true);
+            Object profile = profileField.get(user);
+            java.lang.reflect.Field uidField = profile.getClass().getDeclaredField("a");
+            uidField.setAccessible(true);
+            Object uid = uidField.get(profile);
+            return uid instanceof String && ((String) uid).matches("[A-Za-z0-9_-]{16,128}") ? (String) uid : null;
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
     private static String extractUserUid(Object user) {
         if (user == null) {
             return null;
         }
-        try {
-            Object uid = user.getClass().getMethod("getUid").invoke(user);
-            if (uid != null) {
-                String value = String.valueOf(uid);
-                if (!value.isEmpty()) {
-                    return value;
+        // 2.6.2 renames FirebaseUser.getUid() to b().
+        for (String name : new String[] {"getUid", "b"}) {
+            try {
+                Object uid = user.getClass().getMethod(name).invoke(user);
+                if (uid instanceof String && !((String) uid).isEmpty()) {
+                    return (String) uid;
                 }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
-        return "@" + System.identityHashCode(user);
+        String uid = uidFromProfile(user);
+        return uid != null ? uid : "@" + System.identityHashCode(user);
     }
 
     private static AuthTokenEntry fetchAuthTokenBlocking(boolean forceRefresh) {
@@ -766,18 +768,29 @@ public final class LocketUsernameLookup {
     }
 
     private static JSONObject fetchUserV2(String body) throws Exception {
+        return callFunction("fetchUserV2", body);
+    }
+
+    /** Uid of the signed-in account, or null. */
+    public static String signedInUid() {
+        String uid = currentFirebaseUid();
+        // "@..." only marks an unreadable login for the token cache.
+        return uid == null || uid.startsWith("@") ? null : uid;
+    }
+
+    /** Calls a Locket cloud function as the signed-in user; null without a login. Not for the main thread. */
+    public static JSONObject callFunction(String name, String body) throws Exception {
         String token = authToken(false);
         if (TextUtils.isEmpty(token)) {
             return null;
         }
-        URL url = new URL("https://" + functionsHost() + "/fetchUserV2");
+        URL url = new URL("https://" + FUNCTIONS_HOST + "/" + name);
         HttpJsonResponse response = postJsonWithStatus(url, token, body);
-        if (response.httpStatus == HttpURLConnection.HTTP_UNAUTHORIZED
-                || response.httpStatus == HttpURLConnection.HTTP_FORBIDDEN) {
+        if (isAuthFailure(response.httpStatus, response.body)) {
             LocketLogger.d(
                     TAG,
-                    "fetchUserV2 returned HTTP " + response.httpStatus
-                            + ", refreshing Firebase auth token and retrying once");
+                    name + " rejected the sign-in (HTTP " + response.httpStatus
+                            + "), refreshing Firebase auth token and retrying once");
             clearAuthTokenCache();
             String refreshed = authToken(true);
             if (!TextUtils.isEmpty(refreshed)) {
@@ -785,6 +798,14 @@ public final class LocketUsernameLookup {
             }
         }
         return response.body;
+    }
+
+    /** The server also reports an expired login as HTTP 200 with a 401 inside {@code result}. */
+    static boolean isAuthFailure(int httpStatus, JSONObject body) {
+        JSONObject result = body == null ? null : body.optJSONObject("result");
+        return httpStatus == HttpURLConnection.HTTP_UNAUTHORIZED
+                || httpStatus == HttpURLConnection.HTTP_FORBIDDEN
+                || (result != null && result.optInt("status") == HttpURLConnection.HTTP_UNAUTHORIZED);
     }
 
     private static String errorJson(String messageText, int status) {

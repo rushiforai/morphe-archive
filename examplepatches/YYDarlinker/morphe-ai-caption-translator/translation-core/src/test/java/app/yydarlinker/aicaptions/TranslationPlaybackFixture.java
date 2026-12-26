@@ -160,11 +160,13 @@ public abstract class TranslationPlaybackFixture {
                 if (measureHere()) surfaces++;
             }
 
-            @Override public void position(long at, TranslationOutput.RenderGuard owner) {
+            // Replacements carry their own playback position. Count every selected frame once.
+            @Override public void present(TranslationOutput.Frame frame) {
                 if (measureHere()) {
                     positions++;
-                    lastDisplay = owner.displayPosition(at);
+                    lastDisplay = frame.owner().displayPosition(frame.at());
                 }
+                TranslationOutput.Sink.super.present(frame);
             }
 
             @Override public void showStatus(String text, TranslationOutput.RenderGuard owner) {

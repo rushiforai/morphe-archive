@@ -282,12 +282,25 @@ public final class ChatTextColor {
         }
     }
 
+    private static String bakedCustomStyles() {
+        return "";
+    }
+
+    /** Shared stock draw replacement. Glass alone must ignore imported custom color preferences. */
+    public static void drawInstalledBubble(View row, Drawable bubble, Canvas canvas) {
+        drawBubble(row, bubble, canvas, "enabled".equals(bakedCustomStyles()));
+    }
+
     /**
-     * Hook replacing {@code Drawable.draw(Canvas)} inside {@code ChatRow.R(Canvas, int, int, int, int)}.
+     * Composes the selected chat styles and Glass on the shared bubble draw path.
      * Applies user-chosen outgoing/incoming bubble background colors live on opaque bubbles and
      * restores the drawable's fill fields inside {@code finally} so pooled drawables stay clean.
      */
     public static void drawBubble(View row, Drawable bubble, Canvas canvas) {
+        drawBubble(row, bubble, canvas, true);
+    }
+
+    private static void drawBubble(View row, Drawable bubble, Canvas canvas, boolean allowCustomStyles) {
         if (bubble == null || canvas == null) return;
         if (row == null) {
             bubble.draw(canvas);
@@ -299,9 +312,10 @@ public final class ChatTextColor {
             return;
         }
         ensurePrefsCached(context);
-        boolean textColorOn = cachedEnabled;
+        boolean textColorOn = allowCustomStyles && cachedEnabled;
         boolean bubbleGlassOn = cachedBubbleGlassEnabled;
-        if (!textColorOn && !bubbleGlassOn && !cachedLocalStyle) {
+        boolean localStyleOn = allowCustomStyles && cachedLocalStyle;
+        if (!textColorOn && !bubbleGlassOn && !localStyleOn) {
             bubble.draw(canvas);
             return;
         }
@@ -330,13 +344,13 @@ public final class ChatTextColor {
         boolean outgoing = direction != 0 ? direction > 0
             : ChatBubbleGlass.isOutgoingBounds(bounds.left, bounds.right, row.getWidth());
         int sideColor = resolveBubbleBgColor(textColorOn, outgoing, cachedBubbleOutColor, cachedBubbleInColor);
-        boolean dark = (bubbleGlassOn || cachedLocalStyle) && ZaloUi.isDarkMode(context, row);
-        int customBg = cachedLocalStyle ? Studio.bubbleColor(row, savedFill, sideColor, dark) : sideColor;
+        boolean dark = (bubbleGlassOn || localStyleOn) && ZaloUi.isDarkMode(context, row);
+        int customBg = localStyleOn ? Studio.bubbleColor(row, savedFill, sideColor, dark) : sideColor;
         if (bubbleGlassOn && ChatBubbleGlass.drawFrostedBubble(canvas, bounds, outgoing, dark,
                 row.getResources().getDisplayMetrics().density, customBg)) {
             if (!loggedGlass) {
                 loggedGlass = true;
-                ZaxorLog.i(Patch.CUSTOM_CHAT_TEXT_COLOR, TAG, "bubble style applied: glass");
+                ZaxorLog.i(Patch.CHAT_SCREEN_GLASS, TAG, "bubble style applied: glass");
             }
             return;
         }

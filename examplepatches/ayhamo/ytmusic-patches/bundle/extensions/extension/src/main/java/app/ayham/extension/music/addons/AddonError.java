@@ -2,8 +2,8 @@ package app.ayham.extension.music.addons;
 
 /**
  * A failed addon call. kind: "miss" (404, an error field: next source, not a fault), "down" (5xx,
- * timeout, network, 429), "error" (other 4xx, a bad body: permanent), "limit" (§4a stream budget:
- * not a fault). The message never holds a link, only its host.
+ * timeout, network, 429), "error" (other 4xx, a bad body: permanent), "limit" (§4a stream budget,
+ * or a 429's wait still running: not a fault). The message never holds a link, only its host.
  */
 public final class AddonError extends RuntimeException {
     public final String kind;

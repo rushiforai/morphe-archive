@@ -88,7 +88,7 @@ module.exports = [{
       // the card's tap draws no list, and the parts below the first page still wait for the growth's end
       await p.evaluate(() => { testLists.length = 0; });
       await p.locator("#pickGrid [data-group=g_feed]").tap();
-      ok(await p.evaluate(() => section === "feed" && document.querySelectorAll("#list .growwait").length > 50), "Feed's lower cards did not wait");
+      ok(await p.evaluate(() => section === "feed" && document.querySelectorAll("#list .growwait, #list .growwait > .row").length > 50), "Feed's lower cards did not wait");
       await p.waitForFunction(() => nav.is("screen")); await p.waitForFunction(() => !document.querySelector("#list .growwait"), null, { timeout: 8000 });
       ok(!(await p.evaluate(() => testLists.length)), "Feed was drawn in its tap");
       // on the screen, its other tabs; a tab's tap draws no list either

@@ -17,7 +17,7 @@ import app.noam.extension.chesscom.Features;
 import app.noam.extension.chesscom.Utils;
 
 /**
- * The Home screen's tiles (its recommended activities) and sections. Items are recognised by what
+ * The Home screen's tiles (its recommended activities) and sections. Items are recognized by what
  * their data classes print ("QuickPlay(...").
  */
 public final class HomeLayout {
@@ -32,11 +32,12 @@ public final class HomeLayout {
     };
 
     public static final String[] SECTIONS = {
-        "header", "daily_games", "challenges", "friends", "stats", "history", "activity_feed", "online_now",
+        "header", "quick_play", "year_in_chess", "daily_games", "challenges", "friends", "stats", "history",
+        "activity_feed", "online_now",
     };
     public static final String[] SECTION_TITLES = {
-        "Coach message and Chess TV", "Daily games", "Challenges", "Friends", "Stats", "Game history",
-        "Activity feed", "Online now",
+        "Coach message and Chess TV", "Quick start button", "Year in Chess banner", "Daily games", "Challenges",
+        "Friends", "Stats", "Game history", "Activity feed", "Online now",
     };
 
     private static final String TILE_ORDER = "home_tile_order_v2";
@@ -95,10 +96,23 @@ public final class HomeLayout {
         }
     }
 
-    /** Players online now, or nothing when that row is hidden. */
-    public static Object onlineNow(Object users) {
-        if (users == null || !enabled() || !hiddenSections().contains("online_now")) return users;
-        return Collections.emptyList();
+    /** The quick start button (a time control, next to Play), or none when it is hidden. */
+    public static Object quickPlay(Object button) {
+        return hidden("quick_play") ? null : button;
+    }
+
+    /** Players online now, or none when that row is hidden (the friends then get their plain row). */
+    public static Object onlineNow(Object players) {
+        return hidden("online_now") ? null : players;
+    }
+
+    /** Whether the Year in Chess banner shows. */
+    public static boolean yearInChess(boolean shown) {
+        return shown && !hidden("year_in_chess");
+    }
+
+    private static boolean hidden(String section) {
+        return enabled() && hiddenSections().contains(section);
     }
 
     public static List<String> tileOrder() {

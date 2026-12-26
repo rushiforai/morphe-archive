@@ -17,6 +17,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val OWN_VERSION = "Lapp/hushmessenger/extension/OwnVersion;"
 private const val PACKAGE_INFO = "Landroid/content/pm/PackageInfo;"
@@ -31,8 +33,6 @@ internal const val VERSION_GETTER = "$PACKAGE_INFO->getLongVersionCode()J"
  */
 internal val SELF_VERSION_READS = setOf(68, 78)
 
-private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
-
 private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.registers(): List<Int> = when (this) {
@@ -41,7 +41,12 @@ private fun Instruction.registers(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-private fun Instruction.isVersionRead() = reference().let { it == VERSION_FIELD || it == VERSION_GETTER }
+/** The name goes first, so a whole-dex walk spells out only the references already named versionCode or getLongVersionCode. */
+private fun Instruction.isVersionRead() = when (val read = (this as? ReferenceInstruction)?.reference) {
+    is FieldReference -> read.name == "versionCode" && read.toString() == VERSION_FIELD
+    is MethodReference -> read.name == "getLongVersionCode" && read.toString() == VERSION_GETTER
+    else -> false
+}
 
 /**
  * Every method that reads a PackageInfo version code, with how many reads each has. Where a PackageInfo came from

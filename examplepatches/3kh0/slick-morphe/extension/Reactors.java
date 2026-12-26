@@ -75,14 +75,15 @@ public final class Reactors {
   private static void bind(Object view, boolean fetch) {
     try {
       TextView count = (TextView) Host.get(view, "count");
-      if (!Settings.enabled("who_reacted")) {
-        render(count, Collections.emptyList(), 0);
-        return;
-      }
       Object model = Host.get(view, "viewModel");
       LinkedHashSet<String> ids = new LinkedHashSet<>();
       for (Object r : (Collection<?>) Host.get(model, "reactions"))
         for (Object u : (Collection<?>) Host.get(r, "users")) ids.add(u.toString());
+      MessageActions.reactions(count, ids);
+      if (!Settings.enabled("who_reacted")) {
+        render(count, Collections.emptyList(), 0);
+        return;
+      }
       List<String> shown = new ArrayList<>(ids).subList(0, Math.min(ids.size(), SHOWN));
       List<Bitmap> ready = new ArrayList<>();
       boolean missing = false;
@@ -137,7 +138,7 @@ public final class Reactors {
           for (Iterator<String> it = need.iterator(); it.hasNext(); ) {
             String id = it.next();
             tried.put(id, now);
-            Object user = Host.get(lookup.invoke(null, store, id, teamId), "obj");
+            Object user = Host.persisted(lookup.invoke(null, store, id, teamId));
             if (user == null) continue;
             String url = avatar(user);
             if (url != null) {

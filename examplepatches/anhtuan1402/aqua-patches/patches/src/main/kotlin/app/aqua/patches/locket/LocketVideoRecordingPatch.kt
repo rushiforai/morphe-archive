@@ -97,7 +97,7 @@ val locketVideoRecordingPatch = patch(
             val body = method.instructions.toList()
             val setsDuration = body.any { insn ->
                 (insn as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ll98;->E(J)V") == true
+                    ?.contains("Laf5;->z1(J)V") == true
             }
             if (!setsDuration) continue
             for (index in body.indices.reversed()) {
@@ -189,7 +189,7 @@ val locketVideoRecordingPatch = patch(
             val body = startMethod.instructions.toList()
             val newIdx = body.indexOfFirst { insn ->
                 insn.opcode == Opcode.NEW_INSTANCE &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lv51;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Ll61;"
             }
             if (newIdx >= 0) {
                 val setIdx = (newIdx until minOf(body.size, newIdx + 16)).firstOrNull { idx ->

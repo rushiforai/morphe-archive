@@ -40,7 +40,7 @@ val locketKeepDeletedPatch = patch(
 
         val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
             ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-        if (!getter.reference.toString().contains("Lzl4;->f()Ljava/lang/String;") ||
+        if (!getter.reference.toString().contains("Lom4;->f()Ljava/lang/String;") ||
             body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
         ) {
             throw PatchException("Unexpected deleted-moment id loop shape.")

@@ -14,8 +14,8 @@
 - **Sticker từ ảnh của bạn.** Mở bằng nút ở đầu thanh emoji. Thêm bao nhiêu cũng được, có màn quản lý để chọn, xoá, sắp xếp và lưu lại ra Ảnh.
 - **Vuốt gõ kiểu Telex.** Vuốt `nhuw` ra **như**, `nguowif` ra **người**. Vuốt sai thì bấm xoá một lần là mất cả từ. Từ đứng trước giúp đoán từ sau.
 - **Gõ Telex dễ hơn.** `dduwojc` ra **được** dù thiếu một chữ w, `bawnggggg` ra **bănggggg** chứ không vỡ dấu.
-- **Giữ phím cách để di con trỏ**, như iPhone.
-- **Giữ phím phẩy để đổi ngôn ngữ.**
+- **Giữ phím cách để di con trỏ**, như iPhone. Thích thì chuyển sang đổi ngôn ngữ, hoặc tắt hẳn.
+- **Giữ phím phẩy để đổi ngôn ngữ**, hoặc để mở sticker.
 - **Gõ tắt.** Tự đặt `ntn` thành **như thế nào**.
 - **Lắc để hoàn tác.**
 - Khung emoji và GIF cao bằng bàn phím, không nhảy khung chat.

@@ -2,6 +2,7 @@ package app.ayham.extension.music.automix;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -55,7 +56,7 @@ public class BuildUpTest {
     }
 
     private static Analysis drop(double at, DoublePredicate sung) {
-        return song(t -> t < at ? -16 : -10, t -> t < at ? 0.1 : 0.6, sung);
+        return song(t -> t < at ? -16 : -10, t -> t < at ? 0.4 : 0.6, sung);
     }
 
     private static Analysis b() {
@@ -66,7 +67,6 @@ public class BuildUpTest {
     private static Planner.Plan plan() {
         Planner.Plan p = new Planner.Plan();
         p.style = "blend";
-        p.v2 = true;
         p.bars = 4;
         p.durationSec = 8;
         p.mixOutTrackTime = 170.4;
@@ -200,7 +200,6 @@ public class BuildUpTest {
     @Test
     public void autosOwnPlanTakesIt() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         Analysis next = b();
         next.introEndSec = 32.4;   // (no intro: a drop-in instead)
         Planner.Plan p = Planner.plan(s, "a", "b", plain(), next, 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
@@ -215,9 +214,17 @@ public class BuildUpTest {
         assertEquals(150, q.cuesOut[0][1], 1e-9);
     }
 
+    /** versions.md "Auto's tools" rule 1: the plan names the tools it plays, and none when it has none. */
+    @Test
+    public void theToolsAreNamed() {
+        Planner.Plan p = real(null);
+        assertTrue(p.toString(), p.tools != null && p.toString().contains("Auto's tools"));
+        p.tools = null;
+        assertFalse(p.toString(), p.toString().contains("Auto's tools"));
+    }
+
     private static Planner.Plan real(MixOverride o) {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         s.noHistory = true;
         Analysis next = b();
         next.introEndSec = 32.4;
@@ -250,9 +257,9 @@ public class BuildUpTest {
         assertEquals(-3, Planner.dropInTrim(new Planner.Trim(-3, 0, -3)).inDb, 0);
         assertEquals(-4, Planner.dropInTrim(new Planner.Trim(4, -4, 0)).outDb, 0);
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         s.noHistory = true;
-        Planner.Plan p = Planner.plan(s, "a", "b", plain(), b(), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
+        // (A sings until its last bars and B all along: too much of any blend is sung by both)
+        Planner.Plan p = Planner.plan(s, "a", "b", song(t -> -10, t -> 0.6, t -> t < 193.1), drop(32.4, t -> true), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         assertEquals(p.toString(), "dropin", p.shape);
         assertTrue(p.toString(), p.trim.outDb <= -1.5);
     }
@@ -342,7 +349,6 @@ public class BuildUpTest {
     @Test
     public void aSavedBuildUpThatNoLongerFitsIsAutosAgain() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         s.noHistory = true;
         Analysis next = b();
         next.introEndSec = 32.4;

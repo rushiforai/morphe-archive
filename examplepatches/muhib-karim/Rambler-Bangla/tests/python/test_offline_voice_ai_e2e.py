@@ -43,17 +43,20 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         driver.results = {"checks": {}, "errors": []}
         driver._xml_cache_guard_log = "RamblerXmlCacheGuard Purged stale Gboard XML caches for keyboard"
         driver.log = Mock()
-        driver.capture_screencap_only = Mock(return_value="screenshot.png")
+        artifact_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(artifact_dir.cleanup)
+        driver.capture_screencap_only = Mock(return_value=os.path.join(artifact_dir.name, "screenshot.png"))
         driver.tap_node = Mock()
 
         def screen(keys, text=""):
             editor = f'<node package="contacts" class="android.widget.EditText" focused="true" text={quoteattr(text)} bounds="[0,0][100,50]"/>'
-            buttons = ''.join(f'<node package="keyboard" text={quoteattr(k)} content-desc={quoteattr(k)} bounds="[0,60][70,120]"/>' for k in keys)
+            # Real Gboard key labels arrive through content-desc; text is empty.
+            buttons = ''.join(f'<node package="keyboard" text="" content-desc={quoteattr(k)} bounds="[0,60][70,120]"/>' for k in keys)
             return f'<hierarchy>{editor}{buttons}</hierarchy>'
 
         pure = [*"কখগঘঙচছজঝঞটঠডঢণতথদধন", "?১২৩", "next language"]
         latin = list("qwertyuiopasdfghjklzxcvbnm")
-        first = [*"০১২৩৪৫৬৭৮৯৳", "=\\<", "1234"]
+        first = [*"০১২৩৪৫৬৭৮৯৳", "আরও প্রতীক", "1234"]
         second = ["৳", "$", "?১২৩", "ABC"]
         pad = [*"০১২৩৪৫৬৭৮৯", "কখগ"]
         typed = "৳৳$১২৩০"
@@ -74,7 +77,7 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
             driver.verify_bangla_localized_keypad()
         self.assertTrue(driver.results['checks']['bn_xu_currency_verified'])
         self.assertTrue(driver.results['checks']['bangla_localized_keypad_verified'])
-        taps = [call.args[0]['text'] for call in driver.tap_node.call_args_list]
+        taps = [call.args[0]['desc'] for call in driver.tap_node.call_args_list]
         self.assertIn('next language', taps)
         self.assertEqual([t for t in taps if t in ('৳', '$')], list('৳৳$৳৳$'))
 

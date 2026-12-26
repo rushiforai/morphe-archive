@@ -21,8 +21,13 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.tdtu.TdtuPreferences;
 import me.toidicakhia.extension.tdtu.TdtuRuntimeConfig;
@@ -55,7 +60,7 @@ public final class TdtuWidgets {
     public enum Kind {
         AGENDA(TdtuWidgetProvider.Agenda.class, "widget_agenda", 180, 150),
         MONTH(TdtuWidgetProvider.Month.class, "widget_month", 250, 220),
-        TODAY(TdtuWidgetProvider.Today.class, "widget_today", 250, 40),
+        TODAY(TdtuWidgetProvider.Today.class, "widget_today", 250, 56),
         WEEK(TdtuWidgetProvider.Week.class, "widget_week", 250, 40),
         COUNTDOWN(TdtuWidgetProvider.Countdown.class, "widget_countdown", 180, 40);
 
@@ -79,7 +84,8 @@ public final class TdtuWidgets {
     }
 
     // A network load can take a minute, so it must not hold up month steps, ticks or a logout.
-    private static final ExecutorService RENDER = Executors.newSingleThreadExecutor();
+    private static final ScheduledExecutorService RENDER = Executors.newSingleThreadScheduledExecutor();
+    private static final AtomicBoolean CACHE_REDRAW_PENDING = new AtomicBoolean();
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
 
     private TdtuWidgets() {
@@ -129,6 +135,34 @@ public final class TdtuWidgets {
 
     // ---- refresh ----
 
+    /** Cache writes can arrive in bursts, including after the host has already paused. */
+    public static void requestCacheRedraw(Context context) {
+        if (context == null || (TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) == 0
+                || !CACHE_REDRAW_PENDING.compareAndSet(false, true)) {
+            return;
+        }
+        RENDER.schedule(() -> {
+            CACHE_REDRAW_PENDING.set(false);
+            renderFromCache(context, EnumSet.allOf(Kind.class));
+        }, 150, TimeUnit.MILLISECONDS);
+    }
+
+    /** For a caller about to end the process: draws now and waits, for a bounded time. */
+    public static void redrawBeforeExit(Context context) {
+        if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) == 0) {
+            return;
+        }
+        try {
+            RENDER.submit(() -> {
+                renderFromCache(context, EnumSet.allOf(Kind.class));
+            }).get(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            Log.w(TAG, "Widgets not redrawn before exit", e);
+        }
+    }
+
     /**
      * Redraws the placed widgets of these kinds from the cache, then, if {@code network}, loads
      * and redraws all kinds. Returns at once; {@code done} (may be null) runs last, on another thread.
@@ -140,15 +174,14 @@ public final class TdtuWidgets {
         final Context ctx = context.getApplicationContext();
         RENDER.execute(() -> {
             // "Manual only" means no background traffic, not even for data never loaded before.
-            boolean load = renderFromCache(ctx, kinds) && network
-                    && (force || TdtuRuntimeConfig.m3eRefreshIntervalMinutes > 0);
-            if (!load) {
+            ScheduleSnapshot shown = renderFromCache(ctx, kinds);
+            if (shown == null || !network || (!force && TdtuRuntimeConfig.m3eRefreshIntervalMinutes <= 0)) {
                 finish(done);
                 return;
             }
             NETWORK.execute(() -> {
                 try {
-                    TdtuM3eApiClient.getInstance().loadScheduleSnapshot(true, force);
+                    TdtuM3eApiClient.getInstance().loadScheduleSnapshot(true, force, shown.listIdentity);
                 } catch (Throwable t) {
                     Log.w(TAG, "Schedule load failed", t);
                 }
@@ -168,8 +201,8 @@ public final class TdtuWidgets {
         }
     }
 
-    /** Also re-arms the tick for all widgets. False if none is placed. */
-    private static boolean renderFromCache(Context ctx, Set<Kind> kinds) {
+    /** Also re-arms the tick. Returns the signed-in snapshot eligible for a network refresh. */
+    private static ScheduleSnapshot renderFromCache(Context ctx, Set<Kind> kinds) {
         try {
             AlarmManager alarms = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             PendingIntent tick = action(ctx, ACTION_TICK, 0, 0);
@@ -178,10 +211,16 @@ public final class TdtuWidgets {
                 placed |= ids(ctx, kind).length > 0;
             }
             if (!placed) {
-                alarms.cancel(tick);
-                return false;
+                if (alarms != null) {
+                    alarms.cancel(tick);
+                }
+                return null;
             }
             ScheduleSnapshot snapshot = loadCached(ctx);
+            if (!snapshot.isCurrent()) {
+                requestCacheRedraw(ctx);
+                return null;
+            }
             // Read the clock before drawing, so a minute passing meanwhile is not missed.
             long minute = System.currentTimeMillis() / MINUTE_MS;
             String today = TdtuTodayScheduleEngine.todayIsoDateVietnam();
@@ -213,34 +252,41 @@ public final class TdtuWidgets {
             } else {
                 alarms.setWindow(AlarmManager.RTC, at, TICK_WINDOW_MS, tick);
             }
-            return true;
+            return snapshot.signedIn && snapshot.isCurrent() ? snapshot : null;
         } catch (Throwable t) {
             Log.w(TAG, "Widget refresh failed", t);
-            return false;
+            return null;
         }
     }
 
     /** Loads settings, session and language too. Call off the main thread. */
     static ScheduleSnapshot loadCached(Context ctx) {
+        return loadCached(ctx, null);
+    }
+
+    static ScheduleSnapshot loadCached(Context ctx, String listIdentity) {
         TdtuPreferences.init(ctx);
-        return TdtuM3eApiClient.getInstance(ctx).loadScheduleSnapshot(false, false);
+        return TdtuM3eApiClient.getInstance(ctx).loadScheduleSnapshot(false, false, listIdentity);
     }
 
     private static void update(Context ctx, Kind kind, int id, ScheduleSnapshot snapshot) {
+        if (!snapshot.isCurrent()) {
+            return;
+        }
         TdtuWidgetOptions options = TdtuWidgetOptions.load(ctx, kind, id);
         int[] size = portraitSize(ctx, kind, id);
-        RemoteViews views = TdtuWidgetRenderer.render(
+        RemoteViews portrait = TdtuWidgetRenderer.render(
                 ctx, kind, id, options, snapshot, size[0], size[1], false);
-        if (kind == Kind.MONTH || kind == Kind.TODAY || kind == Kind.COUNTDOWN) {
-            size = landscapeSize(ctx, kind, id);
-            views = new RemoteViews(TdtuWidgetRenderer.render(
-                    ctx, kind, id, options, snapshot, size[0], size[1], false), views);
-        }
+        size = landscapeSize(ctx, kind, id);
+        RemoteViews publication = new RemoteViews(TdtuWidgetRenderer.render(
+                ctx, kind, id, options, snapshot, size[0], size[1], false), portrait);
         AppWidgetManager manager = AppWidgetManager.getInstance(ctx);
-        manager.updateAppWidget(id, views);
-        if (kind.hasList()) {
-            manager.notifyAppWidgetViewDataChanged(id, TdtuWidgetRenderer.listId(ctx));
-        }
+        snapshot.runIfCurrent(() -> {
+            manager.updateAppWidget(id, publication);
+            if (kind.hasList()) {
+                manager.notifyAppWidgetViewDataChanged(id, TdtuWidgetRenderer.listId(ctx));
+            }
+        });
     }
 
     // ---- month shown by a Month widget ----

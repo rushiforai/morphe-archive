@@ -628,10 +628,10 @@ try {
         ("The contract file holds rules this suite builds no bad fixtures for:`n$($otherRules -join "`n")")
     $families = @(Get-Content -LiteralPath $featureContracts | Where-Object { $_.StartsWith('family|') } |
         ForEach-Object { $values = $_ -split '\|'; [pscustomobject]@{ Flag = $values[1]; Name = $values[2]; Caps = @($values[3] -split ',' | Where-Object { $_ }) } })
-    Assert-True ($families.Count -eq 58) 'Every one of the 58 installed families needs a compiled contract.'
-    # A family with no capability is applied whole when patching or fails the patch, and only these five are.
+    Assert-True ($families.Count -eq 59) 'Every one of the 59 installed families needs a compiled contract.'
+    # A family with no capability is applied whole when patching or fails the patch, and only these four are.
     $manifestOnly = @($families | Where-Object { $_.Caps.Count -eq 0 } | ForEach-Object { $_.Flag })
-    Assert-True (($manifestOnly -join ',') -ceq 'removeAdTrackingPermissions,spoofSignature,changePackageName,customSplashLogo,customFont') "Only Remove ad tracking permissions, Spoof signature for Google sign-in, Change package name, Custom splash logo and Custom font have no capability, not: $($manifestOnly -join ', ')"
+    Assert-True (($manifestOnly -join ',') -ceq 'hideRecentsPreview,removeAdTrackingPermissions,spoofSignature,changePackageName,customFont') "Only Hide recent apps preview, Remove ad tracking permissions, Spoof signature for Google sign-in, Change package name and Custom font have no capability, not: $($manifestOnly -join ', ')"
     $declaredFlags = @($families | ForEach-Object { $_.Flag; $_.Caps } | Sort-Object)
     $statusSource = Join-Path $Root 'extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SettingsStatus.java'
     $sourceFlags = @([regex]::Matches([IO.File]::ReadAllText($statusSource), 'public static boolean ([A-Za-z0-9]+)\(\)') |
@@ -691,6 +691,7 @@ try {
         'feature-browser-id-false-capability' = $false
         'feature-browser-id-bad-stub' = $false
         'feature-browser-id-gmscore-renamed' = $true
+        'feature-browser-id-gmscore-eight' = $true
         'feature-browser-id-gmscore-unselected' = $false
         'feature-browser-id-gmscore-other-package' = $false
         'feature-sign-in-failure-good' = $true
@@ -735,8 +736,7 @@ try {
         'feature-amoled-no-glass' = $true
         'feature-amoled-doubled' = $false
     }
-    # A whole family whose mutation rule gives it code of its own (Change package name, Custom font,
-    # Custom splash logo's holiday check)
+    # A whole family whose mutation rule gives it code of its own (Change package name, Custom font)
     # needs that code, so FeatureDexFixture's bare build of it is a missing one.
     $mutatedFlags = @(Get-Content -LiteralPath $featureContracts | Where-Object { $_.StartsWith('mutation|') } |
         ForEach-Object { ($_ -split '\|')[1] -split ',' })

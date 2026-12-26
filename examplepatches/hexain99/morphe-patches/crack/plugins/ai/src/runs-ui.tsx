@@ -5,6 +5,7 @@ import type { Color } from '../../lib/crack.ts';
 import { ButtonRow, Note, Spinner } from '../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
+import { errorMessage } from '../../lib/util.ts';
 import type { AgentTranscript } from './agent.ts';
 import type { RegisteredFeature } from './features.ts';
 import {
@@ -339,11 +340,44 @@ function Step(props: { step: Shown; last: boolean; open: boolean; toggle: () => 
   );
 }
 
+/** The button that saves the run with `save`, which resolves to where the file is, and what came of it. */
+function SaveRun(props: { save: () => Promise<string> }) {
+  const { Button } = crack();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+  const press = () => {
+    setBusy(true);
+    props
+      .save()
+      .then(
+        (where) => setResult({ text: `저장함: ${where}`, ok: true }),
+        (error: unknown) => setResult({ text: `내보내기 실패: ${errorMessage(error)}`, ok: false }),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Fragment>
+      <ButtonRow>
+        <Button
+          label="파일로 내보내기"
+          variant="outline"
+          size="small"
+          disabled={busy}
+          onPress={press}
+        />
+      </ButtonRow>
+      {result ? <Note text={result.text} tone={result.ok ? 'ok' : 'error'} /> : null}
+    </Fragment>
+  );
+}
+
 /** One run: how it went, then what it was asked and what the model and the tools said, in order. */
 export function RunContent(props: {
   run: AgentTranscript;
   connection: string;
   features: ReadonlyArray<RegisteredFeature>;
+  /** Saves the run to a file. Without it the page has no button for it. */
+  save?: () => Promise<string>;
 }) {
   const { run } = props;
   const { Button, Divider, Typo, View } = crack();
@@ -385,6 +419,7 @@ export function RunContent(props: {
             {run.error.message}
           </Typo>
         ) : null}
+        {props.save ? <SaveRun save={props.save} /> : null}
       </View>
       <Divider />
       <Heading text="진행 과정">

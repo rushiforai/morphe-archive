@@ -6,7 +6,7 @@ package app.ayham.extension.music.automix;
  * flam. Over the blend and 8 beats either side, each song's kick onsets (35-140 Hz level, 10 ms
  * smoothing, its rise over 10 ms, every 1 ms) are folded into 256 bins of the playing song's beat;
  * the next song's cue moves by the shift (under an eighth of a beat) that lines its profile up,
- * when the two match well (0.5) and much better than as planned (by 0.2). Pure Java.
+ * when the two match much better so than as planned (moves). Pure Java.
  */
 public final class KickLock {
     private KickLock() {
@@ -14,7 +14,11 @@ public final class KickLock {
 
     static final double HOP = 0.001;
     static final int BINS = 256, CONTEXT_BEATS = 8, LIMIT = BINS / 8;
-    static final double MIN_MATCH = 0.5, MIN_GAIN = 0.2;
+
+    /** The shift's match and its gain over the match as planned: the weaker the match, the more it has to gain. */
+    static boolean moves(double match, double gain) {
+        return gain >= 0.2 && match >= 0.35 && match + gain >= 0.7;
+    }
 
     /** Mono samples, their rate, the song second of data[0]. */
     public static final class Side {
@@ -82,9 +86,10 @@ public final class KickLock {
         }
         final double[] values = new double[n];
         for (int i = 10; i < n; i++) values[i] = Math.max(0, levels[i] - levels[i - 10]);
-        final double origin = side.origin + a / r;
+        // a hop is whole samples: 0.95 ms and not 1 ms at 44.1 kHz's 3150 a second
+        final double origin = side.origin + a / r, hop = step / r;
         return t -> {
-            long i = Math.round((t - origin) / HOP);
+            long i = Math.round((t - origin) / hop);
             return i >= 0 && i < values.length ? values[(int) i] : Double.NaN;
         };
     }
@@ -194,7 +199,7 @@ public final class KickLock {
         for (int sh = -LIMIT; sh <= LIMIT; sh++) if (score(L, R, sh, norm) > score(L, R, best, norm)) best = sh;
         r.score = Math.round(score(L, R, best, norm) * 1000) / 1000.0;
         r.gain = Math.round((score(L, R, best, norm) - score(L, R, 0, norm)) * 1000) / 1000.0;
-        if (Math.abs(best) >= LIMIT || r.score < MIN_MATCH || r.gain < MIN_GAIN) {
+        if (Math.abs(best) >= LIMIT || !moves(r.score, r.gain)) {
             r.none = "the kicks already line up, or match too loosely";
             return r;
         }

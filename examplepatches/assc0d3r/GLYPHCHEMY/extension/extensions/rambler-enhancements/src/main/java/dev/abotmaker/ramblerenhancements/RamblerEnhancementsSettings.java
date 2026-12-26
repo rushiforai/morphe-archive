@@ -1,5 +1,6 @@
 package dev.abotmaker.ramblerenhancements;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;

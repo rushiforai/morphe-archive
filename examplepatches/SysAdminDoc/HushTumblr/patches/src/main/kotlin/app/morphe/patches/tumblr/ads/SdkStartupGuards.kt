@@ -72,6 +72,12 @@ internal val AD_SDK_STARTUP_GUARDS = listOf(
         "Lcom/tumblr/startup/NimbusStartupInitializer;->create($CONTEXT)Ljava/lang/Object;",
         "$SDK_STARTUP->nimbus($CONTEXT)$CONTEXT",
     ),
+    // Tumblr's RootActivity starts display.io first thing in onCreate on every launch (47.6.0.109
+    // and 47.7.0.108), with no flag in front of it. The overload with a user id forwards here.
+    StartupGuard(
+        "Lcom/brandio/ads/Controller;->init(${CONTEXT}Ljava/lang/String;Lcom/brandio/ads/listeners/SdkInitListener;)V",
+        "$SDK_STARTUP->displayIo($CONTEXT)$CONTEXT",
+    ),
 )
 
 /** LiveRamp's identity SDK, which starts the same way. */

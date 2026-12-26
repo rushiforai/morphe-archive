@@ -1,0 +1,21 @@
+[versions]
+morphe-patcher = "2.9.0"
+morphe-patches-library = "2.4.0"
+smali = "a68ae1212f"
+kotlin = "2.1.20"
+media3 = "1.5.1"
+animalsniffer = "1.7.1"
+
+[libraries]
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "io.github.morpheapp:morphe-extensions-library", version.ref = "morphe-patches-library" }
+smali = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-datasource = { module = "androidx.media3:media3-datasource", version.ref = "media3" }
+media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
+android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version = "0.8.0" }
+
+[plugins]
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }

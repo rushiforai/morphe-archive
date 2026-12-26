@@ -306,6 +306,7 @@ final class ChoicesBackup {
         for (String key : changedKeys) {
             if (key.startsWith(ChatHiding.SAVED)) ChatHiding.forget();
             else if (key.startsWith(ChatLock.SAVED)) ChatLock.forget();
+            else if (key.startsWith(ChatFolders.SAVED)) ChatFolders.forget();
             else if (key.startsWith(LocalPins.SAVED)) LocalPins.forget();
             else if (HomeHeader.TEXT.equals(key)) HomeHeader.forget();
             restored.reload |= values.containsKey(key);

@@ -52,7 +52,14 @@ internal fun Method.photoDetailsSave(): Pair<Int, Int>? {
 
 /** The one method that copies a photo's tags into the resizer's copy and saves them. */
 internal fun findStripPhotoDetails(classes: Iterable<ClassDef>): List<Method> =
-    listOfNotNull(classes.flatMap { it.methods }.filter { it.photoDetailsSave() != null }.singleOrNull())
+    listOfNotNull(photoDetailsSaves.methods(classes).singleOrNull())
+
+/** The saves [findStripPhotoDetails] finds, from findControls' walk; a save always loads EXIF_COPY_LOG, so that index goes first. */
+internal val photoDetailsSaves = MethodCheck {
+    val log = StringMatch(EXIF_COPY_LOG)
+    val test: MethodTest = { _, method -> log.inCode(method) && method.photoDetailsSave() != null }
+    test
+}
 
 /** msys's transcode config: getTranscodeConfig's one return of the map holding the passthrough size and the transcoder switch. */
 internal fun Method.photoDetailsConfigReturn(): Int? {

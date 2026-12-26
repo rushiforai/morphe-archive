@@ -25,14 +25,15 @@ import app.aqua.extension.messenger.settings.MessengerPrefs;
 import app.aqua.extension.messenger.shared.MessengerEnv;
 
 /**
- * Checks Aqua's patches-bundle.json on GitHub and notifies the user in Messenger when a newer
- * Aqua patch version is released.
+ * Checks Aqua's per-app updates manifest on GitHub and notifies the user in Messenger only when
+ * a newer Aqua patch version includes changes for Messenger.
  */
 @SuppressWarnings("unused")
 public final class MessengerPatchUpdateChecker {
     private static final String TAG = "AquaMsgUpdate";
-    private static final String BUNDLE_URL =
-        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/patches-bundle.json";
+    private static final String APP_KEY = "messenger";
+    private static final String UPDATES_URL =
+        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/app-updates.json";
     private static final String RELEASES_URL =
         "https://github.com/anhtuan1402/aqua-patches/releases";
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
@@ -190,7 +191,7 @@ public final class MessengerPatchUpdateChecker {
     }
 
     private static ReleaseInfo fetchLatestRelease() throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(BUNDLE_URL).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) new URL(UPDATES_URL).openConnection();
         conn.setConnectTimeout(TIMEOUT_MS);
         conn.setReadTimeout(TIMEOUT_MS);
         conn.setRequestProperty("User-Agent", "Aqua-Messenger");
@@ -204,9 +205,13 @@ public final class MessengerPatchUpdateChecker {
                 while ((line = reader.readLine()) != null) sb.append(line).append('\n');
             }
             JSONObject json = new JSONObject(sb.toString());
-            String version = normalizeVersion(json.optString("version", ""));
-            String notes = json.optString("description", "").trim();
-            String url = RELEASES_URL + (version.isEmpty() ? "" : "/tag/v" + version);
+            JSONObject apps = json.optJSONObject("apps");
+            JSONObject app = apps != null ? apps.optJSONObject(APP_KEY) : null;
+            if (app == null) return null;
+            String version = normalizeVersion(app.optString("version", ""));
+            if (version.isEmpty()) return null;
+            String notes = app.optString("notes", "").trim();
+            String url = RELEASES_URL + "/tag/v" + version;
             return new ReleaseInfo(version, notes, url);
         } finally {
             conn.disconnect();

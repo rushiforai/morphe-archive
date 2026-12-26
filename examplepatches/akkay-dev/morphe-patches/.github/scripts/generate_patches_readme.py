@@ -60,7 +60,7 @@ def pkg_label(name, form_factor):
 # The same package name can be used by different apps for each form factor.
 # JSON structure: compatiblePackages is a list of objects with
 # { packageName, name, formFactor, targets: [{ version, isExperimental, description }] }
-by_pkg = {}   # (packageName, formFactor) -> { name, package, emoji, patches, targets }
+by_pkg = {}   # (packageName, name) -> { name, package, emoji, patches, targets }
 universal = {}
 
 for patch in data["patches"]:
@@ -74,7 +74,7 @@ for patch in data["patches"]:
         pkg  = pkg_entry["packageName"]
         name = pkg_entry.get("name") or pkg  # fall back to package name if no label
         form_factor = pkg_entry.get("formFactor")
-        key  = (pkg, form_factor)
+        key  = (pkg, name)
         if key not in by_pkg:
             by_pkg[key] = {
                 "name":    pkg_label(name, form_factor),

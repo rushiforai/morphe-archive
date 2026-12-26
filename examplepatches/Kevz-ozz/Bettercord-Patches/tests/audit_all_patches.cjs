@@ -71,8 +71,14 @@ const dpKeys = new Set([
     "picker", "voice", "copyBios", "favouriteAnything", "freeNitro",
 ]);
 const kmOnly = /knownRuntimeFeatures\s*=\s*linkedSetOf\(([\s\S]*?)\)/.exec(dp);
+const krfKeys = kmOnly ? [...kmOnly[1].matchAll(/"([^"]+)"/g)].map(m => m[1]) : [];
+check(new Set(krfKeys).size === krfKeys.length, "DiscordPatches.kt knownRuntimeFeatures contains duplicate keys");
+const recMatch = /recommendedDefaults\s*=\s*setOf\(([\s\S]*?)\)/.exec(dp);
+const recKeys = recMatch ? [...recMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1]) : [];
+check(new Set(recKeys).size === recKeys.length, "DiscordPatches.kt recommendedDefaults contains duplicate keys");
 const knownRuntimeSet = new Set([
-    ...(kmOnly ? [...kmOnly[1].matchAll(/"([^"]+)"/g)].map(m => m[1]) : []),
+    ...(dp.includes("knownRuntimeFeatures += key") ? [...dp.matchAll(/bundledPlugin\(\s*"([^"]+)"/g)].map(m => m[1]) : []),
+    ...krfKeys,
     "picker", "voice", "copyBios", "favouriteAnything", "freeNitro",
 ]);
 for (const k of contractKeys) {

@@ -43,6 +43,30 @@ public final class MorpheLyrics {
         }
     }
 
+    /**
+     * The song's lyrics as Morphe writes them to an exported file (2.8.0: without its section labels,
+     * and none from a source whose terms forbid it). Its kept file for lyrics without times, with its
+     * switch off, and from a Morphe without that. Null: none.
+     */
+    static byte[] exported(String videoId) throws Exception {
+        try {
+            Object tags = Class.forName("app.morphe.extension.shared.patches.ExportLyricsTags").getMethod("forVideo", String.class).invoke(null, videoId);
+            String lrc = tags == null ? null : (String) tags.getClass().getMethod("lrc").invoke(tags);
+            if (lrc != null && !lrc.isEmpty()) return lrc.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (tags == null && savesDownloads()) return null;
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            // Morphe before 2.8.0
+        }
+        File f = file(videoId);
+        return f == null || f.length() == 0 ? null : java.nio.file.Files.readAllBytes(f.toPath());
+    }
+
+    /** Morphe's "save the lyrics of downloads". */
+    private static boolean savesDownloads() throws Exception {
+        Object s = Class.forName("app.morphe.extension.music.settings.Settings").getField("LYRICS_AUTO_FETCH_DOWNLOADS").get(null);
+        return Boolean.TRUE.equals(s.getClass().getMethod("get").invoke(s));
+    }
+
     private static final ThreadLocal<Boolean> deleting = new ThreadLocal<>();
 
     /**
@@ -58,6 +82,7 @@ public final class MorpheLyrics {
 
     /** The song left YT's downloads. */
     static void delete(String videoId) {
+        DownloadChoice.forget(videoId);
         deleting.set(true);
         try {
             // first the sync: a save still under way is called off

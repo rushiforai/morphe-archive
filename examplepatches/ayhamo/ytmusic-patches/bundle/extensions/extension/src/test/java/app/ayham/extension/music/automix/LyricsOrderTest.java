@@ -8,19 +8,19 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** The user's PC extension lyrics order, in Morphe's provider ids (SungLyrics.PC_ORDER). */
+/** A new user's lyrics order, in Morphe's provider ids (SungLyrics.DEFAULT_ORDER). */
 public class LyricsOrderTest {
     @Test
-    public void theOrderIsThePcExtensionsList() {
+    public void theOrderIsTheUsersList() {
         List<String> on = new ArrayList<>(), off = new ArrayList<>();
-        for (String t : SungLyrics.PC_ORDER.split(",")) {
+        for (String t : SungLyrics.DEFAULT_ORDER.split(",")) {
             if (t.isEmpty()) continue;
             if (t.startsWith("-")) off.add(t.substring(1));
             else on.add(t);
         }
-        assertEquals(Arrays.asList("LrcRed", "Unison", "bLyrics", "BiniLyrics", "Musixmatch", "LRCLIB", "Apple",
-                "SimpMusic", "Captions", "Spotify", "Genius"), on);
-        assertEquals(Arrays.asList("YTMusic", "QQ", "NetEase", "KuGou", "Luna", "PetitLyrics", "AMLL", "LunaBeat", "Lyricify",
-                "Deezer", "RMM"), off);
+        assertEquals(Arrays.asList("LrcRed", "bLyrics", "Unison", "Apple", "LyricsPlus", "Musixmatch", "LRCLIB",
+                "SimpMusic", "Genius"), on);
+        assertEquals(Arrays.asList("Captions", "Spotify", "YTMusic", "QQ", "NetEase", "KuGou", "Luna", "PetitLyrics", "AMLL", "LunaBeat", "Lyricify",
+                "Deezer", "SpicyLyrics", "Kuwo"), off);
     }
 }

@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 /** The app's one "is Premium" check on the signed-in user. */
-private const val IS_PREMIUM = "Ll3c;->d()Z"
+private const val IS_PREMIUM = "Ledd;->e()Z"
 
 /**
  * Makes the "is Premium" checks in [method] (from instruction [after], at most [limit] of them) come

@@ -2161,6 +2161,32 @@ class SyncUpstreamTests(unittest.TestCase):
         # A published dev bundle may retain the upstream dispatcher instead.
         self.assertIn(workflow.count("secrets: inherit"), (0, 2))
 
+    def test_dispatcher_aligns_dev_after_stable_update(self):
+        workflows = MODULE_PATH.parents[1] / "workflows"
+        channel = (workflows / "upstream_sync_channel.yml").read_text(encoding="utf-8")
+        dispatcher = (workflows / "upstream_sync.yml").read_text(encoding="utf-8")
+        # Only a successful publish, not the whole channel workflow result (its
+        # report job can fail after publishing), starts the dev catch-up.
+        self.assertIn(
+            "    outputs:\n"
+            "      published:\n"
+            "        description: Whether the channel published its prepared update\n"
+            "        value: ${{ jobs.publish.outputs.published }}\n",
+            channel,
+        )
+        publish = channel.split("\n  publish:\n", 1)[1].split("\n  report:\n", 1)[0]
+        self.assertIn("      published: ${{ steps.publish.outcome == 'success' }}", publish)
+        self.assertIn("        id: publish\n", publish)
+        dev_job = dispatcher.split("\n  dev:\n", 1)[1]
+        condition = " ".join(
+            dev_job.split("    if: >-", 1)[1].split("    permissions:", 1)[0].split()
+        )
+        self.assertIn(
+            "inputs.channel == 'stable' && needs.stable.outputs.published == 'true'",
+            condition,
+        )
+        self.assertNotIn("needs.stable.result == 'success'", condition)
+
     def test_publisher_supports_controller_or_published_bundle_credentials(self):
         workflow = (
             MODULE_PATH.parents[1] / "workflows" / "upstream_sync_channel.yml"

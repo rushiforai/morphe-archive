@@ -4,15 +4,9 @@ Package `com.snorelab.app`, supported target `2.34.0.8791` (versionCode 87910, m
 targetSdk 36, XAPK).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/snorelab/`](../../patches/src/main/kotlin/dev/hyzor/patches/snorelab/).
 
-| Patch | Default | What it does |
-|---|---|---|
-| Enable Premium | on | Unlocks the in-app premium features. |
-| Disable tracking | on | Stops AppsFlyer, Google Analytics for Firebase, Crashlytics, Performance/Sessions and Customer.io's analytics pipeline; removes the advertising-ID and install-referrer permissions. |
+*Enable Premium* and *Disable tracking* are on by default; *GmsCore support* is off.
 
 ## How the app decides you are premium
-
-2.34.0 removed the two hooks the 2.33.x patch used, so the decision path is worth writing down
-in full:
 
 ```
 GoogleSnoreLabApp → Koin → bvb (base Application)
@@ -35,9 +29,7 @@ GoogleSnoreLabApp → Koin → bvb (base Application)
   (`isPremium`, `legacyPremium`, the expiry, …), so overriding the derived getters alone would
   not be enough.
 
-The 2.33.x patch forced `up.h.q()` (`remotePremiumActive` getter) and `mp.d.p(...)` (expiry
-check). In 2.34.0 the delegated-property getter was inlined away by R8 — there is no `()Z`
-method left — and `mp.d` became `utb` with the check inline in its suspend `d()`.
+The preference getter was inlined by R8, so there is no `()Z` method left to force.
 
 ## What the patch changes
 
@@ -91,110 +83,85 @@ Deliberate functional losses:
   rely on the SDK's deferred deeplink handling no longer work.
 - **Crash reports are no longer uploaded.** Crashes are not visible to the developer (which is
   the point of the patch, but worth stating).
-- **Customer.io analytics stops, push keeps working.** The SDK has no single analytics switch;
-  the three config toggles are what the app's (non-existent) explicit tracking would otherwise
-  use.
-- **The app's own consent toggle is forced off.** *Profile → Privacy → Third Party Tracking* is
-  the `permissionThirdPartyTracking` field of the `und` user-data model, defaulting to `true` in
-  both constructors; disabling the SDKs did not change it. Forcing it false also makes the
-  audit payload the app sends to its backend report the opt-out. The other privacy rows
-  (`Personalized Content`, `Email Notifications`) are left alone.
+- **Customer.io analytics stops, push keeps working.** The SDK has no single analytics switch, so the
+  patch clears three config toggles.
+- **The app's own consent toggle is forced off.** `permissionThirdPartyTracking` defaults to `true`, and
+  disabling the SDKs did not change it. Forcing it false also makes the audit payload the app sends to its
+  backend report the opt-out.
 
 ## Known issues and limits
 
 - **Server-side state is untouched.** The account, subscription and cloud sync on SnoreLab's
   backend still see the real account; the patch only changes what the client believes.
-- **Re-signing breaks Play features.** Play Integrity/Play Billing cannot vouch for a re-signed
-  build; the subscription screen now never asks Play Billing anything because the client
-  already reports Premium.
-- **The microphone permission resets on reinstall.** Without `RECORD_AUDIO` the app returns to
-  the home screen when a session starts and shows no error:
-  `adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO`.
-- **Writing `remotePremiumActive` is a real preference change.** The app may clear it when a
-  logged-in account's server state says otherwise; in that case re-open the app (the constructor
-  re-writes it) or use a fresh profile. The status object hook keeps the UI premium even then.
-- **The 2.33.x `.tmp` directory is the rollback copy.** It contains the stock XAPK and the
-  known-good patched build for 2.33.7.7953.
+- **Play Integrity and Play Billing cannot vouch for a re-signed build.** The subscription screen no longer
+  asks Play Billing anything, because the client already reports Premium.
+- **The microphone permission resets on reinstall.** Without `RECORD_AUDIO` the app returns to the home
+  screen when a session starts and shows no error; grant it as shown below.
+- **Writing `remotePremiumActive` is a real preference change.** The app may clear it when a logged-in
+  account's server state says otherwise; re-opening the app writes it again. The status object hook keeps
+  the UI premium even then.
 
 ## First-run onboarding
 
-The onboarding flow (welcome pages, then the permission prompts) completes without an account;
-the verification record walked it on a fresh install before starting a session.
-
-Two shortcuts make the round faster:
+The flow completes without an account. Skip the microphone prompt with:
 
 ```bash
-adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO   # skips the mic prompt
+adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO
 ```
 
-and the premium surface to check first is *Settings → Profile → Your Subscription*, which
-reports "You're managing your snoring with SnoreLab Premium" without touching the wizard.
+The premium surface to check first is *Settings → Profile → Your Subscription*.
 
-FILL: the individual welcome pages were not recorded by title on 2.34.0.8791; the next clean
-install should list them and note where the microphone prompt sits.
+Page order on 2.34.0.8791 (2026-12-25), all by **Continue** unless noted: *Welcome to SnoreLab!*,
+*Understand Your Snoring*, *Discover Solutions*, *What brings you to SnoreLab?*, *Chosen by over 15
+million users*, *Tell us about yourself* (**Do This Later** is offered here), then the personal
+questions (sex, birth year, height, weight, sleeping position, breathing, dry mouth, tiredness; all
+have **Skip**, and birth year can't be continued while empty), *You're in the right place!*, *Set a
+Reminder* (**Maybe Later**), *Device Placement* and *Let's set up your SnoreLab account* (**Continue
+with Email**, **Continue with Google**, **Maybe Later**). The flow ends on the **Record** tab.
+
+FILL: where the microphone prompt sits on 2.34.0.8791; the permission was already granted when the
+pages were listed.
+
+## Google sign-in through Morphe MicroG
+
+Google refuses the re-signed app, so **Continue with Google** only returns to the account page
+(`UNREGISTERED_ON_API_CONSOLE` in `logcat`). *GmsCore support* (off by default) sends it to Morphe
+MicroG 8.0 or newer; the hooks are shared with Chess.com and explained on
+[its page](chess-com.md#google-sign-in-through-morphe-microg).
+
+- **Verified 2026-12-25** on 2.34.0.8791 on the `Pixel_9_20GB` emulator (Android 16, x86_64) with
+  MicroG 8.0.0. The default set alone was refused as above. With the patch, MicroG's account sheet
+  opened, Firebase Auth reported a signed-in user, and the app went on to its main screen.
+- **Not exercised:** cloud sync, push notifications and purchases through MicroG, and Android 13
+  and older.
 
 ## Push registration on a re-signed build
 
-The shared `spoofCertificateHeaderPatch` sends the stock certificate's SHA-1 in
-`X-Android-Cert`, so re-signing alone should not make Firebase refuse the push registration
-([why](../architecture.md#signing-and-what-it-breaks)). Here, every public patch depends on it.
-Checked statically on 2.34.0.8791 (2026-12-24): the default patch set applies with `--validate`
-and the stock SHA-1 is in the patched DEX. Whether this app's API key is restricted, and push
-delivery itself, were not tested.
+Every public patch depends on `spoofCertificateHeaderPatch`
+([why](../architecture.md#signing-and-what-it-breaks)). Checked statically on 2026-12-24: the stock SHA-1 is
+in the patched DEX. Whether the API key is restricted, and push delivery, were not tested.
 
 ## Verification
 
-Build and apply, 2026-12-01:
+2.34.0.8791, 2026-12-01, default set applied with `--validate` (4 of 25,611 classes mutable). Clean install
+on a physical Pixel 9 (Android 17):
 
-- `tools/verify_fingerprints.py` resolves all seven SnoreLab anchors against the stock XAPK.
-- `morphe patch --validate` with `Enable Premium` + `Disable tracking`: each fingerprint matched
-  exactly once, `Changed 4 of 25611 classes to mutable` (premium: `jnd`, `kub`; tracking:
-  `AFa1tSDK`, `ez2`).
-- Patched signer: project key `07c15a63…` (`CN=Morphe`).
+- Onboarding, a recording session (start and stop), Results, Trends, Discover and Settings all work without
+  a fatal exception.
+- **Your Subscription** reads "You're managing your snoring with SnoreLab Premium", and Playback Options
+  accepts the premium-only **Full** night mode.
+- `dumpsys package` declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission.
+- `logcat` shows `FA: App measurement deactivated via the manifest`, `Event not sent since app measurement
+  is disabled` and Crashlytics' `automatic data collection DISABLED by the … manifest flag`, and has no
+  AppsFlyer output.
+- **Third Party Tracking** is off and stays off when tapped.
 
-Runtime, Pixel 9 (Android 17, build `CP3A.261005.005`, API 37), clean install:
-
-- Onboarding completed; a recording session started and stopped; Results, Trends (demo data),
-  Discover and Settings all open without a fatal exception.
-- `Settings → Profile → Your Subscription` reports **“You're managing your snoring with
-  SnoreLab Premium”** instead of the purchase screen
-  (`screenshots/11-final-verified.png`).
-- Playback Options accepts **Full** night playback (premium-only) and shows the full-night
-  description instead of a paywall.
-- `dumpsys package com.snorelab.app` declares no `AD_ID`, `ACCESS_ADSERVICES_*` or
-  install-referrer permission.
-- `logcat` reports `FA: App measurement deactivated via the manifest`,
-  `Event not sent since app measurement is disabled`,
-  `User property not set since app measurement is disabled`, and
-  `FirebaseCrashlytics: automatic data collection DISABLED by the
-  firebase_crashlytics_collection_enabled manifest flag`.
-- `logcat` contains no AppsFlyer output at all (the SDK never initialises), and the app cold
-  starts and navigates normally with the SDK short-circuited.
-- *Settings → Profile → Privacy* shows **Third Party Tracking** off while `Personalized
-  Content` stays on, and tapping the row leaves it off
-  (`screenshots/14-toggle-final.png`).
-
-Not exercised:
-
-- A premium-only soundscape: `SoundscapeActivity` is still not linked from any screen reachable
-  in this build, so the soundscape playback check could not be repeated.
-- Push notifications: Firebase Messaging is left enabled but no message was delivered during
-  the test.
-- The Customer.io analytics pipeline is verified statically (patched constructor bytecode) and
-  by the absence of SDK traffic; there is no debug log line that proves it on a release build.
+Not exercised: a premium-only soundscape (`SoundscapeActivity` is not linked from any reachable screen) and
+push delivery. The Customer.io pipeline is verified statically and by the absence of SDK traffic.
 
 ## Port notes
 
-This is a port of [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches)'
-2.27.3.6291 patch. The premium side has been re-resolved for every target since:
-
-- **2.33.5.7814 → 2.33.7.7953** needed no fingerprint changes; only the pinned class name moved
-  (`vp.h` → `up.h`).
-- **2.33.7.7953 → 2.34.0.8791** is a structural change. The `remotePremiumActive` getter no
-  longer exists (R8 inlined the delegated property), the local source was renamed and moved its
-  expiry check inline, and the merged status became the `SnoreLabPremiumStatus` data class the
-  UI reads directly. The patch therefore moved from "force two getters" to "write the
-  preference + fake the expiry + force the merged status".
-- **Disable tracking is new in 2.34.0.8791.** It follows the FolderSync/NYT/Trakt patches in
-  this repository (manifest flags + SDK-level no-ops) and adds the Customer.io config hook,
-  which no other app here needs because Customer.io is bundled only with SnoreLab.
+Port of [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches)' 2.27.3.6291 patch.
+2.34.0.8791 changed the structure: the merged status became the `SnoreLabPremiumStatus` data class the UI
+reads directly, so the patch moved from "force two getters" to "write the preference, fake the expiry and
+force the merged status". *Disable tracking* is original to this bundle.

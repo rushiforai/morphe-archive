@@ -16,19 +16,19 @@ public final class GcLocalTemplates {
         SharedPreferences prefs = Utils.prefs();
         int id = prefs.getInt(NEXT_ID, 1_900_000_000);
         prefs.edit().putInt(NEXT_ID, id + 1).apply();
-        Object template = Class.forName("cq6").getDeclaredConstructor(int.class, String.class, String.class)
+        Object template = Class.forName("xf7").getDeclaredConstructor(int.class, String.class, String.class)
             .newInstance(id, name, body);
         return success(template);
     }
 
     public static Object update(int id, String name, String body) throws Exception {
-        Object template = Class.forName("cq6").getDeclaredConstructor(int.class, String.class, String.class)
+        Object template = Class.forName("xf7").getDeclaredConstructor(int.class, String.class, String.class)
             .newInstance(id, name, body);
         return success(template);
     }
 
     public static Object delete(int id) throws Exception {
-        return success(Class.forName("szb").getField("a").get(null));
+        return success(Class.forName("e9d").getField("a").get(null));
     }
 
     public static Object getAll() {
@@ -36,6 +36,6 @@ public final class GcLocalTemplates {
     }
 
     private static Object success(Object value) throws Exception {
-        return Class.forName("xk9").getDeclaredConstructor(Object.class).newInstance(value);
+        return Class.forName("gla").getDeclaredConstructor(Object.class).newInstance(value);
     }
 }

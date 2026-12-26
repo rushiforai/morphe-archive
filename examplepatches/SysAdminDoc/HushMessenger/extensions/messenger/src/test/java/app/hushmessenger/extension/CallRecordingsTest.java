@@ -272,6 +272,87 @@ public class CallRecordingsTest {
         }
     }
 
+    /** #411: Record the screen too sits under Record calls, off to start with and marked Experimental. */
+    @Test public void recordingTheScreenIsAnExperimentalChoiceUnderRecordCalls() {
+        Settings.preferences.edit().putBoolean(CallRecording.KEY, true).commit();
+        assertEquals(CallRecording.KEY, Settings.SUB_SWITCHES.get(CallRecordings.VIDEO));
+        assertTrue(SettingsActivity.EXPERIMENTAL.contains(CallRecordings.VIDEO));
+        try (var page = org.robolectric.Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            android.view.View root = page.get().getWindow().getDecorView();
+            android.widget.CompoundButton choice = root.findViewWithTag(CallRecordings.VIDEO);
+            assertNotNull(choice);
+            assertFalse("Off to start with", choice.isChecked());
+            assertNotNull("Marked Experimental", root.findViewWithTag("badge_" + CallRecordings.VIDEO));
+            assertTrue("Says Android asks every time",
+                SettingsText.ENGLISH.get("call_recording_video_help").contains("Android 14"));
+            choice.performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertTrue(Settings.preferences.getBoolean(CallRecordings.VIDEO, false));
+        }
+    }
+
+    @Test public void theScreenRowTurnsUpInASearch() {
+        Settings.preferences.edit().putBoolean(CallRecording.KEY, true).commit();
+        try (var page = org.robolectric.Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            android.view.View root = page.get().getWindow().getDecorView();
+            android.widget.EditText find = root.findViewWithTag("find_control");
+            android.view.View nothing = root.findViewWithTag("empty_state");
+            for (String words : new String[] {"record the screen too", "one video"}) {
+                find.setText(words);
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+                assertEquals("Searching " + words, android.view.View.GONE, nothing.getVisibility());
+            }
+        }
+    }
+
+    /** #411: a video of a call is announced, played and shared as a video. */
+    @Test public void aVideoOfACallIsAnnouncedAsAVideo() throws Exception {
+        allowNotifications();
+        Settings.preferences.edit().putBoolean(CallRecording.KEY, true).putBoolean(CallRecordings.NOTIFY, true).commit();
+        Uri recording = Uri.parse("content://media/external/video/media/9");
+        CallRecordings.saved(app, recording, "Call 2026-11-17 14.02.11.mp4");
+        Notification posted = Shadows.shadowOf(notifications()).getNotification(193);
+        assertNotNull(posted);
+        assertEquals("Call 2026-11-17 14.02.11.mp4", Shadows.shadowOf(posted).getContentText().toString());
+        Intent played = Shadows.shadowOf(posted.contentIntent).getSavedIntent();
+        assertEquals("video/mp4", played.getType());
+    }
+
+    /** #411: Android keeps videos out of Recordings, so they go in Movies/Messenger Calls and the tidy-up looks there too. */
+    @Test public void oldVideosOfCallsGoWithTheOldRecordings() {
+        Settings.preferences.edit().putString(CallRecordings.KEEP, "7").commit();
+        Uri oldSound = row("Call 2026-10-01 09.00.00.wav", CallRecording.SharedAudio.folder(), 20);
+        Uri oldVideo = video("Call 2026-10-01 09.00.00.mp4", CallRecording.SharedVideo.folder(), 20);
+        Uri recentVideo = video("Call 2026-11-16 09.00.00.mp4", CallRecording.SharedVideo.folder(), 1);
+        Uri someoneElses = video("Call 2026-10-02 09.00.00.mp4", "Movies/Screen recordings", 20);
+        Uri notOurs = video("Holiday 2026-10-01.mp4", CallRecording.SharedVideo.folder(), 20);
+        assertEquals(2, CallRecordings.clean(app, System.currentTimeMillis()));
+        assertFalse(stillThere(oldSound));
+        assertFalse(stillThere(oldVideo));
+        assertTrue(stillThere(recentVideo));
+        assertTrue(stillThere(someoneElses));
+        assertTrue(stillThere(notOurs));
+    }
+
+    /** One video row in MediaStore, [agoDays] days old, in [folder]. */
+    private Uri video(String name, String folder, long agoDays) {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        Uri added = app.getContentResolver().insert(CallRecording.SharedVideo.collection(), values);
+        assertNotNull("MediaStore took the row for " + name, added);
+        return aged(added, agoDays);
+    }
+
+    @Test public void aVideoIsWrittenIntoTheFolderPickedAsAVideo() throws Exception {
+        Folder folder = Folder.register("picked.video.folder");
+        CallRecording.Target saved = new CallRecording.PickedFolder(tree("picked.video.folder", "root")).open(app, "Call one.mp4");
+        saved.close(true);
+        assertEquals(java.util.Arrays.asList("Call one.mp4"), folder.names());
+        assertEquals("video/mp4", folder.typeOf("Call one.mp4"));
+    }
+
     @Test public void callsRecordThemselvesOnlyOnceTheScopeIsChanged() {
         assertEquals(CallRecordings.TAP, CallRecordings.scope());
         assertFalse(CallRecordings.wants("Alex Kim"));
@@ -361,6 +442,7 @@ public class CallRecordingsTest {
                 "call_recording_keep_days", "call_recording_keep_picked", CallRecordings.NOTIFY, "call_recording_notify_help",
                 "call_recording_saved_channel", "call_recording_saved_title", "call_recording_share",
                 "call_recording_send", CallRecordings.HIDE_BUTTONS, "call_recording_hide_buttons_help",
+                CallRecordings.VIDEO, "call_recording_video_help", "call_recording_video_on",
                 CallRecordings.SCOPE, "call_recording_scope_tap", "call_recording_scope_all", "call_recording_scope_chosen",
                 "call_recording_scope_help", "call_recording_scope_picked", "call_recording_recent_empty",
                 CallRecordings.FOLDER, "call_recording_folder_help", "call_recording_folder_default",
@@ -627,6 +709,7 @@ public class CallRecordingsTest {
     private static final class Folder extends android.content.ContentProvider {
         private final java.util.Map<String, java.io.File> files = new java.util.LinkedHashMap<>();
         private final java.util.Map<String, Long> dates = new java.util.LinkedHashMap<>();
+        private final java.util.Map<String, String> types = new java.util.LinkedHashMap<>();
         private java.io.File home;
 
         static Folder register(String authority) throws IOException {
@@ -656,6 +739,10 @@ public class CallRecordingsTest {
             return files.get(name).length();
         }
 
+        String typeOf(String name) {
+            return types.get(name);
+        }
+
         @Override public boolean onCreate() { return true; }
 
         @Override public android.database.Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
@@ -678,6 +765,7 @@ public class CallRecordingsTest {
                 if (method.endsWith("createDocument")) {
                     String name = extras.getString(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME);
                     add(name, System.currentTimeMillis());
+                    types.put(name, extras.getString(android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE));
                     android.os.Bundle made = new android.os.Bundle();
                     made.putParcelable("uri", android.provider.DocumentsContract.buildDocumentUriUsingTree(at, name));
                     return made;

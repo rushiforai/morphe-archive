@@ -5,7 +5,7 @@
 // features of the running plugins that use it. It is the only place they are edited; a plugin that
 // calls a model only stores which credential it uses. A Crack whose components cannot be found gets
 // no row, and its settings list stays as it is.
-import { crack } from '../../lib/crack.ts';
+import { crack, findCopy } from '../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section, SelectRow, TextRow } from '../../lib/kit.tsx';
 import type { Option } from '../../lib/kit.tsx';
 import { Fragment, h, native, useEffect, useState, useSyncExternalStore } from '../../lib/react.ts';
@@ -150,6 +150,78 @@ function CodexLogin(props: { ai: AiStore; credential: CredentialOf<'codex'>; chi
             onPress={() => void signIn()}
           />
         )}
+        {props.children}
+      </ButtonRow>
+    </Fragment>
+  );
+}
+
+/**
+ * A Firebase credential's App Check debug token: the button that issues one, and then the token
+ * for the user to register for the app in the Firebase console, with buttons to copy it, to issue
+ * another in its place, and to stop sending App Check tokens.
+ */
+function FirebaseAppCheck(props: {
+  ai: AiStore;
+  credential: CredentialOf<'firebase'>;
+  children?: Node;
+}) {
+  const { ai, credential } = props;
+  const { Button, Typo } = crack();
+  const token = credential.firebaseDebugToken;
+  const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+
+  async function issue() {
+    try {
+      await ai.issueFirebaseDebugToken(credential.id);
+      setResult(null);
+    } catch (error) {
+      setResult({ text: `토큰 발급 실패: ${errorMessage(error)}`, ok: false });
+    }
+  }
+
+  function copy() {
+    const copyText = findCopy();
+    copyText?.(token);
+    setResult(
+      copyText
+        ? { text: '토큰 복사됨.', ok: true }
+        : { text: '복사할 수 없음. 토큰을 직접 입력할 것.', ok: false },
+    );
+  }
+
+  return (
+    <Fragment>
+      {token ? (
+        <Fragment>
+          <Note text="App Check 디버그 토큰. Firebase 콘솔 > App Check > 앱에서 위 설정의 앱을 찾아 '디버그 토큰 관리'에 이 값을 등록할 것. 한 번 등록하면 콘솔에서 삭제하기 전까지 유효함." />
+          <Typo size="sm" weight="bold" accessibilityLabel="App Check 디버그 토큰">
+            {token}
+          </Typo>
+        </Fragment>
+      ) : (
+        <Note text="App Check가 적용된 프로젝트는 디버그 토큰을 발급해 Firebase 콘솔에 등록해야 응답함." />
+      )}
+      {result ? <Note text={result.text} tone={result.ok ? 'ok' : 'error'} /> : null}
+      <ButtonRow>
+        {token ? <Button label="토큰 복사" size="small" onPress={copy} /> : null}
+        <Button
+          label={token ? '토큰 재발급' : '디버그 토큰 발급'}
+          variant={token ? 'outline' : undefined}
+          size="small"
+          onPress={() => void issue()}
+        />
+        {token ? (
+          <Button
+            label="토큰 삭제"
+            variant="outline"
+            size="small"
+            onPress={() => {
+              setResult(null);
+              ai.change({ ...credential, firebaseDebugToken: '' });
+            }}
+          />
+        ) : null}
         {props.children}
       </ButtonRow>
     </Fragment>
@@ -513,6 +585,10 @@ function CredentialSection(props: {
         <OpenRouterLogin ai={ai} credential={credential}>
           {removeButton}
         </OpenRouterLogin>
+      ) : credential.provider === 'firebase' ? (
+        <FirebaseAppCheck ai={ai} credential={credential}>
+          {removeButton}
+        </FirebaseAppCheck>
       ) : (
         <ButtonRow>{removeButton}</ButtonRow>
       )}
@@ -693,6 +769,7 @@ function RunScreen(props: { ai: AiStore; navigation: Navigation; id: number }) {
           run={run}
           connection={credential ? credentialLabel(credential) : '삭제된 연결'}
           features={ai.features()}
+          save={ai.canExport ? () => ai.exportRun(run) : undefined}
         />
       ) : (
         <Section>

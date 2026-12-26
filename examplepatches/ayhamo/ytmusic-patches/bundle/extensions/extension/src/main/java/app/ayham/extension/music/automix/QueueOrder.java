@@ -678,7 +678,7 @@ public final class QueueOrder {
         all.addAll(ids);
         for (String id : all) {
             if (id == null || id.isEmpty()) continue;
-            Analysis a = Analyzer.saved(c, id);
+            Analysis a = Analyzer.savedAny(c, id);
             if (a != null && !a.stub && a.durationSec > 0) {
                 analyses.put(id, a);
                 out.put(id, BestMix.fromOurs(a));

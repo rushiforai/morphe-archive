@@ -198,6 +198,9 @@ public final class TrackerBlocker {
             // SiriusXM (2610.4.0)
             "evergage.com", // Salesforce Personalization (Evergage)
             "zc.adswizz.com", // AdsWizz SDK setup, which turns on its listening measurement
+            // Zattoo (6.2647.0, Android TV): its own playback telemetry and ad event beacons.
+            // The streams use other zahs.tv hosts, which stay open.
+            "events.zahs.tv",
             // Slickdeals (6.36.0)
             "getblueshift.com", // Blueshift marketing
             "cwogzftn.usw.stape.io", // Slickdeals' server-side Tag Manager
@@ -205,6 +208,9 @@ public final class TrackerBlocker {
             "prod.cm.publishers.advertising.a2z.com", // Amazon ad metrics
             // Kanopy (6.32.0)
             "sentry-tmp.kanopy.com", // Kanopy's Sentry server, which receives screenshots
+            // AMC+ (2.1.0, Android TV)
+            "datazoom.io", // Datazoom video analytics collector
+            "rokt.com", // Rokt offer placements and their event reporting
             // Malware served through compromised Optimizely Web snippets on 16 November
             // 2026 (report-uri.com, "World's largest brands infected with malware via
             // Optimizely"). It swapped crypto wallet addresses, skimmed card forms, and

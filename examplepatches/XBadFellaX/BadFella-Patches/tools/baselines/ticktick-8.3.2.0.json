@@ -45,6 +45,19 @@
         "calls": [],
         "fields": [],
         "flags": 0,
+        "id": "GooglePlayServicesUtilAvailableFingerprint",
+        "name": "isGooglePlayServicesAvailable",
+        "owner": "Lcom/google/android/gms/common/GooglePlayServicesUtil;",
+        "params": [
+          "Landroid/content/Context;"
+        ],
+        "return": "I",
+        "source": "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/GmsCoreSupportPatch.kt"
+      },
+      {
+        "calls": [],
+        "fields": [],
+        "flags": 0,
         "id": "ApplicationAttachBaseContextFingerprint",
         "name": "attachBaseContext",
         "owner": "Lcom/ticktick/task/TickTickApplicationBase;",
@@ -249,11 +262,12 @@
     "source_hashes": {
       "extensions/extension/src/main/java/app/badfella/extension/ticktick/PushSignatureSpoof.java": "e5e8597cc37273eaa3f7d1ce17a06082a2864311e306248614e8b9aa37c4d72a",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/DisableAnalyticsPatch.kt": "424c22ad4804cab55b01b481ff41f05da72cb84c25380a08e165f23f2034e00a",
+      "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/GmsCoreSupportPatch.kt": "91d67971991b53db8a45a0f06f9fcceadecc6ad21cf7574f3ab3d6001736b00a",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/RestorePushPatch.kt": "530d6a93ebcb8d8414d5ddb3c0730da40249baea6e0b5d5748d03ca237fd805e",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/RestoreRemindersPatch.kt": "7f29788a885ecdeee8247f5138a4ebe851fd9920d203ef542f604503d668ed63",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/premium/Fingerprints.kt": "d06240b28bb2926f24d6b7f42b45591b6866159a864c03be68d280f018738eee",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/premium/TickTickPremiumPatch.kt": "33a4ebc901b73df719a18643bc7be26be6c0929998ebb93a63054b72d967b41e",
-      "patches/src/main/kotlin/app/badfella/patches/ticktick/shared/Constants.kt": "7f991af2e97ba7d6106e099700406483c1ffa8f864807bc66dde3c868f252d2c",
+      "patches/src/main/kotlin/app/badfella/patches/ticktick/shared/Constants.kt": "7e70b37ab6ad05a72474457600125aaa1c455fe9cf65befa93ac1d300068e913",
       "patches/src/main/kotlin/app/badfella/patches/ticktick/shared/NativeLibrariesPatch.kt": "cfdb0bc598b89d72bf88d0803f9ecaaf4a4d8941b2cb1170b9a90097dbb93678",
       "patches/src/main/kotlin/util/PatchListGenerator.kt": "dd3cea217ce5efc7b3843de64a97f598afc376e4c16c627fe23f6511028af9b7",
       "tools/DexInventory.java": "9b524eb23f20306be6a8aa28a09ffa1197465f4e9224347b935e7029131e974c",
@@ -261,8 +275,6 @@
       "tools/update_contracts.json": "35928e629aa8c828902e2d7d1ddfafb303ba18130a9f727f565a973c63f12845"
     },
     "supported_versions": [
-      "8.3.0.2",
-      "8.3.1.1",
       "8.3.2.0"
     ]
   },
@@ -882,6 +894,9 @@
     "GetProTypeForFakeFingerprint": [
       "Lcom/ticktick/task/data/User;->getProTypeForFake()I"
     ],
+    "GooglePlayServicesUtilAvailableFingerprint": [
+      "Lcom/google/android/gms/common/GooglePlayServicesUtil;->isGooglePlayServicesAvailable(Landroid/content/Context;)I"
+    ],
     "InstallTimeCheckFingerprint": [
       "Lcom/ticktick/task/TickTickApplicationBase;->et()Z"
     ],
@@ -905,6 +920,31 @@
     ]
   },
   "methods": {
+    "Lcom/google/android/gms/common/GooglePlayServicesUtil;->isGooglePlayServicesAvailable(Landroid/content/Context;)I": {
+      "body": "4da9297720d76f15f716e129930252842700a9a6933e42b88d3a10c0b77d061a",
+      "caller_count": 0,
+      "callers": [],
+      "callers_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "calls": [
+        "Ll34;->b(ILandroid/content/Context;)I"
+      ],
+      "dependency": false,
+      "fields": [],
+      "flags": 9,
+      "id": "Lcom/google/android/gms/common/GooglePlayServicesUtil;->isGooglePlayServicesAvailable(Landroid/content/Context;)I",
+      "name": "isGooglePlayServicesAvailable",
+      "ops": {
+        "CONST": 1,
+        "INVOKE_STATIC": 1,
+        "MOVE_RESULT": 1,
+        "RETURN": 1
+      },
+      "owner": "Lcom/google/android/gms/common/GooglePlayServicesUtil;",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "return": "I"
+    },
     "Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;->getFingerprintHashForPackage()Ljava/lang/String;": {
       "body": "19bc4d7a3c7699d4e1a3a2d45bd3036f886a831333b9389d69667642429ecb8a",
       "caller_count": 1,

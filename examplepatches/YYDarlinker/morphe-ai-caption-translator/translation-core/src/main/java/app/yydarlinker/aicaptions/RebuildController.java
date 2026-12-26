@@ -123,6 +123,7 @@ public final class RebuildController {
         final String owner, identity, target;
         final long ownerEpoch = TranslationRuntime.ownerEpoch();
         final RebuildClock clock = visitClock;
+        DirectCaptionWindows direct;
         CaptionSourceUnits publishedUnits;
         final java.util.Map<Integer, CompanionProjection> companions = new java.util.HashMap<>();
         final TranslationSettings config;
@@ -678,6 +679,8 @@ public final class RebuildController {
             if (!current(s)) return -1;
             s.url = url;
             s.visible |= show;
+            // A re-bound consumer may be paused on exactly the last published interval.
+            if (s != candidate) s.publishedUnits = null;
             if (s.source == null && s.sourceFailures > 0) {
                 s.terminal = false;
                 s.sourceRetry = 0;
@@ -849,26 +852,6 @@ public final class RebuildController {
         s.work.resetDisplay();
     }
 
-    private static TranslationOutput.RenderGuard positionGuard(Session s) {
-        int epoch = s.generation;
-        return new TranslationOutput.RenderGuard() {
-            @Override
-            public boolean isValid() {
-                return current(s) && s.generation == epoch;
-            }
-
-            @Override
-            public long displayPosition(long supplied) {
-                return RebuildController.displayPosition(s);
-            }
-
-            @Override
-            public CaptionCredentialRef credential() {
-                return s.credential;
-            }
-        };
-    }
-
     private record PlaybackRound(Session session, int generation, RebuildClock.Observation selected,
             long position) {
         boolean matches(Session s) {
@@ -886,7 +869,6 @@ public final class RebuildController {
         PlaybackRound outer = dispatching.get();
         dispatching.set(round);
         try {
-            TranslationOutput.position(displayPosition(s), positionGuard(s));
             kick(s);
         } finally {
             if (outer == null) dispatching.remove();
@@ -1065,6 +1047,8 @@ public final class RebuildController {
                             s.id, () -> s.url, control,
                             (stage, detail) -> TranslationRuntime.mark(s.context, stage, detail));
             RebuildSource source = built.source;
+            DirectCaptionWindows direct = s.sourceOnly
+                    ? DirectCaptionWindows.build(raw, source, s.languageContext, machineMade(s)) : null;
             boolean authoredTrack = built.authored;
             List<RebuildPlanner.Block> blocks = built.blocks;
             String key = built.key;
@@ -1101,6 +1085,7 @@ public final class RebuildController {
                     restored = 0;
                 }
                 s.source = source;
+                s.direct = direct;
                 s.authored = authoredTrack;
                 s.cacheKey = key;
                 s.presentation.configure(source, blocks, s.languageContext);
@@ -1776,20 +1761,21 @@ public final class RebuildController {
 
     private static void markUnitMode(Session s, int index, RebuildProtocol.Plan plan,
             RebuildCueProjection.Result projection) {
-        String owner = "session=" + s.id + ";block=" + index;
+        RebuildWorkSet.Slot slot = s.work.slots[index];
+        boolean partial = slot.provisional == plan;
+        if (!slot.firstProjection(projection != null, partial)) return;
+        String owner = "session=" + s.id + ";block=" + index + ";projections=" + slot.projectionCount;
         if (projection == null) {
-            TranslationRuntime.mark(s.context, "REBUILD_UNIT_MODE", owner + ";authored=false;url=" + s.url);
+            TranslationRuntime.mark(s.context, "REBUILD_UNIT_MODE", owner + ";authored=false;partial=" + partial);
             return;
         }
-        boolean partial = s.work.slots != null && s.work.slots[index].provisional == plan;
         String pages = ";cue_pages=" + projection.cuePages + ";event_pages=" + projection.eventPages;
         TranslationRuntime.mark(s.context, "REBUILD_CUE_PROJECTION",
                 owner + ";groups=" + projection.groups + pages + ";events=" + plan.events.size()
                         + ";partial=" + partial);
         TranslationRuntime.mark(s.context, "REBUILD_UNIT_MODE",
                 owner + ";authored=true;partial=" + partial + ";units=" + projection.units.size()
-                        + pages + ";" + RebuildCueContract.summary(s.source, s.blocks.get(index), plan.events)
-                        + ";url=" + s.url);
+                        + pages + ";" + RebuildCueContract.summary(s.source, s.blocks.get(index), plan.events));
     }
 
     /** Records, at most about once a second, which gate left a speech instant uncovered. */
@@ -1970,9 +1956,10 @@ public final class RebuildController {
                                        List<CaptionSourceUnits.Unit> sources) {}
 
     /** Called under the session lock, independently of display submission and page deduplication. */
-    private static CaptionSourceUnits sourceWindow(Session s, int index,
+    private static CaptionSourceUnits sourceWindow(Session s, long at, int index,
             List<RebuildDisplayGroups.Unit> selected) {
-        if (s.sourceOnly || s.source == null || s.work.slots == null) return null;
+        if (s.direct != null) return publishWindow(s, s.direct.companions(at));
+        if (s.source == null || s.work.slots == null) return null;
         s.companions.keySet().removeIf(block -> Math.abs(block - index) > 1);
         var sources = new ArrayList<CaptionSourceUnits.Unit>();
         for (int i = Math.max(0, index - 1); i <= index + 1 && i < s.work.slots.length; i++) {
@@ -1989,6 +1976,10 @@ public final class RebuildController {
             }
             sources.addAll(cached.sources);
         }
+        return publishWindow(s, sources);
+    }
+
+    private static CaptionSourceUnits publishWindow(Session s, List<CaptionSourceUnits.Unit> sources) {
         var snapshot = new CaptionSourceUnits(s.owner, s.ownerEpoch, s.identity, s.id,
                 s.generation, s.languageContext.sourceCode, sources);
         if (snapshot.equals(s.publishedUnits)) return null;
@@ -2004,6 +1995,7 @@ public final class RebuildController {
         PageReservation pageReservation = null;
         int generation;
         long revision, submission, selectedAt, observedAt;
+        boolean advance;
         boolean released;
         long eventStart = -1, eventEnd = -1;
         CaptionEventTimeline eventTimeline = null;
@@ -2018,8 +2010,8 @@ public final class RebuildController {
             RebuildPresentationSelection.BlockView view = index >= 0 && s.work.slots != null
                     ? s.work.block(index) : null;
             RebuildPresentationSelection.Selected selected = s.presentation.begin(
-                    s.raw, s.source, s.blocks, s.languageContext, s.sourceOnly, s.terminal, s.status,
-                    s.sourceOnly && s.source != null && machineMade(s), translating, selectedAt,
+                    s.raw, s.source, s.blocks, s.direct, s.sourceOnly, s.terminal, s.status,
+                    translating, selectedAt,
                     index, view);
             List<RebuildDisplayGroups.Unit> units = null;
             if (selected.inBlock) {
@@ -2038,7 +2030,7 @@ public final class RebuildController {
                 if (!selected.gapGate.isEmpty()) markDisplayGap(s, selected.index, selected.gapGate);
                 if (selected.repairPage) pageReservation = reservePageRepair(s, selected.index, selectedAt);
             }
-            sourceUnits = sourceWindow(s, index, units);
+            sourceUnits = sourceWindow(s, selectedAt, index, units);
             // These values, not the reusable selection object, are used by queued callbacks.
             text = selected.text;
             fallbackReason = selected.fallbackReason;
@@ -2055,9 +2047,10 @@ public final class RebuildController {
             released = s.displayReady && !ready;
             s.displayReady = ready;
             String signature = (status ? "status:" : "caption:") + eventId + "|" + text + "|";
-            if (signature.equals(s.lastShown) && s.appliedRenderRevision == s.renderRevision) {
-                revision = -1;
-                submission = -1;
+            advance = signature.equals(s.lastShown) && s.appliedRenderRevision == s.renderRevision;
+            if (advance) {
+                revision = s.renderRevision;
+                submission = s.renderSubmission;
             } else {
                 if (!signature.equals(s.lastShown)) {
                     s.lastShown = signature;
@@ -2068,9 +2061,10 @@ public final class RebuildController {
             }
         }
         if (released) TranslationRuntime.sessionDisplayChanged();
+        TranslationOutput.RenderGuard unitsOwner = null;
         if (sourceUnits != null) {
             CaptionSourceUnits snapshot = sourceUnits;
-            TranslationOutput.sourceUnits(snapshot, selectedAt, new TranslationOutput.RenderGuard() {
+            unitsOwner = new TranslationOutput.RenderGuard() {
                 @Override public boolean isValid() {
                     synchronized (s) {
                         return s.publishedUnits == snapshot && sourceGenerationValid();
@@ -2082,10 +2076,10 @@ public final class RebuildController {
                         return current(s) && s.visible && s.generation == snapshot.generation();
                     }
                 }
-            });
+            };
         }
         if (pageReservation != null) requestPageRepair(s, pageReservation);
-        if (revision < 0) return;
+        if (advance && sourceUnits == null && dispatching.get() == null) return;
         String appliedIdentity = s.id + ":" + generation + ":" + eventId;
         long appliedStart = eventStart, appliedEnd = eventEnd;
         String appliedReason =
@@ -2162,23 +2156,16 @@ public final class RebuildController {
                         }
                     }
                 };
-        if (status) TranslationOutput.showStatus(text, guard);
-        else if (text.isEmpty()) TranslationOutput.hide(guard);
-        else if (fallbackReason.equals("pending_engine")
-                || fallbackReason.equals("pending_translation"))
-            TranslationOutput.showWaitingEvent(
-                    text, guard, appliedIdentity, eventStart, eventEnd, selectedAt);
-        else
-            TranslationOutput.showEvent(
-                    text,
-                    guard,
-                    appliedIdentity,
-                    eventStart,
-                    eventEnd,
-                    selectedAt,
-                    s.authored
-                            ? s.languageContext.renderSpec.withAuthored()
-                            : s.languageContext.renderSpec,
-                    eventTimeline);
+        TranslationOutput.Action action;
+        if (advance) action = TranslationOutput.Action.ADVANCE;
+        else if (status) action = TranslationOutput.Action.STATUS;
+        else if (text.isEmpty()) action = TranslationOutput.Action.HIDE;
+        else if (fallbackReason.equals("pending_engine") || fallbackReason.equals("pending_translation"))
+            action = TranslationOutput.Action.WAITING;
+        else action = TranslationOutput.Action.CAPTION;
+        CaptionRenderSpec spec = s.languageContext.renderSpec;
+        if (action == TranslationOutput.Action.CAPTION && s.authored) spec = spec.withAuthored();
+        TranslationOutput.present(new TranslationOutput.Frame(action, selectedAt, guard, text,
+                appliedIdentity, eventStart, eventEnd, spec, eventTimeline, sourceUnits, unitsOwner));
     }
 }

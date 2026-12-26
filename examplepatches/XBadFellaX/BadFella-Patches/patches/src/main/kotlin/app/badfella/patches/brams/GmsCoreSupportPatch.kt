@@ -6,13 +6,17 @@
 
 package app.badfella.patches.brams
 
+import app.badfella.patches.util.DEFAULT_GMS_CORE_VENDOR
+import app.badfella.patches.util.LEGACY_GMS_CORE_VENDOR
+import app.badfella.patches.util.gmsCoreResourcePatch
+import app.badfella.patches.util.validateGmsCoreVendor
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -20,68 +24,47 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 
-private const val GMS_CORE_VENDOR = "app.revanced"
 private const val BRAMS_PACKAGE = "com.adrienmaciel.bramskeyboard"
 private const val BRAMS_SIGNATURE = "acc5d3dddb04cb2bc790df16f4a5683c41d8108f"
 private const val GMS_CORE_MAX_APK_VERSION = 252400000
 
-private val gmsCoreSupportResourcePatch = resourcePatch {
-    execute {
-        val manifest = get("AndroidManifest.xml")
-        manifest.writeText(manifest.readText().replace("com.google.android.c2dm", "$GMS_CORE_VENDOR.android.c2dm"))
-
-        document("AndroidManifest.xml").use { document ->
-            val root = document.documentElement
-            val application = document.getElementsByTagName("application").item(0) as Element
-            fun Element.add(tag: String, vararg attributes: Pair<String, String>) {
-                appendChild(document.createElement(tag).also { child ->
-                    attributes.forEach { (name, value) -> child.setAttribute(name, value) }
-                })
-            }
-            application.add(
-                "meta-data",
-                "android:name" to "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_NAME",
-                "android:value" to BRAMS_PACKAGE,
-            )
-            application.add(
-                "meta-data",
-                "android:name" to "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_SIGNATURE",
-                "android:value" to BRAMS_SIGNATURE,
-            )
-            application.add(
-                "meta-data",
-                "android:name" to "app.revanced.MICROG_PACKAGE_NAME",
-                "android:value" to "$GMS_CORE_VENDOR.android.gms",
-            )
-            val queries = document.getElementsByTagName("queries").item(0) as? Element
-                ?: document.createElement("queries").also { root.insertBefore(it, application) }
-            queries.add("package", "android:name" to "$GMS_CORE_VENDOR.android.gms")
-        }
-    }
-}
-
 @Suppress("unused")
 val bramsGmsCoreSupportPatch = bytecodePatch(
     name = "Brams Keyboard GmsCore support",
-    description = "Routes Google sign-in and Firebase Auth through microG RE instead of Google Play services. Requires microG RE installed.",
+    description = "Routes Google sign-in and Firebase Auth through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAMS)
-    dependsOn(gmsCoreSupportResourcePatch)
+
+    val gmsCoreVendor = stringOption(
+        key = "gmsCoreVendor",
+        default = DEFAULT_GMS_CORE_VENDOR,
+        values = mapOf(
+            "Morphe MicroG 8.0+ (app.morphe.android.gms)" to DEFAULT_GMS_CORE_VENDOR,
+            "MicroG RE / ReVanced GmsCore (app.revanced.android.gms)" to LEGACY_GMS_CORE_VENDOR,
+        ),
+        title = "GmsCore vendor namespace",
+        description = "Package prefix of the MicroG provider to route Google Play services calls to.",
+        required = true,
+    )
+
+    dependsOn(
+        gmsCoreResourcePatch(BRAMS_PACKAGE, BRAMS_SIGNATURE) { gmsCoreVendor.value },
+    )
 
     execute {
+        val vendor = validateGmsCoreVendor(gmsCoreVendor.value)
         val replacements = buildMap {
-            put("com.google", GMS_CORE_VENDOR)
-            put("com.google.android.gms", "$GMS_CORE_VENDOR.android.gms")
+            put("com.google", vendor)
+            put("com.google.android.gms", "$vendor.android.gms")
             (Constants.PERMISSIONS + Constants.ACTIONS + Constants.AUTHORITIES).forEach {
-                put(it, it.replace("com.google", GMS_CORE_VENDOR))
+                put(it, it.replace("com.google", vendor))
             }
         }
         fun replacement(string: String): String? = replacements[string]
             ?: Constants.AUTHORITIES.firstOrNull { string.startsWith("content://$it") }?.let {
-                string.replace("content://$it", "content://${it.replace("com.google", GMS_CORE_VENDOR)}")
+                string.replace("content://$it", "content://${it.replace("com.google", vendor)}")
             }
 
         val targetClasses = (replacements.keys.flatMap { classDefByStrings(it) } +

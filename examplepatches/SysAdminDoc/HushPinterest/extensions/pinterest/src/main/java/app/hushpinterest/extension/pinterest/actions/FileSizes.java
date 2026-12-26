@@ -139,24 +139,27 @@ public final class FileSizes {
 
     /**
      * What the start of the file a download of a pin saves showed, for Show image size's original
-     * choice (#67): its width and height, the whole file's size or -1 when the host didn't say, and
-     * whether it's the original upload rather than the size Pinterest supplied.
+     * choice (#67): its width and height, the whole file's size or -1 when the host didn't say,
+     * whether it's the original upload rather than the size Pinterest supplied, and the type its own
+     * first bytes give, or null for one that isn't JPEG, PNG, WebP or GIF.
      */
     public static final class Checked {
         public final int width, height;
         public final long bytes;
         public final boolean original;
+        @Nullable public final String type;
         final boolean settled;
 
-        Checked(int width, int height, long bytes, boolean original) {
-            this(width, height, bytes, original, true);
+        Checked(int width, int height, long bytes, boolean original, @Nullable String type) {
+            this(width, height, bytes, original, type, true);
         }
 
-        Checked(int width, int height, long bytes, boolean original, boolean settled) {
+        Checked(int width, int height, long bytes, boolean original, @Nullable String type, boolean settled) {
             this.width = width;
             this.height = height;
             this.bytes = bytes;
             this.original = original;
+            this.type = type;
             this.settled = settled;
         }
     }
@@ -192,7 +195,8 @@ public final class FileSizes {
     /** A check of [media]'s file: the original unless the host had none and a sized copy was read. */
     private static Checked checked(PinMedia.Resolution media, FileCheck.Facts facts, boolean settled) {
         boolean original = !(PinMedia.standIn(media) && (facts.url.equals(media.source.url) || PinMedia.isSizedUrl(facts.url)));
-        return new Checked(facts.width, facts.height, facts.size == null ? -1 : facts.size, original, settled);
+        return new Checked(facts.width, facts.height, facts.size == null ? -1 : facts.size, original,
+                PinMedia.typeName(facts.mime), settled);
     }
 
     /**

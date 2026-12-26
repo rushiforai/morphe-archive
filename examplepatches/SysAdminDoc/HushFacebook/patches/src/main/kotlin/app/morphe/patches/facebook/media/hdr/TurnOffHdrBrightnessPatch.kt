@@ -91,7 +91,11 @@ internal val textureVideoPatch = patch {
  * string Facebook parses goes to the extension's SdrRenditions first, which takes out an HDR
  * rendition when the manifest also has an SDR one at least as tall, so the player never picks it.
  *
- * A third, Fix washed-out video colors (#308), is for phones whose display hardware shows a
+ * Fix pale AV1 videos (#784) works one step before the screen: Facebook's AV1 decoder settings
+ * take the extension's answer for whether to leave an SDR frame's color range unlabeled
+ * (Av1ColorRange.kt), so the frames go to the panel labeled limited range on their own layer.
+ *
+ * A fourth, Fix washed-out video colors (#308), is for phones whose display hardware shows a
  * video's own layer pale until something covers it, which Disable HW overlays fixes: each answer
  * of Facebook's must-use-a-SurfaceView decision goes to the extension's TextureVideo, which says
  * no, and so does each read of the player's own TextureView preference behind that no, which says
@@ -101,15 +105,17 @@ internal val textureVideoPatch = patch {
  * reels keep their SurfaceView (#250).
  *
  * In the default selection with its switch off: HDR is how Facebook means those videos to look,
- * and some people want it.
+ * and some people want it. Fix pale AV1 videos alone starts on (#784): it only takes back a choice
+ * Facebook's servers make for some phones, and the frames it labels are SDR either way.
  */
 @Suppress("unused")
 val turnOffHdrBrightnessPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Turn off HDR brightness",
     description = "Stops HDR videos and photos from turning your screen up to full brightness, which can be " +
-        "harsh in the dark. They keep their resolution. A second switch fixes pale, washed-out reels on " +
-        "phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
+        "harsh in the dark. They keep their resolution. Fix pale AV1 videos, on by default, gives AV1 videos the " +
+        "color range Facebook sometimes leaves out, and another switch fixes reels that still look washed out. " +
+        "The other switches start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, facebookExtensionPatch, textureVideoPatch)
@@ -120,9 +126,11 @@ val turnOffHdrBrightnessPatch = patch(
         val windows = windowCallers()
         val surfaces = surfaceViewBuilders()
         val manifest = manifestParse()
+        val av1 = av1ColorRangeWrite(PATCH)
         hookWindowCalls(windows)
         hookSurfaceViews(surfaces)
         hookManifestParse(manifest)
+        av1?.let(::hookAv1ColorRange)
         enableStatus("turnOffHdrBrightness")
     }
 }

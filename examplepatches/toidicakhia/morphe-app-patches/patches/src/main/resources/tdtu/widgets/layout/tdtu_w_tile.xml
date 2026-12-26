@@ -4,8 +4,6 @@
     android:id="@+id/tdtu_w_tile"
     android:layout_width="0dp"
     android:layout_height="match_parent"
-    android:layout_marginStart="1dp"
-    android:layout_marginEnd="1dp"
     android:layout_weight="1">
 
     <ImageView

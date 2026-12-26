@@ -4,7 +4,7 @@ Patches for YouTube Music that add Automix v2, an Apple Music style player, anim
 
 [![Latest release](https://img.shields.io/github/v/release/ayhamo/ytmusic-patches?label=release)](https://github.com/ayhamo/ytmusic-patches/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Works with Morphe 2.7.0](https://img.shields.io/badge/Morphe%20patches-2.7.0-4DA9A9)](https://github.com/MorpheApp/morphe-patches)
+[![Works with Morphe 2.8.0](https://img.shields.io/badge/Morphe%20patches-2.8.0-4DA9A9)](https://github.com/MorpheApp/morphe-patches)
 [![YouTube Music 9.35.54](https://img.shields.io/badge/YouTube%20Music-9.35.54-red)](#requirements)
 
 This is an independent project. It is not made or endorsed by Morphe, Google or YouTube.
@@ -33,11 +33,14 @@ The settings are in YouTube Music under **Settings > Morphe > Fork settings**.
 | | |
 |---|---|
 | YouTube Music | 9.35.54 |
-| Morphe patches | 2.7.0 |
+| Morphe patches | 2.8.0 |
+| Morphe MicroG | 8.0.0 or newer |
 | Android | 8.0 or newer |
 | Phone | 64-bit ARM (arm64-v8a) for Automix v2 |
 
-Other versions are untested.
+Other versions are untested. Since 2.8.0, the version number of a release follows the Morphe patches it is made for.
+
+With Morphe 2.8.0, YouTube Music streams with tokens from Morphe's own server. That is part of Morphe's official patches, and this project doesn't change it. To turn it off, set **Morphe MicroG stream spoofing** to **Disabled** in Morphe's settings, then turn on **Spoof video streams**.
 
 ## Features
 
@@ -84,17 +87,18 @@ cd bundle
 Run the Python tests from the main folder with `python -m unittest discover -s tests`.
 
 - `bundle/` holds the patches and the code they add to the app.
-- `spec/` holds the automix and add-on rules, shared with the browser extension.
-- `docs/` holds development notes and the release notes.
+- `docs/` holds the release notes.
 
 ## Credits
 
-- [Morphe](https://github.com/MorpheApp/morphe-patches): the patcher and the patches this project builds on.
-- [AutoMix](https://github.com/heydavidf/automix) by heydavidf: the base of Automix.
-- [Metrolist](https://github.com/MetrolistGroup/Metrolist): animated covers, blurred full-screen art and canvas lookup.
-- [Beat This!](https://github.com/CPJKU/beat_this) and [Open-Unmix](https://github.com/sigsep/open-unmix-pytorch): the beat and vocal models.
-- [Essentia](https://github.com/MTG/essentia): the key finder.
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) and [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch): running the models and changing tempo.
+- [Morphe](https://github.com/MorpheApp/morphe-patches) (GPL-3.0): the patcher and the patches this project builds on
+
+Added in this project (licence texts in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)):
+
+- [Metrolist](https://github.com/MetrolistGroup/Metrolist) (GPL-3.0): animated covers, blurred full-screen art and canvas lookup
+- [AutoMix](https://github.com/heydavidf/automix) by heydavidf (AGPL-3.0): the base of Automix
+- Song analysis: [Beat This!](https://github.com/CPJKU/beat_this) and [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [FireRedVAD](https://github.com/FireRedTeam/FireRedVAD) (Apache-2.0), [Essentia](https://github.com/MTG/essentia) (AGPL-3.0)
+- [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT)
 
 ## License
 

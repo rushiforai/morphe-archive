@@ -31,7 +31,7 @@ public final class BestMix {
     /** Rule 4: a song after another copy of itself (the same video twice, or the playing song again). */
     static final double SAME_SONG = 1000;
     /** Rule 6: the planner's answers as costs. */
-    static final double CLEAN = 0, WARNED = 4, BRIDGE = 8, FADE = 12, HANDOFF = 20, FAILED = 40;
+    static final double CLEAN = 0, WARNED = 4, LADDER = 4, BRIDGE = 8, FADE = 12, HANDOFF = 20, FAILED = 40;
     static final double VOCAL_SUNG = 0.25, MIN_VOCAL_COVER_SEC = 10;
     /** Rule 6: the Spotify bench's playhead and earliest (spotify-benchmark.md rule 5). */
     static final double PLAN_POS = 30, PLAN_EARLIEST = 34.5;
@@ -312,8 +312,7 @@ public final class BestMix {
         double contrast = !Double.isNaN(tail.subBass) && !Double.isNaN(head.subBass) ? Math.abs(tail.subBass - head.subBass) : Double.NaN;
         double gap = tempoGap(tail.bpm, head.bpm);
         double cost, base;
-        if (!Double.isNaN(contrast) && contrast >= STYLE_CLASH) cost = base = PLAY_OUT;
-        else if (!Double.isNaN(gap) && gap <= MAX_TEMPO_GAP) {
+        if (!Double.isNaN(gap) && gap <= MAX_TEMPO_GAP) {
             base = BEAT_MATCH;
             cost = BEAT_MATCH + (0.5 * gap) / MAX_TEMPO_GAP;
         } else cost = base = PLAY_OUT;
@@ -342,18 +341,18 @@ public final class BestMix {
         if (p.bridge) return BRIDGE;
         // v2's mixes for pairs it can't beatmatch: not on the beat, whatever their style says
         if ("crossfade".equals(p.style) || "filter".equals(p.style) || "echo".equals(p.shape)) return FADE;
+        if (p.shape != null) return LADDER;   // a drop-in or a muffle: no spot for a blend
         if ("blend".equals(p.style)) return p.warnings != null && !p.warnings.isEmpty() ? WARNED : CLEAN;
         return HANDOFF;
     }
 
     /**
-     * Rule 6's settings: Auto on Automix v2, the engine the mixes play on (Classic until 2026-12-22,
-     * which beat-matches pairs v2 refuses), not the user's blend length, and without the mixes heard
+     * Rule 6's settings: Auto on Automix v2, the engine the mixes play on,
+     * not the user's blend length, and without the mixes heard
      * lately, so a queue scores the same on every press.
      */
     static Planner.Settings planSettings() {
         Planner.Settings s = new Planner.Settings();
-        s.version = Automix.ENGINE;
         s.noHistory = true;
         return s;
     }
@@ -602,8 +601,6 @@ public final class BestMix {
         return "Best Mix: " + r.sorted + " songs sorted, " + r.planned + " pairs checked by the planner (" + r.beatMatched + " mix on the beat)";
     }
 
-    public static final String ALREADY = "Best Mix: the queue is already in its best order";
-
     // ---- rule 9: it keeps going ----
 
     /** Rule 9.4: the next block once this many songs or fewer are left after the playing one. */
@@ -799,11 +796,6 @@ public final class BestMix {
         }
 
         /**
-         * [after]: the queue after the playing song. A song it didn't write playing while songs it wrote still wait
-         * after it is the listener's Play next (pressed and skipped to before any check saw it, 2026-12-09); a new
-         * playlist, radio or song picked elsewhere leaves none of them.
-         */
-        /**
          * Rule 9.4 (PC audit 2026-12-16): the queue read again after a block was drawn, before it is
          * appended. An end reason when the run ends (Shuffle on, the queue no longer its own); "wait" when
          * the queue's end moved from [last] (the block goes back to the pool, drawn again next time);
@@ -816,6 +808,11 @@ public final class BestMix {
             return last.equals(nowLast) ? null : "wait";
         }
 
+        /**
+         * [after]: the queue after the playing song. A song it didn't write playing while songs it wrote still wait
+         * after it is the listener's Play next (pressed and skipped to before any check saw it, 2026-12-09); a new
+         * playlist, radio or song picked elsewhere leaves none of them.
+         */
         public String ended(String current, boolean shuffled, List<String> after) {
             if (shuffled) return "Shuffle is on";
             if (current == null) return "the queue was replaced";

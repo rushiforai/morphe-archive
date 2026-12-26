@@ -1,7 +1,8 @@
 package patapon888.morphe.patches.fruitninja.native
 
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -16,8 +17,10 @@ private const val UNITY_DATA = "assets/bin/Data"
  * m_Tag (u16) and m_IsActive (u8). The layer and padding are checked so that the name inside
  * another kind of object (an animation path, a text) is not taken for a GameObject.
  */
-internal fun ResourcePatchContext.deactivateGameObjects(names: List<String>) {
-    val data = get(UNITY_DATA)
+internal fun deactivateGameObjects(names: List<String>) {
+    // Only what a patch asked for is extracted from the APK, so the directory is empty until then.
+    decode(UNITY_DATA)
+    val data = resourceFile(UNITY_DATA)
     if (!data.isDirectory) throw PatchException("$UNITY_DATA not found. Patch the full app (base and splits).")
 
     val patterns = names.associateWith { name ->

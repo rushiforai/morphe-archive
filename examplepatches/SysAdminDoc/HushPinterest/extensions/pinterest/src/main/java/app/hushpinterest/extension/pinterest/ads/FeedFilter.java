@@ -213,6 +213,7 @@ public final class FeedFilter {
         boolean refine = suggestions && RefineSearch.active();
         suggestions = suggestions && HomeSuggestions.active();
         List<String> muted = muting ? MutedWords.phrases() : Collections.emptyList();
+        List<String> mutedSites = MutedWords.sites(muted);
         List<BlockedPeople.Match> everyone = people(muting, blocking);
         // A page whose every pin one of them saved is their own profile or board, opened on purpose, so
         // nobody's pins leave it for being theirs.
@@ -239,7 +240,7 @@ public final class FeedFilter {
         String viewer = YourPins.viewer();
         ModuleItems.Verdict verdict = model -> {
             String family = family(model, hideAds, hideAi, hideAiWords, hideShopping, paidLinks, hideVideos, muted,
-                    people, hideSuggestions, hideRefine);
+                    mutedSites, people, hideSuggestions, hideRefine);
             if (family == null && !ModuleItems.isModule(model)) stay.add(model);
             if (family == null || FamilyNames.HIDE_ADS.equals(family)) return family;
             String yours = YourPins.why(model, viewer);
@@ -259,11 +260,12 @@ public final class FeedFilter {
         boolean keepAi = hideAi && BlurredPins.blurs(FamilyNames.HIDE_AI_PINS);
         boolean keepAiWords = hideAiWords && BlurredPins.blurs(AiPins.SELF_DESCRIBED);
         List<String> mutedForGood = BlurredPins.blurs(MutedWords.MUTED) ? Collections.<String>emptyList() : muted;
+        List<String> sitesForGood = MutedWords.sites(mutedForGood);
         List<BlockedPeople.Match> peopleForGood = forGood(people);
         ModuleItems.Verdict forGood = model -> family(model, hideAds, hideAi && !keepAi, hideAiWords && !keepAiWords,
-                hideShopping, paidLinks, hideVideos, mutedForGood, peopleForGood, hideSuggestions, hideRefine);
+                hideShopping, paidLinks, hideVideos, mutedForGood, sitesForGood, peopleForGood, hideSuggestions, hideRefine);
         Object switches = Arrays.asList(hideAds, hideAi, hideAiWords, hideShopping, paidLinks, hideVideos, hideSuggestions,
-                hideRefine, muted, everyone, keepAi, keepAiWords, BlurredPins.blurs(MutedWords.MUTED),
+                hideRefine, muted, mutedSites, everyone, keepAi, keepAiWords, BlurredPins.blurs(MutedWords.MUTED),
                 BlurredPins.blurs(BlockedPeople.BLOCKED), viewer);
         List<?> shown;
         try {
@@ -279,7 +281,8 @@ public final class FeedFilter {
                 // A Blur switch (AI, muted or blocked pins) keeps a pin its filter takes out, marked for
                 // its grid cell to blur, and counts it as blurred. Another filter that takes the same pin
                 // out for good wins, so an AI-labeled video still goes with Hide video pins on. A pin kept
-                // for any other reason loses an earlier mark.
+                // for any other reason loses an earlier mark, but one on its person's own page is only
+                // clear there.
                 if (cells && family != null && removed.size() == counted + 1 && BlurredPins.blurs(family)) {
                     String gone = forGood.family(item);
                     if (gone != null) {
@@ -290,7 +293,8 @@ public final class FeedFilter {
                         family = null;
                     }
                 } else if (cells && family == null) {
-                    BlurredPins.unmark(item);
+                    if (ownPage) BlurredPins.showClear(item);
+                    else BlurredPins.unmark(item);
                 }
                 if (family != null) {
                     if (kept == null) kept = new ArrayList<>(items.subList(0, i));
@@ -394,7 +398,7 @@ public final class FeedFilter {
      * a Refine your search list {@link RefineSearch#REFINE}, each counted apart.
      */
     private static String family(Object item, boolean ads, boolean ai, boolean aiWords, boolean shopping,
-                                 boolean paidLinks, boolean videos, List<String> muted,
+                                 boolean paidLinks, boolean videos, List<String> muted, List<String> mutedSites,
                                  List<BlockedPeople.Match> people, boolean suggestions, boolean refine) {
         String from;
         return ads && Ads.isAd(item) ? FamilyNames.HIDE_ADS
@@ -403,7 +407,7 @@ public final class FeedFilter {
                 : shopping && Shopping.isShopping(item) ? FamilyNames.HIDE_SHOPPING
                 : paidLinks && Shopping.hasPaidLink(item) ? Shopping.PAID_LINK
                 : videos && VideoPins.isVideo(item) ? FamilyNames.FILTER_FEED
-                : MutedWords.isMuted(item, muted) ? MutedWords.MUTED
+                : MutedWords.isMuted(item, muted, mutedSites) ? MutedWords.MUTED
                 : (from = BlockedPeople.family(item, people)) != null ? from
                 : suggestions && HomeSuggestions.isSuggestion(item) ? HomeSuggestions.SUGGESTION
                 : refine && RefineSearch.isRefine(item) ? RefineSearch.REFINE : null;

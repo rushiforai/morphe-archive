@@ -82,9 +82,17 @@ public final class HomeHeader {
 
     private HomeHeader() { }
 
-    /** The wordmark Messenger just loaded, or your words or picture in its place. Never throws. */
+    /**
+     * The wordmark Messenger just loaded, or your words or picture in its place, in Chat folders' wrapper while that's on
+     * (#425), so a shown folder's name can take the place. Never throws.
+     */
     public static Drawable dress(Drawable wordmark) {
         if (wordmark == null) return null;
+        return ChatFolders.header(own(wordmark), wordmark);
+    }
+
+    /** The wordmark, or your words or picture in its place. Never throws. */
+    private static Drawable own(Drawable wordmark) {
         try {
             if (!Settings.wouldUse(KEY)) return wordmark;
             Context context = Settings.appContext;

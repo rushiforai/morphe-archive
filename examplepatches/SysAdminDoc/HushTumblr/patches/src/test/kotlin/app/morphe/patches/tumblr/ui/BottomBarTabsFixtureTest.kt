@@ -38,10 +38,9 @@ private const val COMMUNITIES_BUTTON = "communities_button_wrapper"
 /** The flag Tumblr lists the Communities tab by, a constant of its feature enum. */
 private const val COMMUNITIES_TAB_FLAG = "COMMUNITIES_TAB_BAR_ITEM"
 
-/** The bar's layout, and the Communities and Tumblr TV buttons' ids in it (Tumblr 47.6.0.109). */
+/** The bar's layout, and the Communities button's id in it (Tumblr 47.7.0.108). */
 private const val BAR_LAYOUT = "res/layout/root_activity_nav_bar.xml"
-private const val COMMUNITIES_BUTTON_ID = 0x7f0b0338 // id/communities_button_wrapper
-private const val TUMBLR_TV_BUTTON_ID = 0x7f0b0dae // id/topnav_tumblr_tv_button
+private const val COMMUNITIES_BUTTON_ID = 0x7f0b033e // id/communities_button_wrapper
 
 /** `android:visibility`, and its value for gone. */
 private const val ANDROID_VISIBILITY = 0x010100dc
@@ -162,24 +161,21 @@ class BottomBarTabsFixtureTest {
     }
 
     /**
-     * The other half. The bar's layout keeps the Communities and Tumblr TV buttons gone until code
-     * shows them, so a tab Tumblr leaves out of its list leaves no button behind. Tumblr 46.5.0.109
-     * showed the Communities button until code hid it; hiding it after the controller runs covers
-     * both layouts.
+     * The other half. The bar's layout keeps the Communities button gone until code shows it, so a
+     * tab Tumblr leaves out of its list leaves no button behind. Tumblr 46.5.0.109 showed the
+     * button until code hid it; hiding it after the controller runs covers both layouts. Tumblr
+     * 47.7.0.108 took the Tumblr TV button out of the layout along with its tab.
      */
     @Test
-    fun `each declared build's bar layout keeps the Communities and Tumblr TV buttons gone until code shows them`() {
+    fun `each declared build's bar layout keeps the Communities button gone until code shows it`() {
         for (build in Fixtures.declaredBuilds()) {
             ZipFile(build).use { zip ->
                 val document = ResXmlDocument()
                 zip.getInputStream(zip.getEntry(BAR_LAYOUT)).use(document::readBytes)
                 val buttons = document.documentElement.elements.asSequence().map { it as ResXmlElement }.toList()
                 val communities = buttons.single { it.idAttribute?.data == COMMUNITIES_BUTTON_ID }
-                val tumblrTv = buttons.single { it.idAttribute?.data == TUMBLR_TV_BUTTON_ID }
                 assertEquals("${build.name}: the Communities button starts gone", GONE,
                     communities.searchAttributeByResourceId(ANDROID_VISIBILITY)?.data)
-                assertEquals("${build.name}: the Tumblr TV button starts gone", GONE,
-                    tumblrTv.searchAttributeByResourceId(ANDROID_VISIBILITY).data)
             }
         }
     }

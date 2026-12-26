@@ -672,7 +672,9 @@ public final class LocketVipDialog {
             merged.putAll(vipFriends);
             for (Map.Entry<String, String> e :
                     LocketHistoryBridge.getKnownFriendsSnapshot().entrySet()) {
-                merged.put(e.getKey(), e.getValue());
+                if (!e.getValue().isEmpty() || !merged.containsKey(e.getKey())) {
+                    merged.put(e.getKey(), e.getValue());
+                }
             }
 
             if (merged.isEmpty()) {

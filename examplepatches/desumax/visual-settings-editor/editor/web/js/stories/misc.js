@@ -2,6 +2,7 @@
 // Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
+import { $ } from "../dom.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, V,
   C } from "../core.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
@@ -10,6 +11,7 @@ import { inVersion } from "./version.js";
 import { inkOn } from "./sponsorblock.js";
 import { DEMOS } from "../demos/gestures.js";
 import { sectionOf } from "./members.js";
+import { previewResize, stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ player: rolling numbers, exit fullscreen
 scen("watch", "disable_rolling_number_animations", (box, disabled) => {
@@ -67,13 +69,15 @@ const newOrigin = k => {
 Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o = newOrigin(selected); return o ? () => SCENES[o]() : undefined; } });
 // (called by select before it redraws: the tab's picture is the pressed setting's page)
 SCENE_SEL[NEW_TAB] = (k, previous) => {
-  if (newOrigin(k) === newOrigin(previous)) return false;
+  // (by what is drawn too: a value the preview now shows, on the setting already pressed, opened it in one frame)
+  const stick = $("stick"), o = newOrigin(k), open = !stick.classList.contains("noscene");
+  if (o === newOrigin(previous) && !!o === open) return false;
+  if (!o) { if (open && !stick.classList.contains("stageshut")) stageShut(); return true; }
   const box = document.querySelector(".stagebox"), h0 = box && box.offsetParent ? box.offsetHeight : 0;
   requestAnimationFrame(() => { // the frame grows (or shrinks) to its new height
+    previewResize?.cancel();
     const h1 = box && box.offsetParent ? box.offsetHeight : 0; if (!box || Math.abs(h1 - h0) < 3) return;
-    box.getAnimations().forEach(a => { if (a.effect && a.effect.getKeyframes().some(f => f.height)) a.cancel(); });
-    const a = box.animate([{ height: h0 + "px", opacity: h0 ? 1 : 0 }, { height: h1 + "px", opacity: 1 }], { duration: 300, easing: "cubic-bezier(.2,0,0,1)" });
-    box.classList.add("sizing"); a.onfinish = a.oncancel = () => box.classList.remove("sizing");
+    stageEase(h0, h1);
   });
   return true;
 };
@@ -163,9 +167,9 @@ function youColor(name, dark) {
   const [pal, chroma] = THEME_YOU[name], hue = youHue() + (pal === "a3" ? 60 : 0);
   return lchHex(dark ? (pal === "n1" ? 10 : 20) : (pal === "n1" ? 90 : 80), chroma, hue);
 }
-// the background a theme shows with the settings as they are (get: V for the preview's values, or the saved state)
+// the background a theme shows with the settings as they are (get: V for the preview's values, YouTube's own in Original, or the saved state)
 function themeColor(dark, get = V) {
-  if (typeof mode !== "undefined" && mode === "orig") return dark ? "#0f0f0f" : "#ffffff";
+  if (get === V && mode === "orig") return dark ? "#0f0f0f" : "#ffffff";
   const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || (dark ? "PURE_BLACK" : "WHITE");
   if (t === "CUSTOM") return androidColor(get(dark ? "morphe_theme_color_dark_custom" : "morphe_theme_color_light_custom")) || (dark ? "#0f0f0f" : "#ffffff");
   if (THEME_YOU[t]) return youColor(t, dark);

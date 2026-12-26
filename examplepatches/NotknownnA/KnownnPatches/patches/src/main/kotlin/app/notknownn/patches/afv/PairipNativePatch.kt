@@ -10,7 +10,7 @@ import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.zip.InflaterInputStream
 
-// Precomputed PairIP native delta for the three protected arm64 libraries of AFV 5.2.
+// Precomputed PairIP native delta for the three protected arm64 libraries of AFV 5.2.1.
 //
 // The payload is a zlib-compressed stream (afv/pairip_native.bin). Per library it holds:
 //   - the SHA-256 and length of the pristine library (identity check on the input),
@@ -25,7 +25,7 @@ import java.util.zip.InflaterInputStream
 //     phase 6D report).
 //
 // The payload is generated from the arm64 split and the original capture by
-// workbench/afv/port/gen_morphe_data.py (the app is version-locked to 5.2); every application is
+// workbench/afv-5.2.1/port/gen_morphe_data.py (the app is version-locked to 5.2.1); every application is
 // guarded by the pristine SHA-256 before and the final SHA-256 after, so a mismatched build fails
 // loudly instead of writing a broken library.
 private const val PAIRIP_NATIVE_RESOURCE = "afv/pairip_native.bin"

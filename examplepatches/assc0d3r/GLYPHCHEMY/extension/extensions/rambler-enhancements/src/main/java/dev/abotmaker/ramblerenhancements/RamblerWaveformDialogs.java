@@ -16,13 +16,13 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -144,9 +144,9 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("Save", (ignored, ignoredWhich) ->
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), (ignored, ignoredWhich) ->
                         runSafely("save animation choice", () -> consumer.accept(selected[0])))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         dialog.show();
         return dialog;
@@ -178,7 +178,7 @@ final class RamblerWaveformDialogs {
         root.addView(preview, previewParams);
 
         Palette pal = palette(context);
-        TextView subView = label(context, "Applies live to both Listening and Processing animations.");
+        TextView subView = label(context, RamblerText.get(context, R.string.rambler_waveform_tuning_subtitle));
         subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
@@ -186,7 +186,7 @@ final class RamblerWaveformDialogs {
         subParams.bottomMargin = dp(context, 12);
         root.addView(subView, subParams);
 
-        TextView lookHeader = label(context, "Glow style");
+        TextView lookHeader = label(context, RamblerText.get(context, R.string.rambler_waveform_glow_style_header));
         lookHeader.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(lookHeader);
 
@@ -199,10 +199,14 @@ final class RamblerWaveformDialogs {
         root.addView(lookRow, lookRowParams);
 
         LinearLayout stripCard = glowLookCard(
-                context, "Strip trace", "Glow under lit dots (Hex desktop/strip).",
+                context,
+                RamblerText.get(context, R.string.rambler_waveform_glow_strip_title),
+                RamblerText.get(context, R.string.rambler_waveform_glow_strip_desc),
                 RamblerWaveformSettings.GLOW_LOOK_STRIP.equals(glowLook[0]));
         LinearLayout iosCard = glowLookCard(
-                context, "iOS halo", "Side edge lobes + dot halos (Hex iOS).",
+                context,
+                RamblerText.get(context, R.string.rambler_waveform_glow_ios_title),
+                RamblerText.get(context, R.string.rambler_waveform_glow_ios_desc),
                 RamblerWaveformSettings.GLOW_LOOK_IOS_HALO.equals(glowLook[0]));
 
         LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
@@ -221,7 +225,10 @@ final class RamblerWaveformDialogs {
         final int responseSteps = Math.round(
                 (RamblerWaveformSettings.MAX_VOICE_RESPONSE - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f);
 
-        TextView spacingTitle = label(context, formatSpacing(dotSpacing[0]));
+        String glowLabel = RamblerText.get(context, R.string.rambler_waveform_glow_label);
+        String voiceResponseLabel = RamblerText.get(context, R.string.rambler_waveform_voice_response_label);
+
+        TextView spacingTitle = label(context, formatSpacing(context, dotSpacing[0]));
         root.addView(spacingTitle);
         SeekBar spacingBar = new SeekBar(context);
         spacingBar.setMax(spacingSteps);
@@ -230,7 +237,7 @@ final class RamblerWaveformDialogs {
         spacingBar.setMinimumHeight(dp(context, 42));
         root.addView(spacingBar);
 
-        TextView glowTitle = label(context, formatMultiplier("Glow", glowIntensity[0]));
+        TextView glowTitle = label(context, formatMultiplier(context, glowLabel, glowIntensity[0]));
         root.addView(glowTitle);
         SeekBar glowBar = new SeekBar(context);
         glowBar.setMax(glowSteps);
@@ -239,7 +246,7 @@ final class RamblerWaveformDialogs {
         glowBar.setMinimumHeight(dp(context, 42));
         root.addView(glowBar);
 
-        TextView responseTitle = label(context, formatMultiplier("Voice response", voiceResponse[0]));
+        TextView responseTitle = label(context, formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
         root.addView(responseTitle);
         SeekBar responseBar = new SeekBar(context);
         responseBar.setMax(responseSteps);
@@ -274,19 +281,19 @@ final class RamblerWaveformDialogs {
         spacingBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             dotSpacing[0] = RamblerWaveformSettings.clampDotSpacingDp(
                     RamblerWaveformSettings.MIN_DOT_SPACING_DP + progress * 0.1f);
-            spacingTitle.setText(formatSpacing(dotSpacing[0]));
+            spacingTitle.setText(formatSpacing(context, dotSpacing[0]));
             refreshPreview.run();
         }));
         glowBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             glowIntensity[0] = RamblerWaveformSettings.clampGlowIntensity(
                     RamblerWaveformSettings.MIN_GLOW_INTENSITY + progress * 0.1f);
-            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
+            glowTitle.setText(formatMultiplier(context, glowLabel, glowIntensity[0]));
             refreshPreview.run();
         }));
         responseBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             voiceResponse[0] = RamblerWaveformSettings.clampVoiceResponse(
                     RamblerWaveformSettings.MIN_VOICE_RESPONSE + progress * 0.1f);
-            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+            responseTitle.setText(formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
             refreshPreview.run();
         }));
 
@@ -294,12 +301,12 @@ final class RamblerWaveformDialogs {
         scroll.addView(root);
 
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle("Hex waveform tuning")
+                .setTitle(RamblerText.get(context, R.string.rambler_waveform_tuning_title))
                 .setView(scroll)
-                .setPositiveButton("Save", (ignored, ignoredWhich) -> runSafely("save tuning", () ->
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), (ignored, ignoredWhich) -> runSafely("save tuning", () ->
                         consumer.accept(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0])))
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
+                .setNeutralButton(RamblerText.get(context, R.string.rambler_common_reset), null)
                 .create();
         dialog.setOnShowListener(ignored -> runSafely("bind reset", () ->
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
@@ -315,9 +322,9 @@ final class RamblerWaveformDialogs {
                                     (glowIntensity[0] - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f));
                             responseBar.setProgress(Math.round(
                                     (voiceResponse[0] - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f));
-                            spacingTitle.setText(formatSpacing(dotSpacing[0]));
-                            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
-                            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+                            spacingTitle.setText(formatSpacing(context, dotSpacing[0]));
+                            glowTitle.setText(formatMultiplier(context, glowLabel, glowIntensity[0]));
+                            responseTitle.setText(formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
                             refreshPreview.run();
                         }))));
         dialog.show();
@@ -385,7 +392,7 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         holder[0] = dialog;
         dialog.show();
@@ -423,7 +430,7 @@ final class RamblerWaveformDialogs {
         content.addView(picker, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 224)));
 
-        TextView opacityView = label(context, "Opacity");
+        TextView opacityView = label(context, RamblerText.get(context, R.string.rambler_waveform_opacity_label));
         LinearLayout.LayoutParams opacityParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         opacityParams.topMargin = dp(context, 12);
@@ -435,7 +442,7 @@ final class RamblerWaveformDialogs {
         alphaBar.setMinimumHeight(dp(context, 48));
         content.addView(alphaBar);
 
-        content.addView(label(context, "Hex color (#RRGGBB or #AARRGGBB)"));
+        content.addView(label(context, RamblerText.get(context, R.string.rambler_waveform_hex_color_label)));
 
         EditText input = new EditText(context);
         input.setSingleLine(true);
@@ -512,8 +519,8 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         dialog.setOnShowListener(ignored -> runSafely("init color save button", () ->
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view ->
@@ -521,7 +528,7 @@ final class RamblerWaveformDialogs {
                             String normalized = RamblerWaveformSettings
                                     .tryNormalizeColorHex(input.getText().toString());
                             if (normalized == null) {
-                                input.setError("Enter a 6- or 8-digit hex color (e.g. #DBD4C4)");
+                                input.setError(RamblerText.get(context, R.string.rambler_waveform_hex_color_error));
                                 return;
                             }
                             consumer.accept(normalized);
@@ -556,12 +563,19 @@ final class RamblerWaveformDialogs {
         return card;
     }
 
-    private static String formatSpacing(float dpValue) {
-        return String.format(Locale.US, "Dot spacing: %.1f dp", dpValue);
+    private static String formatSpacing(Context context, float dpValue) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_waveform_dot_spacing_value,
+                String.format(Locale.US, "%.1f", dpValue));
     }
 
-    private static String formatMultiplier(String title, float value) {
-        return String.format(Locale.US, "%s: %.1fx", title, value);
+    private static String formatMultiplier(Context context, String title, float value) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_waveform_multiplier_value,
+                title,
+                String.format(Locale.US, "%.1f", value));
     }
 
     private static RamblerWaveformSettings.SettingsSnapshot snapshotForAnimationChoice(
@@ -697,7 +711,7 @@ final class RamblerWaveformDialogs {
             action.run();
         } catch (Throwable throwable) {
             try {
-                Log.w(TAG, "Failed to " + operation, throwable);
+                RamblerLog.w(TAG, "Failed to " + operation, throwable);
             } catch (Throwable ignored) {
                 // Fail closed.
             }
@@ -725,22 +739,108 @@ final class RamblerWaveformDialogs {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
-    static Palette palette(Context context) {
-        boolean dark = (context.getResources().getConfiguration().uiMode
+    static boolean isDarkMode(Context context) {
+        return (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    static Palette palette(Context context) {
+        boolean dark = isDarkMode(context);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Palette monet = tryMonetPalette(context, dark);
+            if (monet != null) {
+                return monet;
+            }
+        }
+        return staticPalette(dark);
+    }
+
+    static Palette staticPalette(boolean dark) {
         return dark
                 ? new Palette(
                         Color.parseColor("#FF0E1117"), Color.parseColor("#FFF3F5F8"),
-                        Color.parseColor("#FFAAB3C0"), Color.parseColor("#FF121821"),
-                        Color.parseColor("#FF161B22"), Color.parseColor("#1FFFFFFF"),
-                        Color.parseColor("#172554"), Color.parseColor("#FF8AB4F8"),
-                        Color.parseColor("#1F8AB4F8"))
+                        Color.parseColor("#FFAAB3C0"), Color.parseColor("#FF181F2A"),
+                        Color.parseColor("#FF161B22"), Color.parseColor("#24FFFFFF"),
+                        Color.parseColor("#FF1E2D4A"), Color.parseColor("#FF8AB4F8"),
+                        Color.parseColor("#248AB4F8"), Color.parseColor("#FF0A192F"), true)
                 : new Palette(
-                        Color.parseColor("#FFF6F7FB"), Color.parseColor("#FF101828"),
-                        Color.parseColor("#FF5F6B7A"), Color.parseColor("#EEF3FB"),
-                        Color.WHITE, Color.parseColor("#140F172A"),
-                        Color.parseColor("#E8F0FE"), Color.parseColor("#FF1A73E8"),
-                        Color.parseColor("#141A73E8"));
+                        Color.parseColor("#FFF4F6FA"), Color.parseColor("#FF101828"),
+                        Color.parseColor("#FF586578"), Color.parseColor("#FFE8EEF7"),
+                        Color.WHITE, Color.parseColor("#180F172A"),
+                        Color.parseColor("#FFDCE8FD"), Color.parseColor("#FF1A73E8"),
+                        Color.parseColor("#181A73E8"), Color.WHITE, false);
+    }
+
+    private static Palette tryMonetPalette(Context context, boolean dark) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context == null) {
+            return null;
+        }
+        try {
+            if (dark) {
+                int n1000 = context.getColor(android.R.color.system_neutral1_1000);
+                int n900 = context.getColor(android.R.color.system_neutral1_900);
+                int n800 = context.getColor(android.R.color.system_neutral1_800);
+                int n100 = context.getColor(android.R.color.system_neutral1_100);
+                int n2_300 = context.getColor(android.R.color.system_neutral2_300);
+                int n2_500 = context.getColor(android.R.color.system_neutral2_500);
+                int a200 = context.getColor(android.R.color.system_accent1_200);
+                int a700 = context.getColor(android.R.color.system_accent1_700);
+                int a800 = context.getColor(android.R.color.system_accent1_800);
+                int a900 = context.getColor(android.R.color.system_accent1_900);
+                if (Color.alpha(a200) == 0 || Color.alpha(n900) == 0) {
+                    return null;
+                }
+                int background = blendColors(n900, n1000, 0.48f);
+                int surface = blendColors(n900, n800, 0.14f);
+                int surfaceAlt = blendColors(n900, n800, 0.56f);
+                int selected = blendColors(a800, a700, 0.30f);
+                int stroke = withAlpha(n2_500, 56);
+                int pressed = withAlpha(a200, 44);
+                return new Palette(
+                        background, n100, n2_300, surfaceAlt, surface,
+                        stroke, selected, a200, pressed, a900, true);
+            } else {
+                int n0 = context.getColor(android.R.color.system_neutral1_0);
+                int n10 = context.getColor(android.R.color.system_neutral1_10);
+                int n50 = context.getColor(android.R.color.system_neutral1_50);
+                int n100 = context.getColor(android.R.color.system_neutral1_100);
+                int n900 = context.getColor(android.R.color.system_neutral1_900);
+                int n2_400 = context.getColor(android.R.color.system_neutral2_400);
+                int n2_600 = context.getColor(android.R.color.system_neutral2_600);
+                int a100 = context.getColor(android.R.color.system_accent1_100);
+                int a600 = context.getColor(android.R.color.system_accent1_600);
+                if (Color.alpha(a600) == 0 || Color.alpha(n50) == 0) {
+                    return null;
+                }
+                int background = blendColors(n50, n10, 0.42f);
+                int surfaceAlt = blendColors(n50, n100, 0.35f);
+                int stroke = withAlpha(n2_400, 52);
+                int pressed = withAlpha(a600, 30);
+                return new Palette(
+                        background, n900, n2_600, surfaceAlt, n0,
+                        stroke, a100, a600, pressed, n0, false);
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static int blendColors(int from, int to, float ratio) {
+        float t = Math.max(0f, Math.min(1f, ratio));
+        float inv = 1f - t;
+        int a = Math.round(Color.alpha(from) * inv + Color.alpha(to) * t);
+        int r = Math.round(Color.red(from) * inv + Color.red(to) * t);
+        int g = Math.round(Color.green(from) * inv + Color.green(to) * t);
+        int b = Math.round(Color.blue(from) * inv + Color.blue(to) * t);
+        return Color.argb(a, r, g, b);
+    }
+
+    static int withAlpha(int color, int alpha) {
+        return Color.argb(
+                Math.max(0, Math.min(255, alpha)),
+                Color.red(color),
+                Color.green(color),
+                Color.blue(color));
     }
 
     static final class Palette {
@@ -753,10 +853,20 @@ final class RamblerWaveformDialogs {
         final int selected;
         final int accent;
         final int pressed;
+        final int onAccent;
+        final boolean isDark;
 
         Palette(
                 int background, int primary, int secondary, int surfaceAlt, int surface,
                 int stroke, int selected, int accent, int pressed) {
+            this(background, primary, secondary, surfaceAlt, surface,
+                    stroke, selected, accent, pressed, computeOnColor(accent),
+                    computeLuminance(background) < 0.35);
+        }
+
+        Palette(
+                int background, int primary, int secondary, int surfaceAlt, int surface,
+                int stroke, int selected, int accent, int pressed, int onAccent, boolean isDark) {
             this.background = background;
             this.primary = primary;
             this.secondary = secondary;
@@ -766,6 +876,17 @@ final class RamblerWaveformDialogs {
             this.selected = selected;
             this.accent = accent;
             this.pressed = pressed;
+            this.onAccent = onAccent;
+            this.isDark = isDark;
+        }
+
+        private static double computeLuminance(int color) {
+            return (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color))
+                    / 255.0;
+        }
+
+        private static int computeOnColor(int bg) {
+            return computeLuminance(bg) > 0.55 ? Color.parseColor("#FF0F172A") : Color.WHITE;
         }
     }
 

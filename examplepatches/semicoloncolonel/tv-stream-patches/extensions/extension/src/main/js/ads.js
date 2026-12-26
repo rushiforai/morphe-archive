@@ -5,7 +5,7 @@
 // Live broadcast commercials are part of the broadcast stream, not inserted here, so they stay.
 //
 // The ad-key list is based on utv-runtime's "adblock" (MIT, Copyright (c) 2026 Dylan Duff) and
-// ysamjo/morphe-patches (GPLv3), by way of jair1c/farotv-patches (GPLv3). See the NOTICE file.
+// ysamjo/morphe-patches (GPLv3), by way of KyVexo/farotv-patches (GPLv3). See the NOTICE file.
 (function () {
     if (!window.youtv) return;
 

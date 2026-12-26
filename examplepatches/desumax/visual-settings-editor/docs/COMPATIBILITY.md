@@ -72,6 +72,7 @@ The web editor's scenes and animations name the settings they draw (`editor/web/
 | Need | Done with |
 | --- | --- |
 | An entry at the top of Morphe settings | One call injected at the start of `YouTubePreferenceFragment.initialize()` (in finalize, so it works whichever bundle's patches run first). The extension then adds its rows above About once the list is built. If the fragment or method is missing, the patch only logs a warning, so a successful patch run alone doesn't prove the editor is in: check for its row in Morphe settings. |
+| A first opening without a freeze | One call in `Utils.setActivity(Activity)`, also in finalize (`EngineWarmup`). If the method is missing the patch logs a warning and the first opening is as slow as before. |
 | The editor's own settings (on, tabs) | `VisualEditorSettings` in the editor's own package, not `Settings.java`. The on switch is a plain value in Morphe's preferences file, not a Morphe `Setting` (rule 4). |
 | Opening the editor | A preference class in the editor's package, inflated from the generated XML like any other. |
 | Morphe Manager, the patcher, other patches | Not touched. In the standalone test bundle it is the only patch and is on by default; it needs the Morphe Patches bundle in the same run (Manager: Expert mode, both bundles, at least one patch that adds Morphe settings). |

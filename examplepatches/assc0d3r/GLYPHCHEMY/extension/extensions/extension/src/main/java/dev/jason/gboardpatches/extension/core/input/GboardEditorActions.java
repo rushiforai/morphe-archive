@@ -11,6 +11,8 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import java.util.function.BooleanSupplier;
 
+import dev.jason.gboardpatches.extension.editing.EditGuardRuntime;
+
 /** Public Android editor actions. A true result means dispatched, not confirmed by the app. */
 public final class GboardEditorActions {
     private GboardEditorActions() {}
@@ -28,6 +30,13 @@ public final class GboardEditorActions {
         BooleanSupplier current = () -> isCurrentEditor.getAsBoolean()
                 && service.getCurrentInputConnection() == connection
                 && service.getCurrentInputEditorInfo() == info;
+        if ((actionId == android.R.id.copy || actionId == android.R.id.cut) && info != null) {
+            boolean wholeField = EditGuardRuntime.isWholeFieldEnabled(service);
+            if (wholeField || selectAllWhenUnselected) {
+                return EditGuardRuntime.performCopyOrCut(
+                        connection, info, actionId, selectAllWhenUnselected, wholeField, current);
+            }
+        }
         if ((actionId == android.R.id.paste || actionId == android.R.id.pasteAsPlainText)
                 && info != null
                 && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_NULL) {
@@ -51,6 +60,13 @@ public final class GboardEditorActions {
         BooleanSupplier current = () -> isCurrentEditor.getAsBoolean()
                 && service.getCurrentInputConnection() == connection
                 && service.getCurrentInputEditorInfo() == info;
+        if (keyCode == KeyEvent.KEYCODE_Z
+                && EditGuardRuntime.tryRestoreWholeCut(connection, info)) {
+            return true;
+        }
+        if (keyCode != KeyEvent.KEYCODE_Z) {
+            EditGuardRuntime.onNonUndoKey();
+        }
         return sendKey(connection, keyCode, current);
     }
 
@@ -58,6 +74,13 @@ public final class GboardEditorActions {
             BooleanSupplier isCurrentEditor) {
         if (connection == null || keyCode <= 0 || !isCurrentEditor.getAsBoolean()) {
             return false;
+        }
+        if (keyCode == KeyEvent.KEYCODE_Z
+                && EditGuardRuntime.tryRestoreWholeCut(connection, null)) {
+            return true;
+        }
+        if (keyCode != KeyEvent.KEYCODE_Z) {
+            EditGuardRuntime.onNonUndoKey();
         }
         long eventTime = SystemClock.uptimeMillis();
         int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;

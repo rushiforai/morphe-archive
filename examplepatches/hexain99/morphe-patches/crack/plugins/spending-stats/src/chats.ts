@@ -63,7 +63,10 @@ export function openChats(api: SpendingApi, orm: Orm, account: string) {
   }
 
   return async (start: number, isCurrent: () => boolean) => {
-    listed ??= await readTop(isCurrent);
+    if (!listed) {
+      const top = await readTop(isCurrent);
+      listed ??= top;
+    }
     while (isCurrent() && listed && listed.cursor !== null && listed.oldest >= start) {
       const { chats, cursor } = await api.chats(listed.cursor);
       if (!isCurrent()) {

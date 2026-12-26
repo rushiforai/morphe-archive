@@ -12,6 +12,8 @@ import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.execute
+import app.morphe.patcher.patch.Option
+import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
@@ -59,22 +61,26 @@ import org.w3c.dom.Element
 class GmsCoreSupportTest {
     @Test
     fun `names microG-RE serves under its own vendor are rewritten and the rest stay`() {
-        assertEquals("app.revanced", gmsCoreText("com.google"))
-        assertEquals(GMS_CORE_PACKAGE, gmsCoreText("com.google.android.gms"))
-        assertEquals("app.revanced.android.c2dm.intent.REGISTER", gmsCoreText("com.google.android.c2dm.intent.REGISTER"))
-        assertEquals("app.revanced.iid.TOKEN_REQUEST", gmsCoreText("com.google.iid.TOKEN_REQUEST"))
-        assertEquals("app.revanced.android.gms.identitycredentials.service.START",
-            gmsCoreText("com.google.android.gms.identitycredentials.service.START"))
-        assertEquals("content://app.revanced.android.gsf.gservices", gmsCoreText("content://com.google.android.gsf.gservices"))
-        assertEquals("content://app.revanced.android.gsf.gservices/prefix", gmsCoreText("content://com.google.android.gsf.gservices/prefix"))
-        // microG-RE answers these under Google's own names, and the version key is metadata, not a service.
-        assertNull(gmsCoreText("com.google.android.gms.ads.identifier.service.START"))
-        assertNull(gmsCoreText("com.google.android.gms.version"))
-        assertNull(gmsCoreText("content://com.google.android.gsf.gservicesx"))
-        assertNull(gmsCoreText("com.google.android.gms.auth.api.signin.internal.SIGN_IN"))
-        for ((from, to) in GMS_CORE_TEXTS) {
-            assertTrue(from, from.startsWith("com.google"))
-            assertEquals(from, GMS_CORE_VENDOR + from.removePrefix("com.google"), to)
+        for ((microG, vendor) in listOf(MicroG.SEVEN to "app.revanced", MicroG.EIGHT to "app.morphe")) {
+            assertEquals("$vendor.android.gms", microG.gmsPackage)
+            assertEquals(vendor, microG.text("com.google"))
+            assertEquals("$vendor.android.gms", microG.text("com.google.android.gms"))
+            assertEquals("$vendor.android.c2dm.intent.REGISTER", microG.text("com.google.android.c2dm.intent.REGISTER"))
+            assertEquals("$vendor.iid.TOKEN_REQUEST", microG.text("com.google.iid.TOKEN_REQUEST"))
+            assertEquals("$vendor.android.gms.identitycredentials.service.START",
+                microG.text("com.google.android.gms.identitycredentials.service.START"))
+            assertEquals("content://$vendor.android.gsf.gservices", microG.text("content://com.google.android.gsf.gservices"))
+            assertEquals("content://$vendor.android.gsf.gservices/prefix", microG.text("content://com.google.android.gsf.gservices/prefix"))
+            // microG-RE answers these under Google's own names, and the version key is metadata, not a service.
+            assertNull(microG.text("com.google.android.gms.ads.identifier.service.START"))
+            assertNull(microG.text("com.google.android.gms.version"))
+            assertNull(microG.text("content://com.google.android.gsf.gservicesx"))
+            assertNull(microG.text("com.google.android.gms.auth.api.signin.internal.SIGN_IN"))
+            assertTrue((GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES).all { it in microG.texts })
+            for ((from, to) in microG.texts) {
+                assertTrue(from, from.startsWith("com.google"))
+                assertEquals(from, vendor + from.removePrefix("com.google"), to)
+            }
         }
     }
 
@@ -82,97 +88,106 @@ class GmsCoreSupportTest {
     fun `each declared build rewrites every Play services name and answers both checks`() {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = rerouted(build)
-            val context = PatchContexts.of(ExtensionDex.classes() + fixture)
+            for (microG in MicroG.entries) rewritesAndAnswers(build, fixture, microG)
+        }
+    }
+
+    private fun rewritesAndAnswers(build: File, fixture: List<ClassDef>, microG: MicroG) {
+        val context = PatchContexts.of(ExtensionDex.classes() + fixture)
+        patchedFor(microG) {
             gmsCorePreflightPatch.execute(context)
             gmsCoreSupportPatch.execute(context)
+        }
+        val told = context.mutableClassDefBy(MICRO_G_TARGET).methods.single { it.name == MICRO_G_VENDOR_STUB }
+        assertEquals("${build.name}: the extension knows its microG-RE", listOf(microG.vendor), told.texts().filterNotNull())
+        assertEquals(listOf(Opcode.CONST_STRING, Opcode.RETURN_OBJECT), told.implementation!!.instructions.map { it.opcode })
 
-            val status = context.mutableClassDefBy(SETTINGS_STATUS).methods
-            assertEquals("${build.name}: its flag", 1, status.flag("gmsCoreSupport"))
-            assertEquals("${build.name}: the signature flag belongs to its own patch", 0, status.flag("spoofSignature"))
+        val status = context.mutableClassDefBy(SETTINGS_STATUS).methods
+        assertEquals("${build.name}: its flag", 1, status.flag("gmsCoreSupport"))
+        assertEquals("${build.name}: the signature flag belongs to its own patch", 0, status.flag("spoofSignature"))
 
-            var rewritten = 0
-            for (original in fixture) {
-                val patched = context.mutableClassDefBy(original.type)
-                for (method in original.methods) {
-                    val before = method.texts()
-                    val after = patched.methods.single { it.same(method) }.texts()
-                    if (method.isAvailabilityCheck() || method.isFrameworkProviderCheck(original) || method.isProviderChoice() ||
-                        method.isSignInFailureListener()) continue
-                    assertEquals("${build.name}: ${method.definingClass}->${method.name} kept its shape", before.size, after.size)
-                    before.zip(after).forEach { (old, new) ->
-                        val expected = old?.let { gmsCoreText(it) ?: it }
-                        assertEquals("${build.name}: ${method.definingClass}->${method.name}", expected, new)
-                        if (old != new) rewritten++
-                    }
+        var rewritten = 0
+        for (original in fixture) {
+            val patched = context.mutableClassDefBy(original.type)
+            for (method in original.methods) {
+                val before = method.texts()
+                val after = patched.methods.single { it.same(method) }.texts()
+                if (method.isAvailabilityCheck() || method.isFrameworkProviderCheck(original) || method.isProviderChoice() ||
+                    method.isSignInFailureListener()) continue
+                assertEquals("${build.name}: ${method.definingClass}->${method.name} kept its shape", before.size, after.size)
+                before.zip(after).forEach { (old, new) ->
+                    val expected = old?.let { microG.text(it) ?: it }
+                    assertEquals("${build.name}: ${method.definingClass}->${method.name}", expected, new)
+                    if (old != new) rewritten++
                 }
             }
-            assertTrue("${build.name}: only $rewritten names rewritten", rewritten >= GMS_CORE_REQUIRED_TEXTS.size)
-
-            val checks = fixture.flatMap { owner -> owner.methods.filter { it.isAvailabilityCheck() || it.isFrameworkProviderCheck(owner) } }
-            assertEquals("${build.name}: the two checks", 2, checks.size)
-            val availability = checks.single { it.isAvailabilityCheck() }
-            val answer = context.mutableClassDefBy(availability.definingClass).methods.single { it.same(availability) }.implementation!!.instructions.toList()
-            assertEquals("${build.name}: the availability check answers success first", 0, (answer[0] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals("${build.name}: and returns at once", Opcode.RETURN, answer[1].opcode)
-
-            val provider = checks.single { it !== availability }
-            val guarded = context.mutableClassDefBy(provider.definingClass).methods.single { it.same(provider) }.implementation!!.instructions.toList()
-            assertEquals("${build.name}: the provider asks the extension first",
-                listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN), guarded.take(5).map { it.opcode })
-            assertEquals("${build.name}: the provider's hook", CREDENTIAL_PROVIDER_HOOK, (guarded[0] as ReferenceInstruction).reference.toString())
-            assertEquals("${build.name}: a local holds the answer", listOf(0, 0, 0, 0), guarded.subList(1, 5).map { (it as OneRegisterInstruction).registerA })
-            assertEquals("${build.name}: true answers unavailable", 0, (guarded[3] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals("${build.name}: false runs the provider's own body", 5, (guarded[2] as BuilderOffsetInstruction).target.location.index)
-            assertEquals("${build.name}: the provider's own body stays", provider.implementation!!.instructions.map { it.opcode }, guarded.drop(5).map { it.opcode })
-
-            val choice = fixture.flatMap { it.methods }.single { it.isProviderChoice() }
-            val own = choice.implementation!!.instructions.toList()
-            val chosen = context.mutableClassDefBy(choice.definingClass).methods.single { it.same(choice) }.implementation!!.instructions.toList()
-            val added = chosen.size - own.size
-            assertEquals("${build.name}: the choice asks about each option first", listOf(
-                Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.IGET_OBJECT,
-                Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
-                Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
-                Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.GOTO,
-                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT,
-            ), chosen.take(added).map { it.opcode })
-            assertEquals("${build.name}: the choice's own body stays", own.map { it.opcode }, chosen.drop(added).map { it.opcode })
-            assertEquals("${build.name}: the option hook", GOOGLE_ID_OPTION_HOOK, chosen[17].referenceText())
-            val request = choice.implementation!!.registerCount - 1
-            assertEquals("${build.name}: it tests the request itself", request, (chosen[0] as TwoRegisterInstruction).registerB)
-            assertEquals("${build.name}: and copies it rather than casting it", request, (chosen[2] as TwoRegisterInstruction).registerB)
-            assertEquals("${build.name}: only v0 and v1 change", setOf(0, 1),
-                listOf(0, 2, 3, 4, 6, 9, 11, 14, 15, 16, 18, 22).map { (chosen[it] as OneRegisterInstruction).registerA }.toSet())
-            // The stock body walks the same list and casts each option to the same class, and its
-            // restore credential arm makes the same Play services lookup.
-            val ownList = own.first { it.opcode == Opcode.IGET_OBJECT }
-            assertEquals("${build.name}: the request the stock body casts to", (own[own.indexOf(ownList) - 1]).referenceText(), chosen[3].referenceText())
-            assertEquals("${build.name}: the stock body's option list", ownList.referenceText(), chosen[4].referenceText())
-            val ownCast = own.first { it.opcode == Opcode.CHECK_CAST && it !== own[own.indexOf(ownList) - 1] }
-            assertEquals("${build.name}: the stock body's option class", ownCast.referenceText(), chosen[15].referenceText())
-            val typeField = (chosen[16] as ReferenceInstruction).reference as FieldReference
-            assertEquals("${build.name}: the option's type", listOf(ownCast.referenceText(), "Ljava/lang/String;"), listOf(typeField.definingClass, typeField.type))
-            assertEquals("${build.name}: the stock body's Play services lookup", own.first { it.opcode == Opcode.INVOKE_VIRTUAL &&
-                (it as ReferenceInstruction).reference.let { r -> r is MethodReference && r.definingClass == choice.definingClass } }.referenceText(),
-                chosen[21].referenceText())
-            assertEquals("${build.name}: on p0", request - 1, (chosen[21] as FiveRegisterInstruction).registerC)
-            for ((at, target) in listOf(1 to added, 7 to added, 19 to added, 12 to 21, 20 to 10))
-                assertEquals("${build.name}: branch $at", target, (chosen[at] as BuilderOffsetInstruction).target.location.index)
-
-            val listener = fixture.flatMap { it.methods }.single { it.isSignInFailureListener() }
-            val stock = listener.implementation!!.instructions.toList()
-            val hooked = context.mutableClassDefBy(HIDDEN_ACTIVITY).methods.single { it.same(listener) }.implementation!!.instructions.toList()
-            val hook = hooked.first()
-            assertEquals("${build.name}: the listener starts with the hook", Opcode.INVOKE_STATIC_RANGE, hook.opcode)
-            assertEquals("${build.name}: the hook", SIGN_IN_FAILURE_HOOK, (hook as ReferenceInstruction).reference.toString())
-            assertEquals("${build.name}: one argument", 1, (hook as RegisterRangeInstruction).registerCount)
-            assertEquals("${build.name}: the exception, the last parameter", listener.implementation!!.registerCount - 1, hook.startRegister)
-            assertEquals("${build.name}: the rest stays", stock.map { it.opcode }, hooked.drop(1).map { it.opcode })
-            assertEquals("${build.name}: the listener's flag", 1, status.flag("signInFailure"))
-
-            val extension = context.classDefByOrNull("Lapp/hushpinterest/extension/pinterest/settings/PushReadiness;")!!
-            assertTrue("the extension's own names stay", extension.methods.any { "com.google.android.c2dm.intent.RECEIVE" in it.texts() })
         }
+        assertTrue("${build.name}: only $rewritten names rewritten", rewritten >= GMS_CORE_REQUIRED_TEXTS.size)
+
+        val checks = fixture.flatMap { owner -> owner.methods.filter { it.isAvailabilityCheck() || it.isFrameworkProviderCheck(owner) } }
+        assertEquals("${build.name}: the two checks", 2, checks.size)
+        val availability = checks.single { it.isAvailabilityCheck() }
+        val answer = context.mutableClassDefBy(availability.definingClass).methods.single { it.same(availability) }.implementation!!.instructions.toList()
+        assertEquals("${build.name}: the availability check answers success first", 0, (answer[0] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("${build.name}: and returns at once", Opcode.RETURN, answer[1].opcode)
+
+        val provider = checks.single { it !== availability }
+        val guarded = context.mutableClassDefBy(provider.definingClass).methods.single { it.same(provider) }.implementation!!.instructions.toList()
+        assertEquals("${build.name}: the provider asks the extension first",
+            listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN), guarded.take(5).map { it.opcode })
+        assertEquals("${build.name}: the provider's hook", CREDENTIAL_PROVIDER_HOOK, (guarded[0] as ReferenceInstruction).reference.toString())
+        assertEquals("${build.name}: a local holds the answer", listOf(0, 0, 0, 0), guarded.subList(1, 5).map { (it as OneRegisterInstruction).registerA })
+        assertEquals("${build.name}: true answers unavailable", 0, (guarded[3] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("${build.name}: false runs the provider's own body", 5, (guarded[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("${build.name}: the provider's own body stays", provider.implementation!!.instructions.map { it.opcode }, guarded.drop(5).map { it.opcode })
+
+        val choice = fixture.flatMap { it.methods }.single { it.isProviderChoice() }
+        val own = choice.implementation!!.instructions.toList()
+        val chosen = context.mutableClassDefBy(choice.definingClass).methods.single { it.same(choice) }.implementation!!.instructions.toList()
+        val added = chosen.size - own.size
+        assertEquals("${build.name}: the choice asks about each option first", listOf(
+            Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.IGET_OBJECT,
+            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.GOTO,
+            Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT,
+        ), chosen.take(added).map { it.opcode })
+        assertEquals("${build.name}: the choice's own body stays", own.map { it.opcode }, chosen.drop(added).map { it.opcode })
+        assertEquals("${build.name}: the option hook", GOOGLE_ID_OPTION_HOOK, chosen[17].referenceText())
+        val request = choice.implementation!!.registerCount - 1
+        assertEquals("${build.name}: it tests the request itself", request, (chosen[0] as TwoRegisterInstruction).registerB)
+        assertEquals("${build.name}: and copies it rather than casting it", request, (chosen[2] as TwoRegisterInstruction).registerB)
+        assertEquals("${build.name}: only v0 and v1 change", setOf(0, 1),
+            listOf(0, 2, 3, 4, 6, 9, 11, 14, 15, 16, 18, 22).map { (chosen[it] as OneRegisterInstruction).registerA }.toSet())
+        // The stock body walks the same list and casts each option to the same class, and its
+        // restore credential arm makes the same Play services lookup.
+        val ownList = own.first { it.opcode == Opcode.IGET_OBJECT }
+        assertEquals("${build.name}: the request the stock body casts to", (own[own.indexOf(ownList) - 1]).referenceText(), chosen[3].referenceText())
+        assertEquals("${build.name}: the stock body's option list", ownList.referenceText(), chosen[4].referenceText())
+        val ownCast = own.first { it.opcode == Opcode.CHECK_CAST && it !== own[own.indexOf(ownList) - 1] }
+        assertEquals("${build.name}: the stock body's option class", ownCast.referenceText(), chosen[15].referenceText())
+        val typeField = (chosen[16] as ReferenceInstruction).reference as FieldReference
+        assertEquals("${build.name}: the option's type", listOf(ownCast.referenceText(), "Ljava/lang/String;"), listOf(typeField.definingClass, typeField.type))
+        assertEquals("${build.name}: the stock body's Play services lookup", own.first { it.opcode == Opcode.INVOKE_VIRTUAL &&
+            (it as ReferenceInstruction).reference.let { r -> r is MethodReference && r.definingClass == choice.definingClass } }.referenceText(),
+            chosen[21].referenceText())
+        assertEquals("${build.name}: on p0", request - 1, (chosen[21] as FiveRegisterInstruction).registerC)
+        for ((at, target) in listOf(1 to added, 7 to added, 19 to added, 12 to 21, 20 to 10))
+            assertEquals("${build.name}: branch $at", target, (chosen[at] as BuilderOffsetInstruction).target.location.index)
+
+        val listener = fixture.flatMap { it.methods }.single { it.isSignInFailureListener() }
+        val stock = listener.implementation!!.instructions.toList()
+        val hooked = context.mutableClassDefBy(HIDDEN_ACTIVITY).methods.single { it.same(listener) }.implementation!!.instructions.toList()
+        val hook = hooked.first()
+        assertEquals("${build.name}: the listener starts with the hook", Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+        assertEquals("${build.name}: the hook", SIGN_IN_FAILURE_HOOK, (hook as ReferenceInstruction).reference.toString())
+        assertEquals("${build.name}: one argument", 1, (hook as RegisterRangeInstruction).registerCount)
+        assertEquals("${build.name}: the exception, the last parameter", listener.implementation!!.registerCount - 1, hook.startRegister)
+        assertEquals("${build.name}: the rest stays", stock.map { it.opcode }, hooked.drop(1).map { it.opcode })
+        assertEquals("${build.name}: the listener's flag", 1, status.flag("signInFailure"))
+
+        val extension = context.classDefByOrNull("Lapp/hushpinterest/extension/pinterest/settings/PushReadiness;")!!
+        assertTrue("the extension's own names stay", extension.methods.any { "com.google.android.c2dm.intent.RECEIVE" in it.texts() })
     }
 
     /** A const-string rewrite never reaches a static field's value, so those get their own. */
@@ -183,7 +198,7 @@ class GmsCoreSupportTest {
             FixtureDex.forEach(build) { dex ->
                 for (owner in dex.classes) {
                     if (owner.type.startsWith(EXTENSION_ROOT)) continue
-                    val names = owner.staticFields.any { (it.initialValue as? StringEncodedValue)?.value?.let(::gmsCoreText) != null }
+                    val names = owner.staticFields.any { (it.initialValue as? StringEncodedValue)?.value?.let(MicroG.SEVEN::text) != null }
                     if (names) held += owner.type
                 }
             }
@@ -191,15 +206,19 @@ class GmsCoreSupportTest {
             assertTrue("${build.name}: no static field to prove the rewrite on", held.isNotEmpty())
             val fixture = rerouted(build)
             val classes = fixture + FixtureDex.classes(build, held - fixture.map { it.type }.toSet()).values
-            val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            gmsCorePreflightPatch.execute(context)
-            gmsCoreSupportPatch.execute(context)
-            for (type in held) {
-                val original = classes.single { it.type == type }
-                for (field in context.mutableClassDefBy(type).staticFields) {
-                    val before = (original.staticFields.single { it.name == field.name }.initialValue as? StringEncodedValue)?.value
-                    val after = (field.initialValue as? StringEncodedValue)?.value
-                    assertEquals("${build.name}: $type->${field.name}", before?.let { gmsCoreText(it) ?: it }, after)
+            for (microG in MicroG.entries) {
+                val context = PatchContexts.of(ExtensionDex.classes() + classes)
+                patchedFor(microG) {
+                    gmsCorePreflightPatch.execute(context)
+                    gmsCoreSupportPatch.execute(context)
+                }
+                for (type in held) {
+                    val original = classes.single { it.type == type }
+                    for (field in context.mutableClassDefBy(type).staticFields) {
+                        val before = (original.staticFields.single { it.name == field.name }.initialValue as? StringEncodedValue)?.value
+                        val after = (field.initialValue as? StringEncodedValue)?.value
+                        assertEquals("${build.name}: $type->${field.name}", before?.let { microG.text(it) ?: it }, after)
+                    }
                 }
             }
         }
@@ -298,22 +317,23 @@ class GmsCoreSupportTest {
 
     @Test
     fun `each declared manifest moves Firebase messaging to microG-RE and can see it`() {
-        for (build in Fixtures.declaredBuilds()) {
+        for (build in Fixtures.declaredBuilds()) for (microG in MicroG.entries) {
             val stock = parse(Fixtures.manifest(build))
             val before = declarations(stock)
             val patched = parse(Fixtures.manifest(build))
-            rerouteManifestToGmsCore(patched)
+            rerouteManifestToGmsCore(patched, microG)
             val after = declarations(patched)
             val removed = before.withoutEach(after)
             val added = after.withoutEach(before)
-            assertEquals("${build.name}: removed", removed.map { it.replace(GOOGLE_C2DM, GMS_CORE_C2DM) }.sorted(),
+            assertEquals("${build.name}: removed", removed.map { it.replace(GOOGLE_C2DM, "${microG.vendor}.android.c2dm.") }.sorted(),
                 added.filterNot { "queries" in it }.sorted())
             assertTrue("${build.name}: the receive permission", removed.any {
                 it.startsWith("manifest/uses-permission{") && "com.google.android.c2dm.permission.RECEIVE" in it })
             assertTrue("${build.name}: the receiver's sender permission", removed.any { "com.google.android.c2dm.permission.SEND" in it })
             assertTrue("${build.name}: the receive action", removed.any { it.endsWith("action{android:name=com.google.android.c2dm.intent.RECEIVE}") })
-            assertEquals("${build.name}: added queries", listOf("manifest/queries/package{android:name=$GMS_CORE_PACKAGE}"),
-                added.filter { "queries" in it })
+            // Both, so the settings can say when this phone has only the other one.
+            assertEquals("${build.name}: added queries", (listOf(microG) + (MicroG.entries - microG)).map {
+                "manifest/queries/package{android:name=${it.vendor}.android.gms}" }, added.filter { "queries" in it })
             assertFalse("${build.name}: a c2dm name was left", after.any { GOOGLE_C2DM in it })
         }
     }
@@ -326,12 +346,13 @@ class GmsCoreSupportTest {
                 <application/>
             </manifest>
         """)
-        rerouteManifestToGmsCore(document)
+        rerouteManifestToGmsCore(document, MicroG.EIGHT)
         assertEquals(listOf(
             "manifest{package=com.pinterest}",
-            "manifest/uses-permission{android:name=app.revanced.android.c2dm.permission.RECEIVE}",
+            "manifest/uses-permission{android:name=app.morphe.android.c2dm.permission.RECEIVE}",
             "manifest/queries{}",
-            "manifest/queries/package{android:name=$GMS_CORE_PACKAGE}",
+            "manifest/queries/package{android:name=app.morphe.android.gms}",
+            "manifest/queries/package{android:name=app.revanced.android.gms}",
             "manifest/application{}",
         ), declarations(document))
     }
@@ -343,7 +364,7 @@ class GmsCoreSupportTest {
             "already names" to """<uses-permission android:name="com.google.android.c2dm.permission.RECEIVE"/>
                 <uses-permission android:name="app.revanced.android.c2dm.permission.RECEIVE"/>""",
             "already names" to """<uses-permission android:name="com.google.android.c2dm.permission.RECEIVE"/>
-                <queries><package android:name="$GMS_CORE_PACKAGE"/></queries>""",
+                <queries><package android:name="app.morphe.android.gms"/></queries>""",
         )
         for ((reason, body) in manifests) {
             val document = parse("""
@@ -353,7 +374,7 @@ class GmsCoreSupportTest {
                 </manifest>
             """)
             val before = declarations(document)
-            val refusal = assertThrows(body, PatchException::class.java) { rerouteManifestToGmsCore(document) }
+            val refusal = assertThrows(body, PatchException::class.java) { rerouteManifestToGmsCore(document, MicroG.SEVEN) }
             assertTrue(refusal.message, refusal.message.orEmpty().contains(reason))
             assertEquals("a refused edit changed the manifest", before, declarations(document))
         }
@@ -368,13 +389,33 @@ class GmsCoreSupportTest {
         assertEquals("GmsCore support", gmsCoreSupportPatch.name)
     }
 
+    @Test
+    fun `the patch asks which microG-RE and takes only the two it knows`() {
+        val option = microGOption()
+        assertEquals("app.revanced", option.default)
+        assertEquals(mapOf("MicroG 7" to "app.revanced", "MicroG 8" to "app.morphe"), option.values)
+        assertTrue(option.required)
+        assertThrows(OptionException::class.java) { option.value = "com.google" }
+        assertEquals("a refused pick changes nothing", "app.revanced", option.value)
+    }
+
+    /** Runs [block] with [microG] picked in the patch's options, then puts the default back. */
+    private fun patchedFor(microG: MicroG, block: () -> Unit) {
+        val option = microGOption()
+        option.value = microG.vendor
+        try { block() } finally { option.reset() }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun microGOption() = gmsCoreSupportPatch.options[MICRO_G_OPTION] as Option<String>
+
     /**
      * The classes the patch reads in [build]: every method naming a rewritten text, both checks, the
      * provider choice and the classes it casts to (the option class holds the type the hook reads), and the listener.
      */
     private fun rerouted(build: File): List<ClassDef> {
         val found = FixtureDex.classesWhere(build, { true }) { method ->
-            !method.definingClass.startsWith(EXTENSION_ROOT) && (method.texts().any { it != null && gmsCoreText(it) != null } ||
+            !method.definingClass.startsWith(EXTENSION_ROOT) && (method.texts().any { it != null && MicroG.SEVEN.text(it) != null } ||
                 method.isAvailabilityCheck() || (method.name == "isAvailableOnDevice" && method.returnType == "Z") ||
                 method.isProviderChoice() || method.isSignInFailureListener())
         }

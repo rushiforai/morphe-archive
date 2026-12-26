@@ -1,6 +1,7 @@
 package app.yydarlinker.patches.aicaptions
 
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.Fingerprint
@@ -96,7 +97,11 @@ val aiCaptionTranslatorPatch = patch(
 
 /** Mirror the value sent to Morphe's public addon API, independent of YouTube's callback layout. */
 private fun installPlaybackClock() {
-    val api = classDefBy("Lapp/morphe/extension/youtube/addon/AddOnApi;")
+    val api = classDefByOrNull("Lapp/morphe/extension/youtube/addon/AddOnApi;")
+        ?: throw PatchException(
+            "AI captions: missing Morphe AddOnApi. Select official Captions with a compatible YouTube APK. " +
+                "Use Morphe Patches 2.7.0 for YouTube 21.47.485, or 21.35.448 with Patches 2.7.0 or 2.8.0."
+        )
     val clock = api.methods.filter {
         it.name == "videoTimeChanged" && it.parameterNames() == listOf("J") && it.returnType == "V" &&
             it.isStatic() && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.implementation != null

@@ -276,7 +276,7 @@ public final class NotificationRules {
         return null;
     }
 
-    /** Hooked at entry of Zalo's central notification poster (in finalize -> runs before Cooldown & History). */
+    /** Runs after the stock account check and before cooldown or history observations. */
     public static boolean shouldBlockNotification(int notificationId, Notification notification) {
         try {
             if (notification == null) return false;

@@ -9,7 +9,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Tumblr 47.6.0.109 declares minSdk 26, and this library only ever runs inside it.
+        // Tumblr 47.7.0.108 declares minSdk 26, and this library only ever runs inside it.
         minSdk = 26
     }
 

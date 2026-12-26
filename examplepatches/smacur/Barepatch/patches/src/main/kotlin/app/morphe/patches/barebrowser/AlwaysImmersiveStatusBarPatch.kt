@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -61,6 +62,26 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
         val activityClass = ImmersiveChromeTabbedConfigFingerprint.classDef
         val activityType = activityClass.type
         val superType = activityClass.superclass
+
+        // Pomocnicza funkcja szukająca metody w klasie lub w całej hierarchii jej nadklas
+        fun findMethodInHierarchy(
+            startType: String?,
+            name: String,
+            params: List<String>,
+        ): MutableMethod? {
+            var currentType = startType
+            while (currentType != null && currentType != "Ljava/lang/Object;") {
+                val cls = runCatching { mutableClassDefBy(currentType) }.getOrNull() ?: break
+                val found = cls.methods.firstOrNull {
+                    it.name == name &&
+                        it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == params
+                }
+                if (found != null) return found
+                currentType = cls.superclass
+            }
+            return null
+        }
 
         // 1. Statyczna referencja (WeakReference) do DecorView aktywnego okna przeglądarki
         activityClass.fields.add(
@@ -275,7 +296,11 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
         // 5. Podepnij pod istniejące metody cyklu życia na ChromeTabbedActivity (bez dodawania override'ów!)
         val lifecycleNames = setOf("onResume", "onResumeWithNative", "onStartWithNative", "finishNativeInitialization")
         for (method in activityClass.methods) {
-            if (method.name in lifecycleNames && method.returnType == "V" && method.parameterTypes.isEmpty()) {
+            if ((method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.name in lifecycleNames &&
+                method.returnType == "V" &&
+                method.parameterTypes.isEmpty()
+            ) {
                 val impl = method.implementation ?: continue
                 val p0Reg = impl.registerCount - 1
                 val p0Written = impl.instructions.any { insn ->
@@ -302,41 +327,18 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
             }
         }
 
-        // 6. Podepnij pod onWindowFocusChanged(Z) w ChromeTabbedActivity LUB w klasie nadrzędnej (superclass)
-        val focusMethodOnTabbed = activityClass.methods.firstOrNull {
-            it.name == "onWindowFocusChanged" &&
-                it.returnType == "V" &&
-                it.parameterTypes.size == 1 &&
-                it.parameterTypes[0].toString() == "Z"
-        }
-        val focusMethodTarget = focusMethodOnTabbed ?: superType?.let { sup ->
-            runCatching {
-                object : Fingerprint(
-                    definingClass = sup,
-                    name = "onWindowFocusChanged",
-                    returnType = "V",
-                    parameters = listOf("Z"),
-                ) {}.method
-            }.getOrNull()
-        }
-        focusMethodTarget?.addInstructions(
+        // 6. Podepnij pod onWindowFocusChanged(Z) w ChromeTabbedActivity lub w dowolnej nadklasie
+        findMethodInHierarchy(activityType, "onWindowFocusChanged", listOf("Z"))?.addInstructions(
             0,
             "invoke-static/range { p0 .. p1 }, $activityType->onAnyActivityFocus(Ljava/lang/Object;Z)V",
         )
 
-        // 7. Podepnij pod onResume() w klasie nadrzędnej, jeśli nie ma go bezpośrednio na ChromeTabbedActivity
-        if (activityClass.methods.none { it.name == "onResume" && it.returnType == "V" && it.parameterTypes.isEmpty() } && superType != null) {
-            runCatching {
-                object : Fingerprint(
-                    definingClass = superType,
-                    name = "onResume",
-                    returnType = "V",
-                    parameters = emptyList(),
-                ) {}.method.addInstructions(
-                    0,
-                    "invoke-static/range { p0 .. p0 }, $activityType->onAnyActivityResume(Ljava/lang/Object;)V",
-                )
-            }
+        // 7. Podepnij pod onResume() w nadklasie, jeśli nie ma go bezpośrednio na ChromeTabbedActivity
+        if (activityClass.methods.none { it.name == "onResume" && it.returnType == "V" && it.parameterTypes.isEmpty() }) {
+            findMethodInHierarchy(superType, "onResume", emptyList())?.addInstructions(
+                0,
+                "invoke-static/range { p0 .. p0 }, $activityType->onAnyActivityResume(Ljava/lang/Object;)V",
+            )
         }
 
         // 8. Podepnij pod performOnConfigurationChanged(Configuration)
@@ -366,17 +368,15 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
         }
 
         // 9. Przechwyć WindowInsets w ViewCompat (usuwa biały pas nad stroną)
-        runCatching {
-            ImmersiveViewCompatInsetsFingerprint.method.addInstructions(
-                0,
-                """
-                    invoke-static/range { p1 .. p2 }, $activityType->sanitizeImmersiveInsets(Landroid/view/View;Landroid/view/WindowInsets;)Landroid/view/WindowInsets;
-                    move-result-object p2
-                """.trimIndent(),
-            )
-        }
+        ImmersiveViewCompatInsetsFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p2 }, $activityType->sanitizeImmersiveInsets(Landroid/view/View;Landroid/view/WindowInsets;)Landroid/view/WindowInsets;
+                move-result-object p2
+            """.trimIndent(),
+        )
 
-        // 10. Opcjonalnie: ponów ukrycie paska stanu po wyjściu z BarePlayera
+        // 10. Opcjonalnie: ponów ukrycie paska stanu po wyjściu z BarePlayera (bezpiecznie niezależnie od liczby rejestrów)
         runCatching {
             val controllerClass = ImmersiveControllerResolveFingerprint.classDef
             val controllerActivityField = controllerClass.fields.firstOrNull {
@@ -389,6 +389,27 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
                     method.parameterTypes[0].toString() == "Lorg/chromium/chrome/browser/tab/Tab;"
             }
             if (controllerActivityField != null && exitFsMethod != null) {
+                val onExitFsHelper = ImmutableMethod(
+                    controllerClass.type,
+                    "onImmersiveControllerExitFs",
+                    listOf(ImmutableMethodParameter(controllerClass.type, null, "controller")),
+                    "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    null,
+                    null,
+                    ImmutableMethodImplementation(2, emptyList(), null, null),
+                ).toMutable()
+
+                onExitFsHelper.addInstructions(
+                    0,
+                    """
+                        iget-object v0, p0, ${controllerClass.type}->${controllerActivityField.name}:$activityType
+                        invoke-static { v0 }, $activityType->onAnyActivityResume(Ljava/lang/Object;)V
+                        return-void
+                    """.trimIndent(),
+                )
+                controllerClass.methods.add(onExitFsHelper)
+
                 val impl = exitFsMethod.implementation
                 val p0Reg = if (impl != null) impl.registerCount - 2 else -1
                 val p0Written = impl?.instructions?.any { insn ->
@@ -403,14 +424,17 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
                     for (index in returnIndices) {
                         exitFsMethod.addInstructions(
                             index,
-                            """
-                                iget-object v0, p0, ${controllerClass.type}->${controllerActivityField.name}:$activityType
-                                invoke-static { v0 }, $activityType->onAnyActivityResume(Ljava/lang/Object;)V
-                            """.trimIndent(),
+                            "invoke-static/range { p0 .. p0 }, ${controllerClass.type}->onImmersiveControllerExitFs(${controllerClass.type})V",
                         )
                     }
+                } else {
+                    exitFsMethod.addInstructions(
+                        0,
+                        "invoke-static/range { p0 .. p0 }, ${controllerClass.type}->onImmersiveControllerExitFs(${controllerClass.type})V",
+                    )
                 }
             }
         }
     }
 }
+

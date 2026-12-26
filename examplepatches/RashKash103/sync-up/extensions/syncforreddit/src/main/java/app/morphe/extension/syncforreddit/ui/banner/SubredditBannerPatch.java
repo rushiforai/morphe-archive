@@ -321,6 +321,9 @@ public class SubredditBannerPatch extends PatchedditInterceptor {
                     // Not laid out away, merely not drawn: a view goes between shown and unshown
                     // on every change of tab, and asking for the container to be laid out again
                     // from inside a draw is both more than is needed and poor manners.
+                    if (feed instanceof ViewGroup) {
+                        lowerTheSpinner((ViewGroup) feed, 0);
+                    }
                     if (strip.getVisibility() != View.INVISIBLE) {
                         strip.setVisibility(View.INVISIBLE);
                         Logger.printDebug(() -> "banner: the feed is not the screen; strip away");
@@ -331,6 +334,7 @@ public class SubredditBannerPatch extends PatchedditInterceptor {
                     strip.setVisibility(View.VISIBLE);
                     Logger.printDebug(() -> "banner: the feed is back; strip shown again");
                 }
+                shape(strip);
                 View list = listIn((ViewGroup) feed);
                 if (list != null) {
                     keepRoom((ViewGroup) feed, list);
@@ -339,12 +343,68 @@ public class SubredditBannerPatch extends PatchedditInterceptor {
                 if (gone >= 0) {
                     strip.setTranslationY(-gone);
                 }
+                View holder = (View) feed;
+                lowerTheSpinner((ViewGroup) feed, Math.max(0, Math.round(strip.getY()
+                        + strip.getHeight() - holder.getY())));
             } catch (Throwable ex) {
                 Logger.printDebug(() -> "banner: could not follow the list: " + ex);
             }
             return true;
         });
         Logger.printDebug(() -> "banner: the strip will now move with the posts");
+    }
+
+    /**
+     * Moves the feed's loading spinner down below the strip, by however far the strip reaches
+     * into the feed. Sync draws it at the top of the feed, which is behind the strip, so with
+     * the banner on a feed being loaded again (a new sort above all) showed nothing at all
+     * until the posts arrived. The spinner is the refresh layout's one picture among its
+     * children; its own movement is an offset of its layout, which a translation leaves alone.
+     */
+    private static void lowerTheSpinner(ViewGroup feed, int below) {
+        for (int at = 0; at < feed.getChildCount(); at++) {
+            View child = feed.getChildAt(at);
+            if (child instanceof ImageView && child.getTranslationY() != below) {
+                child.setTranslationY(below);
+            }
+        }
+    }
+
+    /** Whether the strip is drawn rounded and set in, as it was last shaped. */
+    private static final int ROUNDED = 0x7E000009;
+
+    /**
+     * The strip rounded at its ends and set in from the edges, where the Expressive style asks
+     * (issue #88), and run edge to edge again where it does not. Only changed when that does, so
+     * nothing is laid out again on an ordinary frame.
+     */
+    private static void shape(ImageView strip) {
+        boolean round = app.morphe.extension.syncforreddit.ui.expressive.ExpressiveLook
+                .roundsBanner();
+        if (Boolean.valueOf(round).equals(strip.getTag(ROUNDED))) {
+            return;
+        }
+        float density = strip.getResources().getDisplayMetrics().density;
+        if (strip.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams at = (ViewGroup.MarginLayoutParams) strip.getLayoutParams();
+            int side = round ? Math.round(12 * density) : 0;
+            at.leftMargin = side;
+            at.rightMargin = side;
+            strip.setLayoutParams(at);
+        }
+        if (round) {
+            float corner = 16 * density;
+            strip.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
+                }
+            });
+        } else {
+            strip.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        }
+        strip.setClipToOutline(round);
+        strip.setTag(ROUNDED, round);
     }
 
     /** What the strip is marked with once it is following the list. */

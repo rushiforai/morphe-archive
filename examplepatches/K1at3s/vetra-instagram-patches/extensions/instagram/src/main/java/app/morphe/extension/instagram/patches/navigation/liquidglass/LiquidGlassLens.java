@@ -885,6 +885,16 @@ final class LiquidGlassLens extends View {
         return Math.min(tab + style().selectionWidthDp * density, pill.width());
     }
 
+    /**
+     * Width the resting capsule can keep while staying centred on {@code cx}. At the pill's ends
+     * (Home / last tab) the capsule shrinks to fit instead of sliding sideways off its tab.
+     */
+    private float fitWidth(float cx, float w) {
+        float inset = style().selectionInsetDp * density * glass.currentScale();
+        float room = 2f * Math.min(cx - (pill.left + inset), (pill.right - inset) - cx);
+        return Math.max(0f, Math.min(w, room));
+    }
+
     // endregion
 
     // region Animation
@@ -998,9 +1008,9 @@ final class LiquidGlassLens extends View {
         float inset = style().selectionInsetDp * density * scale;
         float maxW = pill.width() - 2 * inset;
         float maxH = pill.height() - 2 * inset;
-        float restW = currentRestWidth();
+        float restW = fitWidth(x.value, currentRestWidth());
         float restH = pill.height() - 2 * inset;
-        float pressedW = restW * 1.05f;
+        float pressedW = fitWidth(x.value, restW * 1.05f);
 
         // Stock iOS keeps the capsule's size and shape while it moves (it only scales with the
         // bar, which zooms in a little while pressed). With "Glass while dragging" it swells a
@@ -1118,7 +1128,7 @@ final class LiquidGlassLens extends View {
     private void drawDrop(Canvas canvas) {
         float p = Math.max(0f, Math.min(1f, press.value));
         float inset = style().selectionInsetDp * density * glass.currentScale();
-        float restW = Math.min(currentRestWidth(), Math.max(0f, pill.width() - 2 * inset));
+        float restW = fitWidth(x.value, currentRestWidth());
         float restH = pill.height() - 2 * inset;
         // As in Kyant's LiquidBottomTabs: wider and flatter one way, narrower and taller
         // the other, from the drag velocity.

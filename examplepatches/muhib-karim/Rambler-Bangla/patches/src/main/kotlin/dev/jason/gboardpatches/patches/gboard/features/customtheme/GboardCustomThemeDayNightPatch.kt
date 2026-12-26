@@ -26,6 +26,7 @@ internal val gboardCustomThemeDayNightPatch = bytecodePatch(description = "Suppo
         hookThemeUtilSupportsDarkMode(resolveThemeUtilSupportsDarkModeMethodFromClasses(classes, lookup))
         hookThemeRequestedByApp(resolveAppResetTargetsFromClasses(classes, lookup))
         hookKeyBorderReader(resolveKeyBorderReaderMethodFromClasses(classes, specTargets.specClass.type, lookup))
+        hookThemeListingCurrentSpec(resolveThemeItemSpecCurrentMethodFromClasses(classes, lookup))
     }
 }
 
@@ -115,6 +116,25 @@ internal fun resolveAppResetTargetsFromClasses(classes: Iterable<ClassDef>, muta
 
 internal fun resolveKeyBorderReaderMethod(context: BytecodePatchContext, themeSpecType: String) =
     resolveKeyBorderReaderMethodFromClasses(collectClasses(context), themeSpecType, context::mutableClassDefBy)
+
+internal fun resolveThemeItemSpecCurrentMethodFromClasses(classes: Iterable<ClassDef>, mutableClassLookup: (String) -> MutableClass): MutableMethod {
+    val holders = classes.filter { cls -> cls.methods.any { it.containsAllStrings("files:user_theme_", "files:downloaded_theme_") } }
+    val matches = holders.flatMap { cls ->
+        cls.methods.filter { m ->
+            m.isPublicStatic() && m.returnType == cls.type && m.params() == listOf(TYPE_CONTEXT) &&
+                (m.implementation?.instructions ?: emptyList()).any { insn ->
+                    insn.methodRef()?.let { r -> r.definingClass == "Landroid/text/TextUtils;" && r.name == "isEmpty" } == true
+                }
+        }.map { cls to it }
+    }
+    val (specClass, method) = matches.singleOrNull() ?: fail("Expected exactly 1 ThemeItemSpec current-theme resolver, found ${matches.size}")
+    return mutableClassLookup(specClass.type).methods.single { it.name == method.name && it.returnType == method.returnType && it.parameterTypes == method.parameterTypes }
+}
+
+internal fun hookThemeListingCurrentSpec(method: MutableMethod) =
+    method.injectGuarded(RuntimeCallId.CUSTOM_THEME_DAY_NIGHT_PICKER_ITEM, 2, "day_night_picker_stock", labelErr = "ThemeItemSpec.current") {
+        "${RuntimeCallEmitter.invoke(RuntimeCallId.CUSTOM_THEME_DAY_NIGHT_PICKER_ITEM, "p0")}\nmove-result-object v0\nif-eqz v0, :day_night_picker_stock\ncheck-cast v0, ${method.returnType}\nreturn-object v0"
+    }
 
 internal fun resolveKeyBorderReaderMethodFromClasses(classes: Iterable<ClassDef>, themeSpecType: String, mutableClassLookup: (String) -> MutableClass): MutableMethod {
     val builderCls = classes.filter { c -> c.methods.any { it.containsAllStrings("com/google/android/apps/inputmethod/libs/keyboard/StyledKeyboardThemeBuilder") } }

@@ -27,11 +27,12 @@ import org.w3c.dom.Element
 import java.util.logging.Logger
 
 // Nezumi entries in Zalo's native Settings search (issue #95, part 2). Part of the always-on Nezumi core,
-// not a patch of its own. Four hooks, installed ALL-OR-NOTHING (see installNezumiSearch):
+// not a patch of its own. Five hooks, installed ALL-OR-NOTHING (see installNezumiSearch):
 //  1. index builder   (j820.h)               SearchIndex.append(nsb.d, descriptor) right before nsb.b.set(true)
 //  2. settings click  (SearchSettingView.U6) SearchIndex.onClick(syn, this), return when Nezumi's
 //  3. global click    (vkc.run)              SearchIndex.onClick(syn), return when Nezumi's
 //  4. group icon      (j820.d)               SearchIndex.iconFor(id), optional: only the icon is lost without it
+//  5. result icon     (l9n.P)                SearchIndex.iconOf(icon, syn), optional: each option's own icon
 // Hooks 1-3 are required: indexing without click handling would list entries that do nothing, and click
 // handling without the index is dead code. When any of them cannot be found or derived, the whole cluster
 // is skipped with a patch-time warning and everything else still applies.
@@ -99,6 +100,15 @@ private object SearchGroupIconFingerprint : Fingerprint(
     },
 )
 
+// l9n.P(syn): binds a Settings-search result row. Only method of the row's holder; reads syn's icon field. Optional.
+private object SearchResultBindFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Lcom/zing/zalo/ui/moduleview/searchsetting/SettingSearchItemModuleView;"),
+        fieldAccess(opcode = Opcode.SGET, name = "icn_list_remove"),
+    ),
+)
+
 private class SearchPlan(
     val builder: MutableMethod,
     val builderAnchor: Int,
@@ -113,6 +123,8 @@ private class SearchPlan(
     val globalClickRegisters: Pair<Int, Int>,
     val icon: MutableMethod?,
     val iconRegister: Int?,
+    val bind: MutableMethod?,
+    val bindIconRead: Int,
 )
 
 private val Instruction.reference get() = (this as? ReferenceInstruction)?.reference
@@ -183,6 +195,17 @@ internal fun installNezumiSearch() {
             ExternalLabel("nezumi_search_original", plan.icon.getInstruction(0)),
         )
         registerTouched(PatchId.CORE, plan.icon)
+    }
+    if (plan.bind != null) {
+        val read = plan.bind.getInstruction<TwoRegisterInstruction>(plan.bindIconRead)
+        plan.bind.addInstructions(
+            plan.bindIconRead + 1,
+            """
+                invoke-static {v${read.registerA}, v${read.registerB}}, $SEARCH_INDEX->iconOf(ILjava/lang/Object;)I
+                move-result v${read.registerA}
+            """.trimIndent(),
+        )
+        registerTouched(PatchId.CORE, plan.bind)
     }
     registerTouched(PatchId.CORE, plan.builder)
     registerTouched(PatchId.CORE, plan.settingsClick)
@@ -295,6 +318,18 @@ private fun planNezumiSearch(): SearchPlan {
         LOG.warning("Nezumi group icon hook skipped: j820.d-like icon method not found; Nezumi search results show no group icon")
     }
 
+    // ---- optional icon of each result ----
+    val bind = SearchResultBindFingerprint.matchAllOrNull().orEmpty().map { it.method }
+        .singleOrNull { it.parameterTypes.map { type -> type.toString() } == listOf(synType) }
+    val iconReads = bind?.implementation?.instructions.orEmpty().withIndex().filter { (_, instruction) ->
+        instruction.opcode == Opcode.IGET && instruction.fieldRef?.definingClass == synType &&
+            instruction.fieldRef?.name == fields.icon
+    }
+    val iconRead = iconReads.singleOrNull()?.takeIf { (_, instruction) ->
+        (instruction as TwoRegisterInstruction).registerA < 16 && instruction.registerB < 16
+    }
+    if (iconRead == null) LOG.warning("Nezumi result icon hook skipped: Settings search results show the group icon only")
+
     return SearchPlan(
         builder = builder,
         builderAnchor = setIndex,
@@ -309,6 +344,8 @@ private fun planNezumiSearch(): SearchPlan {
         globalClickRegisters = globalTemp to globalSyn,
         icon = iconMatch?.takeIf { iconTemp != null }?.method,
         iconRegister = iconTemp,
+        bind = bind?.takeIf { iconRead != null },
+        bindIconRead = iconRead?.index ?: -1,
     )
 }
 

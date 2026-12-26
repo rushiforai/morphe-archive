@@ -7,12 +7,14 @@ Run with:
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -135,6 +137,21 @@ class SourceParsingTests(unittest.TestCase):
         self.assertEqual(rows[0]["package"], "com.locket.Locket")
         self.assertEqual(rows[1]["package"], "")
 
+    def test_parse_apkmirror_search_decodes_resized_icon_and_developer(self) -> None:
+        html = (
+            '<div class="appRow">'
+            '<img src="/wp-content/themes/APKMirror/ap_resize/ap_resize.php?src='
+            'https%3A%2F%2Fdownloadr2.apkmirror.com%2Fuploads%2F6abfd1afc9d8d_com.ex3ndr.happy.png&w=32">'
+            '<h5 title="Happy: Codex &amp; Claude Code App" class="appRowTitle">'
+            '<a href="/apk/bulka-llc/happy-coder/">Happy</a></h5>'
+            '<a href="/apk/bulka-llc/" class="byDeveloper block-on-mobile">by Bulka LLC</a>'
+            "</div>"
+        )
+        rows = cav.parse_apkmirror_search(html)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["package"], "com.ex3ndr.happy")
+        self.assertEqual(rows[0]["developer"], "Bulka LLC")
+
     def test_select_apkmirror_prefers_matching_package(self) -> None:
         rows = [
             {"title": "EZVIZ TV (Android TV)", "link": "/apk/ezviz-inc/ezviz-android-tv/", "package": ""},
@@ -158,6 +175,51 @@ class SourceParsingTests(unittest.TestCase):
         ]
         link = cav.select_apkmirror_app(rows, app("com.cloudflare.onedotonedotonedotone", "1.1.1.1"))
         self.assertEqual(link, "/apk/cloudflare/1-1-1-1-faster-safer-internet/")
+
+    def test_select_apkmirror_uses_developer_when_icon_and_title_do_not_match(self) -> None:
+        rows = [
+            {
+                "title": "Shopee: Mua Sắm Online",
+                "link": "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/",
+                "package": "",
+                "developer": "Shopee VN",
+            },
+        ]
+        link = cav.select_apkmirror_app(rows, app("com.shopee.vn", "Shopee VN"))
+        self.assertEqual(link, "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/")
+
+    def test_latest_on_apkmirror_searches_by_package_first(self) -> None:
+        search_html = (
+            '<div class="appRow">'
+            '<img src="https://downloadr2.apkmirror.com/x/6a18_vn.vtv.vtvgo.png">'
+            '<h5 class="appRowTitle"><a href="/apk/vtv-digital-center/vtv-go/">'
+            "VTV Go</a></h5></div>"
+        )
+        feed = "<rss><item><title>VTV Go 12.12.18 by VTV Digital Center</title></item></rss>"
+        with mock.patch.object(cav, "apkmirror_get", return_value=search_html) as get, mock.patch.object(
+            cav, "apkmirror_fetch", return_value=feed
+        ):
+            version = cav.latest_on_apkmirror(app("vn.vtv.vtvgo", "VTVGo"), 5)
+        self.assertEqual(version, "12.12.18")
+        self.assertEqual(get.call_count, 1)
+        self.assertIn("s=vn.vtv.vtvgo", get.call_args[0][0])
+
+    def test_latest_on_apkmirror_falls_back_to_name_search(self) -> None:
+        search_html = (
+            '<div class="appRow">'
+            '<h5 class="appRowTitle"><a href="/apk/cloudflare/1-1-1-1-faster-safer-internet/">'
+            "1.1.1.1 + WARP: Safer Internet</a></h5></div>"
+        )
+        feed = "<rss><item><title>1.1.1.1 6.38.12 by Cloudflare</title></item></rss>"
+        with mock.patch.object(
+            cav, "apkmirror_get", side_effect=["<html></html>", search_html]
+        ) as get, mock.patch.object(cav, "apkmirror_fetch", return_value=feed):
+            version = cav.latest_on_apkmirror(
+                app("com.cloudflare.onedotonedotonedotone", "1.1.1.1"), 5
+            )
+        self.assertEqual(version, "6.38.12")
+        self.assertEqual(get.call_count, 2)
+        self.assertIn("s=1.1.1.1", get.call_args_list[1][0][0])
 
     def test_parse_apkmirror_feed_skips_beta_and_strips_developer(self) -> None:
         html = (
@@ -447,6 +509,149 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             cav.close_flaresolverr_session()
             post.assert_called_once()
             self.assertEqual(post.call_args[0][0]["cmd"], "sessions.destroy")
+
+    def test_close_is_idempotent(self) -> None:
+        cav.apkmirror_session().mark_used()
+        with mock.patch.object(cav, "flaresolverr_post") as post:
+            cav.close_flaresolverr_session()
+            cav.close_flaresolverr_session()
+            post.assert_called_once()
+
+    def test_post_surfaces_flaresolverr_error_message(self) -> None:
+        body = json.dumps(
+            {
+                "status": "error",
+                "message": "Error: Error solving the challenge. Message: timed out",
+            }
+        ).encode()
+        error = urllib.error.HTTPError(
+            cav.flaresolverr_url(), 500, "Internal Server Error", {}, io.BytesIO(body)
+        )
+        with (
+            mock.patch.object(cav.urllib.request, "urlopen", side_effect=error),
+            self.assertRaises(RuntimeError) as caught,
+        ):
+            cav.flaresolverr_post({"cmd": "request.get"}, 5)
+        self.assertIn("timed out", str(caught.exception))
+
+    def test_solve_retries_once_without_reseeding(self) -> None:
+        payloads: list[dict] = []
+
+        def fake_post(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            if payload["cmd"] != "request.get":
+                return {"status": "ok"}
+            if len(payloads) == 1:
+                raise RuntimeError(
+                    "FlareSolverr request failed: Error: Error solving the "
+                    "challenge. Message: timed out"
+                )
+            return {
+                "status": "ok",
+                "solution": {
+                    "response": "<html>ok</html>",
+                    "userAgent": "Browser/1.0",
+                    "cookies": [],
+                },
+            }
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            session = cav.apkmirror_session()
+            session.update(
+                {
+                    "userAgent": "",
+                    "cookies": [
+                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
+                    ],
+                }
+            )
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
+                "<html>ok</html>",
+            )
+
+        gets = [p for p in payloads if p["cmd"] == "request.get"]
+        self.assertEqual(len(gets), 2)
+        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[1])
+        # A plain solve timeout retries on the same session, no recreate.
+        self.assertEqual(
+            [p["cmd"] for p in payloads], ["request.get", "request.get"]
+        )
+        # The 30s --timeout default must not cap challenge solving.
+        self.assertGreaterEqual(gets[0]["maxTimeout"], 120000)
+
+    def test_solve_recreates_dead_session(self) -> None:
+        payloads: list[dict] = []
+
+        def fake_post(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            if payload["cmd"] != "request.get":
+                return {"status": "ok"}
+            if sum(1 for p in payloads if p["cmd"] == "request.get") == 1:
+                raise RuntimeError(
+                    "FlareSolverr request failed: Error: Error solving the "
+                    "challenge. Message: invalid session id: session deleted "
+                    "as the browser has closed the connection"
+                )
+            return {
+                "status": "ok",
+                "solution": {
+                    "response": "<html>ok</html>",
+                    "userAgent": "Browser/1.0",
+                    "cookies": [],
+                },
+            }
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
+                "<html>ok</html>",
+            )
+
+        self.assertEqual(
+            [p["cmd"] for p in payloads],
+            ["request.get", "sessions.destroy", "sessions.create", "request.get"],
+        )
+
+    def test_solve_raises_after_exhausting_retries_without_reseeding_later(self) -> None:
+        payloads: list[dict] = []
+
+        def always_fail(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            raise RuntimeError("FlareSolverr request failed: HTTP Error 500")
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=always_fail),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            session = cav.apkmirror_session()
+            session.update(
+                {
+                    "userAgent": "",
+                    "cookies": [
+                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
+                    ],
+                }
+            )
+            with self.assertRaises(RuntimeError):
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10)
+            with self.assertRaises(RuntimeError):
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/b", 10)
+
+        gets = [p for p in payloads if p["cmd"] == "request.get"]
+        self.assertEqual(len(gets), 4)
+        self.assertIn("cookies", gets[0])
+        self.assertTrue(all("cookies" not in p for p in gets[1:]))
 
 
 class PublishIssuesTests(unittest.TestCase):

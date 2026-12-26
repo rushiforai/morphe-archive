@@ -29,16 +29,22 @@ private const val AQUA_EXT_PREFIX = "Lapp/aqua/extension/"
 private const val TAB_BAR_FLAGS = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
-// Verified MobileConfig flags for Messenger 589.0.0.118.98 (plus newer 589 build IDs).
+// Verified MobileConfig flags for Messenger 589.x and 591.1.0.72.94.
 private val FLOATING_TAB_BAR_FLAGS = setOf(
+    0x0101055000014a46L, // 591.1.0.72.94
     0x01010555000147beL, // 589.0.0.118.98
     0x0101055400014977L, // newer 589
 )
+private val FLOATING_OVERLAY_FLAGS = setOf(
+    0x0101055000004a45L, // 591.1.0.72.94
+)
 private val CHATS_SCROLL_AWAY_FLAGS = setOf(
+    0x0101038800033443L, // 591.1.0.72.94
     0x0101038b000333fbL, // 589.0.0.118.98
     0x0101038a0003344cL, // newer 589
 )
 private val CHATS_SLIDE_FLAGS = setOf(
+    0x0101038800003442L, // 591.1.0.72.94
     0x0101038b000033faL, // 589.0.0.118.98
     0x0101038a0000344bL, // newer 589
 )
@@ -97,8 +103,7 @@ private fun Instruction.writesReg(register: Int): Boolean =
         (registerA == register || (opcode.setsWideRegister() && registerA + 1 == register))
 
 private fun Method.isTabBarBuilder(): Boolean =
-    !AccessFlags.STATIC.isSet(accessFlags) &&
-        returnType.startsWith("L") &&
+    returnType.startsWith("L") &&
         parameterTypes.map { it.toString() }.let {
             it == TAB_BAR_BUILDER_PARAMS || (name == "onCreateView" && it == TAB_BAR_FRAGMENT_PARAMS)
         }
@@ -130,7 +135,8 @@ private fun Method.floatingTabBarGate(): TabBarGate? {
     val answer = result.regA() ?: return null
     if (result.opcode != Opcode.MOVE_RESULT || answer > 15) return null
     val gate = read + 2
-    if (code.getOrNull(gate)?.opcode != Opcode.IF_EQZ ||
+    val gateOp = code.getOrNull(gate)?.opcode
+    if ((gateOp != Opcode.IF_EQZ && gateOp != Opcode.IF_NEZ) ||
         code[gate].regA() != answer ||
         code.branchTarget(gate) <= gate
     ) {
@@ -198,10 +204,30 @@ private fun Method.tabBarOverlayGate(): TabBarGate? {
             skips.all { code.branchTarget(it) == column }
     }.map { it + 5 }
 
-    val gate = sites.singleOrNull() ?: return null
-    val answer = code[gate - 1].regA() ?: return null
-    if (answer > 15 || gate in jumpTargets()) return null
-    return TabBarGate(gate, answer)
+    val legacyGate = sites.singleOrNull()
+    if (legacyGate != null) {
+        val answer = code[legacyGate - 1].regA() ?: return null
+        if (answer > 15 || legacyGate in jumpTargets()) return null
+        return TabBarGate(legacyGate, answer)
+    }
+
+    // Messenger 591.x checks the overlay MobileConfig flag directly (0x0101055000004a45).
+    val flagSites = (flag + 1 until code.size - 2).filter { at ->
+        if (code[at].opcode != Opcode.CONST_WIDE || code[at].wideLit() !in FLOATING_OVERLAY_FLAGS) {
+            return@filter false
+        }
+        val call = code.getOrNull(at + 1)?.methodRef() ?: return@filter false
+        code[at + 1].opcode == Opcode.INVOKE_INTERFACE &&
+            call.definingClass == TAB_BAR_FLAGS &&
+            call.returnType == "Z" &&
+            call.parameterTypes.map { it.toString() } == listOf("J") &&
+            code.getOrNull(at + 2)?.opcode == Opcode.MOVE_RESULT
+    }
+    val overlayFlagAt = flagSites.singleOrNull() ?: return null
+    val insertAt = overlayFlagAt + 3
+    val answer = code[overlayFlagAt + 2].regA() ?: return null
+    if (answer > 15 || insertAt in jumpTargets()) return null
+    return TabBarGate(insertAt, answer)
 }
 
 /** Matches Chats page scroll-away / slide answers (both 586-588 return form and 589 either form). */
@@ -239,10 +265,19 @@ private fun Method.chatsPageEither(code: List<Instruction>): Pair<Long, TabBarGa
         return null
     }
     val yes = code.branchTarget(gate)
+    if (yes <= gate) return null
     val one = code.getOrNull(yes)?.takeIf {
-        yes > gate && it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1
-    } ?: return null
-    if (code.getOrNull(yes + 1)?.opcode != Opcode.RETURN || code[yes + 1].regA() != one.regA()) return null
+        it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1
+    }
+    if (one != null) {
+        if (code.getOrNull(yes + 1)?.opcode != Opcode.RETURN || code[yes + 1].regA() != one.regA()) return null
+    } else {
+        val ret = code.getOrNull(yes)?.takeIf { it.opcode == Opcode.RETURN } ?: return null
+        val retReg = ret.regA() ?: return null
+        val lastWrite = (yes - 1 downTo 0).firstOrNull { code[it].writesReg(retReg) } ?: return null
+        val load = code[lastWrite]
+        if (load.opcode != Opcode.CONST_4 || (load as NarrowLiteralInstruction).narrowLiteral != 1) return null
+    }
     return code[at].wideLit()!! to TabBarGate(gate, answer)
 }
 

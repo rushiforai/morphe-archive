@@ -21,6 +21,15 @@ public class ResearchLabTest {
         assertFalse(LabRequirements.supports("lab901_unknown", ids));
         assertFalse(LabRequirements.supports("lab901_watch_audio", Collections.singleton("call-recording")));
     }
+    @Test public void speakerPreferenceRequiresAnIdentifiedSoloWatch() {
+        int watch = android.bluetooth.BluetoothClass.Device.WEARABLE_WRIST_WATCH;
+        int sco = android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
+        assertTrue(DeviceTools.watchOnly(sco, watch, false));
+        assertTrue(DeviceTools.watchOnly(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET, watch, false));
+        assertFalse(DeviceTools.watchOnly(sco, watch, true));
+        assertFalse(DeviceTools.watchOnly(sco, 0, false));
+        assertFalse(DeviceTools.watchOnly(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, watch, false));
+    }
     @Test public void chatPhotoPolicyRequiresBothBindingsAndRejectsUnrelatedSources() {
         HashSet<String> ids = new HashSet<>();
         String key = "lab901d_chatphoto";

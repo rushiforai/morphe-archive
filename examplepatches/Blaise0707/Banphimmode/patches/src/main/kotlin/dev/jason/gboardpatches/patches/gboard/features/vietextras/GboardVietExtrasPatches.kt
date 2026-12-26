@@ -92,7 +92,8 @@ internal val gboardPanelHeightPatch = bytecodePatch(
     execute { mutableClass(SOFT_KEYBOARD_VIEW_CLASS).applyHeightLimit() }
 }
 
-internal val gboardVietnameseTelexSwipePatch = bytecodePatch(
+/** Also for the cursor, which has to follow the finger while the space bar is held. */
+internal val gboardTouchFilterPatch = bytecodePatch(
     description = "Lets the runtime filter SoftKeyboardView touches.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -102,7 +103,16 @@ internal val gboardVietnameseTelexSwipePatch = bytecodePatch(
         mutableClass(SOFT_KEYBOARD_VIEW_CLASS)
             .methodOrThrow("dispatchTouchEvent", listOf("Landroid/view/MotionEvent;"), "Z")
             .applyTouchFilter()
+    }
+}
 
+internal val gboardVietnameseTelexSwipePatch = bytecodePatch(
+    description = "Lets the runtime begin swipes and take them from Gboard's decoder.",
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(gboardTouchFilterPatch)
+
+    execute {
         // The bridge to the rest of the keyboard is the handler's only field that is no Context.
         val bridge = mutableClass(MOTION_EVENT_HANDLER_CLASS).fields.firstOrNull {
             it.accessFlags and AccessFlags.STATIC.value == 0 &&

@@ -41,7 +41,9 @@ internal object OverlayIdentifierEmitFingerprint : Fingerprint(
 @Suppress("unused")
 val playerEnhancementsPatch = patch(
     name = "Player enhancements",
-    description = "Adds PatchLab settings toggles to hide creator endscreen cards, hide channel watermarks, and disable autoplay countdowns.",
+    description = "Adds PatchLab settings toggles to hide creator endscreen cards, channel watermarks, " +
+        "autoplay countdowns, suggested action chips, info cards, timed reactions, seek/speedmaster " +
+        "tooltips, paid-promo overlays, and comment teasers.",
     default = true,
 ) {
     category("Player")

@@ -47,9 +47,9 @@ public abstract class LookedUpPreview implements Interceptor {
         if (link == null) return chain.proceed(request);
         if (failed.has(url)) throw new IOException("Preview failed recently: " + url);
         try {
-            String image = image(link, (method, to, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+            String image = image(link, (method, to, headers, body, timeoutMs, maxBytes) -> {
                 checkWanted(chain);
-                return transport.send(method, to, headers, body, followRedirects, timeoutMs, maxBytes);
+                return transport.send(method, to, headers, body, timeoutMs, maxBytes);
             });
             checkWanted(chain);
             // Sync's interceptor set the User-Agent it sends Reddit; the service gets the system's own.

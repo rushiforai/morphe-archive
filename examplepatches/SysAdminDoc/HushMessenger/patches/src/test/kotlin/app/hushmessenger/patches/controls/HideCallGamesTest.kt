@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -180,8 +181,13 @@ class HideCallGamesTest {
             validateControls(mapOf(HIDE_CALL_GAMES to hooks), setOf(HIDE_CALL_GAMES))
             // The one gate the call menu's Games button, the shared experiences page and the call's activity list all ask.
             val id = hooks.single().hookId()
+            // The name goes first, so only a call already named like the gate is spelled out.
+            val name = hooks.single().name
             val callers = classes.flatMap { cls -> cls.methods }.count { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == id } == true
+                method.implementation?.instructions?.any {
+                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    call != null && call.name == name && call.toString() == id
+                } == true
             }
             assertTrue(callers >= 3, "$code: $id has $callers callers")
             val gate = MutableMethod(hooks.single())

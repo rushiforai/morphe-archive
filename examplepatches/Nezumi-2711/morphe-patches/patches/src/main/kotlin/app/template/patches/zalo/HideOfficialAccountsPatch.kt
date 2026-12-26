@@ -39,6 +39,20 @@ private object ChatNotificationEntryFingerprint : Fingerprint(
     ),
 )
 
+// pzu.f(int id, Notification, myu): every app notification is posted through it, including the chat paths
+// that skip e94.f (e94.d refreshes) and server pushes with their own title (y1j.S, d4i.U0).
+private object OfficialAccountPostFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("I", "Landroid/app/Notification;", "L"),
+    filters = listOf(
+        string("notify_skipped"),
+        string("uid_changed"),
+        string("com.zing.zalo.intent.action.DELETE_NOTIFICATION"),
+        string("EXTRA_DATA_WRAP_NOTIFICATION_PENDING_INTENT"),
+    ),
+)
+
 @Suppress("unused")
 val hideOfficialAccountsPatch = patch(
     name = "Hide OA accounts in Messages",
@@ -85,7 +99,20 @@ val hideOfficialAccountsPatch = patch(
             return-void
         """.trimIndent(), ExternalLabel("nezumi_original_notification", originalStart))
 
-        registerHooks(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES, method, notification)
+        check(OfficialAccountPostFingerprint.matchAll(1..1).size == 1)
+        val post = OfficialAccountPostFingerprint.method
+        val postImpl = post.implementation!!
+        // Four parameter registers (this, id, Notification, builder) sit above v0, which is free at entry.
+        check(postImpl.registerCount > 4)
+        post.addInstructionsWithLabels(0, """
+            move-object/from16 v0, p2
+            invoke-static {v0}, $OFFICIAL_ACCOUNTS->shouldSuppressPost(Landroid/app/Notification;)Z
+            move-result v0
+            if-eqz v0, :nezumi_original_post
+            return-void
+        """.trimIndent(), ExternalLabel("nezumi_original_post", postImpl.instructions.first()))
+
+        registerHooks(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES, method, notification, post)
         attachNezumiSettings("attachOAMessages")
     }
 }

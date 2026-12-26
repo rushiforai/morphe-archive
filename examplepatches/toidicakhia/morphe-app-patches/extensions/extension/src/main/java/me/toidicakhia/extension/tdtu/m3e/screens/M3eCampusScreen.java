@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.screens;
 
+import java.util.concurrent.CountDownLatch;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Collections;
@@ -89,7 +90,8 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     public interface AccountActionCallback {
-        void onSignedOut();
+        /** {@code logoutSent} opens once the server logout request has finished. */
+        void onSignedOut(CountDownLatch logoutSent);
     }
 
     final Activity activity;
@@ -770,6 +772,22 @@ public final class M3eCampusScreen implements M3eScreen {
         portalView.destroyWebView();
         subContainer.removeAllViews();
         subContainer.setVisibility(View.GONE);
+    }
+
+    static boolean needsWebViewRestore(int mode, boolean hasPortal, boolean hasHandbook) {
+        return (mode == MODE_WEBVIEW && !hasPortal) || (mode == MODE_HANDBOOK && !hasHandbook);
+    }
+
+    /** Rebuilds a portal or handbook WebView released while the tab was hidden without detaching. */
+    public void restoreWebViewIfDestroyed() {
+        if (root == null || !needsWebViewRestore(mode, portalWebView != null, handbookWebView != null)) {
+            return;
+        }
+        if (mode == MODE_WEBVIEW) {
+            portalView.renderWebViewSubScreen();
+        } else {
+            handbookView.renderHandbook();
+        }
     }
 
     public void releaseTransientState() {

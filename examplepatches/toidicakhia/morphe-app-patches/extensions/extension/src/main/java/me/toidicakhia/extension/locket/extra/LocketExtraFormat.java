@@ -294,7 +294,7 @@ final class LocketExtraFormat {
         View decor = activityWindow != null ? activityWindow.getDecorView() : null;
         View tint = decor != null ? decor.findViewWithTag(LocketFilmStyle.TINT_TAG) : null;
         if (tint != null) {
-            tint.invalidate();
+            LocketFilmStyle.refreshPreviewTint(tint);
         }
     }
 

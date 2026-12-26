@@ -51,6 +51,8 @@ public final class SettingsBackup {
     private static final Set<String> EXCLUDED = new HashSet<>(Arrays.asList(
         NezumiPrefs.UPDATE_LAST_CHECK, NezumiPrefs.UPDATE_SKIPPED_VERSION,
         NezumiPrefs.STAR_FIRST_LAUNCH, NezumiPrefs.STAR_NEXT_DUE, NezumiPrefs.STAR_DONE, NezumiPrefs.WHATS_NEW_SEEN, NezumiPrefs.WHATS_NEW_VERSION,
+        NezumiPrefs.MICROG_NEXT_DUE, NezumiPrefs.MICROG_INSTALL_DECLINED, NezumiPrefs.MICROG_LAST_CHECK,
+        NezumiPrefs.MICROG_LATEST, NezumiPrefs.MICROG_SKIPPED_VERSION,
         NezumiPrefs.BUG_LOG_EXIT_SEEN, NezumiPrefs.SAVED_ONLINE_SHARING, NezumiPrefs.CALL_RECORDING_FOLDER,
         NezumiPrefs.LEGACY_FOLDERS_STATE, NezumiPrefs.LEGACY_FOLDERS_DONE));
     /** Exported only when the user opts in. */

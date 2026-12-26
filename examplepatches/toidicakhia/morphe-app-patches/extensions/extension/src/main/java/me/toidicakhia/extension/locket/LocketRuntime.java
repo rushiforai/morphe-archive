@@ -42,6 +42,7 @@ public final class LocketRuntime {
     private static final String STREAK_CONFIG_KEY = "streak_config";
     private static final String ACCOUNT_DATA_EXPORT_KEY = "android_user_data_export_enabled";
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
+    private static final String REWIND_EVENT_KEY = "widget_rewind_event";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
 
     /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
@@ -261,7 +262,14 @@ public final class LocketRuntime {
         if (values == null || !LocketSettings.MONTHLY_REWIND.isActive()) {
             return;
         }
-        values.put(MONTHLY_REWIND_SCHEDULE_KEY, LocketMonthlyRewind.buildScheduleJsonNow());
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        if (LocketMonthlyRewind.isLastYearsEvent(values.get(REWIND_EVENT_KEY), now)) {
+            values.remove(REWIND_EVENT_KEY);
+        }
+        String schedule = LocketMonthlyRewind.scheduleFor(values.get(MONTHLY_REWIND_SCHEDULE_KEY), now);
+        if (schedule != null) {
+            values.put(MONTHLY_REWIND_SCHEDULE_KEY, schedule);
+        }
     }
 
     public static void addBypassRecaptchaConfigConstant(Map<String, String> values) {
@@ -652,7 +660,8 @@ public final class LocketRuntime {
         }
         boolean presets = LocketSettings.PRESET_CAPTIONS.isApplied();
         boolean keepHoliday = LocketSettings.KEEP_HOLIDAY_CAPTIONS.isApplied();
-        boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive();
+        boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()
+                || LocketSettings.BATTERY_TAG.isActive();
         if (!presets && !keepHoliday && !customActive) {
             return;
         }
@@ -672,8 +681,7 @@ public final class LocketRuntime {
                 catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
             }
             catalog = LocketCaptionPresets.removeSectionByTitle(catalog, LocketCaptionPresets.CUSTOM_SECTION_TITLE);
-            JSONObject customSection = customActive ? LocketCaptionPresets.buildCustomSection(
-                    LocketCaptionPresets.resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get())) : null;
+            JSONObject customSection = customActive ? LocketCaptionPresets.buildShownSection() : null;
             if (catalog.length() == 0 && (presets || customSection != null)) {
                 // ponytail: Locket 2.6.2's built-in fallback; recheck against the host when porting.
                 // Supplying patch-only JSON would keep Locket from using this fallback itself.

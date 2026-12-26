@@ -64,6 +64,7 @@ final class GboardCustomThemeGalleryFeature implements GboardPatchesSettingsCont
 
     private View createGalleryView(
             GboardPatchesSettingsContract.FeatureHost host) {
+        CustomThemeStore.migrateLegacyPreferenceIfNeeded(host.getContext(), GboardPatchesSettings.preferences(host.getContext()), CustomThemeStore.PREF_KEY_THEMES);
         // The settings shell invokes custom view factories while applying the screen on the UI
         // thread. Keep all Android View creation and replacement behind that lifecycle seam.
         closeGallery();

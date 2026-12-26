@@ -1,6 +1,6 @@
 """Repository invariant checks that do not need a stock APK.
 
-These catch the hand-maintained drift the bump checklist in AGENTS.md describes:
+These catch the hand-maintained drift the bump checklist in docs/porting.md describes:
 versions in Constants.kt, the app handbook, verify_fingerprints.py's TARGETS, and the
 extension class descriptors embedded in patch sources.
 """

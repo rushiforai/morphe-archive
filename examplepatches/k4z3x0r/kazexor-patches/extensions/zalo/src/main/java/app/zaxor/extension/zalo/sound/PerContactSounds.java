@@ -79,49 +79,37 @@ public final class PerContactSounds extends Fragment {
     });
     private Runnable onChanged;
 
-    public static String bakedMyuClassName() { return "myu"; }
-    public static String bakedCidGetter() { return "Q"; }
+    public static String bakedMyuClassName() { return ""; }
+    public static String bakedCidGetter() { return ""; }
+    public static String bakedTypeGetter() { return ""; }
 
     public static void pushCompatBuilder(Object compatBuilder) {
-        if (compatBuilder == null) {
-            ACTIVE_CONV_ID.remove();
-            return;
-        }
+        ACTIVE_CONV_ID.remove();
+        if (compatBuilder == null) return;
         try {
             String expected = bakedMyuClassName();
-            boolean matchesType = false;
             for (Class<?> c = compatBuilder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                if (expected.equals(c.getName())) {
-                    matchesType = true;
-                    break;
-                }
-            }
-            if (!matchesType) {
-                ACTIVE_CONV_ID.remove();
+                if (!expected.equals(c.getName())) continue;
+                if (!isContactNotificationType(readModelString(c, compatBuilder, bakedTypeGetter()))) return;
+                String cid = readModelString(c, compatBuilder, bakedCidGetter());
+                if (cid != null && !cid.trim().isEmpty()) ACTIVE_CONV_ID.set(cid);
                 return;
-            }
-            Method m = null;
-            String getter = bakedCidGetter();
-            for (Class<?> c = compatBuilder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    m = c.getDeclaredMethod(getter);
-                    m.setAccessible(true);
-                    break;
-                } catch (NoSuchMethodException ignored) { }
-            }
-            if (m == null) {
-                ACTIVE_CONV_ID.remove();
-                return;
-            }
-            Object val = m.invoke(compatBuilder);
-            if (val instanceof String && !((String) val).isEmpty()) {
-                ACTIVE_CONV_ID.set((String) val);
-            } else {
-                ACTIVE_CONV_ID.remove();
             }
         } catch (Throwable ignored) {
             ACTIVE_CONV_ID.remove();
         }
+    }
+
+    private static String readModelString(Class<?> model, Object instance, String getter)
+            throws ReflectiveOperationException {
+        Method method = model.getDeclaredMethod(getter);
+        method.setAccessible(true);
+        Object value = method.invoke(instance);
+        return value instanceof String ? (String) value : null;
+    }
+
+    static boolean isContactNotificationType(String type) {
+        return "chat_1_1".equals(type) || "chat_group".equals(type);
     }
 
     public static void popCompatBuilder() {

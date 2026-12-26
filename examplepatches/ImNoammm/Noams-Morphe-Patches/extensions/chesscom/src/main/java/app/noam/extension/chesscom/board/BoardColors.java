@@ -7,8 +7,8 @@ import app.noam.extension.chesscom.Features;
 import app.noam.extension.chesscom.Utils;
 
 /**
- * Your square colours on every board. The presets are plain versions of chess.com's board themes,
- * and coordinates take the other squares' colour, as chess.com draws them.
+ * Your square colors on every board. The presets are plain versions of chess.com's board themes,
+ * and coordinates take the other squares' color, as chess.com draws them.
  */
 public final class BoardColors {
     /** Name, dark squares, light squares. */
@@ -62,12 +62,12 @@ public final class BoardColors {
         if (preferences != null) preferences.edit().putInt(DARK, dark | 0xFF000000).putInt(LIGHT, light | 0xFF000000).apply();
     }
 
-    /** Name of the app's plain-colour board background class, filled in by the patch. */
+    /** Name of the app's plain-color board background class, filled in by the patch. */
     private static String squaresClass() {
         return "";
     }
 
-    /** The theme's board background: the chosen colours instead. */
+    /** The theme's board background: the chosen colors instead. */
     public static Object background(Object original) {
         if (!enabled()) return original;
         int dark = dark(), light = light();
@@ -77,7 +77,7 @@ public final class BoardColors {
                 backgroundDark = dark;
                 backgroundLight = light;
             } catch (Throwable throwable) {
-                Utils.logError("Board colours failed", throwable);
+                Utils.logError("Board colors failed", throwable);
                 return original;
             }
         }

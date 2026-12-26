@@ -3,6 +3,40 @@
   "version": "1.0.0",
   "patches": [
     {
+      "name": "Bypass PairIP license check",
+      "description": "Skip PairIP's local installer and Play licensing check so a re-signed Track it XAPK can launch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.trkit.trackit",
+          "name": "Track it",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#68548D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Choose Canon ID sign-in browser",
       "description": "Use the selected Custom Tabs browser for both service binding and browser launch.",
       "default": false,
@@ -48,6 +82,67 @@
       ]
     },
     {
+      "name": "Disable Firebase telemetry collection",
+      "description": "Opt out of Firebase Analytics, Crashlytics and Performance data collection via AndroidManifest metadata flags.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.trkit.trackit",
+          "name": "Track it",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#68548D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Talsec freeRASP checks",
+      "description": "Prevent Talsec/freeRASP from starting integrity, root, hook and debugger checks while still acknowledging the Dart start call.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.trkit.trackit",
+          "name": "Track it",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#68548D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Optional Canon ID Login",
       "description": "Add Continue without login, remember an explicit offline choice, and preserve genuine Canon ID login.",
       "default": true,
@@ -64,6 +159,60 @@
           "targets": [
             {
               "version": "3.6.11.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove AliExpress promotions and Save More",
+      "description": "Remove the AliExpress promotion share target, Save More tab and swipe page, bottom navigation bar, drawer Extras and unread dot, Force AliExpress and promo settings, promo slides/popups/sync/routes and the disclaimer countdown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.trkit.trackit",
+          "name": "Track it",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#68548D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress outdated-version notification prompt",
+      "description": "Disable the notification openPage fallback that shows 'Please use the last update of the app to use this feature.'",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.trkit.trackit",
+          "name": "Track it",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#68548D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

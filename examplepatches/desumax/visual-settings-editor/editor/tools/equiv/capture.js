@@ -316,7 +316,7 @@ async function runStory(P, task, url) {
   servers.forEach(s => s.close());
   const file = path.join(OUT, `captures-${SIZE}-${TARGETS.join("+")}-${PART}${SHARDS > 1 ? `-shard${SHARD}of${SHARDS}` : ""}.json`);
   const sorted = Object.fromEntries(Object.keys(results).sort().map(k => [k, results[k]]));
-  fs.writeFileSync(file, JSON.stringify({ machine: `${os.platform()}-${os.arch()} chromium ${BROWSER}`, playwright: require("playwright/package.json").version, commit: (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: VE }).toString().trim(); } catch (e) { return ""; } })(), size: SIZE, targets: TARGETS, part: PART, shard: `${SHARD}/${SHARDS}`, problems, captures: sorted }, null, 1));
+  fs.writeFileSync(file, JSON.stringify({ machine: `${os.platform()}-${os.arch()} chromium ${BROWSER}`, playwright: require("playwright/package.json").version, commit: (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: WEB }).toString().trim(); } catch (e) { return ""; } })(), size: SIZE, targets: TARGETS, part: PART, shard: `${SHARD}/${SHARDS}`, problems, captures: sorted }, null, 1));
   console.log(`${Object.keys(results).length} captures (${TARGETS.join(" + ")}, ${SIZE}, ${PART}) in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${problems.length} page errors -> ${file}`);
   for (const p of problems.slice(0, 20)) console.log("  " + p);
 })().catch(e => { console.error(e); process.exit(2); });

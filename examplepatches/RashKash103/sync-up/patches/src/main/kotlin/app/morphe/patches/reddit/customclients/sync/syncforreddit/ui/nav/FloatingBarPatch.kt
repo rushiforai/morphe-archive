@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.onboarding.OnboardingOptions
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.callBeforeEachReturn
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.fabIsColoredFingerprint
 import app.morphe.patches.util.requireExtensionMethods
@@ -223,6 +224,9 @@ val floatingBarPatch = bytecodePatch(
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        // The onboarding's Navigation type page offers it where it is here.
+        OnboardingOptions.floatingBar = true
+
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$DRESS_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$RAIL_METHOD",

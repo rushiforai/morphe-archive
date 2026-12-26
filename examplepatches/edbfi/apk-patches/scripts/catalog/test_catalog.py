@@ -13,42 +13,25 @@ from render import android_string, kotlin_string, morphe_texts, outputs, render,
 class CatalogTests(unittest.TestCase):
     def setUp(self):
         editions = ["morphe", "reseam"]
-        self.option = {"id": "style", "type": "string", "default": "wide", "required": True, "title": "Style",
+        self.option = {"id": "style", "default": "wide", "title": "Style",
                        "description": "The style.",
                        "keys": {"morphe": "Style", "reseam": "style"}}
         self.patch = {"id": "layout", "name": "Set layout", "description": "Sets the layout.", "area": "layout",
-                      "default": True, "ecosystems": editions, "reseam_id": "app.edbfi.patches.test.layout.layout.setLayout",
-                      "option": [self.option], "options_text": {"all": "Select a `Style`."}}
+                      "default": True, "reseam_id": "app.edbfi.patches.test.layout.layout.setLayout",
+                      "option": [self.option], "options_text": "Select a `Style`."}
         self.app = App("test", {"app": {"name": "Test", "package": "org.example.test",
                                        "compatibility": {e: {"label": "Compatible version", "versions": ["1.0"]}
                                                          for e in editions}}, "patch": [self.patch]})
 
-    def test_option_differences(self):
-        change = {"ecosystem": "reseam", "option": "style"}
-        differences = self.patch["difference"] = [dict(change, field="type", value="other")]
-        with self.assertRaisesRegex(CatalogError, "unknown option type"):
-            check(self.app)
-        differences[0]["value"] = "int"
-        with self.assertRaisesRegex(CatalogError, "default must have type int"):
-            check(self.app)
-        differences.insert(0, dict(change, field="default", value=7))
-        differences.append(dict(change, field="description", value="Another style."))
-        check(self.app)
-        differences[0]["absent"] = False
-        with self.assertRaisesRegex(CatalogError, "absent must be true"):
-            check(self.app)
-        differences[0] = dict(change, field="default", absent=True)
-        check(self.app)
-        differences[0] = dict(change, field="default", value=None)
-        with self.assertRaisesRegex(CatalogError, "value or absent"):
-            check(self.app)
-        differences[0]["option"] = ["style"]
-        with self.assertRaisesRegex(CatalogError, "option must be text"):
-            check(self.app)
+    def test_option_defaults(self):
+        for default in (7, None):
+            with self.subTest(default=default), self.assertRaisesRegex(CatalogError, "default, all text"):
+                self.option["default"] = default
+                check(self.app)
 
     def test_note_shapes_and_overlapping_headings(self):
-        note = {"ecosystems": ["morphe"], "title": "Settings", "text": "Details."}
-        for entry in ("bad", dict(note, ecosystems=[{}]), dict(note, text=0), dict(note, title=" "),
+        note = {"title": "Settings", "text": "Details."}
+        for entry in ("bad", dict(note, text=0), dict(note, title=" "),
                       dict(note, title="Setup\n## Patches")):
             with self.subTest(entry=entry), self.assertRaisesRegex(CatalogError, "note #1"):
                 self.app.data["note"] = [entry]
@@ -57,15 +40,7 @@ class CatalogTests(unittest.TestCase):
             with self.subTest(title=title), self.assertRaisesRegex(CatalogError, "repeats a page heading"):
                 self.app.data["note"] = [dict(note, title=title)]
                 check(self.app)
-        self.patch["difference"] = [{"ecosystem": "reseam", "field": "default", "value": False}]
-        self.app.data["note"] = [dict(note, title="Differences")]
-        check(self.app)
-        self.app.data["note"][0]["ecosystems"] = ["reseam"]
-        with self.assertRaisesRegex(CatalogError, "repeats a page heading"):
-            check(self.app)
-        self.app.data["note"] = [note, dict(note, ecosystems=["reseam"])]
-        check(self.app)
-        self.app.data["note"].append(dict(note, ecosystems=["morphe", "reseam"]))
+        self.app.data["note"] = [note, note]
         with self.assertRaisesRegex(CatalogError, "repeats a page heading"):
             check(self.app)
 
@@ -75,26 +50,22 @@ class CatalogTests(unittest.TestCase):
                 self.patch["name"] = name
                 check(self.app)
         self.patch["name"] = "Set layout"
-        self.patch["difference"] = [{"ecosystem": "reseam", "field": "name", "value": "Fix\n## Patches"}]
-        with self.assertRaisesRegex(CatalogError, "single-line"):
-            check(self.app)
-        del self.patch["difference"]
-        note = {"ecosystems": ["morphe"], "title": "[Patches](#patches)", "text": "Steps."}
+        note = {"title": "[Patches](#patches)", "text": "Steps."}
         self.app.data["note"] = [note]
         check(self.app)
-        self.assertIn("### &#91;Patches&#93;(&#35;patches)", render(self.app))
+        self.assertIn("## &#91;Patches&#93;(&#35;patches)", render(self.app))
         del self.app.data["note"]
-        self.app.data["known_issue"] = [{"ecosystems": ["reseam"], "symptom": "Oops\n## Patches", "cause": "Why."}]
+        self.app.data["known_issue"] = [{"symptom": "Oops\n## Patches", "cause": "Why."}]
         with self.assertRaisesRegex(CatalogError, "symptom must be single-line"):
             check(self.app)
 
     def test_literal_hash_heading_anchors(self):
-        note = {"ecosystems": ["morphe"], "title": "Setup #", "text": "Steps."}
+        note = {"title": "Setup #", "text": "Steps."}
         self.app.data["note"] = [note, dict(note, title="Setup"), dict(note, title="Patches ##")]
         check(self.app)
         lines = render(self.app).splitlines()
-        self.assertIn("### Setup &#35;", lines)
-        self.assertIn("### Patches &#35;&#35;", lines)
+        self.assertIn("## Setup &#35;", lines)
+        self.assertIn("## Patches &#35;&#35;", lines)
 
         for title in ("Setup-", "Setup !"):
             with self.subTest(title=title), self.assertRaisesRegex(CatalogError, "repeats a page heading"):
@@ -105,25 +76,12 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "empty anchor"):
             check(self.app)
 
-    def test_shared_and_edition_options_text(self):
-        self.patch["options_text"]["morphe"] = "The same option text."
-        for name in ("Set layout", "Set-layout", "Different layout"):
-            with self.subTest(name=name):
-                self.patch["difference"] = [] if name == self.patch["name"] else [
-                    {"ecosystem": "morphe", "field": "name", "value": name}]
-                check(self.app)
-                self.assertIn(f"#### {name}", render(self.app))
-        self.patch["difference"][0]["value"] = "Patches"
-        with self.assertRaisesRegex(CatalogError, "repeats a page heading"):
-            check(self.app)
-
-    def test_literal_table_fields_and_formatted_option(self):
+    def test_literal_table_fields_and_formatted_version(self):
         self.patch["name"] = "*Set* | [layout](url)"
-        self.option["keys"]["reseam"] = "style|`"
-        self.patch["difference"] = [{"ecosystem": "reseam", "option": "style", "field": "default", "value": "https://example.test/a|b"}]
+        self.app.compatibility("reseam")["versions"] = ["https://example.test/a|b`"]
         page = render(self.app)
         self.assertIn("### &#42;Set&#42; &#124; &#91;layout&#93;(url)", page)
-        self.assertIn("Option `Style` (<code>style&#124;&#96;</code>): default | <code>https&#58;//example.test/a&#124;b</code>", page)
+        self.assertIn("Compatible version: <code>https&#58;//example.test/a&#124;b&#96;</code>", page)
 
     def test_android_escaping(self):
         for text, expected in (("rif's \"more\"", r"rif\'s \"more\""), ("a & b < c > d", "a &amp; b &lt; c &gt; d"),
@@ -134,22 +92,15 @@ class CatalogTests(unittest.TestCase):
     def test_kotlin_escaping(self):
         self.assertEqual(kotlin_string('"$HOME" isn\'t C:\\new'), r'''"\"\$HOME\" isn't C:\\new"''')
 
-    def test_generated_texts_follow_each_edition(self):
-        self.patch["difference"] = [
-            {"ecosystem": "morphe", "field": "default", "value": False},
-            {"ecosystem": "reseam", "field": "name", "value": "Set the app's layout"},
-            {"ecosystem": "reseam", "option": "style", "field": "description", "value": "Another style."}]
-        only = {"name": "Other", "description": "Does more.", "area": "layout", "default": True}
-        self.app.patches.append(dict(only, id="morpheonly", ecosystems=["morphe"]))
-        self.app.patches.append(dict(only, id="reseamonly", ecosystems=["reseam"],
-                                     reseam_id="app.edbfi.patches.test.layout.reseamonly.other"))
+    def test_generated_texts(self):
+        self.patch["name"] = "Set the app's layout"
         check(self.app)
         kotlin = morphe_texts(self.app)
         self.assertIn("""    val LAYOUT =
         CatalogPatch(
-            name = "Set layout",
+            name = "Set the app's layout",
             description = "Sets the layout.",
-            default = false,
+            default = true,
         )
 
     val LAYOUT_STYLE =
@@ -158,13 +109,10 @@ class CatalogTests(unittest.TestCase):
             description = "The style.",
         )
 """, kotlin)
-        self.assertIn("val MORPHEONLY =", kotlin)
-        self.assertNotIn("RESEAMONLY", kotlin)
         strings = ElementTree.fromstring(reseam_texts(self.app))
         self.assertEqual({string.get("name"): string.text for string in strings}, {
             "layout": r"Set the app\'s layout", "layout_description": "Sets the layout.",
-            "layout_style": "Style", "layout_style_description": "Another style.",
-            "reseamonly": "Other", "reseamonly_description": "Does more."})
+            "layout_style": "Style", "layout_style_description": "The style."})
 
     def test_generated_files_follow_the_app_editions(self):
         names = ["test.md", "Catalog.kt", "strings.xml"]

@@ -40,7 +40,7 @@ public class NativeControlsTest {
     @Test public void eachPathFallsBackToPinterestsEnglishWhenTheBuildHasNoSuchLabel() {
         Context context = RuntimeEnvironment.getApplication();
         List<String> paths = new ArrayList<>();
-        for (NativeControls.Control control : NativeControls.controls()) {
+        for (NativeControls.Control control : NativeControls.controls(context)) {
             paths.add(control.title + ": " + NativeControls.path(context, control));
         }
         assertEquals(Arrays.asList(
@@ -49,7 +49,7 @@ public class NativeControlsTest {
                 "Notifications: Settings > Notifications",
                 "Show AI content: Settings > Refine your recommendations > AI content > Show AI content",
                 "Autoplay videos on cellular data: Settings > Social permissions > Autoplay videos on cellular data"), paths);
-        NativeControls.Control privacy = NativeControls.controls().get(1);
+        NativeControls.Control privacy = NativeControls.controls(context).get(1);
         assertEquals(privacy.covers + "\nIn Pinterest: ⁨Settings > Privacy and data⁩", NativeControls.summary(context, privacy));
     }
 
@@ -62,11 +62,24 @@ public class NativeControlsTest {
         strings.put("settings_account_management_app_theme_title", new String(new char[81]).replace('\0', 'x'));
         strings.put("settings_menu_notifications", "Benachrichtigungen\nund mehr");
         Context context = withStrings(RuntimeEnvironment.getApplication(), strings);
-        List<NativeControls.Control> controls = NativeControls.controls();
+        List<NativeControls.Control> controls = NativeControls.controls(context);
         assertEquals("Einstellungen > Account management > App theme", NativeControls.path(context, controls.get(0)));
         assertEquals("Einstellungen > Datenschutz und Daten", NativeControls.path(context, controls.get(1)));
         assertEquals("Einstellungen > Notifications", NativeControls.path(context, controls.get(2)));
         assertEquals("Settings", NativeControls.label(null, new NativeControls.Step("settings_main_header_settings", "Settings")));
+    }
+
+    /** The build has Wi-Fi autoplay when it has the string: the first test's build, without it, has no such row. */
+    @Test public void wifiAutoplayIsListedOnlyWhereTheBuildHasItsLabel() {
+        Map<String, String> strings = new HashMap<>();
+        strings.put("settings_social_permissions_autoplay_wifi_title", "Videos mit WLAN automatisch abspielen");
+        Context context = withStrings(RuntimeEnvironment.getApplication(), strings);
+        List<NativeControls.Control> controls = NativeControls.controls(context);
+        assertEquals(6, controls.size());
+        assertEquals("Autoplay videos on cellular data", controls.get(4).title);
+        assertEquals("Autoplay videos on Wi-Fi", controls.get(5).title);
+        assertEquals("Settings > Social permissions > Videos mit WLAN automatisch abspielen",
+                NativeControls.path(context, controls.get(5)));
     }
 
     /**
@@ -80,13 +93,13 @@ public class NativeControlsTest {
         strings.put("settings_main_privacy_data", "Gizlilik ve veriler");
         Context context = withStrings(RuntimeEnvironment.getApplication(), strings);
         String path = "Ayarlar > Gizlilik ve veriler";
-        NativeControls.Control followed = NativeControls.controls().get(1);
+        NativeControls.Control followed = NativeControls.controls(context).get(1);
         assertEquals("Gizlilik ve veriler", followed.title);
         assertEquals(followed.covers + "\nPinterest'te: " + L10n.isolate(path), NativeControls.summary(context, followed));
 
         assertTrue(BaseSettings.HUSH_LANGUAGE.save(AppLanguage.EN));
         try {
-            NativeControls.Control privacy = NativeControls.controls().get(1);
+            NativeControls.Control privacy = NativeControls.controls(context).get(1);
             assertEquals("Privacy and data", privacy.title);
             assertNotEquals(followed.covers, privacy.covers);
             assertEquals(path, NativeControls.path(context, privacy));

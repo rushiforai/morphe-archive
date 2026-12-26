@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -260,6 +261,8 @@ final class SpotifyMixes {
             if (i > 0 && i < out.size() - 1 && out.get(i - 1)[0] == out.get(i)[0] && out.get(i + 1)[0] == out.get(i)[0]) continue;
             jumps.add(out.get(i));
         }
+        // more points than a line holds: the ones nearest the line between their neighbours go, never its ends
+        jumps = thinned(jumps, MixOverride.DRAW_MAX_POINTS);
         return jumps;
     }
 
@@ -288,6 +291,41 @@ final class SpotifyMixes {
         d.put("out", deck());
         d.put("in", deck());
         return d;
+    }
+
+    /** [pts] down to [max]: each time the point nearest the line between its neighbours goes (the first of equals), found with a heap. */
+    static List<double[]> thinned(List<double[]> pts, int max) {
+        int n = pts.size();
+        if (n <= max) return pts;
+        int[] before = new int[n], after = new int[n];
+        double[] off = new double[n];
+        // {off, point}: an entry whose off isn't the point's any more is skipped
+        PriorityQueue<double[]> heap = new PriorityQueue<>((x, y) -> x[0] != y[0] ? Double.compare(x[0], y[0]) : Double.compare(x[1], y[1]));
+        for (int i = 0; i < n; i++) {
+            before[i] = i - 1;
+            after[i] = i + 1;
+        }
+        for (int i = 1; i < n - 1; i++) heap.add(new double[]{off[i] = offLine(pts.get(i - 1), pts.get(i), pts.get(i + 1)), i});
+        for (int left = n; left > max; ) {
+            double[] top = heap.poll();
+            int i = (int) top[1];
+            if (top[0] != off[i]) continue;
+            off[i] = Double.NaN;   // gone
+            left--;
+            int a = before[i], b = after[i];
+            after[a] = b;
+            before[b] = a;
+            for (int k : new int[]{a, b}) {
+                if (k > 0 && k < n - 1) heap.add(new double[]{off[k] = offLine(pts.get(before[k]), pts.get(k), pts.get(after[k])), k});
+            }
+        }
+        List<double[]> kept = new ArrayList<>();
+        for (int i = 0; i < n; i = after[i]) kept.add(pts.get(i));
+        return kept;
+    }
+
+    private static double offLine(double[] a, double[] p, double[] b) {
+        return Math.abs(p[1] - (b[0] > a[0] ? a[1] + (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) : a[1]));
     }
 
     /** A drawing's deck with nothing in it: no curves (a map) or no points (volume's list). */

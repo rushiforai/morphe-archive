@@ -41,11 +41,12 @@ Download the latest `patches-*.mpp` bundle from [GitHub Releases](https://github
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/BakaUsopp/GodUsopp/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/BakaUsopp/GodUsopp/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 1 | `9.96.0 build 14 74904` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
+| 2 | <img src="https://publicmetadata.co.uk/co.nick.uzlji" width="24" height="24" align="absmiddle" alt=""> [**WebSankul Live**](PATCHES.md#websankul-live-conickuzlji) | 4 | `3.7.10` | [`co.nick.uzlji`](https://play.google.com/store/apps/details?id=co.nick.uzlji) |
 <!-- PATCHES_END -->
 
 ---

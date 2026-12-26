@@ -8,7 +8,7 @@ body:
     attributes:
       label: Bettercord version
       description: Stable or pre-release bundle version shown in Morphe Manager or Bettercord settings.
-      placeholder: "e.g. v0.0.13 or v0.0.14-beta.2"
+      placeholder: "e.g. v0.0.14"
     validations:
       required: true
   - type: input
@@ -16,7 +16,7 @@ body:
     attributes:
       label: Discord version
       description: Unmodified Discord APK version you patched.
-      placeholder: "e.g. 357.17 - Stable (357017)"
+      placeholder: "e.g. 359.24 - Stable (359024)"
     validations:
       required: true
   - type: input
@@ -34,6 +34,17 @@ body:
       placeholder: "e.g. Unlock Nitro themes, Quest Web Runner, Rich Presence"
     validations:
       required: true
+  - type: dropdown
+    id: display_scale
+    attributes:
+      label: Display size / font scale (optional)
+      description: Helps catch wrapping, clipped header, or tablet/foldable layout issues.
+      options:
+        - Default (1.0x)
+        - Compact / small (0.85x–0.9x)
+        - Large (1.15x–1.3x)
+        - Extra large (1.4x+)
+        - Foldable / tablet
   - type: textarea
     id: description
     attributes:

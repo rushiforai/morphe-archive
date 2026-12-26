@@ -225,11 +225,6 @@ public final class MixOverride {
         return o;
     }
 
-    /** The preset as the planner reads it ("auto" when none). */
-    public String presetOrAuto() {
-        return preset == null ? "auto" : preset;
-    }
-
     public String beatMatchOrAuto() {
         return beatMatch == null ? "auto" : beatMatch;
     }
@@ -266,7 +261,6 @@ public final class MixOverride {
                 || "sync".equals(beatMatch) || "glide".equals(beatMatch) || out != null || in != null;
     }
 
-    /** The length the window asks for in bars (a preset's own default when Auto), 0: Auto. */
     // ---------------------------------------------------------------------------------------------
     // half and double time (mix-file.md rule 4, automix.js foldFactor, foldOverride, foldNote)
 
@@ -344,6 +338,7 @@ public final class MixOverride {
         return fold(o, bpm).note;
     }
 
+    /** The length the window asks for in bars, 0: Auto. */
     public int pinnedBars() {
         if (loop()) return 0;
         return noTransition() ? 0 : bars;
@@ -428,7 +423,7 @@ public final class MixOverride {
         Object bar = p.get("bar"), sec = p.get("sec");
         if (!(sec instanceof Number)) return null;
         double s = ((Number) sec).doubleValue();
-        if (Double.isNaN(s) || Double.isInfinite(s)) return null;
+        if (!(Math.abs(s) <= 3600)) return null;   // (NaN too)
         // no bar: seconds only (editor.md §6), its beat ignored (only with a bar)
         Position r;
         if (bar == null) r = Position.secondsOnly(intOf(p.get("nudgeMs"), 0), s);
@@ -1194,7 +1189,7 @@ public final class MixOverride {
             double xd = ((Number) x).doubleValue(), vd = ((Number) v).doubleValue();
             if (Double.isNaN(xd) || Double.isInfinite(xd) || Double.isNaN(vd) || Double.isInfinite(vd)) continue;
             double cv = Math.max(lo(key), Math.min(hi(key), vd));
-            ok.add(new double[]{Math.max(0, r3(xd)), hz(key) ? Math.round(cv) : r3(cv)});
+            ok.add(new double[]{Math.max(0, Math.min(100_000, r3(xd))), hz(key) ? Math.round(cv) : r3(cv)});
         }
         ok.sort((a, b) -> Double.compare(a[0], b[0])); // stable: ties keep the order drawn
         List<double[]> kept = new ArrayList<>();

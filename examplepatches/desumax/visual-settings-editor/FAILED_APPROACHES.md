@@ -6,6 +6,11 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-25 · performance: drawing the page unseen before the first opening grows in
+- **Tried:** the page waits at opacity .004 instead of 0, so that its first drawing is done before the growth (first opening only).
+- **What happened:** emulator, 5 pairs: longest pause 420 to 323 ms, but the editor comes 0.9 s later. L-31 in OPTIMIZATION_LEDGER.md.
+- **Also:** a page address with `#` is "not found" for the app's `serve()`, so the editor came only with its 2.5 s fallback; no headless check sees that.
+
 ## 2026-12-24 · performance: giving the installed editor other files over DevTools
 - **Tried:** `Fetch.enable` on the app's page address, to time two versions without building an app (tools/device/open.js).
 - **Why it failed:** the app answers its editor's requests itself, and DevTools never sees them: both versions were the
@@ -394,3 +399,20 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **What worked / rule:** film the motions of the last release and the new version on a stepped clock and lay them side by side before a
   release with speed work; compare duration and curve of every animation too. The look and the motion stay, only their cost may change.
   `dec25-speed-work-leaves-the-motions-as-they-were`.
+
+## 2026-12-25 · four ideas for the rest of a tap (figures: OPTIMIZATION_LEDGER.md L-26, L-27)
+- **Tried on paper or in a copy, each measured first:** not drawing the preview when it would come out the same; gathering the glass's reads per frame; one shared
+  frame loop; no drawing ahead while a finger rests on the screen.
+- **Why not:** only a quarter of repeated changes come out the same, for 2 of 29 ms; the reads are the layout the frame needs anyway; one pass a frame is
+  about 1 ms at a quarter of the speed; the browser gives no idle time under a finger, so that rule did nothing.
+- **Rule:** in a trace, a forced layout that comes first in its frame costs nothing extra. Only one after a write in the same frame does.
+
+## 2026-12-25 · handing the Morphe and YouTube card colours out by rule (figures: OPTIMIZATION_LEDGER.md L-28, L-29)
+- **Tried:** what sped up Glass (a colour written only on the boxes that paint it) for the card colours of the other two designs, 68 selectors; and keeping packed bullet lists.
+- **Why not:** a part named by a changed rule costs about four times one that only inherits, so naming hundreds gives the gain back. Bullets: nothing measurable.
+- **Rule:** hand a changing colour out by rule only where few parts use it. And "it cannot be avoided" (L-26) needs the test too: stub the work out and measure the ceiling.
+
+## 2026-12-25 · timing with the page's own 60 Hz assumption
+- **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.
+- **Why it failed:** on a 120 Hz display the page never got the 10 ms of idle time it asked for, so nothing was made ready there, and no check noticed.
+- **Rule:** check anything that waits for idle time on a fast display too: `bench.js --gpu --hz <n>` on this computer's screen, or the emulator at 120 Hz.

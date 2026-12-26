@@ -71,46 +71,44 @@ private fun hideReelLikes() {
 
     // Reject the liked-by row during selection so Instagram can pick the next
     // social context or display the timestamp on its own.
-    runCatching {
-        val likedBy = Fingerprint(
-            name = "<clinit>",
-            filters = listOf(
-                string("EFFECT_USED_BY_FRIENDS"),
-                string("liked_by"),
-                string("LIKED_BY", location = MatchAfterImmediately()),
-                methodCall(name = "<init>", parameters = listOf("Ljava/lang/String;", "I", "Ljava/lang/String;")),
-                fieldAccess(opcode = Opcode.SPUT_OBJECT, location = MatchAfterImmediately()),
-            ),
-        ).instructionMatches.last().fieldReference
-        val selector = Fingerprint(
-            parameters = listOf(USER_SESSION_CLASS, MEDIA_CLASS_NAME, "L", "Ljava/lang/String;", "Ljava/lang/String;"),
-            returnType = "L",
-            filters = listOf(
-                string("mutual_follower"),
-                fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT),
-                opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
-                // When the server supplies no candidates, the same selector can synthesize a liked-by row.
-                opcode(Opcode.IF_EQZ),
-                fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
-                opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
-            ),
-        ).match()
-        val method = selector.method
-        for (gate in listOf(selector.instructionMatches[3], selector.instructionMatches[2])) {
-            val reject = method.getInstruction<BuilderOffsetInstruction>(gate.index).target.location.index
-            // The tested candidate (or fallback eligibility result) is consumed by
-            // this branch. Both successors overwrite it before its next read.
-            val scratch = gate.instruction.registersUsed.first()
-            method.addInstructions(
-                gate.index + 1,
-                """
-                $HIDE_REEL_LIKES
-                move-result v$scratch
-                if-nez v$scratch, :reject
-                """.trimIndent(),
-                ExternalLabel("reject", method.getInstruction(reject)),
-            )
-        }
+    val likedBy = Fingerprint(
+        name = "<clinit>",
+        filters = listOf(
+            string("EFFECT_USED_BY_FRIENDS"),
+            string("liked_by"),
+            string("LIKED_BY", location = MatchAfterImmediately()),
+            methodCall(name = "<init>", parameters = listOf("Ljava/lang/String;", "I", "Ljava/lang/String;")),
+            fieldAccess(opcode = Opcode.SPUT_OBJECT, location = MatchAfterImmediately()),
+        ),
+    ).instructionMatches.last().fieldReference
+    val selector = Fingerprint(
+        parameters = listOf(USER_SESSION_CLASS, MEDIA_CLASS_NAME, "L", "Ljava/lang/String;", "Ljava/lang/String;"),
+        returnType = "L",
+        filters = listOf(
+            string("mutual_follower"),
+            fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT),
+            opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
+            // When the server supplies no candidates, the same selector can synthesize a liked-by row.
+            opcode(Opcode.IF_EQZ),
+            fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
+            opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+        ),
+    ).match()
+    val method = selector.method
+    for (gate in listOf(selector.instructionMatches[3], selector.instructionMatches[2])) {
+        val reject = method.getInstruction<BuilderOffsetInstruction>(gate.index).target.location.index
+        // The tested candidate (or fallback eligibility result) is consumed by
+        // this branch. Both successors overwrite it before its next read.
+        val scratch = gate.instruction.registersUsed.first()
+        method.addInstructions(
+            gate.index + 1,
+            """
+            $HIDE_REEL_LIKES
+            move-result v$scratch
+            if-nez v$scratch, :reject
+            """.trimIndent(),
+            ExternalLabel("reject", method.getInstruction(reject)),
+        )
     }
 }
 
@@ -150,54 +148,52 @@ private fun hideStoryLikes() {
         "invoke-static/range {v$view .. v$view}, $PREF_DESCRIPTOR->hideStoryLikeContainer(Landroid/view/View;)V",
     )
 
-    runCatching {
-        val component = storyComponentType("StoryLikeButtonViewComponent")
-        val regular = storyBindingFingerprint(
-            component,
-            filters = listOf(
-                opcode(Opcode.CHECK_CAST),
-                fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
-                opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-                fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterImmediately()),
-                opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-                methodCall(
-                    definingClass = component,
-                    opcode = Opcode.INVOKE_DIRECT,
-                    parameters = listOf("Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"),
-                    returnType = "V",
-                    location = MatchAfterImmediately(),
-                ),
+    val component = storyComponentType("StoryLikeButtonViewComponent")
+    val regular = storyBindingFingerprint(
+        component,
+        filters = listOf(
+            opcode(Opcode.CHECK_CAST),
+            fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            methodCall(
+                definingClass = component,
+                opcode = Opcode.INVOKE_DIRECT,
+                parameters = listOf("Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"),
+                returnType = "V",
+                location = MatchAfterImmediately(),
             ),
-        ).match()
-        val sponsoredBinder = Fingerprint(
-            name = "<init>",
-            filters = listOf(string("SponsoredStoriesLikeButtonBinder#bindView")),
-        ).originalMethod.definingClass
-        val sponsored = Fingerprint(
-            parameters = List(3) { "Ljava/lang/Object;" },
-            returnType = "V",
-            filters = listOf(
-                checkCast(sponsoredBinder),
-                opcode(Opcode.INSTANCE_OF),
-                fieldAccess(definingClass = sponsoredBinder, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-                opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-                opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
-                methodCall(name = "setVisibility", parameters = listOf("I"), returnType = "V", location = MatchAfterImmediately()),
-            ),
-        ).match()
+        ),
+    ).match()
+    val sponsoredBinder = Fingerprint(
+        name = "<init>",
+        filters = listOf(string("SponsoredStoriesLikeButtonBinder#bindView")),
+    ).originalMethod.definingClass
+    val sponsored = Fingerprint(
+        parameters = List(3) { "Ljava/lang/Object;" },
+        returnType = "V",
+        filters = listOf(
+            checkCast(sponsoredBinder),
+            opcode(Opcode.INSTANCE_OF),
+            fieldAccess(definingClass = sponsoredBinder, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+            methodCall(name = "setVisibility", parameters = listOf("I"), returnType = "V", location = MatchAfterImmediately()),
+        ),
+    ).match()
 
-        for ((binding, branch) in listOf(regular to regular.instructionMatches[2], sponsored to sponsored.instructionMatches[3])) {
-            val visible = branch.instruction.registersUsed.single()
-            if (binding.instructionMatches[1].instruction.registersUsed.first() != visible) {
-                throw PatchException("Unexpected story like visibility branch")
-            }
-            binding.method.addInstructions(
-                branch.index,
-                """
-                invoke-static {v$visible}, $PREF_DESCRIPTOR->showStoryLikeButton(Z)Z
-                move-result v$visible
-                """.trimIndent(),
-            )
+    for ((binding, branch) in listOf(regular to regular.instructionMatches[2], sponsored to sponsored.instructionMatches[3])) {
+        val visible = branch.instruction.registersUsed.single()
+        if (binding.instructionMatches[1].instruction.registersUsed.first() != visible) {
+            throw PatchException("Unexpected story like visibility branch")
         }
+        binding.method.addInstructions(
+            branch.index,
+            """
+            invoke-static {v$visible}, $PREF_DESCRIPTOR->showStoryLikeButton(Z)Z
+            move-result v$visible
+            """.trimIndent(),
+        )
     }
 }

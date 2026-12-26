@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.hushmessenger.patches.useClasses
 import app.hushmessenger.patches.withPatcherContext
 import app.morphe.patcher.patch.PatchException
@@ -316,7 +317,7 @@ class SaveStoriesTest {
                 val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
                 activeProfile = controlProfileFor(code)
                 val classes = StockFixtureCache.classes(apk)
-                val discovered = findControls(classes)
+                val discovered = stockControls(classes)
                 validateControls(discovered, setOf("save_stories"))
                 val original = discovered.getValue("save_stories").single()
                 assertEquals(activeProfile.hooks.getValue("save_stories"), setOf(original.hookId()), code)

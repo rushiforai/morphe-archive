@@ -12,7 +12,7 @@ object Constants {
         description = "The PBS app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2638C4,
-        targets = listOf(AppTarget("5.27.0")),
+        targets = listOf(AppTarget("5.27.0"), AppTarget("5.28.0", versionCode = 515814)),
         formFactor = FormFactor.TV,
     )
 }

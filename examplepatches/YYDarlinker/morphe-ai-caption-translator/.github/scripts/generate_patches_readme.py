@@ -108,6 +108,8 @@ def versions_table(targets):
         if ver is None:
             continue
         label = f"🧪&nbsp;{ver}" if t.get("isExperimental") else ver
+        if ver == "21.47.485":
+            label += " (2.7.0 only)"
         cells.append(label)
 
     if not cells:

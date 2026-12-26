@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner.png"><img src="docs/banner.svg" alt="Rambler Bangla v44.1.0 — Offline Voice (Beta), On-Device Bangla AI (Qwen3), Localized Digits &amp; 70 Morphe 2.6 Patches for Gboard 18.5.4" width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner.png"><img src="docs/banner.svg" alt="Rambler Bangla v44.3.2 — Offline Voice (Beta), On-Device Bangla AI (Qwen3), Localized Digits &amp; 70 Morphe 2.6 Patches for Gboard 18.5.4" width="100%"></picture></p>
 
 <p align="center"><b>On-device 3-mode Bangla voice typing, a free-floating Voice Orb, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.</b></p>
 
@@ -19,18 +19,18 @@
   <a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
 </p>
 
-> **`v44.1.0` (Production Complete)** for Gboard `18.5.4` (`arm64-v8a`), verified on Android 15. Runs 100% on-device by default with zero telemetry, zero required API keys, and zero APKs in git (core 3-mode Bangla voice typing needs zero downloads; **Offline Voice Mode** is clearly labeled **Beta** (`Offline (Beta)`) using upgraded `SayedShaun/bangla-zipformer-onnx` INT8 + automatic keyboard-language engine sync, **Auto Translation** works out-of-the-box via zero-key Google Translate or optional On-Device NMT packs with Undo-on-typing cleanup beside `⇄ <LANG>`, Bangla symbol/digit pads localize `১–৯, ০`, and full opt-in **On-Device Bangla AI (#191)** adds optional `llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads with opt-in RAM-only Notification/Accessibility context and writing-style injection; optional off-by-default BYOK AI sends text only if explicitly enabled).
+> **`v44.3.2` (Production Complete)** for Gboard `18.5.4` (`arm64-v8a`), verified on Android 15. Runs 100% on-device by default with zero telemetry, zero required API keys, and zero APKs in git (core 3-mode Bangla voice typing needs zero downloads; **Offline Voice Mode** is clearly labeled **Beta** (`Offline (Beta)`) using upgraded `SayedShaun/bangla-zipformer-onnx` INT8 + automatic keyboard-language engine sync, **Auto Translation** works out-of-the-box via zero-key Google Translate or optional On-Device NMT packs with Undo-on-typing cleanup beside `⇄ <LANG>`, Bangla symbol/digit pads localize `১–৯, ০`, and full opt-in **On-Device Bangla AI (#191)** adds optional `llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads with opt-in RAM-only Notification/Accessibility context and writing-style injection; optional off-by-default BYOK AI sends text only if explicitly enabled).
 
 ## Install
 
 Installs side-by-side alongside stock Gboard as `com.aidev2024.ramblerbangla` with its own **`র`** icon:
 
-- **Signed APK (recommended):** Download `RamblerBangla-v44.1.0-gboard-18.5.4-arm64-v8a.apk` from **[Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in 1 tap under **Settings → About → App updates**.
+- **Signed APK (recommended):** Download `RamblerBangla-v44.3.2-gboard-18.5.4-arm64-v8a.apk` from **[Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in 1 tap under **Settings → About → App updates**.
 - **Self-patch via Morphe Manager:** Add **[this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)** (`patches-bundle.json`), pick official Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**.
 
 ## 3-Keyboard Bangla Dictation
 
-<p align="center"><img src="docs/assets/bangla-modes-waveforms.png" alt="Rambler Bangla v44.1.0 — 3-Mode On-Device Bangla Engine &amp; 56 Zero-Alloc Waveforms" width="100%"></p>
+<p align="center"><img src="docs/assets/bangla-modes-waveforms.png" alt="Rambler Bangla v44.3.2 — 3-Mode On-Device Bangla Engine &amp; 56 Zero-Alloc Waveforms" width="100%"></p>
 
 Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboards** under **Languages** (`<1 ms` on-device, zero extra downloads):
 
@@ -42,7 +42,7 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 
 ## Features
 
-<p align="center"><img src="docs/assets/orb-toolbar-showcase.png" alt="Rambler Bangla v44.1.0 — Reorderable Floating Voice Toolbar, Circular Orb with Auto-Hide Split Wings &amp; GTA 5 Radial Wheel" width="100%"></p>
+<p align="center"><img src="docs/assets/orb-toolbar-showcase.png" alt="Rambler Bangla v44.3.2 — Reorderable Floating Voice Toolbar, Circular Orb with Auto-Hide Split Wings &amp; GTA 5 Radial Wheel" width="100%"></p>
 
 | Area | Capabilities |
 | --- | --- |
@@ -54,7 +54,7 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 | **Productivity & Typing** | Localized Bengali digits keypad (`১–৯, ০` on Bangla `?১২৩` → `১২৩৪`, preserving ASCII phone/PIN `LatinNumberKeyboard`), Personalized Strip 2.0 (`@`, `#`, `/snippets`, live macros), inline Calculator 2.0, flagship Pixel/S25 Language Model predictions ON by default, Per-App Autocorrect Disable, Unlimited Clipboard + drag reorder (`1–10` columns), Row Swipe Undo/Redo, Ridmik Spacebar swipe, and full opt-in SwiftKey Mode (1:1 strip Shift/Caps Lock cycling, Spacebar center commit/quick predict, Backspace suggestion undo, auto-cap "I", shortcuts & stats). |
 | **Privacy, Theme & OTA** | Zero telemetry, fail-closed password/PIN/OTP/incognito/banking/MFS & Direct Boot CE isolation, AMOLED `#000000`, Frosted Glass, 1-tap JSON/ZIP backup, and `SHA256SUMS.txt`-verified in-app updates. |
 
-<p align="center"><img src="docs/feature-showcase.svg" alt="Rambler Bangla v44.1.0 — 6-pillar visual feature overview" width="100%"></p>
+<p align="center"><img src="docs/feature-showcase.svg" alt="Rambler Bangla v44.3.2 — 6-pillar visual feature overview" width="100%"></p>
 
 <details>
 <summary><b>Browse all 70 included Morphe 2.6 patches (Gboard 18.5.4)</b></summary>
@@ -69,8 +69,10 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 
 ## Roadmap
 
-**Status: Completed (`v44.1.0`, 2026-12-19)** — latest production release for Gboard `18.5.4`:
+**Status: Completed (`v44.3.2`, 2026-12-26)** — latest production release for Gboard `18.5.4`:
 
+- **Clipboard History Search & Gboard Theme Picker Marking ([`v44.3.2`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.3.2)):** Adds live clipboard history search from a Search button in the clipboard panel header (tap a result to copy it back to the clipboard), and syncs Gboard's theme picker checkmark with the active Rambler Day/Night theme slot so it marks the theme that is actually drawn.
+- **SwiftKey Punctuation Isolation & Patch-Page Scroll Restore ([`v44.2.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.2.0)):** SwiftKey-mode punctuation presses no longer read the InputConnection unless Smart space trim or Auto-capitalize "I" is enabled, and space trimming finishes composing text before deleting a separator; Rambler patch-page scroll positions survive async re-renders and are restored after layout.
 - **Offline Voice (Beta), Zipformer2 Bangla, Undo Fixes, Bengali Digits Keypad & Full On-Device Bangla AI ([`v44.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.1.0)):** Marks Offline Voice Mode clearly as **Beta** (`Offline (Beta)` selector, `BETA` badge & notice in Studio, Hub & Hex inline menu); upgrades Bangla Offline ASR to `SayedShaun/bangla-zipformer-onnx` INT8 (`zipformer-bn-v2-int8`, `CC BY-SA 4.0`) with **`Auto (Follows keyboard)`** engine sync; fixes Translation & AI Rewrite Undo chip auto-dismiss on typing/edits/cursor moves, trailing-space Undo revert, and compact `↺ Undo:` clearance beside `⇄ <LANG>`; localizes Bengali digits (`১–৯, ০`) on Bangla symbol/digit pads (`?১২৩` → `১২৩৪`) while keeping ASCII phone/PIN `LatinNumberKeyboard`; and completes Issue **`#191`** opt-in **On-Device Bangla AI** (`llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads, RAM-only Notification & read-only Accessibility context, context-aware Bangla suggestions, personal writing-style injection, and expanded banking/MFS + OTP/PIN guards).
 - **Offline Voice Mode v2 Unlocked, Decoupled Auto Translation, On-Device Bangla AI v1 & 53% Overhaul ([`v42.0.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v42.0.0)):** Publicly unlocks **Offline Voice Mode v2** with 3 clear speech models (`Zipformer Bangla`, `Parakeet`, `Whisper Small Q5_1`), clean pill-free waveform header, isolated `:offline_voice` worker, live preview OFF by default + Flutter composing hygiene, and auto keyboard-language routing; decouples **Auto Translation** into its own top-level section with zero-key Google Translate fallback, optional On-Device NMT packs, Bengali Unicode retry, and a compact inline **`⇄ <LANG>`** badge beside the mic; adds strictly opt-in **On-Device Bangla AI v1 (#191)**; and compacts tracked source code by over 50% with full parity.
 - **Offline Voice Mode Temporarily Gated as "Coming soon" & Auto-Rescue ([`v41.1.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v41.1.1)):** Keeps `Offline` visibly placed but grayed out and non-activatable as **Coming soon** in **Settings → Voice typing**, **Rambler Enhancements**, and the Translate sheet while Offline ASR, keyboard mic-icon switching, and unified Rambler+ Floating Voice Toolbar / Circular Orb UI parity are completed end-to-end; automatically rescues anyone previously set to `Offline` back to **Rambler+**; and removes the redundant 3-way mode selector inside Offline Studio plus the raw JSON runtime status dialog.

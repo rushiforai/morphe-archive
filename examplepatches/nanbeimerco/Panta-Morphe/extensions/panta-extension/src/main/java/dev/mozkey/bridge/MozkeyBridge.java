@@ -78,7 +78,7 @@ public final class MozkeyBridge {
         if (bound) {
             Settings.attach(context);
             MeltypeBridge.init(context);
-            UserDictTracker.syncToMeltype(context);
+            UserDictTracker.sync(context);
             try {
                 nativeBindMeltype(MeltypeBridge.class);
             } catch (UnsatisfiedLinkError e) {
@@ -86,6 +86,7 @@ public final class MozkeyBridge {
             }
             prepareZenz(context, dir);
             StockEngine.storeDefaults(context);
+            StockEngine.startForCandidates(context);
             StockEngine.probeIfAsked(context);
         }
     }
@@ -164,10 +165,9 @@ public final class MozkeyBridge {
         return null;
     }
 
-    static void reloadZenz(Context context) {
-        if (!bound || context == null) return;
-        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-        prepareZenz(app, DataAssets.dataDir(app));
+    /** After a model was installed, when none is in use. Not on the main thread. */
+    static void loadZenz(Context app) {
+        if (bound) setUpZenz(app, DataAssets.dataDir(app));
     }
 
     /**
@@ -175,33 +175,45 @@ public final class MozkeyBridge {
      * main thread; the engine reports zenz unavailable until then.
      */
     private static void prepareZenz(Context context, File dir) {
-        new Thread(() -> {
-            try {
-                File model = DataAssets.resolveZenzModel(context);
-                if (model == null || !model.isFile()) {
-                    zenzReady = false;
-                    trace("zenz model not installed");
-                    return;
-                }
-                String libPath = resolveZenzLibPath(context, dir);
-                if (libPath == null) {
-                    zenzReady = false;
-                    trace("libzenz.so not found");
-                    return;
-                }
-                nativeSetZenzRuntime(libPath, model.getAbsolutePath(), 4);
-                zenzReady = true;
-                trace("zenz runtime ready");
-            } catch (Throwable t) {
+        new Thread(() -> setUpZenz(context, dir), "mozkey-zenz-setup").start();
+    }
+
+    private static void setUpZenz(Context context, File dir) {
+        try {
+            File model = DataAssets.resolveZenzModel(context);
+            if (model == null || !model.isFile()) {
                 zenzReady = false;
-                trace("zenz runtime unavailable: " + t);
+                trace("zenz model not installed");
+                return;
             }
-        }, "mozkey-zenz-setup").start();
+            String libPath = resolveZenzLibPath(context, dir);
+            if (libPath == null) {
+                zenzReady = false;
+                trace("libzenz.so not found");
+                return;
+            }
+            nativeSetZenzRuntime(libPath, model.getAbsolutePath(), 4);
+            zenzReady = true;
+            trace("zenz runtime ready");
+        } catch (Throwable t) {
+            zenzReady = false;
+            trace("zenz runtime unavailable: " + t);
+        }
     }
 
     /** Settings for the engine: "config_field=value" lines (see {@link Settings}). */
     static void setSettings(String text) {
         if (bound) nativeSetSettings(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Whether Gboard's bar is hidden until a segment is selected, and whether registered words raise it. */
+    static void rowState(boolean hidden, boolean wordsRaise) {
+        if (bound) nativeRowState((hidden ? 1 : 0) | (wordsRaise ? 2 : 0));
+    }
+
+    /** The user's registered words: lines "reading TAB word TAB 1 for a shortcut". */
+    static void rowWords(String text) {
+        if (bound) nativeRowWords(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** Delay (ms) of a command the engine wants run later, or -1; reads once. */
@@ -215,6 +227,10 @@ public final class MozkeyBridge {
     }
 
     private static native void nativeSetSettings(byte[] text);
+
+    private static native void nativeRowState(int state);
+
+    private static native void nativeRowWords(byte[] text);
 
     private static native void nativeSetZenzRuntime(String libPath, String modelPath, int threads);
 
@@ -401,6 +417,9 @@ public final class MozkeyBridge {
     }
 
     /** The next MOVE_CURSOR from Gboard puts the cursor at the end of segment [index] (-1: none). */
+    /** requestCursorEnd's index for "where the user tapped last" (mozcjni.cc kCursorTapped). */
+    static final int CURSOR_TAPPED = (1 << 20) + 1;
+
     static void requestCursorEnd(int index) {
         if (bound) nativeRequestCursorEnd(index);
     }
@@ -561,6 +580,39 @@ public final class MozkeyBridge {
 
     private static native void nativeReloadWords();
 
+    /**
+     * The user registered [value] as [reading]: it comes first, also when it was registered before
+     * and another word was picked for its reading then (the engine keeps that).
+     */
+    static void wordAdded(String reading, String value) {
+        if (!bound) return;
+        try {
+            nativeWordAdded(reading.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+        reloadWords();
+    }
+
+    private static native void nativeWordAdded(byte[] reading, byte[] value);
+
+    /**
+     * The particle [value] ends with by the grammar of its conversion (木を: を), "" when it is one
+     * word (又は), null when the engine does not know it.
+     */
+    static String wordPart(String value, String reading) {
+        if (!bound || value.isEmpty() || reading.isEmpty()) return null;
+        try {
+            String s = utf8(nativeWordPart(value.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                reading.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return s.startsWith("=") ? s.substring(1) : null;
+        } catch (UnsatisfiedLinkError e) {
+            return null;
+        }
+    }
+
+    private static native byte[] nativeWordPart(byte[] value, byte[] reading);
+
     /** True while Shift-English (temporary ASCII) is active inside the sentence. */
     static boolean temporaryAscii() {
         return bound && nativeTemporaryAscii();
@@ -605,7 +657,10 @@ public final class MozkeyBridge {
 
     private static native boolean nativeRunThreeZenz();
 
-    /** -1 / 1 when an arrow key fixed the sentence at its left / right edge; reads once. */
+    /**
+     * -1 / 1 when an arrow key fixed the sentence at its left / right edge, 2 when Backspace did
+     * at its head; reads once.
+     */
     static int takeEdgeMove() {
         return bound ? nativeTakeEdgeMove() : 0;
     }
@@ -639,6 +694,43 @@ public final class MozkeyBridge {
     }
 
     private static native void nativeIgnoreMove(int offset);
+
+    /**
+     * SoftCommit.pokeCursor tells Gboard of a move to [offset] for a request of the strip: once
+     * the request is served, the engine drops such a move.
+     */
+    static void ignorePoke(int offset) {
+        if (!bound) return;
+        try {
+            nativeIgnorePoke(offset);
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeIgnorePoke(int offset);
+
+    /** 1: a request of the strip still waits for its poke, 0: none, -1: the engine is at work. */
+    static int pokeState() {
+        if (!bound) return 0;
+        try {
+            return nativePokeState();
+        } catch (UnsatisfiedLinkError e) {
+            return 0;
+        }
+    }
+
+    private static native int nativePokeState();
+
+    /** The strip's requests whose poke never came are given up. */
+    static void dropPokeRequests() {
+        if (!bound) return;
+        try {
+            nativeDropPokeRequests();
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeDropPokeRequests();
 
     /** True while the engine's cursor is inside the sentence (not at its end). */
     static boolean cursorInside() {

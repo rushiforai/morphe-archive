@@ -24,13 +24,13 @@ Tap the button below, or manually add this repository URL to **Morphe Manager** 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/hfbauman/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**50 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/hfbauman/morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**51 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Colgate Connect**](PATCHES.md#colgate-connect-comcolgatehum) | 5 | `2.27.0` | [`com.colgate.hum`](https://play.google.com/store/apps/details?id=com.colgate.hum) |
 | 2 | [**HotWired**](PATCHES.md#hotwired-comhotwiredmec) | 2 | `1.1.4` | [`com.hotwired.mec`](https://play.google.com/store/apps/details?id=com.hotwired.mec) |
-| 3 | [**Waze**](PATCHES.md#waze-comwaze) | 43 | `5.29.5.0`, `experimental 5.30.0.0`, `experimental 5.30.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
+| 3 | [**Waze**](PATCHES.md#waze-comwaze) | 44 | `5.29.5.0`, `experimental 5.30.0.0`, `experimental 5.30.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 <!-- PATCHES_END -->
 
 ## Building locally

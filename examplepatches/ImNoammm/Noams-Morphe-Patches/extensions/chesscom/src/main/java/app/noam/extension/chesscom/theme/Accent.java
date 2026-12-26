@@ -1,9 +1,12 @@
 package app.noam.extension.chesscom.theme;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Build;
 
 import app.noam.extension.chesscom.Features;
+import app.noam.extension.chesscom.Utils;
 
 /**
  * The newer screens build every green from one palette of twelve shades (green300 is the brand
@@ -14,7 +17,7 @@ public final class Accent {
     /** The older screens' accent (@color/green). */
     private static final int LEGACY_GREEN = 0xFF85A94B;
 
-    /** Name, colour. */
+    /** Name, color. */
     public static final String[][] PRESETS = {
         {"Chess.com green", "#81B64C"},
         {"Ocean", "#3D9BE9"},
@@ -36,7 +39,9 @@ public final class Accent {
         0xFF5D9948, 0xFF45753C, 0xFF305730, 0xFF204227, 0xFF1C3724, 0xFF162921,
     };
 
-    private static final String COLOR = "accent_color";
+    private static final String COLOR = "accent_color", WALLPAPER = "accent_wallpaper";
+    /** The phone's color as it was when the app started: like any accent, a new one shows after a restart. */
+    private static int wallpaperColor;
 
     private Accent() {}
 
@@ -46,12 +51,28 @@ public final class Accent {
 
     public static int color() {
         SharedPreferences preferences = Features.preferences();
-        return preferences == null ? CHESS_GREEN : preferences.getInt(COLOR, CHESS_GREEN);
+        if (preferences == null) return CHESS_GREEN;
+        return matchesWallpaper() ? wallpaperColor : preferences.getInt(COLOR, CHESS_GREEN);
     }
 
     public static void setColor(int color) {
         SharedPreferences preferences = Features.preferences();
-        if (preferences != null) preferences.edit().putInt(COLOR, color | 0xFF000000).apply();
+        if (preferences != null) preferences.edit().putInt(COLOR, color | 0xFF000000).remove(WALLPAPER).apply();
+    }
+
+    /** Whether the accent is the color Android takes from the wallpaper (Android 12 and later). */
+    public static boolean matchesWallpaper() {
+        SharedPreferences preferences = Features.preferences();
+        Context context = Utils.context();
+        if (Build.VERSION.SDK_INT < 31 || context == null || !preferences.getBoolean(WALLPAPER, false)) return false;
+        // About as light as chess.com's green, so what is written on it stays as readable.
+        if (wallpaperColor == 0) wallpaperColor = context.getColor(android.R.color.system_accent1_400);
+        return true;
+    }
+
+    public static void matchWallpaper(boolean match) {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putBoolean(WALLPAPER, match).apply();
     }
 
     /** The accent, or chess.com's green when it is off (for our own screens). */
@@ -60,7 +81,7 @@ public final class Accent {
     }
 
     /**
-     * A green of the palette as a Compose colour (green25 to green900), swapped for the accent's
+     * A green of the palette as a Compose color (green25 to green900), swapped for the accent's
      * shade; the green itself says which shade it is.
      */
     public static long palette(long original) {
@@ -76,7 +97,7 @@ public final class Accent {
         return shade(color(), shade);
     }
 
-    /** The twelve shades for an accent colour, lightest to darkest (for previews). */
+    /** The twelve shades for an accent color, lightest to darkest (for previews). */
     public static int[] ladder(int accent) {
         int[] ladder = new int[SHADES.length];
         for (int i = 0; i < ladder.length; i++) ladder[i] = shade(accent, i);
@@ -93,7 +114,7 @@ public final class Accent {
         return Color.rgb(r, g, b);
     }
 
-    /** An older screen's colour: its green becomes the accent shade; alpha is kept. */
+    /** An older screen's color: its green becomes the accent shade; alpha is kept. */
     static int legacy(int color) {
         if (!enabled()) return color;
         int opaque = color | 0xFF000000;

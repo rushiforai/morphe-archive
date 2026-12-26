@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.1** (`main`) · **17 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **17 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## VKontakte (com.vkontakte.android)
 
-**Supported versions:** `10.0`
+**Supported versions:** `10.4`
 
 | Patch | Details |
 |---|---|
@@ -17,8 +17,8 @@
 | **Customize navigation bar** | Adds a full tab customization screen for the bottom navigation bar, allowing tabs such as Clips, Services (Hub), Music, Friends and others to be shown or hidden. |
 | **Disable audio ads** | Disables audio ads in the VK music player by routing to the built-in stub ads component. |
 | **Disable telemetry** | Disables MyTracker analytics. VK's internal AppStartReporter / BaseAnalyticsSender are intentionally left intact because they carry notification-sync/heartbeat traffic (stubbing them made the unread badge stick and delayed message pushes). |
-| **Fix file upload hang** | Fixes VK 10.0 file uploads hanging or failing: streams upload bodies to EOF, resolves content:// file sizes, bypasses the Knet/Cronet HTTP/2 upload path and sends uploads through OkHttp over HTTP/1.1 without Connection: close. |
 | **Fix push notifications** | Sends the official package name and signing certificate in Firebase requests, so a re-signed or cloned app gets an FCM token and receives push notifications in the background. |
+| **Hide VK Donut** | Hides VK Donut cards, banners, and tabs on community and user profile pages. |
 | **Hide chat list banners** | Removes promotional and info banners above the chat list (for example "Подарок ко Дню хоккея", friends birthday banners, promo links and midscreen banners). |
 | **Hide clips ads** | Removes commercial video ads, market promos, and sponsored content from VK Clips. |
 | **Hide feed ads** | Hides sponsored posts, promo articles, and recommended mini-apps in newsfeed. |

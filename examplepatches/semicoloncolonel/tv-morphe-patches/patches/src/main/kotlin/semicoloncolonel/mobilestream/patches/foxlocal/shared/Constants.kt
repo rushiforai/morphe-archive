@@ -5,18 +5,17 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
 import semicoloncolonel.mobilestream.patches.shared.misc.requireNativeLibsPatch
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
         name = "Fox Local",
         packageName = "com.fox.fts.android",
-        description = "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x031840,
         // The phone build shares the package name but has its own version
         // names (7.22.0) and codes.
-        targets = listOf(AppTarget("2.18.1", versionCode = 202610272), devTarget("2.19.1", versionCode = 202611202)),
+        targets = listOf(AppTarget("2.18.1", versionCode = 202610272), AppTarget("2.19.1", versionCode = 202611202), AppTarget("2.19.2", versionCode = 202612031), AppTarget("2.19.3", versionCode = 202612081)),
         formFactor = FormFactor.TV,
     )
 

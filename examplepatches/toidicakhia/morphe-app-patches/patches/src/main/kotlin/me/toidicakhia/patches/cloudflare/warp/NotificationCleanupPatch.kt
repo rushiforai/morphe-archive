@@ -2,11 +2,14 @@ package me.toidicakhia.patches.cloudflare.warp
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 private const val PATCH = "Quiet VPN notification"
@@ -48,5 +51,26 @@ val notificationCleanupPatch = patch(
         val absoluteIndex = stringIndex + importanceIndex
         val register = (instructions[absoluteIndex] as OneRegisterInstruction).registerA
         method.replaceInstruction(absoluteIndex, "const/4 v$register, 0x1")
+
+        // Android raises IMPORTANCE_MIN channels to LOW for foreground service notifications,
+        // so also clear the sound, vibration and badge fields on the created channel.
+        val constructorIndex = instructions.indexOfFirst { instruction ->
+            instruction is ReferenceInstruction &&
+                (instruction.reference as? MethodReference)?.let {
+                    it.definingClass == "Landroid/app/NotificationChannel;" && it.name == "<init>"
+                } == true
+        }
+        if (constructorIndex < 0) {
+            throw PatchException("$PATCH: NotificationChannel constructor not found")
+        }
+        method.addInstructions(
+            constructorIndex + 1,
+            """
+                const/4 v1, 0x0
+                invoke-virtual {v0, v1, v1}, Landroid/app/NotificationChannel;->setSound(Landroid/net/Uri;Landroid/media/AudioAttributes;)V
+                invoke-virtual {v0, v1}, Landroid/app/NotificationChannel;->enableVibration(Z)V
+                invoke-virtual {v0, v1}, Landroid/app/NotificationChannel;->setShowBadge(Z)V
+            """.trimIndent(),
+        )
     }
 }

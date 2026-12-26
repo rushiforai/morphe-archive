@@ -1,3 +1,55 @@
+## [0.40.2](https://github.com/stivencop-lab/PatchLab/compare/v0.40.1...v0.40.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **youtube-tv:** route GMS SecurityException to INTERNAL_ERROR path and bind to TV core ([c7f0a2f](https://github.com/stivencop-lab/PatchLab/commit/c7f0a2faaaa97147391b03ceac00703727c32725))
+
+## [0.40.1](https://github.com/stivencop-lab/PatchLab/compare/v0.40.0...v0.40.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **youtube-tv:** evita el cierre por SecurityException de GmsClient ([2c6db98](https://github.com/stivencop-lab/PatchLab/commit/2c6db98ba3d628a8278ef02d0fe4baf05e4b822b))
+
+## [0.40.0](https://github.com/stivencop-lab/PatchLab/compare/v0.39.0...v0.40.0) (2026-12-25)
+
+### ✨ New Features
+
+* **youtube-tv:** add crash-guard prefs, Cobalt bridge contract, and low-RAM HTTP client ([a4627ae](https://github.com/stivencop-lab/PatchLab/commit/a4627ae81dd308dfd3e98aae1261b5ef26e39112))
+* **youtube-tv:** add v3 runtime, adaptive fast-path script, and dialog fixes ([b028390](https://github.com/stivencop-lab/PatchLab/commit/b0283902fad8960b9449ffdc351c6d7556f6a30f))
+* **youtube-tv:** support 8.08.300 patches, manifest flags, and Cobalt stub ([9734145](https://github.com/stivencop-lab/PatchLab/commit/97341456c783acf16fffe5aaca693c538cd6ee63))
+
+## [0.39.0](https://github.com/stivencop-lab/PatchLab/compare/v0.38.0...v0.39.0) (2026-12-25)
+
+### ✨ New Features
+
+* **music/aidj:** add DjScriptBank with 6 personas and 13 rotating radio segments (3/4) ([80a113d](https://github.com/stivencop-lab/PatchLab/commit/80a113d388c8be2e4521f8fe88dda24f2f7ae63f))
+* **music/aidj:** add host personas, cliché list, and higher sampling variety (1/4) ([cce61b1](https://github.com/stivencop-lab/PatchLab/commit/cce61b17b5a9a853ea7b115f1fb2eff097b527cf))
+* **music/aidj:** add persona, name frequency, and rotating segment directives (4/5) ([0c9d889](https://github.com/stivencop-lab/PatchLab/commit/0c9d8896d5cfc9e21343a36d6c0932f027f9dcd2))
+* **music/aidj:** AI DJ v4.0 console sheet (6/7) ([29de25d](https://github.com/stivencop-lab/PatchLab/commit/29de25df269f1b576a1c311a4305a14f8ad4be81))
+* **music/aidj:** AI DJ v4.0 settings dialog (7/7) ([326bced](https://github.com/stivencop-lab/PatchLab/commit/326bced1107ff8b7f544389c6c8700eaf7a1d3a6))
+* **music/aidj:** persist name-mention cooldown and script feedback history (2/4) ([96f5648](https://github.com/stivencop-lab/PatchLab/commit/96f564856a0e030d5869a95dcd87728750170f38))
+* **music/aidj:** wire DjScriptBank, regenerateSpeechNow, and lastSpokenScript in orchestrator (5/7) ([60f8546](https://github.com/stivencop-lab/PatchLab/commit/60f8546bb7cf12396c2f3339290a7f506d16a700))
+
+## [0.38.0](https://github.com/stivencop-lab/PatchLab/compare/v0.37.0...v0.38.0) (2026-12-25)
+
+### ✨ New Features
+
+* **music:** support 9.51.51, migrate to Morphe MicroG 8.0+, harden privacy and Cronet (1/2) ([86a91cd](https://github.com/stivencop-lab/PatchLab/commit/86a91cd763b38ca46b33624d334bc825870c480f))
+* **music:** support 9.51.51, migrate to Morphe MicroG 8.0+, harden privacy and Cronet (2/2) ([8ccab30](https://github.com/stivencop-lab/PatchLab/commit/8ccab30d3ea23deaa00beff923f227a53b2107f8))
+* **youtube:** add AI Voice Dubbing package and patch definition ([2ec46b0](https://github.com/stivencop-lab/PatchLab/commit/2ec46b08600da58ed27a006e6510e5da2edb8745))
+* **youtube:** add AI Voice Dubbing settings UI and dialogs in PatchLabMenu ([03b6071](https://github.com/stivencop-lab/PatchLab/commit/03b60713882b79034051d474afa5b696eada6d9f))
+* **youtube:** wire AI Voice Dubbing into AudioEngine, PlayerController, and PatchLabPrefs ([7f68d4f](https://github.com/stivencop-lab/PatchLab/commit/7f68d4fb1681548f1b31e09fac5b3d8ded069a7c))
+
+## [0.37.0](https://github.com/stivencop-lab/PatchLab/compare/v0.36.0...v0.37.0) (2026-12-25)
+
+### ✨ New Features
+
+* **youtube:** add ad pre-filter, Litho guards, and Cronet quicHint multi-site hook (2/4) ([ab897dd](https://github.com/stivencop-lab/PatchLab/commit/ab897dd70ad591f684e1825d8be6209080bf12cf))
+* **youtube:** add bilingual toggles for overlays, Playables, and Smart Feed (4b/4) ([1f95f5f](https://github.com/stivencop-lab/PatchLab/commit/1f95f5f7079a18a8a539c05153229f18e529b4a1))
+* **youtube:** fix forced-upgrade/clipboard hooks, harden analytics, and optimize Perf/SmartFeed/Prefs (3/4) ([8c8640b](https://github.com/stivencop-lab/PatchLab/commit/8c8640b1c9a2505db3c33555a4bae8d3bb6d5655))
+* **youtube:** migrate GmsCore support to Morphe MicroG (app.morphe.android.gms) with notice (4a/4) ([fd98042](https://github.com/stivencop-lab/PatchLab/commit/fd98042acc77a3d7ab4d132cfef6f7e3ec491282))
+* **youtube:** support 21.51.370, add Playables patch, overlay toggles, and Litho short-circuits (1/4) ([6d8d744](https://github.com/stivencop-lab/PatchLab/commit/6d8d744287b73404e3b3332f775f7aa23a894210))
+
 ## [0.36.0](https://github.com/stivencop-lab/PatchLab/compare/v0.35.0...v0.36.0) (2026-12-25)
 
 ### ✨ New Features

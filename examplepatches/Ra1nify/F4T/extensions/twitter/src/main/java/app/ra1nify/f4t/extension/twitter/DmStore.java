@@ -1672,7 +1672,60 @@ final class DmStore {
                     closeQuietly(c);
                 }
             }
-            if (hasTable(db, "dm_raw_message_events")
+            boolean readBlockedFromConversationKeys = false;
+            if (hasTable(db, "dm_conversation_key_versions")) {
+                Cursor c = null;
+                try {
+                    c = db.rawQuery(
+                            "SELECT COUNT(DISTINCT conversation_id) "
+                                    + "FROM dm_conversation_key_versions",
+                            null);
+                    if (c.moveToFirst() && !c.isNull(0)) {
+                        status.encryptedConversationCount = c.getInt(0);
+                    }
+                } finally {
+                    closeQuietly(c);
+                }
+                if (hasColumn(db, "dm_conversation_key_versions",
+                        "blocked_by_private_key_version")) {
+                    readBlockedFromConversationKeys = true;
+                    Cursor c2 = null;
+                    try {
+                        c2 = db.rawQuery(
+                                "SELECT DISTINCT blocked_by_private_key_version "
+                                        + "FROM dm_conversation_key_versions "
+                                        + "WHERE blocked_by_private_key_version IS NOT NULL",
+                                null);
+                        while (c2.moveToNext()) {
+                            if (!c2.isNull(0)) {
+                                long v = parseLongSafe(c2.getString(0));
+                                if (v > 0L && !status.blockedByVersions.contains(v)) {
+                                    status.blockedByVersions.add(v);
+                                }
+                            }
+                        }
+                        Collections.sort(status.blockedByVersions,
+                                Collections.<Long>reverseOrder());
+                    } finally {
+                        closeQuietly(c2);
+                    }
+                    Cursor c3 = null;
+                    try {
+                        c3 = db.rawQuery(
+                                "SELECT COUNT(DISTINCT conversation_id) "
+                                        + "FROM dm_conversation_key_versions "
+                                        + "WHERE blocked_by_private_key_version IS NOT NULL",
+                                null);
+                        if (c3.moveToFirst() && !c3.isNull(0)) {
+                            status.blockedConversationCount = c3.getInt(0);
+                        }
+                    } finally {
+                        closeQuietly(c3);
+                    }
+                }
+            }
+            if (!readBlockedFromConversationKeys
+                    && hasTable(db, "dm_raw_message_events")
                     && hasColumn(db, "dm_raw_message_events", "blocked_by_private_key_version")) {
                 Cursor c = null;
                 try {

@@ -15,6 +15,7 @@ public final class PhaseAiSettings {
     public static final String TELEMETRY = "telemetry";
     public static final String SESSION_REPLAY = "session_replay";
     public static final String GROK_APP_OPEN_PAYWALL = "grok_app_open_paywall";
+    public static final String GROK_HIDE_PREMIUM_REMINDERS = "grok_hide_premium_reminders";
     public static final String BING_TIER = "bing_tier";
     public static final String GATED_MODELS = "gated_models";
     public static final String MINIMAX_SENSORS = "minimax_sensors";
@@ -78,7 +79,7 @@ public final class PhaseAiSettings {
     // one path and rejected by another.
     private static final Set<String> BOOLEAN_KEYS = new LinkedHashSet<>(java.util.Arrays.asList(
             DEBUG_MENU, WATERMARK, PROMOTIONS, TELEMETRY, SESSION_REPLAY,
-            GROK_APP_OPEN_PAYWALL, ADS, GATED_MODELS, MINIMAX_SENSORS,
+            GROK_APP_OPEN_PAYWALL, GROK_HIDE_PREMIUM_REMINDERS, ADS, GATED_MODELS, MINIMAX_SENSORS,
             MINIMAX_WEB_TELEMETRY, MINIMAX_NETWORK_LOG, MINIMAX_BUNDLED_WEB_ASSETS,
             SHOW_SUBSCRIPTION,
             FIREBASE_ANALYTICS, AWS_ANALYTICS, PUSH_NOTIFICATIONS,

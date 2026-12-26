@@ -27,6 +27,7 @@ Select the supported app file and apply the patches.
 | Copy prompt | Add a post menu item with the app's copy icon that copies the current media prompt; it is shown only for finished, non-moderated media (not while generation is loading, failed or moderated, so Retry stays visible) and hidden when the prompt is empty. No seed field was found in the 1.2.66 model. Not tested on a device. | Enabled |
 | Move post like and share to overflow menu | Move enabled Like (Heart) and Share buttons out of the primary Imagine post action bar and into the top section of the 3-dots overflow menu (leaving disabled slots in place). Checked on a phone with 1.2.66. | Enabled |
 | Video playback speed | Add a frosted-glass playback speed button (cycling `1x`, `1.25x`, `1.5x`, `2x`, `0.5x`, `0.75x`) to the left of the video progress bar in the Imagine media viewer, shrinking the progress bar horizontally so both sit on one row, preserve the selected speed across video-to-video swipes, and reset the shared video player back to `1x` when the last active video seekbar disposes. Checked on a phone with 1.2.66. | Enabled |
+| Persistent media zoom | Keep pinch-to-zoom scale (up to `5x`) on images and videos in the Imagine media viewer after releasing fingers instead of snapping back, support smooth one-finger and two-finger panning clamped to viewport bounds while locking horizontal/vertical page swipes, and smoothly reset zoom to `1x` on double-tap or Back. Checked on a phone with 1.2.66. | Enabled |
 | Compact Imagine prompt controls | Shrink the Imagine prompt bar Agent button to a compact 36dp circular icon button and always show the Image/Video mode switch across the Imagine feed (including unfocused states) and the expanded media viewer prompt editor (including video posts, uploaded/library photos, and active Agent mode), while keeping the passive media viewer prompt pill collapsed so generated media keeps its full height. Exposes separate patch-time options for the icon-only Agent button and the always-visible Image/Video switch. Checked on a phone with 1.2.66. | Enabled |
 | Unlock all image modes for single media | Always show all five multi-media frame and reference modes (`First frame`, `Intermediate frame`, `Last frame`, `Loop`, `Reference`) in the 3-dots menu of an attached or viewed image in video creation, even when only one image is present, unlock aspect-ratio chips for single-image `Reference` across the Imagine feed and media viewer, and route single-image `Last frame`, `Loop`, `Intermediate frame`, `Reference`, and uploaded-photo submissions through Grok's multi-frame/R2V submission pipelines. Checked on a phone with 1.2.66. | Enabled |
 | Retry moderated generations | Show the app's own Retry button next to Copy prompt and Dismiss on moderated Imagine image-edit and generation error screens, re-sending the stored request through Grok's built-in retry flow. Server-side moderation is unchanged, so a retried request can be moderated again. Not tested on a device. | Enabled |
@@ -59,7 +60,10 @@ prepared for download, not completed downloads.
   GitHub Actions, was applied to the `1.2.66-release.00` `.apkm` with Morphe
   Manager 2.12.0 (Patcher 2.9.1) on a phone, and the maintainer confirmed all
   features working on device, including the four new Imagine patches and `Auto
-  retry busy generations` (which is now enabled by default).
+  retry busy generations` (which is now enabled by default). Prerelease
+  `v1.6.0-dev.1` added `Persistent media zoom` (verified offline with `MediaZoomHelper`
+  unit tests and `dexlib2`/`smali` `DexPool` round-trip against `1.2.66-release.00`)
+  and was confirmed working on a phone by the maintainer.
 - For `1.2.65-release.00` (versionCode `11265200`), the targets were re-mapped
   from 1.2.62 by static review of decoded smali and resources. The maintainer
   then built the patches (commit `ac85616`), applied them to the 1.2.65 `.apkm`
@@ -137,6 +141,12 @@ prepared for download, not completed downloads.
   viewer composition (staying active across video-to-video swipes in the viewer)
   and resets Grok's Activity-wide `ExoPlayer` singleton to `1x` when the viewer's
   video seekbar disposes.
+- Persistent media zoom applies to the Imagine media viewer (`Ljc/e;->x`), which
+  renders both images and videos through the shared `Ljc/q0;` graphics layer.
+  While zoomed (`> 1.01x`), viewer chrome stays hidden, horizontal and vertical
+  pagers are locked so dragging pans the media instead of switching pages, and
+  double-tapping the media, pinching back down to `~1x`, or pressing Back
+  animates back to `1x`. Checked on a phone with 1.2.66 (`v1.6.0-dev.1`).
 - Selecting `Compact Imagine prompt controls` or `Unlock all image modes for
   single media` runs the unnamed `AllowImagePostVideoModePatch.kt` dependency.
   It lets finished, non-moderated image posts (including uploaded/library

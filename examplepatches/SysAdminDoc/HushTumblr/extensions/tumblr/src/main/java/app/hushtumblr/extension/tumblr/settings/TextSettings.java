@@ -39,6 +39,12 @@ public final class TextSettings {
     public static final StringSetting TAG_SETS = new StringSetting("hushtumblr_tag_sets", "");
 
     /**
+     * The name {@link Settings#FILL_READER_NAME} shows for Y/N, one line ({@link
+     * app.hushtumblr.extension.tumblr.ui.ReaderName#clean}). Empty leaves Y/N as written.
+     */
+    public static final StringSetting READER_NAME = new StringSetting("hushtumblr_reader_name", "");
+
+    /**
      * The bottom bar's tabs by their names in Tumblr's tab enum, comma separated, first tab first
      * ({@link app.hushtumblr.extension.tumblr.ui.BottomBarTabs}). Empty keeps Tumblr's order. Read
      * once a run, when Tumblr builds its tab list.
@@ -80,6 +86,13 @@ public final class TextSettings {
      * to an app on one phone only.
      */
     public static final StringSetting SAVE_FOLDER = new StringSetting("hushtumblr_save_folder", "");
+
+    /**
+     * The folder {@link AutoExport} keeps a copy of the settings file in, written the same way as
+     * {@link #SAVE_FOLDER}. Empty means auto-export is off. It stays out of a settings file for the
+     * same reason: Android opens a folder to an app on one phone only.
+     */
+    public static final StringSetting AUTO_EXPORT_FOLDER = new StringSetting("hushtumblr_auto_export_folder", "");
 
     /**
      * How big {@link Settings#TEXT_SIZE} makes Tumblr's text, as a percentage of the phone's font size:

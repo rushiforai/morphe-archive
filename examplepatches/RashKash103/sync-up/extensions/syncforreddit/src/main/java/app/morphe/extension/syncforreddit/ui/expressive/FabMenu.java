@@ -106,6 +106,7 @@ public final class FabMenu {
     private static void toggle(LinearLayout surface) {
         Menu menu = menus.get(surface);
         if (menu == null) return;
+        app.morphe.extension.syncforreddit.ui.haptics.Haptics.button(surface);
         if (menu.open) close(surface);
         else open(surface);
     }

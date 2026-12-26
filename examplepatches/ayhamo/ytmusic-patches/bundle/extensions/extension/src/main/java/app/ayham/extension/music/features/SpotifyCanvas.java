@@ -183,11 +183,7 @@ final class SpotifyCanvas {
     /** Pathfinder's "canvas" query (Metrolist 460a3168a): data.trackUnion.canvas.url when trusted. */
     private static String canvasQuery(String trackId, boolean signed) throws Exception {
         JSONObject answer = query("canvas", CANVAS_HASH, new JSONObject().put("trackUri", "spotify:track:" + trackId), signed);
-        JSONObject data = answer.optJSONObject("data");
-        JSONObject track = data == null ? null : data.optJSONObject("trackUnion");
-        JSONObject canvas = track == null ? null : track.optJSONObject("canvas");
-        Object url = canvas == null ? null : canvas.opt("url");
-        return url instanceof String && trusted((String) url) ? (String) url : null;
+        return canvasOf(app.ayham.extension.music.automix.Json.parse(answer.toString()));
     }
 
     private static JSONObject query(String operation, String hash, JSONObject variables) throws Exception {

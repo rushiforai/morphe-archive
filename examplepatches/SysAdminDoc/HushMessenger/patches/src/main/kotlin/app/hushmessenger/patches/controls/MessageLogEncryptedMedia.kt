@@ -151,14 +151,17 @@ private fun Method.encryptedMediaSite(): EncryptedMediaSite? {
     return EncryptedMediaSite(check, attachment, decision, store, landing, register, guards)
 }
 
-/** 589 loads the tag as a literal, 590 through a Redex string table. */
-private fun ClassDef.loadsEncryptedTranslatorTag() = methods.any { method ->
+/**
+ * The classes with a method that loads the translator's tag: 589 as a literal, 590 through a Redex string table. It rides
+ * findControls' walk, so it reads code the walk decoded once, and the build's string tables are in place before the walk.
+ */
+internal val encryptedTranslatorClasses = classCheck { _, method ->
     method.implementation?.instructions?.toList()?.indexOfAnchor(ENCRYPTED_TRANSLATOR_TAG)?.let { it >= 0 } == true
 }
 
 /** The translator's one method with that block, in the one class that logs as the translator. */
 internal fun findMessageLogMedia(classes: Iterable<ClassDef>): List<Method> {
-    val found = classes.filter { it.loadsEncryptedTranslatorTag() }.flatMap { type -> type.methods.filter { it.encryptedMediaSite() != null } }
+    val found = encryptedTranslatorClasses.classes(classes).flatMap { type -> type.methods.filter { it.encryptedMediaSite() != null } }
     return listOfNotNull(found.singleOrNull())
 }
 

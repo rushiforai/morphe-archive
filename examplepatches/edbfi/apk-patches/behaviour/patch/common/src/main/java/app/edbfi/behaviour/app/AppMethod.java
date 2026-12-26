@@ -2,9 +2,10 @@
 package app.edbfi.behaviour.app;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A method of the app, by its name in the one build the patches support, which was the app's last. R8 chose most of
@@ -74,17 +75,18 @@ public final class AppMethod {
         /** The SourceFile attribute of the method's class, or null. */
         String sourceFile();
 
-        /** The string literals the method loads. */
-        Collection<String> literals();
-
-        /** The string literals every method of its class loads. */
-        Collection<String> classLiterals();
+        /** Literals loaded by this method, or by its whole class, read only until the proof is complete. */
+        Iterable<String> literals(boolean inClass);
     }
 
     /** Why the app's method with this name isn't the one meant, or null if it is. */
     public String problem(Code code) {
         if (sourceFile != null && !sourceFile.equals(code.sourceFile())) return this + " isn't from " + sourceFile;
-        if (literals.isEmpty() || (inClass ? code.classLiterals() : code.literals()).containsAll(literals)) return null;
+        if (literals.isEmpty()) return null;
+        Set<String> missing = new HashSet<>(literals);
+        for (String literal : code.literals(inClass)) {
+            if (missing.remove(literal) && missing.isEmpty()) return null;
+        }
         return (inClass ? owner : this) + " doesn't hold " + literals;
     }
 

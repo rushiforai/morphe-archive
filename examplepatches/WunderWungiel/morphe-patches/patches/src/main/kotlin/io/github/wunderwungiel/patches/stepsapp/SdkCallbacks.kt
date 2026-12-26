@@ -150,7 +150,7 @@ internal object SdkCallbacks {
         """),
         receiver("Landroidx/glance/appwidget/MyPackageReplacedReceiver;", "eYp6imCr1pTNPpIY", """
             new-instance v0, Lix7;
-            const/16 v1, 0x13
+            const/16 v1, 0x16
             invoke-direct {v0, v1}, Lix7;-><init>(B)V
             invoke-static {p1, v0}, Lhge;->N(Landroid/content/Context;Lkotlin/jvm/functions/Function1;)Z
             move-result v0

@@ -64,6 +64,7 @@ public class SyncUpScreen extends pa.d {
     private static final Class<?>[] GROUPS = {
             Group1.class, Group2.class, Group3.class, Group4.class,
             Group5.class, Group6.class, Group7.class, Group8.class,
+            Group9.class, Group10.class, Group11.class, Group12.class,
     };
 
     /** @return How many groups this build can carry, which the patch is held to. */
@@ -161,5 +162,25 @@ public class SyncUpScreen extends pa.d {
     /** @noinspection unused */
     public static final class Group8 extends SyncUpScreen {
         @Override protected int which() { return 8; }
+    }
+
+    /** @noinspection unused */
+    public static final class Group9 extends SyncUpScreen {
+        @Override protected int which() { return 9; }
+    }
+
+    /** @noinspection unused */
+    public static final class Group10 extends SyncUpScreen {
+        @Override protected int which() { return 10; }
+    }
+
+    /** @noinspection unused */
+    public static final class Group11 extends SyncUpScreen {
+        @Override protected int which() { return 11; }
+    }
+
+    /** @noinspection unused */
+    public static final class Group12 extends SyncUpScreen {
+        @Override protected int which() { return 12; }
     }
 }

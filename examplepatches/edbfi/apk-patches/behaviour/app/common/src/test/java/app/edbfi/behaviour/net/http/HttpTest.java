@@ -55,9 +55,9 @@ public class HttpTest {
     }
 
     @Test
-    public void neverReadsTheBodyOfARedirectItDoesntFollow() throws Exception {
+    public void givesARedirectBackUnfollowedAndUnread() throws Exception {
         try (ServerSocket server = answering("302 Found", "Location: /next\r\n", 1024 * 1024)) {
-            Http.Reply reply = Http.send("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);
+            Http.Reply reply = send(server, 16);
             assertEquals(302, reply.status);
             assertEquals("/next", reply.header("Location"));
             assertEquals(0, reply.body.length);
@@ -65,20 +65,19 @@ public class HttpTest {
     }
 
     @Test
-    public void neverReadsTheBodyOfAnErrorWhenAskedForA200sOnly() throws Exception {
+    public void neverReadsTheBodyOfAnError() throws Exception {
         try (ServerSocket server = answering("503 Service Unavailable", "", 1024 * 1024)) {
-            Http.Reply reply = Http.send("GET", url(server), Collections.emptyMap(), null, true, 5_000, 16, true);
+            Http.Reply reply = send(server, 16);
             assertEquals(503, reply.status);
             assertEquals(0, reply.body.length);
         }
     }
 
     @Test
-    public void neverReadsTheBodyOfA200WhenAskedForHeadersOnly() throws Exception {
-        try (ServerSocket server = answering("200 OK", "Location: /a\r\nlocation: /b\r\n", 1024 * 1024)) {
-            Http.Reply reply = Http.headersOnly(url(server), Collections.emptyMap(), 5_000);
+    public void neverReadsTheBodyOfA200ForALimitOfNone() throws Exception {
+        try (ServerSocket server = answering("200 OK", "", 1024 * 1024)) {
+            Http.Reply reply = send(server, 0);
             assertEquals(200, reply.status);
-            assertEquals(2, reply.headers("Location").size());
             assertEquals(0, reply.body.length);
         }
     }
@@ -86,7 +85,7 @@ public class HttpTest {
     @Test
     public void refusesALargerFinalAnswer() throws Exception {
         try (ServerSocket server = answering("200 OK", "", 17)) {
-            Http.send("GET", url(server), Collections.emptyMap(), null, false, 5_000, 16);
+            send(server, 16);
             fail("Read a body past the limit");
         } catch (Http.TooLarge expected) {
             // An IOException like any failed request: answer() makes it the server's answer.
@@ -96,12 +95,16 @@ public class HttpTest {
     @Test
     public void answersALargerFinalAnswerAsTheServers() throws Exception {
         try (ServerSocket server = answering("200 OK", "", 17)) {
-            Http.answer(Http.NETWORK, "GET", url(server), Collections.emptyMap(), false, 5_000, 16);
+            Http.answer(Http.NETWORK, "GET", url(server), Collections.emptyMap(), 5_000, 16);
             fail("Read a body past the limit");
         } catch (IllegalStateException expected) {
             // Not an IOException, which callers such as Imgur's and Tenor's take for a lost connection.
             assertTrue(expected.getCause() instanceof Http.TooLarge);
         }
+    }
+
+    private static Http.Reply send(ServerSocket server, int maxBytes) throws IOException {
+        return Http.NETWORK.send("GET", url(server), Collections.emptyMap(), null, 5_000, maxBytes);
     }
 
     /** A server that answers one request with this status, extra header lines and a body of that many bytes. */

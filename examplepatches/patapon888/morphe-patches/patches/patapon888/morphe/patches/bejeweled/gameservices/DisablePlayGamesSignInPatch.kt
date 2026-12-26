@@ -1,11 +1,11 @@
 package patapon888.morphe.patches.bejeweled.gameservices
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 
@@ -28,7 +28,7 @@ private object GetApiClientFingerprint : Fingerprint(definingClass = GAME_HELPER
 /**
  * The Play Games SDK signs in by itself when PlayGamesInitProvider starts it with the app.
  */
-private val removePlayGamesInitProviderPatch = resourcePatch {
+private val removePlayGamesInitProviderPatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val providers = document.getElementsByTagName("provider")
@@ -45,7 +45,7 @@ private val removePlayGamesInitProviderPatch = resourcePatch {
  * The lifecycle callbacks that insist on a finished setup are allowed through.
  */
 @Suppress("unused")
-val disablePlayGamesSignInPatch = bytecodePatch(
+val disablePlayGamesSignInPatch = patch(
     name = "Disable Play Games sign-in",
     description = "Stops the game from signing in to Google Play Games and showing its pop-up at launch."
 ) {

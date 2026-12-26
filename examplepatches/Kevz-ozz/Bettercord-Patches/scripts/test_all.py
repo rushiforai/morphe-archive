@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified one-command Bettercord quality & APK verification runner (parallel fast gates)."""
+"""Unified one-command Bettercord quality & APK verification runner (parallel fast gates + CI mode)."""
 import argparse
 import concurrent.futures
 import glob
@@ -45,15 +45,19 @@ def find_oxlint() -> str | None:
     return str(cand) if cand.is_file() else None
 
 
-def run_step(name, cmd, env):
+def run_step(name, cmd, env, failures=None):
     t0 = time.time()
     print(f"\n==> {name}", flush=True)
     res = subprocess.run(cmd, cwd=ROOT, env=env)
     dt = time.time() - t0
     if res.returncode != 0:
         print(f"[FAIL] {name} ({dt:.1f}s, exit {res.returncode})")
+        if failures is not None:
+            failures.append((name, res.returncode, dt))
+            return False
         sys.exit(res.returncode)
     print(f"[PASS] {name} ({dt:.1f}s)")
+    return True
 
 
 def check_i18n_parity(runner: str):
@@ -74,6 +78,53 @@ def check_i18n_parity(runner: str):
     return True, f"{len(keys)} keys x {len(files)} locales OK"
 
 
+def run_ci_suite(env):
+    """Exact authoritative preflight suite shared by GitHub Actions (build.yml) and local dev.
+
+    Collects exit codes across all gates so every failure is printed in a single run.
+    """
+    py = sys.executable
+    failures = []
+    run_step("Signing self-test", [py, "scripts/sign_bundle.py", "--self-test"], env, failures)
+    run_step("JS syntax check (bootstrap.js)", ["node", "-c", "patches/src/main/resources/bettercord/bootstrap.js"], env, failures)
+    run_step("Modular JS & version sync", [py, "scripts/bc_tool.py", "check-sync"], env, failures)
+    run_step("Release notes check", [py, "scripts/release_notes.py", "--check"], env, failures)
+    run_step("Release metadata parity check", [py, "scripts/sync_release_meta.py", "--check"], env, failures)
+    t0 = time.time()
+    print("\n==> i18n parity check", flush=True)
+    ok_i18n, msg_i18n = check_i18n_parity("node")
+    dt = time.time() - t0
+    if ok_i18n:
+        print(f"[PASS] i18n parity check ({dt:.1f}s): {msg_i18n}")
+    else:
+        print(f"[FAIL] i18n parity check ({dt:.1f}s)\n{msg_i18n}")
+        failures.append(("i18n parity check", 1, dt))
+    build_ok = run_step("Build Morphe bundle (.mpp)", [py, "scripts/build.py"], env, failures)
+    if build_ok:
+        run_step("Verify metadata parity", [py, "scripts/build.py", "--check-metadata"], env, failures)
+        if env.get("MORPHE_SIGNING_KEY"):
+            mpps = sorted(str(p) for p in (ROOT / "patches" / "build" / "libs").glob("patches-*.mpp"))
+            if mpps:
+                run_step("Verify bundle signature", [py, "scripts/sign_bundle.py", "--verify", *mpps], env, failures)
+    run_step("Port check self-check", [py, "scripts/hbc/port_check.py", "--self-check"], env, failures)
+    run_step("Drift checker self-test", [py, "scripts/check_drift.py", "--self-test"], env, failures)
+    run_step("UI ratchet lint", ["node", "tests/ui_lint.cjs"], env, failures)
+    run_step("Hotspot regression contracts", ["node", "tests/hotspots.cjs"], env, failures)
+    run_step("Badge engine tests", ["node", "tests/badge_engine.cjs"], env, failures)
+    run_step("Whole-suite patch audit", ["node", "tests/audit_all_patches.cjs"], env, failures)
+    run_step("OFF passthrough frozen suite", ["node", "tests/off_passthrough.cjs"], env, failures)
+    run_step("Feature hook tests", ["node", "tests/feature_hooks.cjs"], env, failures)
+    run_step("Hook signature & Rules-of-Hooks contracts", ["node", "tests/hook_contracts.cjs"], env, failures)
+    if build_ok:
+        run_step("Built bundle runtime audit", ["node", "scripts/hbc/runtime_audit.cjs", "--built"], env, failures)
+    if failures:
+        print(f"\nCI PREFLIGHT FAILED ({len(failures)} failing check(s)):")
+        for name, rc, elapsed in failures:
+            print(f"  - {name} (exit {rc}, {elapsed:.1f}s)")
+        sys.exit(1)
+    print("\nALL CI PREFLIGHT GATES PASSED.")
+
+
 def run_parallel_fast_gates(env, quick: bool = False, hook_filter: str = ""):
     py = sys.executable
     bun_or_node = js_runner(prefer_bun=True)
@@ -85,9 +136,13 @@ def run_parallel_fast_gates(env, quick: bool = False, hook_filter: str = ""):
         gates.append(("oxlint (bootstrap.js)", [ox, "--quiet", "patches/src/main/resources/bettercord/bootstrap.js"]))
     hook_cmd = [bun_or_node, "tests/feature_hooks.cjs"] + (["--filter", hook_filter] if hook_filter else [])
     gates += [
+        ("JS syntax check", ["node", "-c", "patches/src/main/resources/bettercord/bootstrap.js"]),
         ("Modular JS sync", [py, "scripts/bc_tool.py", "check-sync"]),
         ("Signature audit", [py, "scripts/hbc/signature_audit.py"]),
         ("AST structural audit (sg)", [py, "scripts/ast_audit.py"]),
+        ("Drift checker self-test", [py, "scripts/check_drift.py", "--self-test"]),
+        ("UI ratchet lint", [bun_or_node, "tests/ui_lint.cjs"]),
+        ("Hotspot regression contracts", [bun_or_node, "tests/hotspots.cjs"]),
         ("Badge engine tests", [bun_or_node, "tests/badge_engine.cjs"]),
         ("Feature hook tests", hook_cmd),
         ("Whole-suite patch audit", [bun_or_node, "tests/audit_all_patches.cjs"]),
@@ -130,7 +185,8 @@ def run_parallel_fast_gates(env, quick: bool = False, hook_filter: str = ""):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run Bettercord fast or full release verification")
+    parser = argparse.ArgumentParser(description="Run Bettercord fast, CI, or full release verification")
+    parser.add_argument("--ci", action="store_true", help="Run exact CI preflight suite (matches build.yml, no auto-stitch)")
     parser.add_argument("--fast", action="store_true", help="Run parallel static + JS + AST + i18n checks (~8s)")
     parser.add_argument("--quick", action="store_true", help="Run sub-2s inner-loop gates (skips 120MB HBC bundle reload)")
     parser.add_argument("--fast-apk", action="store_true", help="Single-pass all-patch APK verification for dev loops")
@@ -139,11 +195,15 @@ def main():
     parser.add_argument("--device", action="store_true", help="Also run ADB live device boot & crash probe")
     args = parser.parse_args()
 
+    env = find_java21_env()
+    if args.ci:
+        run_ci_suite(env)
+        return
+
     sys.path.insert(0, str(ROOT / "scripts"))
     import bc_tool
     bc_tool.stitch(quiet=True)
 
-    env = find_java21_env()
     py = sys.executable
 
     run_parallel_fast_gates(env, quick=args.quick, hook_filter=args.filter)

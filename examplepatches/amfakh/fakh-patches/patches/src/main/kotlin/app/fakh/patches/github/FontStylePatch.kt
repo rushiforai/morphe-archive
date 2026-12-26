@@ -7,6 +7,7 @@ package app.fakh.patches.github
 
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.FONT_STYLE
+import app.fakh.patches.github.shared.Constants.MONOSPACE_FONT_STYLE
 import app.fakh.patches.shared.register
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -76,19 +77,35 @@ private object InterceptRequestFingerprint : Fingerprint(
     custom = { method, classDef -> classDef.superclass == "Landroid/webkit/WebViewClient;" && method.implementation != null },
 )
 
-@Suppress("unused")
-val fontStylePatch = patch(
-    name = "Font style",
-    description = "Lets you use your system font or a font file you pick instead of the font the app comes with. Code keeps its monospace font.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
+/** The binding shared by the numbered lines of files and diffs. */
+private object NumberedLineBindingFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    custom = { method, classDef ->
+        method.parameterTypes.map(CharSequence::toString).drop(1) == listOf(
+            "Landroid/view/View;", "Landroid/widget/TextView;",
+            "Landroidx/constraintlayout/widget/ConstraintLayout;", "Landroid/widget/TextView;",
+        ) && classDef.fields.count { it.type == "Landroid/widget/TextView;" } == 2
+    },
+)
+
+internal val fontStyleHooks = patch {
     dependsOn(githubSettingsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        register(FONT_STYLE)
+        val binding = NumberedLineBindingFingerprint.method
+        val returns = binding.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+        if (returns.isEmpty()) throw PatchException("GitHub: numbered line binding has no return")
+        returns.reversed().forEach { (index, _) ->
+            binding.addInstructions(
+                index,
+                """
+                    invoke-static/range { p3 .. p3 }, Lapp/fakh/extension/github/FontStyle;->monoLine(Landroid/widget/TextView;)V
+                    invoke-static/range { p5 .. p5 }, Lapp/fakh/extension/github/FontStyle;->monoLine(Landroid/widget/TextView;)V
+                """.trimIndent(),
+            )
+        }
 
         val base = GetFontFingerprint.method
         val getFont = mutableClassDefBy(base.definingClass).methods.first { it.name == base.name && it.parameterTypes == base.parameterTypes }
@@ -147,4 +164,28 @@ val fontStylePatch = patch(
             """.trimIndent(),
         )
     }
+}
+
+@Suppress("unused")
+val fontStylePatch = patch(
+    name = "Font style",
+    description = "Lets you use your system font or a font file you pick instead of the font the app comes with. Code keeps its monospace font.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    category("Feature")
+    dependsOn(fontStyleHooks)
+    execute { register(FONT_STYLE) }
+}
+
+@Suppress("unused")
+val monospaceFontStylePatch = patch(
+    name = "Monospace font style",
+    description = "Lets you choose the system monospace font or a font file for code.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    category("Feature")
+    dependsOn(fontStyleHooks)
+    execute { register(MONOSPACE_FONT_STYLE) }
 }

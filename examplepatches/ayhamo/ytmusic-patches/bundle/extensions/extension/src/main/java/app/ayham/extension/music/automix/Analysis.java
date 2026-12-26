@@ -13,12 +13,28 @@ import java.util.Map;
  */
 public final class Analysis {
     /**
-     * Bumped whenever the analysis changes: a saved one of another version is redone. ayham.5
-     * (2026-12-09, analysis-cases.md "A beat window kept"): an ayham.4 one is kept unless a beat window
-     * of it came out empty, which ayham.5 may fill ({@link #keptOld}).
+     * Bumped whenever the analysis changes: a saved one of another version is redone. ayham.6
+     * (2026-12-24, the new singing model): only the vocals of an ayham.5 one are redone, and of an
+     * ayham.4 one with its beat windows ({@link #vocalsOld}).
      */
-    public static final String VERSION = "ayham.5";
-    static final String OLD_VERSION = "ayham.4";
+    public static final String VERSION = "ayham.6";
+    static final String VERSION5 = "ayham.5", OLD_VERSION = "ayham.4";
+
+    /** An analysis of ours that is right but for its vocals (the model before FireRedVAD). */
+    static boolean vocalsOld(Analysis a) {
+        return VERSION5.equals(a.analysisVersion) || keptOld(a) || appleVocalsOld(a);
+    }
+
+    /** The mark of our singing model on the curves it made (analysis.schema.json vocalModel). */
+    static final String VOCAL_MODEL = "fireredvad";
+
+    /** An analysis of Apple's whose vocals Apple didn't give: ours before FireRedVAD filled them (or failed to). */
+    private static boolean appleVocalsOld(Analysis a) {
+        if (!AppleAnalysis.VERSION.equals(a.analysisVersion) && !AppleAnalysis.keptApple2(a) || VOCAL_MODEL.equals(a.vocalModel)) return false;
+        // (Apple's curves have AppleAnalysis.VOCAL_FPS values a second, ours more than 20)
+        for (VocalWindow w : a.vocals) if (w.fps > 20) return true;
+        return a.vocals.isEmpty();
+    }
 
     /** analysis-cases.md "A beat window kept" rule 3: an ayham.4 analysis with both beat windows. */
     static boolean keptOld(Analysis a) {
@@ -60,6 +76,10 @@ public final class Analysis {
     /** Set when the grids, beat tracks, key and vocal mask came from Apple Music's analysis (apple-analysis.md 5.7). */
     public AppleRef appleAnalysis;
     public String analysisVersion = VERSION;
+    /** VOCAL_MODEL when our model made the vocals, null when they are Apple's. */
+    public String vocalModel;
+    /** The singing model failed: used as it is, never saved, so the song's vocals are tried again (not in the file). */
+    boolean vocalsMissing;
 
     /** The Apple song id, the offset (YouTube time = Apple time + offsetSec) and the check's step that found it. */
     public static final class AppleRef {
@@ -125,6 +145,7 @@ public final class Analysis {
         a.stub = stub;
         a.appleAnalysis = appleAnalysis;
         a.analysisVersion = analysisVersion;
+        a.vocalModel = vocalModel;
         return a;
     }
 
@@ -188,6 +209,7 @@ public final class Analysis {
         }
         if (loudnessCurve != null) m.put("loudnessCurve", curve(loudnessCurve));
         m.put("analysisVersion", analysisVersion);
+        if (vocalModel != null) m.put("vocalModel", vocalModel);
         return m;
     }
 
@@ -308,6 +330,7 @@ public final class Analysis {
         a.chroma = chroma != null && chroma.length == 12 ? chroma : null;
         a.chromaCurve = chromaCurve(m.get("chromaCurve"));
         a.analysisVersion = (String) m.get("analysisVersion");
+        a.vocalModel = m.get("vocalModel") instanceof String ? (String) m.get("vocalModel") : null;
         // saved before the bar rule too: phased as it is loaded (it changes nothing a second time)
         barPhase(a);
         return a;

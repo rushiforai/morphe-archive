@@ -34,7 +34,7 @@ public final class Curves {
         double D = m.durationSec;
         String style = m.style;
         c.durationSec = D;
-        if (m.v2 && !style.equals("crossfade")) {
+        if (!style.equals("crossfade")) {
             // a late entry: A's trim from B's heard gain, as the engine plays it (Mix.planned)
             double late = m.inDelaySec > 0 && m.shape == null ? Math.min(m.inDelaySec, D) : 0;
             float[][] s = late > 0 ? Mix.djShape(m.style, m.clash, D, m.bpm, m.swapAt, samples(D), late) : Mix.djShape(m, D, samples(D));
@@ -48,19 +48,6 @@ public final class Curves {
             float[][] g = trimmed(m, equalPower(65, true), equalPower(65, false));
             c.out.put("gain", points(g[1], D));
             c.in.put("gain", points(g[0], D));
-            if (!style.equals("crossfade")) {
-                // the bass swaps within one bar at the midpoint
-                double mid = D / 2, bar = Math.min(Double.isNaN(m.barSec) ? 0 : m.barSec, D / 2);
-                c.in.put("bassDb", new double[][]{{0, m.swapDb}, {mid - bar / 2, m.swapDb}, {mid + bar / 2, 0}});
-                c.out.put("bassDb", new double[][]{{mid - bar / 2, 0}, {mid + bar / 2, m.swapDb}});
-                if (style.equals("blend")) {
-                    c.out.put("highDb", new double[][]{{0, 0}, {D, -8}});
-                    c.in.put("highDb", new double[][]{{0, -8}, {D, 0}});
-                } else {
-                    c.out.put("highpassHz", new double[][]{{0, 20}, {D, 1800}});
-                    c.in.put("lowpassHz", new double[][]{{0, 350}, {D, 20000}});
-                }
-            }
         }
         // tempo: the playing song speeds up beat by beat before the mix-out (blend only)
         if (style.equals("blend") && m.outRate > 1.0001 && m.rampBeats > 0) {

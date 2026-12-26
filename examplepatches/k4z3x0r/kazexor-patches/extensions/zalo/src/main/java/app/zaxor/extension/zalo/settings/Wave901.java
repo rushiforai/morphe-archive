@@ -57,10 +57,23 @@ public final class Wave901 {
     }
     static boolean active(EditText e) { return e != null && e.isAttachedToWindow() && e.isShown() && e.hasWindowFocus(); }
     public static String profileHooks() { return ""; }
+    private static String notificationToolsHooks() { return ""; }
+    static boolean standaloneNotificationTools() { return "ready".equals(notificationToolsHooks()); }
+    private static String highlightToolsHooks() { return ""; }
+    public static boolean standaloneHighlightTools() { return "ready".equals(highlightToolsHooks()); }
+    private static String conversationStyleHooks() { return ""; }
+    static boolean standaloneConversationStyle() { return "ready".equals(conversationStyleHooks()); }
     static boolean available(String key) {
+        if (DeviceTools.AUDIO.equals(key)) return DeviceTools.watchAudioApplied();
+        if (LocalNotificationRules.isApplied() && LocalNotificationRules.supports(key)) return true;
+        if (standaloneHighlightTools() && ConversationTools.isHighlightKey(key)) return true;
+        if (standaloneConversationStyle()
+                && (Studio.TINT_KEY.equals(key) || Studio.CONTRAST_KEY.equals(key))) return true;
+        if (DeviceTools.AV.equals(key) || DeviceTools.COVER.equals(key)) return "ready".equals(profileHooks());
+        if (standaloneNotificationTools()
+                && (ConversationTools.GROUP.equals(key) || LocalPolicy.PRIVACY_HOURS.equals(key))) return true;
         if ((ZaloRemoteConfig.bakedCapabilities() & ZaloRemoteConfig.CAP_HIDDEN_LAB) == 0) return false;
         if (key.equals(ViewerSpeed.KEY)) return ViewerSpeed.available();
-        if (key.equals(DeviceTools.AV) || key.equals(DeviceTools.COVER)) return "ready".equals(profileHooks());
         if (key.equals("lab901d_ocr") || key.equals("lab901d_scripts"))
             return installed.contains("offline-chat-exporter") && !ArchiveTools.engine().isEmpty();
         return LabRequirements.supports(key, installed);

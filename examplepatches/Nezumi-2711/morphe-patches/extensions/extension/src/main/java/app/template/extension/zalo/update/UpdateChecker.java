@@ -15,6 +15,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -227,6 +228,7 @@ public final class UpdateChecker {
         try {
             resumed = new WeakReference<>(activity);
             WhatsNewPrompt.onResumed(activity);
+            MicroGPrompt.onResumed(activity);
             StarPrompt.onResumed(activity);
             if (!autoStarted) {
                 autoStarted = true;
@@ -240,9 +242,16 @@ public final class UpdateChecker {
         }
     }
 
+    /** The activity in front, or null. */
+    public static Activity resumedActivity() {
+        Activity activity = resumed.get();
+        return activity == null || activity.isFinishing() ? null : activity;
+    }
+
     private static void onPaused(Activity activity) {
         if (resumed.get() == activity) resumed = new WeakReference<>(null);
         WhatsNewPrompt.onPaused(activity);
+        MicroGPrompt.onPaused(activity);
         StarPrompt.onPaused(activity);
     }
 
@@ -319,7 +328,8 @@ public final class UpdateChecker {
         return new Result(false, newer);
     }
 
-    private static Release fetch(String address) throws IOException, org.json.JSONException {
+    /** Reads a release file; FileNotFoundException when the server has none. Off the main thread. */
+    static Release fetch(String address) throws IOException, org.json.JSONException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         try {
             connection.setConnectTimeout(10000);
@@ -328,6 +338,7 @@ public final class UpdateChecker {
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Cache-Control", "no-cache");
             int code = connection.getResponseCode();
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) throw new FileNotFoundException(address);
             if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
             String body;
             try (InputStream in = connection.getInputStream()) {
@@ -377,7 +388,7 @@ public final class UpdateChecker {
     }
 
     /** Runs {@code work} on a new daemon thread; {@code onCrash} (main thread, may be null) runs if it throws. */
-    private static void startThread(Runnable work, Runnable onCrash) {
+    static void startThread(Runnable work, Runnable onCrash) {
         Thread thread = new Thread(() -> {
             try {
                 work.run();

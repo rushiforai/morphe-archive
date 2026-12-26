@@ -52,6 +52,7 @@ import app.hushmessenger.patches.controls.messageTextGetterName
 import app.hushmessenger.patches.controls.lifecycleDex
 import app.hushmessenger.patches.controls.lifecycleExtension
 import app.hushmessenger.patches.misc.GMS_CORE_BUNDLED
+import app.hushmessenger.patches.misc.GMS_CORE_VENDOR_MARK
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
@@ -109,7 +110,8 @@ class WholePatchTest {
         assertExtensionAsBuilt(temporary, withDefaults("Clone install under another package name"), intendedWrites)
 
     @Tag("native") @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
-        assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"), intendedWrites + GMS_CORE_BUNDLED)
+        assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"),
+            intendedWrites + GMS_CORE_BUNDLED + GMS_CORE_VENDOR_MARK)
 
     /**
      * Keep a message log reads the hidden chats list with the same hooks as Hide chosen chats, so on its own it has to hand

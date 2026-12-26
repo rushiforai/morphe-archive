@@ -1,0 +1,39 @@
+Morphe NOTICE
+=============
+
+7c. Project Name Restriction
+----------------------------
+
+This license does not grant permission to use the name "Morphe", or any
+name, logo, or branding that is confusingly similar, as the name or
+primary identifying mark of any modified version, fork, or derivative work.
+
+Any redistribution or derivative work must adopt a distinct name and
+branding that clearly differentiates it from the Morphe project and does
+not cause confusion as to source or origin.
+
+References to Morphe are permitted solely for descriptive compatibility
+purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+provided that such references:
+
+- Are accurate, factual, and non-misleading;
+- Do not suggest authorship by the Morphe project; and
+- Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Snapchat Patches NOTICE
+=======================
+
+This project is an unofficial, community-driven Morphe patch bundle for Snapchat (com.snapchat.android).
+
+Trademarks and Disclaimers
+--------------------------
+Snapchat is a registered trademark of Snap Inc.
+This project is an independent community development and is NOT affiliated with,
+sponsored by, authorized by, or endorsed by Snap Inc., Snap, or any of their affiliates.
+
+Third-Party Components & Acknowledgements
+-----------------------------------------
+- Patches and bytecode transformations are designed to run through the Morphe Patcher framework (GPL-3.0).
+- PatchListGenerator is adapted from the Morphe patches template (https://github.com/MorpheApp/morphe-patches-template).
+- All reverse-engineered patches, settings activity, media download hooks, stealth mode screenshot suppressors,
+  link cleaners, and AMOLED themes are original works created for this project and distributed under GPL-3.0.

@@ -4,7 +4,7 @@ import "./stories/ryd.js"; // runs first: the files keep their old order (tools/
 import { INAPP, expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, paint } from "./dom.js";
-import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, mode, selected, state, defaults, design,
+import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, selected, state, defaults, design,
   shownTitle } from "./core.js";
 import { pickerOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
@@ -14,6 +14,7 @@ import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
 import { renderTabs, customOrder, groupOrder, orderedGroups, fitMenuSoon } from "./list-menu.js";
 import { fitLines } from "./list-fit.js";
+import { duoPlaces, duoGlide } from "./list-render.js";
 import { fitOpts } from "./list-glide.js";
 import { ready, readyRoom } from "./ready.js";
 import { LIST_DESIGNS } from "./list-popups.js";
@@ -56,7 +57,7 @@ const listNote = recs => { recs = recs.filter(r => !bandDraws(r));
 // one-line titles are measured again a frame after anything in the list changed (a selection can change a
 // card's width); only a title whose fit changed gets its class changed
 let fitLinesRaf = 0;
-function fitLinesSoon() { if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if ($("list").dataset.view !== "search" && typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); }
+function fitLinesSoon() { if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if ($("list").dataset.view !== "search" && typeof fitLines === "function") { const were = duoPlaces($("list")); listQuiet(() => fitLines($("list"))); duoGlide($("list"), were); } }); }
 // (not what the press glass writes: it draws, every frame of a press, and the title under it was fitted again every
 // frame, moving the part the glass was drawn over: glassOwns)
 // (nor what an unlock's doors write every frame, inside .lk7.go: the lens copies' places and the rim's colour; fitted
@@ -72,7 +73,18 @@ const wheelDraws = r => { const e = r.target.nodeType === 1 ? r.target : r.targe
 // Deferred cards are measured explicitly when shown.
 const BAND_CLS = /(^|\s)(bandjoin|bandshut|growwait|growlater|swap-in|swap-out|swap-l|typinglist)(?=\s|$)/g, clsSet = c => [...new Set(String(c || "").replace(BAND_CLS, " ").split(/\s+/).filter(Boolean))].sort().join(" ");
 const bandDraws = r => r.type === "attributes" && r.attributeName === "class" && r.target.nodeType === 1 && clsSet(r.oldValue) === clsSet(r.target.className);
-const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; fitLinesSoon(); });
+// (nor a glide's own marks: its layers, its classes, the styles it writes on the pills. fitLines went over the whole list
+// again as the colour landed and once more after it, and changed nothing; the cards are still noted as touched)
+const GLIDE_CLS = /^(gliding|glanding|glto|gpath)$/, names = c => new Set(String(c || "").split(/\s+/).filter(Boolean));
+const glideDraws = r => {
+  const e = r.target; if (e.nodeType !== 1) return false;
+  if (r.type === "childList") return [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 1 && n.matches(".glayer"));
+  if (r.attributeName === "style") return e.matches(".optgrid, .optgrid > .opt");
+  if (r.attributeName !== "class") return false;
+  const was = names(r.oldValue), now = names(e.className);
+  return [...was].filter(c => !now.has(c)).concat([...now].filter(c => !was.has(c))).every(c => GLIDE_CLS.test(c));
+};
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(r => wheelDraws(r) || glideDraws(r))) return; fitLinesSoon(); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -281,6 +293,8 @@ function paintList(list, parts, ...marks) {
       const n = make(t);
       if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) {
         const nx = cur.nextElementSibling, was = (cur.matches(".row.sel") ? [cur] : [...cur.querySelectorAll(".row.sel")]).map(r => r.dataset.row);
+        // (a toggle keeps the width its group had, evenToggles: without it the whole list was laid out twice)
+        cur.querySelectorAll(".lt7[style]").forEach(o => { const w = o.style.getPropertyValue("--lt-half"), t = w && n.querySelector(`.lt7[data-sw="${o.dataset.sw}"]`); if (t && !t.closest(".row.hide")) t.style.setProperty("--lt-half", w); });
         cur.replaceWith(n); cur = nx;
         was.forEach(k => { const r = n.matches(`.row[data-row="${k}"]`) ? n : n.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("sel")) selOut(r); }); // (its tint fades out)
       } else box.insertBefore(n, cur);
@@ -317,7 +331,7 @@ function renderBar() {
   $("secLabel").textContent = grouped ? g.title : s.title; textSwap($("secLabel"), labWas);
   $("secIcon").innerHTML = `<path d="${P[grouped ? g.icon : s.icon] || P.list}"/>`;
   renderTabs();
-  $("btnReset").disabled = mode !== "mod" || !Object.keys(defaults).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
+  $("btnReset").disabled = !Object.keys(defaults).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
   // the screen menu is drawn now only while it can be seen; a change made in a screen (every tap redraws
   // the bar) leaves it for a quiet moment instead, off the tap's own frames, and opening it draws it first
   // (and not while it is being left for a screen, select.js quickSection: on the phone, the menu
@@ -487,17 +501,18 @@ if (DEV_WEB) window.addEventListener("load", () => {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growHeld, growWaitArm, setGrowArm, growTrim, growDrip,
   growRelease, growPause, fitCards, drawTab, discardPendingCards, paintList, growState, listTake, growTake, renderBar,
-  pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
+  pickDirty, setPickLeaving, chooseCard, groupToggle, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   fitLinesSoon: () => fitLinesSoon, lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, BAND_CLS: () => BAND_CLS,
-  clsSet: () => clsSet, bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
-  selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
-  srcKey: () => srcKey, growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt,
-  growWaitArm: () => growWaitArm, growBelow: () => growBelow, setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW,
-  growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS,
-  growDrip: () => growDrip, growRelease: () => growRelease, GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry,
-  growPause: () => growPause, fitCards: () => fitCards, growShow: () => growShow, TAB_LONG: () => TAB_LONG,
-  tabHeld: () => tabHeld, growTarget: () => growTarget, growPastResult: () => growPastResult, drawTab: () => drawTab,
+  clsSet: () => clsSet, bandDraws: () => bandDraws, GLIDE_CLS: () => GLIDE_CLS, names: () => names,
+  glideDraws: () => glideDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut,
+  selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
+  growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm,
+  growBelow: () => growBelow, setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW, growHold: () => growHold,
+  growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip,
+  growRelease: () => growRelease, GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry, growPause: () => growPause,
+  fitCards: () => fitCards, growShow: () => growShow, TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld,
+  growTarget: () => growTarget, growPastResult: () => growPastResult, drawTab: () => drawTab,
   growDripStep: () => growDripStep, growDripStop: () => growDripStop, growInput: () => growInput,
   discardPendingCards: () => discardPendingCards, paintList: () => paintList, growState: () => growState,
   listTake: () => listTake, growTake: () => growTake, secInfo: () => secInfo, renderBar: () => renderBar,

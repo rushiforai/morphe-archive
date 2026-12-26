@@ -82,7 +82,7 @@ public class RowChevronTest {
     private static final Set<String> OPENS_SOMETHING = new LinkedHashSet<>(Arrays.asList(
             "Jump to a section", "Always show reblogs from these blogs", "Words to hide", "Allowed words",
             "Manage muted posts", "Tab order", "Start tab", "Collapsed post length", "Size", "Save folder", "Your tag sets",
-            "Choose a font file", "Supported links", "Export settings", "Import settings",
+            "Your name for Y/N", "Choose a font file", "Supported links", "Export settings", "Import settings", "Auto-export settings",
             "Export diagnostic report", "Source code and issues", "Licenses", "Release notes", "Update instructions",
             "Setup and backup guide"));
 

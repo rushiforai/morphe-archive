@@ -406,6 +406,7 @@ extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/PanelHeight.java
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/PanelIcons.java
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/ShakeToUndo.java
+extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/SpaceBar.java
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/StickerAccessPoint.java
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/StickerGrid.java
 extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/StickerPanel.java

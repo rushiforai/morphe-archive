@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T15:52:09",
-  "description": "## [1.1.0](https://github.com/hfbauman/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-24)\n\n### ✨ New Features\n\n* Add Change package name patch for HotWired side-by-side install ([e1a9619](https://github.com/hfbauman/morphe-patches/commit/e1a9619b92702aeb17505d536863d07bcd6f07a9))\n* Add HotWired Android Auto support patch ([bb81cf8](https://github.com/hfbauman/morphe-patches/commit/bb81cf8898b50e3c50530685d556cfcd925bce78))\n* **waze:** Allow any Waze version as an experimental target ([bea924f](https://github.com/hfbauman/morphe-patches/commit/bea924fef977d657d250006ed20ceb4825935ee8))\n* **waze:** Import Forsigh/waze-patches v0.30.79, add Change package name patch, and set up nightly upstream sync ([75206d4](https://github.com/hfbauman/morphe-patches/commit/75206d482dbe7ec054191c4ae67ab43d4d502685))\n\n### 🚀 Updated App Support\n\n* **waze:** Add Waze 5.30.4.900 as an experimental target ([d97033a](https://github.com/hfbauman/morphe-patches/commit/d97033a46c5b0d9da3e205fcd66fd1fcf63fabc7))",
-  "download_url": "https://github.com/hfbauman/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-25T20:54:41",
+  "description": "## [1.2.0](https://github.com/hfbauman/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-25)\n\n### ✨ New Features\n\n* **waze:** Add Auto vehicle type from AARE patch ([85feba3](https://github.com/hfbauman/morphe-patches/commit/85feba36e758c0c78c1e84f5eecc71979a667dfa))",
+  "download_url": "https://github.com/hfbauman/morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

@@ -22,6 +22,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.SearchManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.ContentProviderClient;
 import android.content.Context;
@@ -253,7 +254,60 @@ public class GmsCoreSupport {
         return filtered == null ? routes : filtered;
     }
 
-    private static void open(Activity mActivity, String queryOrLink) {
+    /**
+     * Group IDs of the GmsCore builds a patched app can be made for.
+     * Kept in sync with the values of the patch option.
+     */
+    private static final String[] GMS_CORE_VENDOR_GROUP_IDS = {
+            "app.revanced",
+            "app.morphe",
+            "com.mgoogle",
+            "app.reseam",
+    };
+
+    static String getGmsCorePackageName(String vendorGroupId) {
+        return vendorGroupId + ".android.gms";
+    }
+
+    /**
+     * @return The name the vendor gives to its GmsCore. Not translated.
+     */
+    static String getGmsCoreName(String vendorGroupId) {
+        return switch (vendorGroupId) {
+            case "app.revanced" -> "ReVanced GmsCore";
+            case "app.morphe" -> "Morphe MicroG";
+            case "com.mgoogle" -> "Vanced MicroG";
+            case "app.reseam" -> "Reseam GmsCore";
+            default -> "GmsCore";
+        };
+    }
+
+    /**
+     * @return The group ID of an installed GmsCore this app was not patched for, or null if there is none.
+     *         Such an installation explains why the user believes GmsCore is installed.
+     */
+    @Nullable
+    static String findOtherGmsCoreVendorGroupId(PackageManager manager) {
+        String configured = getGmsCoreVendorGroupId();
+        for (String vendorGroupId : GMS_CORE_VENDOR_GROUP_IDS) {
+            if (vendorGroupId.equals(configured)) continue;
+            try {
+                manager.getPackageInfo(getGmsCorePackageName(vendorGroupId), 0);
+                return vendorGroupId;
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Opens the GmsCore download page and closes the app.
+     */
+    static void openGmsCoreDownload(Context context) {
+        open(context, getGmsCoreDownload());
+    }
+
+    private static void open(Context context, String queryOrLink) {
         Intent intent;
         try {
             // Check if queryOrLink is a valid URL.
@@ -265,7 +319,14 @@ public class GmsCoreSupport {
             intent.putExtra(SearchManager.QUERY, queryOrLink);
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        mActivity.startActivity(intent);
+        try {
+            // Not started from the activity. YouTube overrides startActivity() of its main activity with
+            // code that only works after onCreate() is done, and that logs the failure instead of throwing it.
+            context.getApplicationContext().startActivity(intent);
+        } catch (ActivityNotFoundException ex) {
+            Logger.printInfo(() -> "No app can open: " + queryOrLink, ex);
+            Utils.showToastLong(queryOrLink);
+        }
 
         // Gracefully exit, otherwise the broken app will continue to run.
         System.exit(0);
@@ -361,10 +422,15 @@ public class GmsCoreSupport {
                 manager.getPackageInfo(GMS_CORE_PACKAGE_NAME, PackageManager.GET_ACTIVITIES);
             } catch (PackageManager.NameNotFoundException exception) {
                 Logger.printInfo(() -> "GmsCore was not found");
-                // Cannot show a dialog and must show a toast,
-                // because on some installations the app crashes before a dialog can be displayed.
-                Utils.showToastLong(str("gms_core_toast_not_installed_message"));
-                open(mActivity, getGmsCoreDownload());
+                try {
+                    // Not a dialog of this activity, because on some installations
+                    // the app crashes before a dialog can be displayed.
+                    GmsCoreMissingActivity.replaceApp(mActivity);
+                } catch (RuntimeException ex) {
+                    Logger.printException(() -> "Could not show that GmsCore is missing", ex);
+                    Utils.showToastLong(str("gms_core_toast_not_installed_message"));
+                    openGmsCoreDownload(mActivity);
+                }
                 return;
             }
 

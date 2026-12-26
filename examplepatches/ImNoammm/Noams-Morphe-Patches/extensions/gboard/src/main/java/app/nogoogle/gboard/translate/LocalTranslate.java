@@ -1,9 +1,13 @@
 package app.nogoogle.gboard.translate;
 
 import android.content.Context;
+import android.icu.text.BreakIterator;
+import android.icu.util.ULocale;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.textclassifier.TextClassificationManager;
+import android.view.textclassifier.TextLanguage;
 
 import app.nogoogle.gboard.ModMenuActivity;
 import app.nogoogle.gboard.NoGoogleSettings;
@@ -30,6 +34,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 
 /**
  * Offline translation for Gboard's translate panel: a dynamic proxy for its obfuscated provider
@@ -62,6 +67,10 @@ public final class LocalTranslate implements InvocationHandler {
     private static final Runnable UNLOAD = () -> EXECUTOR.execute(LocalTranslate::freeFirefoxModels);
     private static final Map<String, Long> LOADED = new LinkedHashMap<>(4, 0.75f, true);
     private static final int MAX_LOADED = 3;
+    // What ends no sentence and is missing in Android's own list: an initial, a day ("3. Oktober") or one of these.
+    private static final Pattern ABBREVIATION = Pattern.compile("(^|[^\\p{L}\\p{N}])(\\p{L}|\\d{1,2}|dra?|prof|st|sra?|srta|mme|mlle"
+            + "|mgr|ing|dott|avv|ul|al|nr|tel|dhr|mevr|sv|вул|проф|им|ім|פרופ)\\.$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern TWICE = Pattern.compile("^(.*\\p{L}.*[.!?。！？])\\s*\\1$");
 
     // Installed Firefox model pairs ("src-tgt"), from one scan of translate/. Checking each of the
     // ~3000 possible pairs on shared storage instead froze the translate panel for seconds.
@@ -82,8 +91,18 @@ public final class LocalTranslate implements InvocationHandler {
      * {@code iface}, or null to keep Gboard's own provider.
      */
     public static Object create(Class<?> iface) {
-        if ("stock".equals(engine())) return null;
+        if (!offline()) return null;
         return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, new LocalTranslate());
+    }
+
+    /** Nothing goes to Google, so Gboard doesn't ask before it translates. */
+    public static boolean offline() {
+        return !"stock".equals(engine());
+    }
+
+    /** "Detect language" in the language of the panel: the patch puts Gboard's own method here. */
+    private static String detectName(Context c, Locale ui) {
+        return null;
     }
 
     /** Fills the model caches off the main thread (called when the keyboard starts). */
@@ -132,7 +151,7 @@ public final class LocalTranslate implements InvocationHandler {
             if (p.length == 2 && p[0] == String.class && p[1] == String.class
                     && method.getReturnType() == boolean.class) {
                 String a = toModelCode((String) args[0]), b = toModelCode((String) args[1]);
-                return supported(a, b) || llmPair(a, b) && !b.equals(a);
+                return isAuto(a) || supported(a, b) || llmPair(a, b) && !b.equals(a);
             }
             if (p.length == 2 && !p[0].isPrimitive() && !p[1].isPrimitive() && p[0] != String.class
                     && args[0] != null && args[1] != null && stringFields(args[0]).size() >= 3) {
@@ -173,19 +192,20 @@ public final class LocalTranslate implements InvocationHandler {
             sources.addAll(LlmTranslator.languages());
             targets.addAll(LlmTranslator.languages());
         }
-        if (sources.isEmpty()) promptForModels();
         Map<String, String> src = displayMap(sources, ui);
+        if (sources.isEmpty()) promptForModels();
+        else src.put("auto", detectName(NoGoogleSettings.context(), ui));
         Map<String, String> tgt = displayMap(targets, ui);
         main.post(() -> callSingle(iface, callback, src, tgt));
     }
 
-    /** Nothing installed to translate with: says so and opens the models page (at most every 30 s). */
+    /** Nothing installed to translate with: opens the settings page that downloads it (at most every 30 s). */
     private void promptForModels() {
         long now = android.os.SystemClock.elapsedRealtime();
         if (modelsPromptAt != 0 && now - modelsPromptAt < 30_000) return;
         modelsPromptAt = now;
         Context c = NoGoogleSettings.context();
-        if (c != null) main.post(() -> ModMenuActivity.openModels(c, "Translation needs a model. Download one here."));
+        if (c != null) main.post(() -> ModMenuActivity.open(c, ModMenuActivity.SECTION_TRANSLATION));
     }
 
     private static Map<String, String> displayMap(Set<String> codes, Locale ui) {
@@ -227,6 +247,18 @@ public final class LocalTranslate implements InvocationHandler {
         }
     }
 
+    /** A language came or went. Files that arrive in a folder of translate/ don't change translate/ itself. */
+    public static void rescan() {
+        synchronized (SCAN_LOCK) {
+            installed = null;
+        }
+    }
+
+    /** Something is installed to translate with. */
+    public static boolean ready() {
+        return LlmTranslator.model() != null || !installed().isEmpty();
+    }
+
     /** Installed Firefox model pairs (mod menu). */
     public static int installedPairs() {
         return installed().size();
@@ -265,20 +297,22 @@ public final class LocalTranslate implements InvocationHandler {
         return !a.equals("en") && !b.equals("en") && models.contains(a + "-en") && models.contains("en-" + b);
     }
 
-    /** {model, vocab, shortlist} or null. */
+    /** {model, vocabulary, vocabulary of the target or "" (the same one), shortlist or ""}, or null while a file is missing. */
     private static String[] modelFiles(File dir) {
         File[] files = dir.listFiles();
         if (files == null) return null;
-        String model = null, vocab = null, lex = null;
+        String model = null, vocab = null, source = null, target = null, lex = "";
         for (File f : files) {
             String n = f.getName();
-            if (n.startsWith("srcvocab.") || n.startsWith("trgvocab.")) return null; // split vocab: unsupported by slimt
             if (n.startsWith("model.") && n.endsWith(".bin")) model = f.getAbsolutePath();
             else if (n.startsWith("vocab.") && n.endsWith(".spm")) vocab = f.getAbsolutePath();
+            else if (n.startsWith("srcvocab.") && n.endsWith(".spm")) source = f.getAbsolutePath();
+            else if (n.startsWith("trgvocab.") && n.endsWith(".spm")) target = f.getAbsolutePath();
             else if (n.startsWith("lex.") && n.endsWith(".bin")) lex = f.getAbsolutePath();
         }
-        if (model == null || vocab == null) return null;
-        return new String[]{model, vocab, lex == null ? "" : lex};
+        if (source != null && target != null) vocab = source;
+        else target = "";
+        return model == null || vocab == null ? null : new String[]{model, vocab, target, lex};
     }
 
     private void translate(Object request, Class<?> iface, Object callback) {
@@ -290,12 +324,14 @@ public final class LocalTranslate implements InvocationHandler {
         LlmTranslator.abort(); // newer text: stop refining the old one
         boolean llm = llmPair(from, to);
         EXECUTOR.execute(() -> {
+            if (id != LATEST.get()) return; // more was typed while this one waited
             Object quick = null;
+            String known = isAuto(from) ? detect(text, to) : from; // null: can't tell
             try {
-                String src = isAuto(from) ? guessLanguage(text) : from;
+                String src = known != null ? known : guessLanguage(text);
                 // The script-based guess calls all Latin text English; with the LLM, which detects
                 // the language itself, don't echo such text back as its own "translation".
-                boolean guessedSame = llm && isAuto(from) && src.equals(to);
+                boolean guessedSame = llm && known == null && src.equals(to);
                 if (!guessedSame && (!llm || supported(src, to) || src.equals(to))) quick = run(text, src, to);
             } catch (Throwable t) {
                 Log.e(TAG, "translation failed", t);
@@ -305,25 +341,26 @@ public final class LocalTranslate implements InvocationHandler {
             boolean shown = quick instanceof String;
             if (shown || !llm) {
                 Object result = quick;
-                main.post(() -> deliver(iface, callback, result));
+                main.post(() -> deliver(iface, callback, result, known));
             }
-            if (!llm || shown && !isAuto(from) && text.equals(quick)) return;
+            // Nothing to improve: no LLM, a language it doesn't know, or the text was in the target language already.
+            if (!llm || shown && known != null && (!LlmTranslator.supports(known) || text.equals(quick))) return;
             LLM_EXECUTOR.execute(() -> {
                 try {
                     if (id != LATEST.get()) return; // superseded while queued
                     Thread.sleep(LLM_DEBOUNCE_MS);
                     if (id != LATEST.get()) return; // superseded while waiting
-                    String better = LlmTranslator.translate(text, isAuto(from) ? null : from, to,
+                    String better = LlmTranslator.translate(text, known, to,
                             () -> id == LATEST.get());
                     if (id != LATEST.get()) return;
                     if (better != null && !better.isEmpty()) {
-                        main.post(() -> deliver(iface, callback, better));
+                        main.post(() -> deliver(iface, callback, better, known));
                     } else if (!shown) {
-                        main.post(() -> deliver(iface, callback, ERROR_FAILED));
+                        main.post(() -> deliver(iface, callback, ERROR_FAILED, null));
                     }
                 } catch (Throwable t) {
                     Log.e(TAG, "llm translation failed", t);
-                    if (!shown) main.post(() -> deliver(iface, callback, ERROR_FAILED));
+                    if (!shown) main.post(() -> deliver(iface, callback, ERROR_FAILED, null));
                 }
             });
         });
@@ -361,20 +398,38 @@ public final class LocalTranslate implements InvocationHandler {
     private static String translateWith(String from, String to, String text) {
         long h = handle(from + "-" + to);
         if (h == 0) return null;
-        // slimt translates paragraph by paragraph; keep line breaks.
+        // The models know single sentences.
+        String space = to.equals("ja") || to.startsWith("zh") ? "" : " ";
         StringBuilder out = new StringBuilder();
         String[] lines = text.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             if (i > 0) out.append('\n');
-            if (lines[i].trim().isEmpty()) {
-                out.append(lines[i]);
-                continue;
+            String gap = "";
+            for (String sentence : sentences(lines[i], from)) {
+                String t = NativeEngine.translate(h, sentence);
+                if (t == null) return null;
+                // Some models say a short one twice: "Danke! Danke!"
+                out.append(gap).append(TWICE.matcher(t.trim()).replaceFirst("$1"));
+                gap = space;
             }
-            String t = NativeEngine.translate(h, lines[i]);
-            if (t == null) return null;
-            out.append(t.trim());
         }
         return out.toString();
+    }
+
+    private static List<String> sentences(String line, String lang) {
+        // As Firefox does it: no soft hyphens, and a space that gives a quotation mark to the sentence after it.
+        line = line.replace("\u00AD", "").replaceAll("([。！？])“", "$1 “");
+        BreakIterator ends = BreakIterator.getSentenceInstance(ULocale.forLanguageTag(lang + "-u-ss-standard"));
+        ends.setText(line);
+        List<String> out = new ArrayList<>();
+        int start = 0;
+        for (int end = ends.next(); end != BreakIterator.DONE; end = ends.next()) {
+            String s = line.substring(start, end).trim();
+            if (s.isEmpty() || end < line.length() && ABBREVIATION.matcher(s).find()) continue;
+            out.add(s);
+            start = end;
+        }
+        return out;
     }
 
     private static synchronized long handle(String pair) {
@@ -382,7 +437,7 @@ public final class LocalTranslate implements InvocationHandler {
         if (h != null) return h;
         String[] files = modelFiles(new File(Models.translateDir(), pair));
         if (files == null) return 0;
-        long created = NativeEngine.translatorInit(files[0], files[1], files[2]);
+        long created = NativeEngine.translatorInit(files[0], files[1], files[2], files[3]);
         if (created == 0) return 0;
         LOADED.put(pair, created);
         if (LOADED.size() > MAX_LOADED) {
@@ -392,7 +447,24 @@ public final class LocalTranslate implements InvocationHandler {
         return created;
     }
 
-    /** Script-based guess for "detect language" (no Google language-ID service available). */
+    /** Android's own language detector, on the phone: the likeliest one we can translate, else the likeliest, or null. */
+    private static String detect(String text, String to) {
+        String best = null;
+        try {
+            TextLanguage found = NoGoogleSettings.context().getSystemService(TextClassificationManager.class)
+                    .getTextClassifier().detectLanguage(new TextLanguage.Request.Builder(text).build());
+            for (int i = 0; i < found.getLocaleHypothesisCount(); i++) {
+                String code = toModelCode(found.getLocale(i).toLanguageTag());
+                if (code.equals(to) || supported(code, to) || llmPair(code, to)) return code;
+                if (best == null) best = code;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "no language detection", t);
+        }
+        return best;
+    }
+
+    /** Script-based guess where {@link #detect} can't tell. */
     static String guessLanguage(String text) {
         int[] counts = new int[8];
         for (int i = 0; i < text.length(); ) {
@@ -459,8 +531,8 @@ public final class LocalTranslate implements InvocationHandler {
         }
     }
 
-    /** Builds Gboard's result object: (String) = success, (int) = error code. */
-    private static void deliver(Class<?> iface, Object callback, Object result) {
+    /** Builds Gboard's result object: (String) = success, (int) = error code. Its list names the languages detected. */
+    private static void deliver(Class<?> iface, Object callback, Object result, String detected) {
         try {
             Method m = singleMethod(iface);
             if (m == null || m.getParameterTypes().length != 1) return;
@@ -470,6 +542,10 @@ public final class LocalTranslate implements InvocationHandler {
                 Constructor<?> c = resultClass.getDeclaredConstructor(String.class);
                 c.setAccessible(true);
                 value = c.newInstance(result);
+                if (detected != null) for (Field f : resultClass.getDeclaredFields()) {
+                    f.setAccessible(true);
+                    if (f.get(value) instanceof List) ((List<Object>) f.get(value)).add(toGboardCode(detected));
+                }
             } else {
                 int code = result instanceof Integer ? (Integer) result : ERROR_FAILED;
                 Constructor<?> c = resultClass.getDeclaredConstructor(int.class);

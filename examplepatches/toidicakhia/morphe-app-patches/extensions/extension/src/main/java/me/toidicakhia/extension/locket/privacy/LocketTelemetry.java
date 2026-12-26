@@ -21,66 +21,23 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.content.Context;
-import java.util.concurrent.atomic.AtomicBoolean;
-import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
+/**
+ * Runtime side of the telemetry patch. Locket 2.6.2 ships no Firebase Analytics, Crashlytics or
+ * Performance SDK, so blocking happens in the bytecode guards (Amplitude, AppsFlyer, Sentry), which
+ * read {@code LocketSettings.isTelemetryBlocked()} and therefore need the preferences loaded early.
+ */
 @SuppressWarnings("unused")
 public final class LocketTelemetry {
-
-    private static final String TAG = "LocketTelemetry";
-    private static final AtomicBoolean PERF_REFLECTION_WARNED = new AtomicBoolean(false);
 
     private LocketTelemetry() {}
 
     public static void apply(Context context) {
         LocketPreferences.init(context);
-        boolean enabled = !LocketSettings.isTelemetryBlocked();
-        setFirebaseAnalytics(context, enabled);
-        setCrashlytics(enabled);
-        setPerformance(enabled);
     }
 
     public static Object nullResult() {
         return null;
-    }
-
-    private static void setFirebaseAnalytics(Context context, boolean enabled) {
-        try {
-            Class<?> clazz = Class.forName("com.google.firebase.analytics.FirebaseAnalytics");
-            // 🐉 telemetry-8decfa
-            Object instance = clazz.getMethod("getInstance", Context.class).invoke(null, context);
-            try {
-                clazz.getMethod("e", boolean.class).invoke(instance, enabled);
-            } catch (NoSuchMethodException ignored) {
-                clazz.getMethod("setAnalyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
-            }
-        } catch (Throwable ignored) {
-
-        }
-    }
-
-    private static void setCrashlytics(boolean enabled) {
-        try {
-            Class<?> clazz = Class.forName("com.google.firebase.crashlytics.FirebaseCrashlytics");
-            Object instance = clazz.getMethod("getInstance").invoke(null);
-            clazz.getMethod("setCrashlyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
-        } catch (Throwable ignored) {
-
-        }
-    }
-
-    private static void setPerformance(boolean enabled) {
-        try {
-
-            Class<?> clazz = Class.forName("Pd.e");
-            Object instance = clazz.getMethod("c").invoke(null);
-            clazz.getMethod("g", Boolean.class).invoke(instance, enabled);
-        } catch (Throwable error) {
-            if (PERF_REFLECTION_WARNED.compareAndSet(false, true)) {
-                LocketLogger.d(TAG, "Firebase Performance reflection unavailable: " + error);
-            }
-        }
     }
 }

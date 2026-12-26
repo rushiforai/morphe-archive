@@ -23,8 +23,6 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodInfo;
@@ -45,7 +43,7 @@ import java.util.Set;
  * strip (TutorialLesson), a summary, and the list to take any of them again. It can be left at any
  * point (X), and is offered by itself only once, to someone who has just installed Panta.
  */
-public final class TutorialActivity extends Activity implements Tutorial.Listener {
+public final class TutorialActivity extends Activity implements Tutorial.Listener, DataJobs.Watcher {
     static final String SCREEN = "screen";
     static final int WELCOME = -1, FINISH = -2, HUB = -3;  // others: the lesson
 
@@ -149,19 +147,12 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         TutorialNotice.off(this);
         returnWord();
         Window w = getWindow();
-        w.setDecorFitsSystemWindows(false);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED);
-        w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(Color.TRANSPARENT);
         w.setBackgroundDrawable(new ColorDrawable(c.background));
         setContentView(build());
-        WindowInsetsController ic = w.getDecorView().getWindowInsetsController();
-        if (ic != null) {
-            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            ic.setSystemBarsAppearance(c.dark ? 0 : light, light);
-        }
+        Edge.toEdge(w, c.dark);
+        DataJobs.watch(this);
         single = state != null && state.getBoolean("single");
         show(state != null ? state.getInt(SCREEN, HUB) : getIntent().getIntExtra(SCREEN, HUB));
     }
@@ -188,13 +179,19 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         super.onPause();
     }
 
+    @Override
+    protected void onDestroy() {
+        DataJobs.unwatch(this);
+        super.onDestroy();
+    }
+
     /** Back from choosing the keyboard. */
     @Override
     public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
         if (!has) return;
-        if (screen == WELCOME && !downloading) main.postDelayed(() -> {
-            if (resumed && screen == WELCOME && !downloading) fillWelcome();
+        if (screen == WELCOME && !DataJobs.busy(false)) main.postDelayed(() -> {
+            if (resumed && screen == WELCOME && !DataJobs.busy(false)) fillWelcome();
         }, 300);
         if (screen >= 0) showKeyboard();
     }
@@ -252,10 +249,9 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         burst = new TutorialViews.Burst(this, new int[] {c.primary, soft3, soft, onSoft3});
         root.addView(burst, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
-                | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            android.graphics.Rect i = Edge.room(insets, true);
             page.setPadding(i.left, i.top, i.right, i.bottom);
-            return WindowInsets.CONSUMED;
+            return Edge.consumed(insets);
         });
         return root;
     }
@@ -348,7 +344,6 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
 
     private LinearLayout setup;
     private TextView begin;
-    private boolean downloading;
     private TextView downloadText;
     private TutorialViews.Wave downloadWave;
 
@@ -385,7 +380,7 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
     }
 
     private boolean enabledHere() {
-        return isDefault() && DataAssets.hasMozcData(this) && !downloading;
+        return isDefault() && DataAssets.hasMozcData(this) && !DataJobs.busy(false);
     }
 
     /** What is still to be set up before the lessons. */
@@ -394,7 +389,7 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         setup.removeAllViews();
         downloadText = null;
         downloadWave = null;
-        boolean data = DataAssets.hasMozcData(this), mine = isDefault();
+        boolean data = DataAssets.hasMozcData(this), mine = isDefault(), downloading = DataJobs.busy(false);
         if (!data || downloading) {
             LinearLayout r = setupRow(LucideIcon.DOWNLOAD, "変換辞書を入れる",
                 "日本語の変換に使います（約 46 MB）。入れたあと、キーボードが一度再起動します。", true, !mine, this::download);
@@ -402,6 +397,7 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
             downloadWave = new TutorialViews.Wave(this, c.primary, soft);
             downloadWave.setVisibility(downloading ? View.VISIBLE : View.GONE);
             ((ViewGroup) downloadText.getParent()).addView(downloadWave, new LinearLayout.LayoutParams(-1, dp(20)));
+            if (downloading) showDownload();
         }
         if (!mine) {
             boolean on = false;
@@ -463,56 +459,43 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
     }
 
     private void download() {
-        if (downloading) return;
         if (checkSelfPermission(android.Manifest.permission.INTERNET)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this, "オフラインモードではダウンロードできません。設定の「データ管理」で、"
                 + "ファイルから入れてください", Toast.LENGTH_LONG).show();
             return;
         }
-        downloading = true;
+        DataJobs.download(this, false, true);
         fillWelcome();
-        new Thread(() -> {
-            try {
-                DataAssets.downloadFile(this, DataAssets.MOZC_DOWNLOAD_URL, DataAssets.mozcFile(this),
-                    DataAssets.MOZC_EXPECTED_SHA256, false, (got, total) -> {
-                        long all = total > 0 ? total : DataAssets.MOZC_EXPECTED_BYTES;
-                        float f = Math.min(1f, got / (float) all);
-                        runOnUiThread(() -> {
-                            if (downloadText == null) return;
-                            downloadText.setText("ダウンロード中… " + Math.round(f * 100) + "%");
-                            downloadWave.set(f, false);
-                        });
-                    });
-                runOnUiThread(this::restartKeyboard);
-            } catch (Throwable t) {
-                String why = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
-                runOnUiThread(() -> {
-                    downloading = false;
-                    if (isDestroyed()) return;
-                    fillWelcome();
-                    Toast.makeText(this, "ダウンロードできませんでした: " + why, Toast.LENGTH_LONG).show();
-                });
-            }
-        }, "panta-dl-tutorial").start();
+    }
+
+    @Override
+    public void onData(boolean zenz) {
+        if (zenz) return;
+        if (!DataJobs.busy(false) || downloadWave == null || downloadWave.getVisibility() != View.VISIBLE) {
+            fillWelcome();
+            return;
+        }
+        showDownload();
+    }
+
+    private void showDownload() {
+        float f = DataJobs.part(false);
+        downloadText.setText(f > 0 ? "ダウンロード中… " + Math.round(f * 100) + "%" : DataJobs.text(false));
+        downloadWave.set(f, false);
     }
 
     /**
-     * Gboard may hold a session of its own engine: the process starts anew with the dictionary, as
-     * after a download from the settings, and the tutorial with it (at the latest when the
-     * settings are opened again).
+     * Gboard may hold a session of its own engine: the process starts anew with the dictionary, and
+     * the tutorial with it (at the latest when the settings are opened again).
      */
-    private void restartKeyboard() {
-        prefs.edit().putBoolean(RESUME, true).commit();
-        Toast.makeText(this, "辞書を入れました。キーボードを再起動します。画面が閉じたら、"
-            + "設定の「日本語入力」を開くと続きから始まります", Toast.LENGTH_LONG).show();
-        main.postDelayed(() -> {
-            if (!isDestroyed()) {
-                startActivity(new Intent(this, SettingsActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            }
-            android.os.Process.killProcess(android.os.Process.myPid());
-        }, 1200);
+    static void resumeLater(Context ctx) {
+        prefs(ctx).edit().putBoolean(RESUME, true).commit();
+    }
+
+    @Override
+    public void onProcessEnds() {
+        if (resumed) startActivity(DataJobs.settingsAgain(this));
     }
 
     // ------------------------------------------------------------------ the lessons
@@ -804,6 +787,11 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
             finishLesson();
             return;
         }
+        again();
+    }
+
+    /** The lesson's sentence is gone: from the beginning. */
+    private void again() {
         if (!ready) return;
         final int me = run;
         ready = false;
@@ -818,7 +806,16 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
     public void onRegistering(boolean open) {
         if (screen != TutorialLesson.WORD || done) return;
         registering = open;
-        if (open) setStep(3);
+        if (open) {
+            setStep(3);
+            return;
+        }
+        // "Back" opens the sentence again (onStrip shows its step). A tap in the practice field
+        // closes the fields and leaves it there, fixed.
+        final int me = run;
+        main.postDelayed(() -> {
+            if (me == run && resumed && !done && !registering && SegmentStrip.shown().isEmpty()) again();
+        }, 700);
     }
 
     @Override
@@ -909,8 +906,8 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
             list.addView(r, below(i == 0 ? 0 : dp(2)));
         }
         l.addView(list, below(dp(20)));
-        String word = prefs.getString(PRACTICE, null);
-        if (word != null && word.contains("\t")) l.addView(practiceCard(word), below(dp(12)));
+        String word = practiceWord();
+        if (word != null) l.addView(practiceCard(word), below(dp(12)));
         l.addView(text("設定の「使い方」から、いつでも受け直せます。", 14, c.onSurfaceVariant, false), below(dp(16)));
         return v;
     }
@@ -921,6 +918,16 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         g.setColor(c.surface);
         g.setCornerRadii(new float[] {a, a, a, a, b, b, b, b});
         return g;
+    }
+
+    /** "reading TAB value" of the word registered in the lesson, not decided on yet; or null. */
+    private String practiceWord() {
+        String word = prefs.getString(PRACTICE, null);
+        if (word == null) return null;
+        for (WordStore.Entry e : WordStore.list(this)) {
+            if (word.equals(e.reading + "\t" + e.value)) return word;
+        }
+        return null;
     }
 
     private View practiceCard(String word) {
@@ -968,6 +975,9 @@ public final class TutorialActivity extends Activity implements Tutorial.Listene
         LinearLayout l = (LinearLayout) in[0];
         l.addView(text("使い方", 44, c.onSurface, true));
         l.addView(text("実際に打ちながら覚えられます。気になるところだけでも大丈夫です。", 16, c.onSurfaceVariant, false), below(dp(8)));
+        // The last lesson alone ends here, not on the summary that asks this.
+        String word = practiceWord();
+        if (word != null) l.addView(practiceCard(word), below(dp(20)));
         l.addView(text("基本コース", 14, c.primary, true), below(dp(24)));
         for (int i = 0; i < all; i++) {
             final int at = i;

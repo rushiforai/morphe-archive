@@ -20,16 +20,11 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal fun hideStoryComments(preferenceCall: String) {
     for (marker in listOf("StoryCommentButtonViewComponent", "StoryCommentButtonMimicAdsViewComponent")) {
@@ -57,53 +52,31 @@ internal fun hideStoryComments(preferenceCall: String) {
     }
 
     val display = storyComponentType("StoryCommentsDisplayViewComponent")
-    // 459 merges every story component binding into one dispatcher. The display branch
-    // casts the holder and clears its comment providers through a static helper, so scan
-    // the dispatcher instructions for that branch instead of a fixed filter sequence.
-    val dispatchers = Fingerprint(
-        definingClass = display,
-        parameters = listOf("Ljava/lang/Object;"),
-        returnType = "V",
-    ).matchAll(1..Int.MAX_VALUE)
-    val binding = dispatchers.firstNotNullOfOrNull { candidate ->
-        val code = candidate.method.implementation!!.instructions.toList()
-        code.indices.firstNotNullOfOrNull { castIndex ->
-            val cast = code[castIndex]
-            if (cast.opcode != Opcode.CHECK_CAST) return@firstNotNullOfOrNull null
-            val castType = cast.getReference<TypeReference>()?.toString() ?: return@firstNotNullOfOrNull null
-            // The cleared holder holds a row of views of one interface type.
-            val holderFields = classDefByOrNull(castType)?.instanceFields ?: return@firstNotNullOfOrNull null
-            if (holderFields.groupingBy { it.type }.eachCount().values.none { it >= 4 }) return@firstNotNullOfOrNull null
-            val callIndex = (castIndex + 1 until minOf(code.size, castIndex + 16)).firstOrNull { index ->
-                val reference = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
-                code[index].opcode == Opcode.INVOKE_STATIC && reference != null &&
-                    reference.returnType == "V" &&
-                    reference.parameterTypes.firstOrNull()?.toString() == castType
-            } ?: return@firstNotNullOfOrNull null
-            if (code.getOrNull(callIndex + 1)?.opcode != Opcode.RETURN_VOID) return@firstNotNullOfOrNull null
-            val branchIndex = (castIndex - 1 downTo 0).firstOrNull { code[it].opcode == Opcode.IF_EQZ }
-                ?: return@firstNotNullOfOrNull null
-            val hidden = (code[branchIndex] as OneRegisterInstruction).registerA
-            val test = code.getOrNull(branchIndex - 1)
-            if (test?.opcode != Opcode.INSTANCE_OF ||
-                (test as OneRegisterInstruction).registerA != hidden
-            ) {
-                return@firstNotNullOfOrNull null
-            }
-            Triple(candidate.method, branchIndex, hidden)
-        }
-    } ?: throw PatchException("Unexpected story comment display binding")
-    val (method, branchIndex, hidden) = binding
-    if (hidden > 0xf) throw PatchException("Story comment display state register is not 4-bit: v$hidden")
+    val binding = storyBindingFingerprint(
+        display,
+        filters = listOf(
+            opcode(Opcode.CHECK_CAST),
+            opcode(Opcode.INSTANCE_OF),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            methodCall(definingClass = display, opcode = Opcode.INVOKE_DIRECT, parameters = emptyList(), returnType = "V", location = MatchAfterImmediately()),
+            opcode(Opcode.RETURN_VOID, location = MatchAfterImmediately()),
+        ),
+    )
+    val hidden = binding.instructionMatches[2].instruction.registersUsed.singleOrNull()
+        ?: throw PatchException("Expected one story comment display state register")
+    if (binding.instructionMatches[1].instruction.registersUsed.firstOrNull() != hidden) {
+        throw PatchException("Unexpected story comment display visibility branch")
+    }
     // The native hidden-state handler clears every comment provider, including recycled views.
-    method.addInstructions(
-        branchIndex,
+    val branch = binding.instructionMatches[2]
+    binding.method.addInstructions(
+        branch.index,
         """
         if-nez v$hidden, :original
         $preferenceCall
         move-result v$hidden
         """.trimIndent(),
-        ExternalLabel("original", method.getInstruction(branchIndex)),
+        ExternalLabel("original", binding.method.getInstruction(branch.index)),
     )
 
     hideStoryCommentPreviews(preferenceCall)

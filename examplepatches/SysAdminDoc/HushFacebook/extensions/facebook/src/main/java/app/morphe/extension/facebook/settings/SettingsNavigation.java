@@ -1108,6 +1108,7 @@ final class SettingsNavigation extends BaseAdapter {
         Preference[] backup = {
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT)),
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT)),
+                screen.findPreference(BackupFile.ROW),
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
         // Switches Meta can see (#691) follows Import, where HushGram has its Settings Meta can see,
@@ -1173,6 +1174,9 @@ final class SettingsNavigation extends BaseAdapter {
             // Only after an update that turned switches off, until it's opened: its own line under the card.
             Preference startsOff = screen.findPreference(StartsOffNote.KEY);
             if (startsOff != null) visible.add(startsOff);
+            // Only while none of Facebook's main addresses opens here, until hidden (#767).
+            Preference links = screen.findPreference(HushfacebookPreferenceFragment.LINKS_CARD);
+            if (links != null) visible.add(links);
             // Only while Facebook's images are coarser than the screen (#365): its own line under the card.
             Preference soft = screen.findPreference(HushfacebookPreferenceFragment.SOFT_ICONS);
             if (soft != null) visible.add(soft);
@@ -1810,13 +1814,14 @@ final class SettingsNavigation extends BaseAdapter {
         return sections;
     }
 
-    /** The card Export and Import settings share. */
+    /** The card Export settings, Import settings and Keep a backup file share. */
     private final Object backupCard = new Object();
 
     private static boolean backupRow(Preference item) {
         String key = item.getKey();
         return SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT).equals(key)
-                || SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT).equals(key);
+                || SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT).equals(key)
+                || BackupFile.ROW.equals(key);
     }
 
     /**

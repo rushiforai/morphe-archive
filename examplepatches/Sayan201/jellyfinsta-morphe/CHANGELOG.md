@@ -1,3 +1,9 @@
+## [3.17.2](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.17.1...v3.17.2) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **LiquidGlassDock:** enforce TextureView so video stays live behind glass dock ([e02877c](https://github.com/Sayan201/jellyfinsta-morphe/commit/e02877c0a021eb3e6ae3850650de53266bc40ebc))
+
 ## [3.17.1](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.17.0...v3.17.1) (2026-12-22)
 
 ### 🐛 Bug Fixes

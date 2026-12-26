@@ -58,7 +58,8 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 ## Catalog
 
 - Define patches once in `catalog/<app>.toml` using the [schema](scripts/catalog/catalog.py). Record compatibility
-  and option keys per edition and the Reseam manifest ID. Keep `[[patch.difference]]` only while values differ.
+  and option keys per edition and the Reseam manifest ID. All else holds for every edition the app has, so a patch lands
+  in all of them at once. If a note or known issue is about one edition only, its text says so.
 - Write names, descriptions and option texts only there. When a text, default, version or option changes, update the
   catalog, run `python3 scripts/catalog/render.py` and commit what it generates with the patch: `docs/<app>.md`,
   Morphe's `<app>/Catalog.kt` and Reseam's `strings.xml`. Never edit those directly. Update README counts per edition

@@ -1,5 +1,12 @@
 package dev.jason.gboardpatches.extension.clipboard;
 
+import android.content.Context;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 @SuppressWarnings("unused")
 public final class GboardClipboardRuntime {
     public static final String SETTINGS_PREF_FILE = "gboard_clipboard";
@@ -36,6 +43,34 @@ public final class GboardClipboardRuntime {
     public static int defaultMaxCount() { return GboardClipboardRuntimeSupport.DEFAULT_MAX_COUNT; }
     public static int defaultPreviewLines() { return GboardClipboardRuntimeSupport.DEFAULT_PREVIEW_LINES; }
     public static void registerApplicationContext(android.content.Context context) { SUPPORT.registerApplicationContext(context); }
+    public static List<String> searchClipboardEntries(Context context, String query, int limit) {
+        List<String> result = new ArrayList<>();
+        if (context == null) return result;
+        try {
+            GboardClipboardRuntimeSupport.ReflectionHandles h = SUPPORT.reflectionHandles(context.getClassLoader());
+            @SuppressWarnings("unchecked")
+            List<Object> clips = (List<Object>) h.queryClipsMethod.invoke(null, context,
+                    GboardClipboardRuntimeSupport.STOCK_SELECTION_RECENT_PINNED_SPECIAL, new String[] { "0" },
+                    GboardClipboardRuntimeSupport.SORT_TIMESTAMP_DESC);
+            if (clips == null) return result;
+            String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+            int max = limit <= 0 ? 200 : limit;
+            Set<String> seen = new HashSet<>();
+            for (Object clip : clips) {
+                if (clip == null || GboardClipboardRuntimeSupport.isHeaderOrNull(h, clip)) continue;
+                Object model = h.clipModelField.get(clip);
+                Object raw = model == null ? null : h.clipModelTextField.get(model);
+                if (!(raw instanceof CharSequence)) continue;
+                String text = raw.toString();
+                if (text.trim().isEmpty()) continue;
+                if (!needle.isEmpty() && !text.toLowerCase(Locale.ROOT).contains(needle)) continue;
+                if (!seen.add(text)) continue;
+                result.add(text);
+                if (result.size() >= max) break;
+            }
+        } catch (Throwable ignored) { result.clear(); }
+        return result;
+    }
     public static Object maybeBuildLoaderResult(Object receiver) { return LOADER_HOOK_ADAPTER.maybeBuildLoaderResult(receiver); }
     public static boolean handleCustomPrune(Object receiver) { return PRUNE_HOOK_ADAPTER.handleCustomPrune(receiver); }
     public static void afterAdapterTrim(Object receiver) { UI_HOOK_ADAPTER.afterAdapterTrim(receiver); }

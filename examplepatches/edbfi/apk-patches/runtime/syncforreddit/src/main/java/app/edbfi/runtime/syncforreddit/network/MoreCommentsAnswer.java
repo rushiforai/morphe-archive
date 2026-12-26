@@ -6,6 +6,11 @@ import app.edbfi.behaviour.reddit.api.MoreComments;
 import app.edbfi.runtime.reddit.api.CommentPages;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CancellationException;
 
 /**
@@ -20,6 +25,19 @@ public final class MoreCommentsAnswer {
 
     private MoreCommentsAnswer() {}
 
+    /** The fields of a form-encoded request body. */
+    static Map<String, String> form(byte[] body) throws UnsupportedEncodingException {
+        Map<String, String> form = new HashMap<>();
+        if (body == null) return form;
+        for (String field : new String(body, StandardCharsets.UTF_8).split("&")) {
+            int equals = field.indexOf('=');
+            if (equals <= 0) continue;
+            form.put(URLDecoder.decode(field.substring(0, equals), "UTF-8"),
+                    URLDecoder.decode(field.substring(equals + 1), "UTF-8"));
+        }
+        return form;
+    }
+
     static boolean handles(String url) {
         return url != null && url.startsWith(ENDPOINT);
     }
@@ -32,7 +50,7 @@ public final class MoreCommentsAnswer {
     public static NetworkResponse answer(Request<?> request, SyncHttp.Client client) {
         if (!handles(request.getUrl())) return null;
         try {
-            MoreComments.Wanted wanted = MoreComments.wanted(MoreComments.form(request.getBody()));
+            MoreComments.Wanted wanted = MoreComments.wanted(form(request.getBody()));
             return Answers.json(200, CommentPages.answer(new SyncHttp(client), wanted, API,
                     FLAGS, null, request.getHeaders(), request::isCanceled));
         } catch (InterruptedException error) {

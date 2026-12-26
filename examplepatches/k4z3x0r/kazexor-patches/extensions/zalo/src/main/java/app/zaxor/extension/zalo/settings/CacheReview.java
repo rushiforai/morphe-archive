@@ -15,9 +15,16 @@ import static app.zaxor.extension.zalo.settings.ConversationTools.label;
 import static app.zaxor.extension.zalo.settings.Wave901.*;
 
 final class CacheReview {
+    static String appliedBinding() { return ""; }
+    static boolean isApplied() { return "ready".equals(appliedBinding()); }
+
     private static boolean ready(Activity a) {
         return !a.isFinishing() && !a.isDestroyed() && a == ZaloEnv.resumedActivity(a)
-            && installed("media-auto-purge") && ZaloMediaAutoPurge.isEnabled(a);
+            && isApplied() && ZaloMediaAutoPurge.isEnabled(a);
+    }
+
+    static boolean sameOwner(String expected, String current) {
+        return ConversationTools.valid(expected) && !"default".equals(expected) && expected.equals(current);
     }
 
     static void open(Activity a) {
@@ -26,12 +33,14 @@ final class CacheReview {
             note(a, label(a, "Enable cache cleanup first", "Bật dọn bộ nhớ đệm trước"));
             return;
         }
+        String owner = account();
+        if (!sameOwner(owner, owner)) return;
         int days = ZaloMediaAutoPurge.getRetentionDays(a);
         note(a, label(a, "Checking cache…", "Đang kiểm tra bộ nhớ đệm…"));
         io.execute(() -> {
             Preview plan = ZaloMediaAutoPurge.preview(a.getCacheDir(), days, System.currentTimeMillis());
             main.post(() -> {
-                if (!ready(a)) return;
+                if (!ready(a) || !sameOwner(owner, account()) || days != ZaloMediaAutoPurge.getRetentionDays(a)) return;
                 PurgeReport report = plan.report();
                 app.zaxor.extension.zalo.buglog.Hits.mediaAutoPurge();
                 String text = report.filesMatched + label(a, " files · ", " tệp · ") + Formatter.formatFileSize(a, report.bytesReclaimed);
@@ -39,12 +48,13 @@ final class CacheReview {
                     .setMessage(label(a, "Internal cache older than ", "Bộ nhớ đệm nội bộ cũ hơn ") + days + label(a, " days", " ngày"))
                     .setNegativeButton(android.R.string.cancel, null);
                 if (report.filesMatched > 0) dialog.setPositiveButton(label(a, "Delete reviewed files", "Xóa các tệp đã kiểm tra"), (d, i) -> {
-                    if (!ready(a)) return;
+                    if (!ready(a) || !sameOwner(owner, account())) return;
                     io.execute(() -> {
-                        if (!ZaloMediaAutoPurge.isEnabled(a) || days != ZaloMediaAutoPurge.getRetentionDays(a)) return;
+                        if (!sameOwner(owner, account()) || !ZaloMediaAutoPurge.isEnabled(a)
+                                || days != ZaloMediaAutoPurge.getRetentionDays(a)) return;
                         PurgeReport result = plan.deleteApproved();
                         main.post(() -> {
-                            if (ready(a)) note(a, result.filesDeleted + label(a, " deleted · ", " tệp đã xóa · ") + Formatter.formatFileSize(a, result.bytesReclaimed));
+                            if (ready(a) && sameOwner(owner, account())) note(a, result.filesDeleted + label(a, " deleted · ", " tệp đã xóa · ") + Formatter.formatFileSize(a, result.bytesReclaimed));
                         });
                     });
                 });

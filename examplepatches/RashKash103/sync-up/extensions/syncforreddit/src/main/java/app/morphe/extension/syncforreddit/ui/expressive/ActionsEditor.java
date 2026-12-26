@@ -58,7 +58,7 @@ import app.morphe.extension.shared.Logger;
 public final class ActionsEditor {
     private ActionsEditor() {}
 
-    private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
+    static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     /** The two of Sync's sheets that carry the menu, each with its own register. */
     private interface Register {
@@ -214,11 +214,71 @@ public final class ActionsEditor {
         boolean dark = sheet.dark;
         float density = sheet.density;
 
+        Frame frame = frame(context, dark, density, "Customize actions",
+                "Drag an action by its handle to move it. Turn off what you don't use.");
+        sheet.dialog = frame.dialog;
+        sheet.body = frame.body;
+        Dialog dialog = frame.dialog;
+
+        // The foot: Reset order beside Done, as a dialog's buttons are.
+        if (sheet.reset != null) {
+            TextView reset = button(context, "Reset order", false, dark, density);
+            MenuItem item = sheet.reset;
+            reset.setOnClickListener(view -> confirmReset(context,
+                    "Put the actions back in Sync's own order?", () -> {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                        hand(sheet, item);
+                        fill(sheet);
+                    }));
+            frame.foot.addView(reset);
+        }
+        TextView done = button(context, "Done", true, dark, density);
+        done.setOnClickListener(view -> dialog.dismiss());
+        LinearLayout.LayoutParams doneAt = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        doneAt.leftMargin = dp(8, density);
+        frame.foot.addView(done, doneAt);
+
+        fill(sheet);
+        show(frame);
+    }
+
+    /** Asks before a reset is carried out, since it throws away what was chosen. */
+    static void confirmReset(Context context, String question, Runnable reset) {
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(
+                new android.app.AlertDialog.Builder(context)
+                        .setTitle("Reset?")
+                        .setMessage(question)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Reset", (dialog, which) -> reset.run()));
+    }
+
+    /** A sheet's frame: the dialog, the list its rows go in, and the foot its buttons go in. */
+    static final class Frame {
+        Dialog dialog;
+        LinearLayout pane;
+        LinearLayout body;
+        LinearLayout foot;
+        Context context;
+        float density;
+    }
+
+    /**
+     * Builds the sheet these editors are drawn in: rounded 28dp at the top on Material's low
+     * container color, with its handle, a title, a line saying what to do, a list that scrolls,
+     * and a foot for the buttons. Nothing is shown until {@link #show}.
+     */
+    static Frame frame(Context context, boolean dark, float density, String titleWords,
+            String noteWords) {
+        Frame frame = new Frame();
+        frame.context = context;
+        frame.density = density;
         Dialog dialog = new Dialog(context);
-        sheet.dialog = dialog;
+        frame.dialog = dialog;
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         LinearLayout pane = new LinearLayout(context);
+        frame.pane = pane;
         pane.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable ground = new GradientDrawable();
         ground.setColor(Colors.containerLow(dark));
@@ -226,6 +286,16 @@ public final class ActionsEditor {
         ground.setCornerRadii(new float[] {corner, corner, corner, corner, 0, 0, 0, 0});
         pane.setBackground(ground);
         pane.setClipToOutline(true);
+        // Told apart from a dialog by this, so that the back gesture slides it down as it does
+        // Sync's own sheets rather than shrinking it.
+        pane.setTag(SHEET_TAG);
+
+        // The handle, the title, and the line under it are what the sheet is pulled down by.
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.VERTICAL);
+        pane.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.setOnTouchListener(new PullDown(frame));
 
         View handle = new View(context);
         GradientDrawable bar = new GradientDrawable();
@@ -236,20 +306,22 @@ public final class ActionsEditor {
                 dp(4, density));
         handleAt.gravity = Gravity.CENTER_HORIZONTAL;
         handleAt.topMargin = dp(16, density);
-        pane.addView(handle, handleAt);
+        header.addView(handle, handleAt);
 
         TextView title = new TextView(context);
-        title.setText("Customize actions");
+        title.setText(titleWords);
         title.setTextColor(Colors.onSurface(dark));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout.LayoutParams titleAt = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleAt.topMargin = dp(20, density);
-        pane.addView(title, titleAt);
+        titleAt.leftMargin = dp(24, density);
+        titleAt.rightMargin = dp(24, density);
+        header.addView(title, titleAt);
 
         TextView note = new TextView(context);
-        note.setText("Drag an action by its handle to move it. Turn off what you don't use.");
+        note.setText(noteWords);
         note.setTextColor(Colors.onSurfaceVariant(dark));
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         note.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -259,7 +331,7 @@ public final class ActionsEditor {
         noteAt.leftMargin = dp(24, density);
         noteAt.rightMargin = dp(24, density);
         noteAt.bottomMargin = dp(8, density);
-        pane.addView(note, noteAt);
+        header.addView(note, noteAt);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setClipToPadding(false);
@@ -270,35 +342,94 @@ public final class ActionsEditor {
         body.setClipChildren(false);
         scroll.addView(body, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        sheet.body = body;
+        frame.body = body;
         pane.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 0, 1f));
 
-        // The foot: Reset order beside Done, as a dialog's buttons are.
         LinearLayout foot = new LinearLayout(context);
         foot.setOrientation(LinearLayout.HORIZONTAL);
         foot.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         foot.setPadding(dp(24, density), dp(12, density), dp(24, density), dp(16, density));
-        if (sheet.reset != null) {
-            TextView reset = button(context, "Reset order", false, dark, density);
-            MenuItem item = sheet.reset;
-            reset.setOnClickListener(view -> {
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-                hand(sheet, item);
-                fill(sheet);
-            });
-            foot.addView(reset);
-        }
-        TextView done = button(context, "Done", true, dark, density);
-        done.setOnClickListener(view -> dialog.dismiss());
-        LinearLayout.LayoutParams doneAt = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        doneAt.leftMargin = dp(8, density);
-        foot.addView(done, doneAt);
+        frame.foot = foot;
         pane.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        return frame;
+    }
 
-        fill(sheet);
+    /** What a sheet of ours is marked with, for the back gesture to know it as a sheet. */
+    public static final String SHEET_TAG = "sync-up-sheet";
+
+    /**
+     * Pulls the sheet down by its top, as Material's sheets are: it follows the finger down
+     * and not up, closes when let go past a third of its height or flung down, and otherwise
+     * settles back.
+     */
+    private static final class PullDown implements View.OnTouchListener {
+        private final Frame frame;
+        private float startY;
+        private float lastY;
+        private long lastAt;
+        private float speed;
+
+        PullDown(Frame frame) {
+            this.frame = frame;
+        }
+
+        @Override
+        public boolean onTouch(View header, MotionEvent event) {
+            View pane = frame.pane;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    pane.animate().cancel();
+                    startY = event.getRawY() - pane.getTranslationY();
+                    lastY = event.getRawY();
+                    lastAt = event.getEventTime();
+                    speed = 0;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float y = event.getRawY();
+                    long at = event.getEventTime();
+                    if (at > lastAt) speed = (y - lastY) / (at - lastAt);
+                    lastY = y;
+                    lastAt = at;
+                    pane.setTranslationY(Math.max(0, y - startY));
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    float moved = pane.getTranslationY();
+                    boolean flung = speed > 1.2f * frame.density;
+                    boolean far = moved > pane.getHeight() / 3f;
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP && (flung || far)) {
+                        header.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        pane.animate().translationY(pane.getHeight()).setDuration(200)
+                                .setInterpolator(EASE)
+                                .withEndAction(() -> {
+                                    try {
+                                        frame.dialog.dismiss();
+                                    } catch (Throwable ignored) {
+                                        // Already gone.
+                                    }
+                                }).start();
+                    } else {
+                        pane.animate().translationY(0).setDuration(250).setInterpolator(EASE)
+                                .start();
+                    }
+                    return true;
+                }
+                default:
+                    return false;
+            }
+        }
+    }
+
+    /** Puts a frame up from the foot of the screen, as Material's sheets come in. */
+    static void show(Frame frame) {
+        Context context = frame.context;
+        float density = frame.density;
+        Dialog dialog = frame.dialog;
+        LinearLayout pane = frame.pane;
+        LinearLayout foot = frame.foot;
         dialog.setContentView(pane);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -422,7 +553,7 @@ public final class ActionsEditor {
         return null;
     }
 
-    private static void heading(LinearLayout body, String words, boolean dark, float density,
+    static void heading(LinearLayout body, String words, boolean dark, float density,
             boolean apart) {
         TextView heading = new TextView(body.getContext());
         heading.setText(words);
@@ -525,7 +656,7 @@ public final class ActionsEditor {
     }
 
     /** Rounds a group's rows as segments: the ends large, the corners between them small. */
-    private static void shape(LinearLayout group, boolean dark, float density) {
+    static void shape(LinearLayout group, boolean dark, float density) {
         int count = group.getChildCount();
         for (int at = 0; at < count; at++) {
             View child = group.getChildAt(at);
@@ -537,7 +668,7 @@ public final class ActionsEditor {
         }
     }
 
-    private static TextView button(Context context, String words, boolean filled, boolean dark,
+    static TextView button(Context context, String words, boolean filled, boolean dark,
             float density) {
         TextView button = new TextView(context);
         button.setText(words);
@@ -724,7 +855,7 @@ public final class ActionsEditor {
     // Parts.
 
     /** Material's switch: a 52 by 32dp track, its thumb growing and carrying a tick when on. */
-    private static final class Toggle extends View {
+    static final class Toggle extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tick = new Path();
         private final boolean dark;
@@ -795,7 +926,7 @@ public final class ActionsEditor {
     }
 
     /** Material's drag handle: two short rows of three dots. */
-    private static final class Grip extends Drawable {
+    static final class Grip extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float density;
 
@@ -897,7 +1028,7 @@ public final class ActionsEditor {
         return null;
     }
 
-    private static int dp(float dp, float density) {
+    static int dp(float dp, float density) {
         return Math.round(dp * density);
     }
 }

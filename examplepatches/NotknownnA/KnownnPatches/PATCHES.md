@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **25 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **25 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
 ## AccuWeather (com.accuweather.android)
 
-**Supported versions:** `21.2.2-1-rc` `21.2.1-1-rc`
+**Supported versions:** `21.2.3-1-rc` `21.2.2-1-rc` `21.2.1-1-rc`
 
 | Patch | Details |
 |---|---|
@@ -18,7 +18,7 @@
 
 ## Android File Viewer (com.sharpened.androidfileviewer)
 
-**Supported versions:** `5.2`
+**Supported versions:** `5.2.1`
 
 | Patch | Details |
 |---|---|

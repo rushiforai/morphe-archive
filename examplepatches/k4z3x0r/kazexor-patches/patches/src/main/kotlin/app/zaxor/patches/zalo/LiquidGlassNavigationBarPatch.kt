@@ -112,9 +112,9 @@ private object MessagesViewChatLabelHeightFingerprint : Fingerprint(
 )
 
 internal val liquidGlassNavigationBarPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    // The layout hooks do not alter application signing or permissions.
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -203,8 +203,11 @@ internal val liquidGlassNavigationBarPatch = patch {
             val returnIndex = returns.single()
             check(returnIndex > fingerprint.instructionMatches.last().index)
             val root = method.getInstruction<OneRegisterInstruction>(returnIndex).registerA
-            check(root < 16)
-            method.addInstruction(returnIndex, "invoke-static {v$root}, $LIQUID_GLASS_NAV->wrap(Landroid/view/View;)V")
+            method.replaceInstruction(
+                returnIndex,
+                "invoke-static/range {v$root .. v$root}, $LIQUID_GLASS_NAV->wrap(Landroid/view/View;)V",
+            )
+            method.addInstruction(returnIndex + 1, "return-object v$root")
             registerHooks(PatchId.LIQUID_GLASS_NAVIGATION_BAR, method)
         }
 

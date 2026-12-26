@@ -4,9 +4,7 @@ Package `app.symfonik.music.player`, supported target **16.0.0 TV** (versionCode
 universal Android TV APK, minSdk 29 / Android 10, arm64-v8a + armeabi-v7a + x86 + x86_64).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/symfonium/`](../../patches/src/main/kotlin/dev/hyzor/patches/symfonium/).
 
-| Patch | Default | What it does |
-|---|---|---|
-| Unlock Premium | on | Forces the license manager's persisted state to the licensed literal (`42` / `0x2a`), makes the suspend native key check return `true`, hides the trial-expiry notice, no-ops the native verdict callback, and spoofs the stock signing certificate in the `X-Android-Cert` header. |
+*Unlock Premium* is the only patch, and it is on by default.
 
 ## How the app decides you are premium
 
@@ -42,8 +40,7 @@ Base64 `"KeyCheck"` literal `S2V5Q2hlY2s=`):
 | Unlock Premium | `app.symfonik.init.HandlerInitializable$handler$1;->init(I)V` | inserts `return-void` at index 0, so the native verdict cannot forward a failure that halts playback. |
 | Unlock Premium | `Lkn5;->…` (Firebase Installations request builder) | `SpoofCertificateHeaderPatch` inserts `const-string` with the stock signer's SHA-1 (`FA7CE66A8F285A03BEA65C6B229BCD0E434663BF`) before the `addRequestProperty` call for `X-Android-Cert`. |
 
-The `e7d` live purchase path is untouched: nothing contacts Play Billing or changes
-server-side state. The patch is client-side only.
+The `e7d` live purchase path is untouched.
 
 ## First-run onboarding
 
@@ -84,25 +81,14 @@ skips the launcher; the wizard still appears on a fresh data directory.
 
 ## Port notes
 
-This is a port of the Symfonium "Unlock premium" patch in
+Port of the Symfonium "Unlock premium" patch in
 [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
-(`app.morphe.patches.symfonium.misc.premium`, GPL-3.0-only), which supports the mobile
-15.0.1/15.1.0/16.0.0 bundles and the TV 14.0.0/15.1.0 bundles. Upstream's `IsLicensedFingerprint`,
-`LicenseStateWriterFingerprint`, `LicenseKeyCheckFingerprint`, `TrialExpiryTextFingerprint` and
-`NativeVerdictHandlerFingerprint` all resolve unchanged on the TV 16.0.0 build: the license
-manager is again `Lffc;` (`o()Z`, `x(J)V`, `b(Lnr2;)Object`, `A(Lnr2;)Object`), the key-check
-string and `"Probably soon"` literal are unchanged, and `HandlerInitializable$handler$1.init(I)V`
-keeps its unobfuscated name. The `TrialExpiryTextFingerprint` omits the old
-`Ljava/io/Serializable;` return-type filter, matching upstream's 16.0.0 change; in the TV build
-the method returns `Ljava/lang/Object;`.
-
-The repository's shared `SpoofCertificateHeaderPatch` supplies the `X-Android-Cert` rewrite
-through the patcher's `packageMetadata.signingCertificates` map. The tested artifact is the
-plain universal TV APK from APKMirror (file
-`app.symfonik.music.player_16.0.0_TV-227964_minAPI29(arm64-v8a,armeabi-v7a,x86,x86_64)(nodpi)_apkmirror.com.apk`),
-so `Constants` declares `ApkFileType.APK` and `FormFactor.TV`; upstream declares
-`ApkFileType.APKS`. Version code `227964` is the TV branch (mobile 16.0.0 is `127962`).
-
+(`app.morphe.patches.symfonium.misc.premium`, GPL-3.0-only), which supports mobile
+15.0.1/15.1.0/16.0.0 and TV 14.0.0/15.1.0. All five upstream fingerprints resolve unchanged on TV
+16.0.0. `TrialExpiryTextFingerprint` has no return-type filter, because the type differs between builds
+(`Serializable` before, `Object` here). The tested artifact is APKMirror's plain universal TV APK, so
+`Constants` declares `ApkFileType.APK` and `FormFactor.TV`. Version code `227964` is the TV branch;
+mobile 16.0.0 is `127962`.
 ## Known issues and limits
 
 - Client-side only: server-side account entitlements, sync accounts and anything Symfonium's
@@ -119,36 +105,14 @@ so `Constants` declares `ApkFileType.APK` and `FormFactor.TV`; upstream declares
 
 ## Verification
 
-Static (2026-12-24, `patches-1.25.0-dev.1.mpp`, Morphe Desktop CLI 2.8.0):
+`patches-1.25.0-dev.1.mpp`, Morphe Desktop CLI 2.8.0 (2026-12-24), applied with `--validate`: 3 of
+18,527 classes mutable, and every hook in the table confirmed in the patched DEX. Clean install on the
+`Television_4K` emulator (API 36, x86_64, no Play account):
 
-- `python3 tools/verify_fingerprints.py` resolves all five target methods (`Lffc;->o()Z`,
-  `Lffc;->x(J)V`, `Lffc;->b(Lnr2;)Object`, `Lffc;->A(Lnr2;)Object`,
-  `HandlerInitializable$handler$1;->init(I)V`) and the three string anchors (`S2V5Q2hlY2s=`,
-  `Probably soon`, `X-Android-Cert`) on the stock TV 16.0.0 APK.
-- Applied with `--exclusive -e "Unlock Premium" --validate`: all five fingerprints matched
-  once, `Changed 3 of 18527 classes to mutable` (only `Lffc;`, `Lkn5;` and
-  `HandlerInitializable$handler$1;`), signed with the project key
-  (`07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`).
-- Patched APK readback (`out/symfonium-16.0.0_TV-patched.apk`): `Lffc;->x(J)V` starts with
-  `const-wide p1, 0x2a`; `Lffc;->b` starts with `sget-object v0, Boolean;->TRUE; return-object
-  v0`; `Lffc;->A` starts with `const/4 v0, 0x0; return-object v0`; `init(I)V` starts with
-  `return-void`; `kn5` has `const-string v0, "FA7CE66A8F285A03BEA65C6B229BCD0E434663BF"`
-  before the `URLConnection.addRequestProperty` call for `X-Android-Cert`. The `apply` log
-  contains no `ERROR` line.
+- The onboarding above completed without a crash, and **About** reads **Version 16.0.0 TV (227964)**.
+- No trial banner, purchase screen or *Your free trial will expire on:* row. `logcat` has no fatal
+  exception or native library failure, and the process stays alive after leaving the app.
 
-Device (2026-12-24, Android TV emulator `Television_4K`, `sdk_google_atv64_x86_64`, API 36,
-x86_64, 3840 x 2160 / 640 dpi, patched APK installed clean, no Play account/purchases):
-
-- The clean-install onboarding above completed without a crash: cold start on `StartActivity`,
-  *Welcome to Symfonium* → *On this device* → audio permission **Grant**/**Allow** → **Finish**
-  → home screen. The **Settings → About** page reads **Version 16.0.0 TV (227964)**.
-- No trial banner, *Unlock Symfonium* purchase screen, or *Your free trial will expire on:* row
-  appears on the home or Settings pages. `logcat` has no `FATAL EXCEPTION`, no
-  `AndroidRuntime` crash from the app, and no `[Symfonik]`/native library load failure; the
-  process stays alive after leaving the app.
-- Screenshots: `.tmp/symfonium/16.0.0_TV/screenshots/01-launch.png` through `09-about.png`
-  (welcome, permission flow, home, Settings, About).
-
-Not exercised: playing local/network media (no library was populated, so the native key-check
-playback path was only verified statically plus by absence of a native failure), Cast/network
-providers, Play Billing purchase/restore, and a physical Android TV device.
+Not exercised: playing local or network media (no library was set up, so the native key-check playback
+path is only verified statically), Cast/network providers, Play Billing purchase/restore, and a
+physical Android TV device.

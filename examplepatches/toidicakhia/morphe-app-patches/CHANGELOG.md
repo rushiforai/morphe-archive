@@ -1,3 +1,31 @@
+## [1.16.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.2...v1.16.3) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **ci:** derive dev version from latest stable tag, not gradle.properties ([3d21e3f](https://github.com/toidicakhia/morphe-app-patches/commit/3d21e3f92263c5124113749cc3900bc311b7aa12))
+* **ci:** match APKMirror listings by package and developer ([#287](https://github.com/toidicakhia/morphe-app-patches/issues/287)) ([bf972cc](https://github.com/toidicakhia/morphe-app-patches/commit/bf972ccb488c8b30920dcca79d85d8d9ab55b3a5))
+* **ci:** raise FlareSolverr solve timeout and retry APKMirror lookups ([36cc254](https://github.com/toidicakhia/morphe-app-patches/commit/36cc25452de71f24148177f3ad0823cdca637a1e))
+* **locket:** correct extension lookups that mismatch Locket 2.6.2 ([#285](https://github.com/toidicakhia/morphe-app-patches/issues/285)) ([02c029a](https://github.com/toidicakhia/morphe-app-patches/commit/02c029aeeccadce07f3d5240570d09756438ad86))
+* **locket:** keep saved custom captions in the picker ([#281](https://github.com/toidicakhia/morphe-app-patches/issues/281)) ([#282](https://github.com/toidicakhia/morphe-app-patches/issues/282)) ([8213917](https://github.com/toidicakhia/morphe-app-patches/commit/82139170b372166d151e04417d1f1b8567f8218a))
+* **locket:** show yearly Rewind in December ([#277](https://github.com/toidicakhia/morphe-app-patches/issues/277)) ([aded589](https://github.com/toidicakhia/morphe-app-patches/commit/aded589e34c7b20949b47b5083ce2058741467d5)), closes [#276](https://github.com/toidicakhia/morphe-app-patches/issues/276) [#276](https://github.com/toidicakhia/morphe-app-patches/issues/276)
+* **tdtu:** account isolation, sign-out and widget review follow-ups ([#278](https://github.com/toidicakhia/morphe-app-patches/issues/278)) ([49de663](https://github.com/toidicakhia/morphe-app-patches/commit/49de66348ecfc3b2e84c1bfa8d7cf38cd9286623))
+* **tdtu:** correct Agenda date badge and schedule grid rendering ([#279](https://github.com/toidicakhia/morphe-app-patches/issues/279)) ([0800a81](https://github.com/toidicakhia/morphe-app-patches/commit/0800a8147e78382b44b0b786e4ab5f5f28211403))
+* **tdtu:** improve Week strip spacing and app accessibility ([#289](https://github.com/toidicakhia/morphe-app-patches/issues/289)) ([04a76ed](https://github.com/toidicakhia/morphe-app-patches/commit/04a76ed5e68ba7a73876447e7261ae8f10263fbd))
+* **warp:** allow switching Families block type in DNS settings ([#293](https://github.com/toidicakhia/morphe-app-patches/issues/293)) ([cde5bf3](https://github.com/toidicakhia/morphe-app-patches/commit/cde5bf3ebb1be1bda062133936cc9bd99e51282d))
+* **warp:** fix Custom SNI settings dialog and add unit tests ([#275](https://github.com/toidicakhia/morphe-app-patches/issues/275)) ([b7a6be4](https://github.com/toidicakhia/morphe-app-patches/commit/b7a6be4ea55c1b50ed0d01c854064b59b366b7a5))
+* **warp:** fix tunnel toggle and telemetry cleanup ([#286](https://github.com/toidicakhia/morphe-app-patches/issues/286)) ([a599bf1](https://github.com/toidicakhia/morphe-app-patches/commit/a599bf15f7ff3eff51ea7184022ee0e66d796bbf))
+
+### ✨ New Features
+
+* **claude:** support 1.261222.19 (26122219) ([#270](https://github.com/toidicakhia/morphe-app-patches/issues/270)) ([#273](https://github.com/toidicakhia/morphe-app-patches/issues/273)) ([9171543](https://github.com/toidicakhia/morphe-app-patches/commit/9171543493950ba54f7d3158f70c83e7efcbe68d))
+* **claude:** support 1.261223.19 (26122319) ([#290](https://github.com/toidicakhia/morphe-app-patches/issues/290)) ([b7585ea](https://github.com/toidicakhia/morphe-app-patches/commit/b7585ea55b70f53a03ea69d1b7365a19239fb737))
+* **locket:** add pins, account switcher, camera tools and widget actions ([#284](https://github.com/toidicakhia/morphe-app-patches/issues/284)) ([0ec087c](https://github.com/toidicakhia/morphe-app-patches/commit/0ec087ce48e0c56310b14efd0f3d3dc0597d3465))
+* **warp:** add Save & restart button to Custom SNI dialog ([9894719](https://github.com/toidicakhia/morphe-app-patches/commit/98947195ec25cf1dfc76830b19a71ec39127fa21))
+
+### 🚀 Updated App Support
+
+* **httpmock:** update patches for HTTP Sniffer 3.1.2-ad_mob ([#274](https://github.com/toidicakhia/morphe-app-patches/issues/274)) ([b9c443f](https://github.com/toidicakhia/morphe-app-patches/commit/b9c443f9c64397084ed818123565184646c22489))
+
 ## [1.16.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.1...v1.16.2) (2026-12-24)
 
 ### 🐛 Bug Fixes

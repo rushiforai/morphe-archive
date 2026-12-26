@@ -58,6 +58,12 @@ final class HlsPlaylist {
         return false;
     }
 
+    /** Whether playlist [text] says its clock starts again partway, as one cut from two sources does. */
+    static boolean restarts(String text) {
+        for (String line : lines(text)) if (line.equals("#EXT-X-DISCONTINUITY")) return true;
+        return false;
+    }
+
     /** Whether [text] is a master playlist, one that lists variants rather than parts. */
     static boolean master(String text) {
         for (String line : lines(text)) if (line.startsWith("#EXT-X-STREAM-INF:")) return true;

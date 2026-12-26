@@ -75,8 +75,8 @@ public final class SpotifySession {
                 }
                 for (String n : names) {
                     // a cookie set for the whole domain, and one set for this host only
-                    m.setCookie(host, n + "=; Max-Age=0; Domain=.spotify.com; Path=/");
-                    m.setCookie(host, n + "=; Max-Age=0; Path=/");
+                    m.setCookie(host, n + "=; Max-Age=0; Domain=.spotify.com; Path=/; Secure");
+                    m.setCookie(host, n + "=; Max-Age=0; Path=/; Secure");
                 }
             }
             m.flush();

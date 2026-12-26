@@ -179,10 +179,17 @@
 .tut .ttabs { max-height: 30px; transition: opacity .3s var(--ease), transform .3s var(--ease), max-height .35s var(--ease), margin .35s var(--ease); }
 .tut .tres { width: 100%; max-height: 0; opacity: 0; overflow: hidden; border-radius: 12px; background: #2a2c31; transition: max-height .35s var(--ease), opacity .25s var(--ease); margin-top: -8px; }
 .tut .tdemo.searching .tres { max-height: 140px; opacity: 1; margin-top: 0; }
+/* the New tab: the same fold, with the list of new settings */
+.tut .tdemo.newlist :is(.tstage, .tlist), .tut .tdemo.newlist:not(.grouped) .ttabs { max-height: 0; opacity: 0; margin-top: -8px; padding-top: 0; padding-bottom: 0; }
+.tut .tdemo.searching .tnew { max-height: 0; opacity: 0; margin-top: -8px; }
+.tut .tdemo.newlist .tnew { max-height: 220px; opacity: 1; margin-top: 0; }
+.tut .tn-h { padding: 8px 14px 6px; font-size: calc(12px * var(--tx, 1)); font-weight: 600; text-align: left; color: var(--m-on); background: color-mix(in srgb, var(--m-on) 7%, transparent); }
+.tut .tn-r { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; }
+.tut .tn-r > i { flex: 0 1 auto; max-width: 110px; height: 7px; border-radius: 4px; background: var(--m-on-var); opacity: .6; }
+.tut .tn-r .lt7 { width: 78px; height: 24px; font-size: calc(10.5px * var(--tx, 1)); }
 .tut .tres-hint { padding: 12px 14px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
-.tut .tres-n, .tut .tsres { display: none; }
+.tut .tsres { display: none; }
 .tut .tdemo.found .tres-hint { display: none; }
-.tut .tdemo.found .tres-n { display: block; padding: 8px 14px 2px; font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); }
 .tut .tdemo.found .tsres { display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 10px; animation: tmorph .3s var(--ease); transition: background 150ms; }
 .tut .tsres .ttl { font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
 .tut .tsres .ttl mark { background: rgba(164,201,255,.22); color: inherit; border-radius: 3px; }

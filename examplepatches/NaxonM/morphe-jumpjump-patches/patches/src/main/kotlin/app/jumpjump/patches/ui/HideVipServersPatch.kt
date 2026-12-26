@@ -2,6 +2,7 @@ package app.jumpjump.patches.ui
 
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
+import app.jumpjump.patches.unlock.bypassLimitsAndUnlocksPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -16,6 +17,8 @@ val hideVipServersPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
+
+    dependsOn(bypassLimitsAndUnlocksPatch)
 
     extendWith("extensions/extension.mpe")
 

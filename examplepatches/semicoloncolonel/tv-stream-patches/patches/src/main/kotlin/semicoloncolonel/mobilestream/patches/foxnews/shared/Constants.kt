@@ -10,7 +10,7 @@ object Constants {
     val COMPATIBILITY = Compatibility(
         name = "Fox News",
         packageName = "com.foxnews.android",
-        description = "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x003366,
         // The phone build shares the package name but has its own version

@@ -9,7 +9,7 @@ import org.junit.Test;
 /** The overview after a stopped mix, and its look's placement and dimming (editor.md §14, playback.md rules 1, 2, 5). */
 public class OverviewFixesTest {
     private static Planner.Plan plan(double inBpm) {
-        return Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
+        return Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
                 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null, null);
     }
 
@@ -64,7 +64,7 @@ public class OverviewFixesTest {
     @Test
     public void aStandInFadeHasItsPlayButton() {
         Overview o = new Overview();
-        o.plan = plan(126);
+        o.plan = plan(124.2);
         o.D = o.plan.durationSec;
         o.toId = "b";
         o.editable = true;
@@ -84,7 +84,7 @@ public class OverviewFixesTest {
     @Test
     public void onlyTheUnheardSidesAreDimmed() {
         Overview o = new Overview();
-        o.plan = plan(126);
+        o.plan = plan(124.2);
         o.curves = o.plan.curves;
         o.D = o.plan.durationSec;
         for (double t = -10; t < 0; t += 0.5) {
@@ -146,7 +146,7 @@ public class OverviewFixesTest {
     @Test
     public void aLateEntryIsNotDimmedInsideTheWindow() {
         Overview o = new Overview();
-        o.plan = plan(126);
+        o.plan = plan(124.2);
         o.plan.inDelaySec = 3;
         o.curves = o.plan.curves;
         o.D = o.plan.durationSec;

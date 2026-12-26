@@ -3,13 +3,13 @@ package app.edbfi.runtime.syncforreddit.websitepreviews;
 
 import android.content.SharedPreferences;
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.web.previews.OpenGraph;
 import app.edbfi.behaviour.web.previews.Refused;
 import app.edbfi.runtime.previews.RecentFailures;
 import app.edbfi.runtime.syncforreddit.imageserver.ImageServer;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -76,20 +76,29 @@ public final class WebsitePreviews implements Interceptor {
     }
 
     /**
-     * Whether the link is a website preview's: an https link that isn't Tenor's (Fix Tenor previews handles those) or
-     * Gfycat's (Gfycat shut down).
+     * The link of a website preview, or null for any other: an https link that isn't Tenor's (Fix Tenor previews handles
+     * those) or Gfycat's (Gfycat shut down).
      */
-    static boolean isWebsite(String link) {
-        return OpenGraph.handles(link) && !TenorLinks.handles(link) && !link.contains("gfycat.com");
+    private static HttpUrl website(String link) {
+        HttpUrl url = HttpUrl.parse(link);
+        boolean website = url != null && url.isHttps() && !hasUserInfo(url) && !isOn(url, "tenor.com") && !isOn(url, "gfycat.com");
+        return website ? url : null;
+    }
+
+    private static boolean hasUserInfo(HttpUrl url) {
+        return !url.username().isEmpty() || !url.password().isEmpty();
+    }
+
+    /** Whether the URL is on the domain or a subdomain of it. */
+    private static boolean isOn(HttpUrl url, String domain) {
+        String host = url.host();
+        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        return host.equals(domain) || host.endsWith("." + domain);
     }
 
     /** Refuses what a preview may not ask, be it the page, its image or where either redirects: http, and Sync's servers. */
     private static void check(HttpUrl url) throws Refused {
-        String host = url.host();
-        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
-        if (!url.isHttps() || host.equals("syncforreddit.com") || host.endsWith(".syncforreddit.com")) {
-            throw new Refused("Not for a preview: " + url);
-        }
+        if (!url.isHttps() || isOn(url, "syncforreddit.com")) throw new Refused("Not for a preview: " + url);
     }
 
     /** Throws only IOException: anything else thrown here would crash Sync on OkHttp's thread. */
@@ -98,10 +107,10 @@ public final class WebsitePreviews implements Interceptor {
         Request request = chain.request();
         String url = request.url().toString();
         if (!url.startsWith(PREFIX)) return chain.proceed(request);
-        String link = url.substring(PREFIX.length());
         // Sync checks the setting for a website, but not for a link that merely holds "tenor.com", even
         // https://tenor.com/amp/s/<any site>, of which it asks for that site.
-        if (!on || !isWebsite(link)) return chain.proceed(request);
+        HttpUrl link = on ? website(url.substring(PREFIX.length())) : null;
+        if (link == null) return chain.proceed(request);
         if (failed.has(url)) throw new IOException("Preview failed recently: " + url);
         // Every preview's call is to the image server's host, and OkHttp runs five at once per host: however slowly a
         // site answers, its page and its image's headers get DEADLINE_MS in all. The watchdog only bounds the time: a
@@ -109,23 +118,22 @@ public final class WebsitePreviews implements Interceptor {
         Call call = chain.call();
         ScheduledFuture<?> watchdog = WATCHDOG.schedule(call::cancel, DEADLINE_MS, TimeUnit.MILLISECONDS);
         try {
-            String image;
+            HttpUrl image;
             try {
-                image = OpenGraph.image(link, page -> fetchHead(chain, page));
+                image = image(chain, link);
             } catch (IOException error) {
                 throw new IOException("Preview failed: " + url, error);
             }
+            check(image);
             // Sync's interceptor set the User-Agent it sends Reddit; other sites get the system's own.
             Request thumbnail = request.newBuilder().url(image).header("User-Agent", Http.systemUserAgent())
                     .tag(Redirects.class, Redirects.ON).build();
-            check(thumbnail.url());
             Response response = chain.proceed(thumbnail);
             // Glide fails on any other answer: don't ask the page again each time the preview scrolls into view.
             if (response.code() / 100 != 2) failed.add(url);
             return response;
         } catch (Exception error) {
-            // Anything else is an answer: a page without an image, an image URL OkHttp refuses, or OkHttp's own
-            // NumberFormatException for a huge Retry-After.
+            // Anything else is an answer, such as OkHttp's own NumberFormatException for a huge Retry-After.
             IOException failure = error instanceof IOException ? (IOException) error : new Refused("Preview failed: " + url, error);
             if (worthRemembering(failure)) failed.add(url);
             throw failure;
@@ -143,35 +151,35 @@ public final class WebsitePreviews implements Interceptor {
     }
 
     /**
-     * The head of the page at the link, fetched through the rest of the image client: a fresh request, so the page gets no
-     * header Sync sends Reddit, and the client keeps no cookies.
+     * The https image the page at the link names for previews. The page is fetched through the rest of the image client: a
+     * fresh request, so it gets no header Sync sends Reddit, and the client keeps no cookies.
      */
-    private static OpenGraph.Page fetchHead(Chain chain, String link) throws IOException {
-        Request page;
-        try {
-            page = new Request.Builder()
-                    .url(link)
-                    .header("User-Agent", Http.systemUserAgent())
-                    .header("Accept", "text/html,application/xhtml+xml")
-                    .tag(Redirects.class, Redirects.ON)
-                    .build();
-        } catch (IllegalArgumentException error) {
-            throw new Refused("Not a URL: " + link, error);
-        }
-        check(page.url());
+    private static HttpUrl image(Chain chain, HttpUrl link) throws IOException {
+        check(link);
+        Request page = new Request.Builder()
+                .url(link)
+                .header("User-Agent", Http.systemUserAgent())
+                .header("Accept", "text/html,application/xhtml+xml")
+                .tag(Redirects.class, Redirects.ON)
+                .build();
         // The client's connect timeout holds: this OkHttp reads only the read timeout from the chain.
         try (Response response = chain.withReadTimeout(PAGE_TIMEOUT_MS, TimeUnit.MILLISECONDS).proceed(page)) {
             if (response.code() != 200) throw new Refused("The page answered " + response.code() + ": " + link);
             String contentType = response.header("Content-Type");
             ResponseBody body = response.body();
-            byte[] head = new byte[0];
-            if (OpenGraph.isHtml(contentType) && body != null) {
-                // From the answer on, not before: slow DNS or a slow connection is the network's, not the site's.
-                try (InputStream in = body.byteStream()) {
-                    head = OpenGraph.readHead(in, OpenGraph.MAX_HEAD_BYTES, PAGE_READ_MS);
-                }
+            if (!OpenGraph.isHtml(contentType) || body == null) throw new Refused("Not a web page (" + contentType + "): " + link);
+            String html;
+            // From the answer on, not before: slow DNS or a slow connection is the network's, not the site's.
+            try (InputStream in = body.byteStream()) {
+                html = new String(OpenGraph.readHead(in, OpenGraph.MAX_HEAD_BYTES, PAGE_READ_MS), StandardCharsets.UTF_8);
             }
-            return new OpenGraph.Page(response.request().url().toString(), contentType, head);
+            for (String named : OpenGraph.images(html)) {
+                // Against the page's URL after redirects.
+                HttpUrl image = response.request().url().resolve(named);
+                // Browsers load an http image on an https page over https too.
+                if (image != null && !hasUserInfo(image)) return image.newBuilder().scheme("https").build();
+            }
+            throw new Refused("No preview image on " + link);
         }
     }
 

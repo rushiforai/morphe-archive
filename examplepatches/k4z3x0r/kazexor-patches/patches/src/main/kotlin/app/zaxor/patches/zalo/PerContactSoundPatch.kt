@@ -8,6 +8,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -41,9 +42,9 @@ private object PerContactNotifPosterFingerprint : Fingerprint(
 )
 
 internal val perContactSoundPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, customSoundsPatch, chatInfoRowsPatch)
+    dependsOn(customSoundsPatch, chatInfoRowsPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -53,22 +54,17 @@ internal val perContactSoundPatch = patch {
 
         val post = PerContactNotifPosterFingerprint.originalMethod
         val myuType = post.parameterTypes[2].toString()
-        val cidCounts = post.implementation!!.instructions.mapNotNull { ins ->
-            if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
-            ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf {
-                it.definingClass == myuType && it.parameterTypes.isEmpty() &&
-                    it.returnType == "Ljava/lang/String;" && it.name != "toString"
-            }?.name
-        }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        check(cidCounts.isNotEmpty() && (cidCounts.size == 1 || cidCounts[0].value > cidCounts[1].value)) {
-            "PerContactSound: ambiguous CID getter on $myuType: $cidCounts"
-        }
+        val model = classDefBy(myuType)
+        val cidGetter = notificationSubtypeGetter(model)
+        val typeGetter = notificationModelStringGetter(model, "EXTRA_KEY_TYPE")
+        check(cidGetter != typeGetter)
         bakeStringStub(
             PER_CONTACT_SOUNDS,
             "bakedMyuClassName",
             myuType.removePrefix("L").removeSuffix(";").replace('/', '.'),
         )
-        bakeStringStub(PER_CONTACT_SOUNDS, "bakedCidGetter", cidCounts[0].key)
+        bakeStringStub(PER_CONTACT_SOUNDS, "bakedCidGetter", cidGetter)
+        bakeStringStub(PER_CONTACT_SOUNDS, "bakedTypeGetter", typeGetter)
 
         val compatInit = PerContactCompatBuilderFingerprint.method
         val insns = compatInit.implementation!!.instructions.toList()

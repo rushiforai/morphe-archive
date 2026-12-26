@@ -401,7 +401,7 @@ val longPressDownloadPatch = patch(
     description = "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one " +
         "and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more " +
         "switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons " +
-        "out of that menu, one swaps the round menu for Pinterest's list, and three more add buttons: View, which " +
+        "out of that menu, one choice picks Pinterest's round menu or its list, and three more add buttons: View, which " +
         "shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, Copy, " +
         "which puts the full-size picture on the clipboard, and Delete, only on your own pins, which opens " +
         "Pinterest's own question before anything is removed. " +
@@ -563,7 +563,7 @@ val longPressDownloadPatch = patch(
         if (stays != null) applyLongPressStays(stays)
         // See more and See less (#69) and the list menu are Pinterest experiments its one group lookup
         // answers, so the lookup asks the extension first. Here, not as a dependency, so a lookup that
-        // changes costs these two switches and nothing else.
+        // changes costs these two rows and nothing else.
         val experiments = try {
             askExtensionFirstForExperiments()
             true

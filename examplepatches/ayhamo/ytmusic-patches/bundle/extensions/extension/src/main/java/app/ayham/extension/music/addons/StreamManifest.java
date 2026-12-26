@@ -1131,6 +1131,7 @@ public final class StreamManifest {
                 out.write(free);
             }
             for (int i = 0; i < n; i++) {
+                if (budget.cancel != null) budget.cancel.check();   // (the pool's threads can't say it)
                 // PARALLEL segments in flight, written in order
                 while (next < n && ahead.size() < PARALLEL) {
                     Part sp = plan.segments.get(next++);

@@ -1,6 +1,7 @@
 package app.ayham.patches.music.features
 
 import app.ayham.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
@@ -31,23 +32,17 @@ val nativeLibrariesPatch = patch(
         log.info("AutomixLibraries: lib/arm64-v8a exists=${libDir.isDirectory} files=${libDir.list()?.size}")
         NATIVE_LIBS.forEach { name ->
             val stream = object {}.javaClass.getResourceAsStream("/natives/lib/arm64-v8a/$name")
-            if (stream == null) {
-                log.warning("AutomixLibraries: $name not bundled")
-                return@forEach
-            }
+                ?: throw PatchException("$name is missing from the patch file")
             val out = resourceFile("lib/arm64-v8a/$name")
             out.parentFile.mkdirs()
             stream.use { input -> out.outputStream().use { input.copyTo(it) } }
             log.info("AutomixLibraries: added ${out.path} (${out.length()} bytes)")
         }
 
-        // Automix's models (Beat This!, the vocal mask), copied to the app's files on first use.
-        listOf("beat_this_final0_q8.onnx", "vocals_umxhq_int8.onnx").forEach { name ->
+        // Automix's models (Beat This!, FireRedVAD), copied to the app's files on first use.
+        listOf("beat_this_final0_q8.onnx", "fireredvad_aed.onnx").forEach { name ->
             val stream = object {}.javaClass.getResourceAsStream("/automix/$name")
-            if (stream == null) {
-                log.warning("AutomixLibraries: model $name not bundled")
-                return@forEach
-            }
+                ?: throw PatchException("$name is missing from the patch file")
             val out = resourceFile("assets/automix/$name")
             out.parentFile.mkdirs()
             stream.use { input -> out.outputStream().use { input.copyTo(it) } }

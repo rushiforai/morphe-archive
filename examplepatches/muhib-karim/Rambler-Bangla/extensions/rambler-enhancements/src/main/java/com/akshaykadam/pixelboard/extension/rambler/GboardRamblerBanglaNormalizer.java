@@ -55,6 +55,7 @@ public final class GboardRamblerBanglaNormalizer {
 
     private static final Map<String, String> SPELLING_FIXES = Collections.unmodifiableMap(packedMap(
             "সারবভৌমত্তো=সার্বভৌমত্ব|শরিনখলা=শৃঙ্খলা|লিকেন্স=লাইসেন্স|শবই=সবই|শবও=সবও|শবাই=সবাই|সাবাই=সবাই|কিন্ত=কিন্তু|শবাইকে=সবাইকে|শবাইর=সবার|শবার=সবার|শবকিছু=সবকিছু|শবকিছুই=সবকিছুই|শবকিছুতে=সবকিছুতে|শবকিছুর=সবকিছুর|শবকিসু=সবকিছু|সবকিসু=সবকিছু|শবকিসুই=সবকিছুই|সবকিসুই=সবকিছুই|শবসময়=সবসময়|শবশময়=সবসময়|সবশময়=সবসময়|শবচেয়ে=সবচেয়ে|শবগুলো=সবগুলো|শবগুলা=সবগুলা|শবটা=সবটা|শবটাই=সবটাই|শবটি=সবটি|"
+            + "অখন্নতা=অখণ্ডতা|স্রিনখলা=শৃঙ্খলা|রক্কাকারি=রক্ষাকারী|"
             + "শবখানে=সবখানে|শবরকম=সবরকম|শবদিকে=সবদিকে|শবক্ষেত্রে=সবক্ষেত্রে|শময়=সময়|শময়ে=সময়ে|শময়ের=সময়ের|শমস্যা=সমস্যা|শমস্যার=সমস্যার|শমস্যাগুলো=সমস্যাগুলো|শমাধান=সমাধান|শম্ভব=সম্ভব|শম্ভবত=সম্ভবত|শত্য=সত্য|শত্যি=সত্যি|শত্যিই=সত্যিই|শহজ=সহজ|শহজে=সহজে|শহজেই=সহজেই|শাথে=সাথে|শাথেই=সাথেই|শকল=সকল|শকলে=সকলে|শকলের=সকলের|"
             + "শবুজ=সবুজ|শকাল=সকাল|শকালে=সকালে|শন্ধ্যা=সন্ধ্যা|শন্ধ্যায়=সন্ধ্যায়|শম্পর্কে=সম্পর্কে|শম্পূর্ণ=সম্পূর্ণ|শম্পূর্ন=সম্পূর্ণ|শরাসরি=সরাসরি|শরকার=সরকার|শরকারি=সরকারি|শাধারণ=সাধারণ|শাধারন=সাধারণ|শাধারণত=সাধারণত|শঠিক=সঠিক|শঠিকভাবে=সঠিকভাবে|শমান=সমান|শম্মান=সম্মান|শমাজ=সমাজ|শুন্দর=সুন্দর|শুন্দরভাবে=সুন্দরভাবে|শব্দের=শব্দের|"
             + "বুযে=বুঝে|বুযি=বুঝি|বুযতে=বুঝতে|বুযলাম=বুঝলাম|বুযলেন=বুঝলেন|বুযবে=বুঝবে|বুযবেন=বুঝবেন|বুযব=বুঝব|বুযবো=বুঝবো|বুযছে=বুঝছে|বুযছি=বুঝছি|বুযছেন=বুঝছেন|বুযতেছে=বুঝতেছে|বুযতেছি=বুঝতেছি|বুযতেসে=বুঝতেছে|বুযতেসি=বুঝতেছি|বুযেন=বুঝেন|বুযা=বোঝা|বুযো=বোঝো|বুযানো=বোঝানো|বুযেছে=বুঝেছে|বুযেছি=বুঝেছি|বুযেছেন=বুঝেছেন|বুযতাম=বুঝতাম|"
@@ -127,6 +128,7 @@ public final class GboardRamblerBanglaNormalizer {
                 char dashCh = text.charAt(end), nextCh = text.charAt(end + 1);
                 if (isBengaliWordChar(nextCh)) {
                     int sufEnd = end + 2; while (sufEnd < len && isBengaliWordChar(text.charAt(sufEnd))) sufEnd++;
+                    if (!userDictWords.isEmpty() && userDictWords.contains(text.substring(i, sufEnd))) { i = sufEnd; continue; }
                     String origSuf = text.substring(end + 1, sufEnd), suffix = origSuf;
                     if ("\u0986\u0987".equals(suffix)) suffix = "\u0987";
                     else if (!userDictWords.contains(suffix)) { String fs = SPELLING_FIXES.get(suffix); if (fs != null) suffix = fs; else if (!GboardRamblerLoanSpell.isKnownLoanOutput(suffix)) suffix = GboardRamblerBanglaLexicon.correctWord(suffix); }
@@ -144,6 +146,8 @@ public final class GboardRamblerBanglaNormalizer {
         }
         String out = sb == null ? text : sb.append(text, lastCopied, len).toString();
         out = applyPhraseFixes(out, PHRASE_FIXES, BOUNDARY_BN); out = applyPhraseFixes(out, PREFIX_PHRASE_FIXES, BOUNDARY_BN_PREFIX);
+        if (!userDictWords.contains("রাখা")) out = replaceBoundedIf(out, "শৃঙ্খলা রাখা করার জন্য", "শৃঙ্খলা রক্ষা করার জন্য", BOUNDARY_ANY, null);
+        if (!userDictWords.contains("টা")) out = replaceBoundedIf(out, "যা করার প্রয়োজন টা করতে", "যা করার প্রয়োজন, তা করতে", BOUNDARY_ANY, null);
         if (out.contains("এখান")) out = fixStandaloneEkhanToEkhon(out);
         if (out.contains("পে না") || out.contains("ডে") || out.contains("ফলায়")) out = fixSpokenBdVerbSlips(out);
         if (out.contains("বেতার")) out = fixContextualBetarToBetter(out);

@@ -58,14 +58,15 @@ public final class GboardClipboardSelectAllRuntime {
     private static GboardClipboardHeaderActions.Settings settings(Context context) {
         Snapshot current = snapshot;
         if (current == null) { if (preferences == null) loadSettings(context); return null; }
-        if (!current.enabled) return null;
+        if (!current.clipboardEnabled) return null;
         LocaleList locales = context.getResources().getConfiguration().getLocales();
         String language = GboardSettingsLocaleManager.resolveEffectiveLanguageTag(
                 current.languagePreference, locales.isEmpty() ? Locale.getDefault() : locales.get(0));
         int emptyText = current.excludePinned ? R.string.gboard_clipboard_no_unpinned : R.string.gboard_clipboard_no_items;
         return new GboardClipboardHeaderActions.Settings(
                 GboardSettingsText.getInLanguage(R.string.gboard_patches_long_press_quick_actions_action_select_all, language),
-                GboardSettingsText.getInLanguage(emptyText, language), current.excludePinned);
+                GboardSettingsText.getInLanguage(emptyText, language), current.excludePinned, current.selectAllEnabled,
+                GboardSettingsText.getInLanguage(R.string.gboard_clipboard_search_action, language));
     }
 
     private static void loadSettings(Context context) {
@@ -102,7 +103,8 @@ public final class GboardClipboardSelectAllRuntime {
             Preferences current = preferences;
             if (current == null) return;
             snapshot = new Snapshot(
-                    GboardClipboardSettings.readClipboardEnabled(current.clipboard) && GboardClipboardSettings.readSelectAll(current.clipboard),
+                    GboardClipboardSettings.readClipboardEnabled(current.clipboard),
+                    GboardClipboardSettings.readSelectAll(current.clipboard),
                     GboardClipboardSettings.readExcludePinned(current.clipboard),
                     GboardSettingsLocaleManager.readLanguagePreference(current.ui));
             GboardClipboardHeaderActions.settingsPublished();
@@ -118,9 +120,10 @@ public final class GboardClipboardSelectAllRuntime {
     }
 
     private static final class Snapshot {
-        final boolean enabled, excludePinned; final String languagePreference;
-        Snapshot(boolean enabled, boolean excludePinned, String languagePreference) {
-            this.enabled = enabled; this.excludePinned = excludePinned; this.languagePreference = languagePreference;
+        final boolean clipboardEnabled, selectAllEnabled, excludePinned; final String languagePreference;
+        Snapshot(boolean clipboardEnabled, boolean selectAllEnabled, boolean excludePinned, String languagePreference) {
+            this.clipboardEnabled = clipboardEnabled; this.selectAllEnabled = selectAllEnabled;
+            this.excludePinned = excludePinned; this.languagePreference = languagePreference;
         }
     }
 

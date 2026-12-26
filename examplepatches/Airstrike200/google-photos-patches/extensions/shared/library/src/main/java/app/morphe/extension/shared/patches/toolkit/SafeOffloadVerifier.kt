@@ -62,6 +62,12 @@ internal interface OffloadGateway : TrashGateway {
 
     fun withdrawUploads(keys: Collection<String>)
 
+    /** Whether uploads may be asked for on the current connection. */
+    fun uploadsAllowed(): WifiOnly.Uploads = WifiOnly.Uploads.GO
+
+    /** Whether Photos can reach its server at all. */
+    fun online(): Boolean = true
+
     /** Makes Photos look at the export folder again. */
     fun rescanFolder()
 
@@ -76,6 +82,9 @@ internal interface OffloadGateway : TrashGateway {
     fun phase(): SessionPhase
 
     fun scheduleRecheck(delayMs: Long, deadlineMs: Long) = Unit
+
+    /** Checks again once the phone is on Wi-Fi, and not before. */
+    fun recheckOnWifi() = Unit
 
     fun cancelRecheck() = Unit
 }
@@ -266,7 +275,15 @@ constructor(
     }
 
     private fun scheduleNext() {
+        val uploading = waitingCount()
         val pending = synchronized(lock) { waiting.size + carrying.size + pendingTrash.size }
+        val onlyUploadsLeft = uploading > 0 && uploading == pending
+        if (onlyUploadsLeft && mayRun() && gateway.uploadsAllowed() != WifiOnly.Uploads.GO) {
+            // Nothing can change before then, so the time spent waiting does not count either.
+            recheckStartedAtMs.set(0L)
+            gateway.recheckOnWifi()
+            return
+        }
         val now = System.currentTimeMillis()
         val startedAt =
             if (pending > 0 && mayRun()) {
@@ -312,11 +329,48 @@ constructor(
     private fun requestUploadsWithinWindow() {
         // A request stays open while its file uploads, so an old one is not a stuck one: it is never
         // withdrawn for its age, which would cancel a long upload or one still in Photos' line.
-        val keys =
-            gateway.entries().filter { it.kind() == Kind.VERIFYING }.mapNotNull { it.reuploadKey() }
-        val plan = SafeOffloadPolicy.uploadPlan(gateway.uploadStates(keys), UPLOAD_WINDOW)
+        val window =
+            when (gateway.uploadsAllowed()) {
+                WifiOnly.Uploads.GO -> UPLOAD_WINDOW
+                WifiOnly.Uploads.WAIT -> return
+                WifiOnly.Uploads.TAKE_BACK -> 0
+            }
+        val plan = SafeOffloadPolicy.uploadPlan(gateway.uploadStates(uploadingKeys()), window)
         gateway.withdrawUploads(plan.withdraw)
         gateway.startUploads(plan.start)
+        // The connection may have changed since it was looked at above.
+        val tooLate = gateway.uploadsAllowed() == WifiOnly.Uploads.TAKE_BACK
+        if (tooLate && plan.start.isNotEmpty()) {
+            gateway.withdrawUploads(plan.start)
+        }
+    }
+
+    private fun uploadingKeys(): List<String> =
+        gateway.entries().filter { it.kind() == Kind.VERIFYING }.mapNotNull { it.reuploadKey() }
+
+    /**
+     * Takes every open upload back from Photos, also while the queue is paused or cancelled: Photos
+     * goes on with them then. A later pass on Wi-Fi asks for them again.
+     */
+    fun takeBackUploads() {
+        val keys = uploadingKeys()
+        if (keys.isEmpty()) {
+            return
+        }
+        val open = SafeOffloadPolicy.uploadPlan(gateway.uploadStates(keys), 0).withdraw
+        gateway.withdrawUploads(open)
+        Logger.printInfo {
+            "Wi-Fi only: took back ${open.size} uploads, ${keys.size} wait for Wi-Fi"
+        }
+    }
+
+    /** After [takeBackUploads], back on Wi-Fi. */
+    fun askAgain() {
+        if (refreshRunning.get()) {
+            // A check still running, such as one waiting for a trash, makes refresh() do nothing.
+            topUpUploads()
+        }
+        refresh()
     }
 
     private fun logDetail(entries: List<Entry>) {
@@ -556,7 +610,8 @@ constructor(
     // minutes. So a request is given time to show, with a sync asked for, before it counts as
     // failed and is made again; passes in between, such as opening the queue, only look.
     private fun carry(entries: List<Entry>) {
-        if (entries.isEmpty() || !mayRun()) {
+        // Offline nothing can show, and asking would only use up the attempts.
+        if (entries.isEmpty() || !mayRun() || !gateway.online()) {
             return
         }
         val now = System.currentTimeMillis()

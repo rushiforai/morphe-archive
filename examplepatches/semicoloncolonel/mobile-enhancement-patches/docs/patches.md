@@ -47,9 +47,10 @@ Everything runs on the device, inside the patched app. The patches do not send d
 - Reuters: the ad slots in the feeds and in articles, including the "Advertisement" blocks, the Dianomi sponsored content in articles, and the ads in videos.
 - South China Morning Post: the ads and their "Advertisement" boxes in the feeds and in articles.
 - The Economist: the ads in the home and Play feeds, articles, Topics, The World in Brief, and videos, the in-edition ads and the full-page ad you swipe past in The Weekly edition, and sponsor branding. Not yet confirmed on an ad-supported account.
-- The Athletic: the banner and native ads in feeds and articles, which collapse their slots, and the video ads before videos. Not yet confirmed by someone who sees ads.
+- The Athletic: the ads in feeds, articles, and live blogs, with their "Advertisement" slots, and the video ads before videos. In live blogs the ads are hidden but still load. The video ads are not yet confirmed by someone who sees them.
 - The Business Times: the ad banners in articles, the promotional boxes between paragraphs, such as "The Business Times Insights," the Taboola "Recommendations" grid at the end of an article, and the full-screen ad shown on launch.
 - The Daily Wire: the banner ads and their "Advertisement" slots, including the one pinned to the top of articles, and the pre-roll before videos. Members-only content stays locked.
+- The New York Times: the ads in the Home feed, articles, sections, and slideshows, with no empty box left in their place.
 - The Washington Post: the ads and their "Advertisement" slots in the section fronts and in articles. The ad rows are left out of the feed, so no blank space remains where they were. Subscriber articles stay locked.
 - Truth Social: sponsored Truths, boosted posts (paid promotions marked "Boosted"), the other ads placed in the feeds, Google ads, the top banner ad, and the ad on a post's detail page.
 - USA TODAY: the ads in the section fronts, articles, galleries, and videos, Taboola recommendations, and the ad-free upsells. It turns on the app's own ad-free mode, so premium articles stay locked and Settings may show you as ad-free.
@@ -152,7 +153,7 @@ A promotion here is the app's own marketing: the buttons, banners, and pop-ups t
 | Hide Waze bar | NPR | Turns off the "Drive with Waze" bar by default. You can turn it back on in the app's settings. |
 | Hide prompts and pop-ups | Recreation.gov | **Rating prompt**: The rate-the-app prompt after checkout. It also stops Google Play's rate-this-app sheet. |
 | Hide follow upsell | Substack | The "Follow" upsell card shown under notes in the Notes feed. |
-| Hide upsell pop-ups | The New York Times | The full-screen subscription takeover and the promo banner at the top. |
+| Hide upsell pop-ups | The New York Times | The full-screen subscription takeover, the promo banner at the top, and the offer link next to the free trial's day count. |
 | Hide upsells | Bumble, Bumble For Friends | Off by default. The cards and pop-ups that sell Premium, Premium+, Boost, Spotlight, SuperSwipe and credits, including flash sales, discounts, win-back offers, the scratch card game, and the premium nudges in chat. Safety, verification, moderation, block and report, photo blur, quota, purchase and subscription notices are kept. Paid features stay locked, and a paywall you open yourself may not show while this is on. Untested on a device. |
 | Hide prompts and pop-ups | The Economist | **Update prompt**: The sheet that asks you to update the app. **Marketing pop-ups**: In-app marketing messages. Push notifications and the paywall are not affected. |
 | Hide prompts and pop-ups | The Washington Post | **Rating prompt**: Google Play's rate-this-app sheet. **Marketing pop-ups**: In-app marketing messages, such as subscription offers, and the subscribe banner on the home page. |

@@ -63,6 +63,16 @@ public final class DjConsoleSheet {
     private static final int TEXT_SLATE = DjBrandViews.TEXT_SLATE;
 
     private static WeakReference<Dialog> activeDialogRef = new WeakReference<>(null);
+    private static volatile boolean reopenAfterSettingsLangChange = false;
+
+    static void onUiLanguageChanged(Context ctx) {
+        Dialog prev = activeDialogRef.get();
+        if (prev != null && prev.isShowing()) {
+            prev.dismiss();
+            activeDialogRef = new WeakReference<>(null);
+            reopenAfterSettingsLangChange = true;
+        }
+    }
 
     private DjConsoleSheet() {}
 
@@ -248,6 +258,7 @@ public final class DjConsoleSheet {
                 chip.addView(icon);
 
                 TextView lbl = makeText(ctx, moodLabels[idx], 11, TEXT_SLATE, false);
+                lbl.setGravity(Gravity.CENTER);
                 lbl.setSingleLine(true);
                 lbl.setEllipsize(TextUtils.TruncateAt.END);
                 chip.addView(lbl);
@@ -269,7 +280,40 @@ public final class DjConsoleSheet {
         freqDiv.setLayoutParams(fdlp);
         ambientCard.addView(freqDiv);
 
-        // Row 1: Intervenir a medio tema (real Switch)
+        // Row 1: Personalidad del DJ (6 host personas, 1-tap horizontal strip)
+        TextView personaLbl = makeText(ctx, t("Personalidad del DJ", "Host persona"), 13, TEXT_PRIMARY, true);
+        ambientCard.addView(personaLbl);
+
+        android.widget.HorizontalScrollView personaScroll = new android.widget.HorizontalScrollView(ctx);
+        personaScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams psLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        psLp.topMargin = (int) (7 * dp);
+        psLp.bottomMargin = (int) (12 * dp);
+        personaScroll.setLayoutParams(psLp);
+
+        LinearLayout personaRow = new LinearLayout(ctx);
+        personaRow.setOrientation(LinearLayout.HORIZONTAL);
+        final DjSettings.HostPersona[] personas = DjSettings.HostPersona.values();
+        final Map<DjSettings.HostPersona, TextView> personaChipViews = new EnumMap<>(DjSettings.HostPersona.class);
+        for (int i = 0; i < personas.length; i++) {
+            final DjSettings.HostPersona hp = personas[i];
+            TextView pChip = makeText(ctx, hp.shortLabel(), 12, 0xFFCBD5E1, false);
+            pChip.setPadding((int) (12 * dp), (int) (7 * dp), (int) (12 * dp), (int) (7 * dp));
+            pChip.setSingleLine(true);
+            pChip.setClickable(true);
+            pChip.setFocusable(true);
+            LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) pclp.leftMargin = (int) (6 * dp);
+            pChip.setLayoutParams(pclp);
+            personaChipViews.put(hp, pChip);
+            personaRow.addView(pChip);
+        }
+        personaScroll.addView(personaRow);
+        ambientCard.addView(personaScroll);
+
+        // Row 2: Intervenir a medio tema (real Switch)
         LinearLayout midRow = new LinearLayout(ctx);
         midRow.setOrientation(LinearLayout.HORIZONTAL);
         midRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -319,7 +363,37 @@ public final class DjConsoleSheet {
         rhythmRow.addView(rhythmSelect);
         ambientCard.addView(rhythmRow);
 
-        // Row 3: Indicación libre al DJ (Custom persona / session prompt)
+        // Row 3: Uso de tu nombre (Nunca / Muy raro / Ocasional) — stops repetitive name spam in 1 tap
+        LinearLayout nameFreqRow = new LinearLayout(ctx);
+        nameFreqRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameFreqRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams nfLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nfLp.topMargin = (int) (10 * dp);
+        nameFreqRow.setLayoutParams(nfLp);
+
+        TextView nfLbl = makeText(ctx, t("Uso de tu nombre", "Use my name"), 13, TEXT_PRIMARY, true);
+        nfLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        nameFreqRow.addView(nfLbl);
+
+        final LinearLayout nameFreqSelect = new LinearLayout(ctx);
+        nameFreqSelect.setOrientation(LinearLayout.HORIZONTAL);
+        nameFreqSelect.setGravity(Gravity.CENTER_VERTICAL);
+        nameFreqSelect.setPadding((int) (12 * dp), (int) (8 * dp), (int) (10 * dp), (int) (8 * dp));
+        styleRounded(nameFreqSelect, SURFACE_CONTROL, 0x16FFFFFF, 12f * dp, dp);
+        nameFreqSelect.setClickable(true);
+        nameFreqSelect.setFocusable(true);
+        final TextView nameFreqValueTv = makeText(ctx, DjSettings.getNameFrequency().shortLabel(), 12, TEXT_PRIMARY, true);
+        nameFreqSelect.addView(nameFreqValueTv);
+        DjBrandViews.DjIconView nfChev = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.CHEVRON_DOWN, TEXT_SLATE);
+        LinearLayout.LayoutParams nfcLp = new LinearLayout.LayoutParams(chPx, chPx);
+        nfcLp.leftMargin = (int) (8 * dp);
+        nfChev.setLayoutParams(nfcLp);
+        nameFreqSelect.addView(nfChev);
+        nameFreqRow.addView(nameFreqSelect);
+        ambientCard.addView(nameFreqRow);
+
+        // Row 4: Indicación libre al DJ (Custom persona / session prompt)
         LinearLayout promptRow = new LinearLayout(ctx);
         promptRow.setOrientation(LinearLayout.HORIZONTAL);
         promptRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -418,16 +492,59 @@ public final class DjConsoleSheet {
         nowRow.addView(metaCol);
         nowCard.addView(nowRow);
 
-        // Live DJ spoken quote bubble (visible while DJ speaks)
-        final TextView djQuoteTv = makeText(ctx, "", 12, 0xFFD9FFF5, false);
-        djQuoteTv.setPadding((int) (10 * dp), (int) (8 * dp), (int) (10 * dp), (int) (8 * dp));
-        styleRounded(djQuoteTv, MINT_SOFT, MINT_BORDER, 10f * dp, dp);
+        // Live / last DJ spoken quote bubble (persists softly after speaking so user can read & rate it!)
+        final LinearLayout quoteBox = new LinearLayout(ctx);
+        quoteBox.setOrientation(LinearLayout.VERTICAL);
+        quoteBox.setPadding((int) (11 * dp), (int) (8 * dp), (int) (11 * dp), (int) (8 * dp));
+        styleRounded(quoteBox, MINT_SOFT, MINT_BORDER, 10f * dp, dp);
         LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         qLp.topMargin = (int) (10 * dp);
-        djQuoteTv.setLayoutParams(qLp);
-        djQuoteTv.setVisibility(View.GONE);
-        nowCard.addView(djQuoteTv);
+        quoteBox.setLayoutParams(qLp);
+        quoteBox.setVisibility(View.GONE);
+
+        final TextView djQuoteTv = makeText(ctx, "", 12, 0xFFD9FFF5, false);
+        quoteBox.addView(djQuoteTv);
+
+        LinearLayout quoteActions = new LinearLayout(ctx);
+        quoteActions.setOrientation(LinearLayout.HORIZONTAL);
+        quoteActions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams qaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qaLp.topMargin = (int) (6 * dp);
+        quoteActions.setLayoutParams(qaLp);
+
+        final TextView likeQuoteBtn = makeText(ctx, t("👍 Buena", "👍 Good"), 11, MINT, true);
+        likeQuoteBtn.setPadding((int) (8 * dp), (int) (4 * dp), (int) (8 * dp), (int) (4 * dp));
+        styleRounded(likeQuoteBtn, SURFACE_CONTROL, 0x26FFFFFF, 999f * dp, dp);
+        likeQuoteBtn.setClickable(true);
+        likeQuoteBtn.setFocusable(true);
+        quoteActions.addView(likeQuoteBtn);
+
+        final TextView dislikeQuoteBtn = makeText(ctx, t("👎 Evitar", "👎 Avoid"), 11, TEXT_SLATE, true);
+        dislikeQuoteBtn.setPadding((int) (8 * dp), (int) (4 * dp), (int) (8 * dp), (int) (4 * dp));
+        styleRounded(dislikeQuoteBtn, SURFACE_CONTROL, 0x26FFFFFF, 999f * dp, dp);
+        dislikeQuoteBtn.setClickable(true);
+        dislikeQuoteBtn.setFocusable(true);
+        LinearLayout.LayoutParams dqLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dqLp.leftMargin = (int) (6 * dp);
+        dislikeQuoteBtn.setLayoutParams(dqLp);
+        quoteActions.addView(dislikeQuoteBtn);
+
+        View qaSpacer = new View(ctx);
+        qaSpacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
+        quoteActions.addView(qaSpacer);
+
+        final TextView freshLineBtn = makeText(ctx, t("↻ Otra frase", "↻ New line"), 11, MINT, true);
+        freshLineBtn.setPadding((int) (9 * dp), (int) (4 * dp), (int) (9 * dp), (int) (4 * dp));
+        styleRounded(freshLineBtn, 0x1A10D9A0, MINT_BORDER, 999f * dp, dp);
+        freshLineBtn.setClickable(true);
+        freshLineBtn.setFocusable(true);
+        quoteActions.addView(freshLineBtn);
+
+        quoteBox.addView(quoteActions);
+        nowCard.addView(quoteBox);
 
         // Clean Mint Progress Bar
         final ProgressBar progressBar = new ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal);
@@ -752,6 +869,41 @@ public final class DjConsoleSheet {
         });
         body.addView(volCard);
 
+        // ---- CARD 4: COLLAPSIBLE "HISTORIAL RECIENTE DEL DJ" ----
+        LinearLayout histCard = makeCard(ctx, SURFACE_CARD, BORDER_SUBTLE, dp);
+        histCard.setPadding(0, 0, 0, 0);
+
+        LinearLayout histHeader = new LinearLayout(ctx);
+        histHeader.setOrientation(LinearLayout.HORIZONTAL);
+        histHeader.setGravity(Gravity.CENTER_VERTICAL);
+        histHeader.setPadding((int) (16 * dp), (int) (14 * dp), (int) (16 * dp), (int) (14 * dp));
+        histHeader.setClickable(true);
+        histHeader.setFocusable(true);
+
+        DjBrandViews.DjIconView histIc = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.CLOCK, 0xFFCBD5E1);
+        LinearLayout.LayoutParams hiLp = new LinearLayout.LayoutParams(slPx, slPx);
+        hiLp.rightMargin = (int) (12 * dp);
+        histIc.setLayoutParams(hiLp);
+        histHeader.addView(histIc);
+
+        TextView histTitle = makeText(ctx, t("Historial reciente del DJ", "Recent DJ remarks"), 14, TEXT_PRIMARY, true);
+        histTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        histHeader.addView(histTitle);
+
+        final DjBrandViews.DjIconView histChev = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.CHEVRON_DOWN, TEXT_SLATE);
+        histChev.setLayoutParams(new LinearLayout.LayoutParams((int) (16 * dp), (int) (16 * dp)));
+        histHeader.addView(histChev);
+        histCard.addView(histHeader);
+
+        final LinearLayout histBody = new LinearLayout(ctx);
+        histBody.setOrientation(LinearLayout.VERTICAL);
+        histBody.setPadding((int) (16 * dp), (int) (4 * dp), (int) (16 * dp), (int) (14 * dp));
+        histBody.setVisibility(View.GONE);
+        histCard.addView(histBody);
+        final String[] lastRenderedHistSig = { "" };
+        final String[] currentQuoteText = { "" };
+        body.addView(histCard);
+
         // ---- 3. FIXED BOTTOM ACTION BAR (EXACT HIERARCHY FROM HTML) ----
         LinearLayout footer = new LinearLayout(ctx);
         footer.setOrientation(LinearLayout.VERTICAL);
@@ -884,7 +1036,18 @@ public final class DjConsoleSheet {
                 }
             }
 
-            // 4. Frequency controls
+            // 4. Persona, frequency & name-usage controls
+            DjSettings.HostPersona curPersona = DjSettings.getHostPersona();
+            for (DjSettings.HostPersona hp : personas) {
+                TextView pChip = personaChipViews.get(hp);
+                if (pChip != null) {
+                    boolean sel = (hp == curPersona);
+                    styleRounded(pChip, sel ? MINT_SOFT : SURFACE_CONTROL,
+                            sel ? MINT : 0x16FFFFFF, 999f * dp, dp);
+                    pChip.setTextColor(sel ? MINT : 0xFFCBD5E1);
+                    pChip.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                }
+            }
             boolean midOn = DjSettings.isAllowMidSongInterrupt();
             if (midSongSwitch.isChecked() != midOn) {
                 syncingSwitch[0] = true;
@@ -892,6 +1055,7 @@ public final class DjConsoleSheet {
                 syncingSwitch[0] = false;
             }
             rhythmValueTv.setText(shortFreqLabel(DjSettings.getFrequency()));
+            nameFreqValueTv.setText(DjSettings.getNameFrequency().shortLabel());
 
             String activeCustomPrompt = DjSettings.getCustomSessionPrompt();
             if (!activeCustomPrompt.isEmpty()) {
@@ -910,20 +1074,25 @@ public final class DjConsoleSheet {
 
             // 5. Sonando ahora + A continuación
             speakingBanner.setVisibility(isSpeaking ? View.VISIBLE : View.GONE);
+            String displayQuote = (snap != null && !snap.activeSpeechScript.isEmpty())
+                    ? snap.activeSpeechScript
+                    : (snap != null ? snap.lastSpokenScript : "");
+            currentQuoteText[0] = displayQuote;
+            if (!displayQuote.isEmpty()) {
+                djQuoteTv.setText("«" + displayQuote + "»");
+                styleRounded(quoteBox, isSpeaking ? MINT_SOFT : SURFACE_CONTROL,
+                        isSpeaking ? MINT_BORDER : 0x16FFFFFF, 10f * dp, dp);
+                djQuoteTv.setTextColor(isSpeaking ? 0xFFD9FFF5 : 0xFFCBD5E1);
+                quoteBox.setVisibility(View.VISIBLE);
+            } else {
+                quoteBox.setVisibility(View.GONE);
+            }
             if (isSpeaking) {
                 djArtView.setOnAirMode(true);
                 djArtView.setVisibility(View.VISIBLE);
                 artImage.setVisibility(View.GONE);
-                String line = snap != null ? snap.activeSpeechScript : "";
-                if (!line.isEmpty()) {
-                    djQuoteTv.setText("«" + line + "»");
-                    djQuoteTv.setVisibility(View.VISIBLE);
-                } else {
-                    djQuoteTv.setVisibility(View.GONE);
-                }
             } else {
                 djArtView.setOnAirMode(false);
-                djQuoteTv.setVisibility(View.GONE);
                 Bitmap art = ctxSnap != null ? ctxSnap.artwork : null;
                 if (art != lastArtRef[0]) {
                     lastArtRef[0] = art;
@@ -932,6 +1101,20 @@ public final class DjConsoleSheet {
                 boolean hasArt = art != null && !art.isRecycled();
                 artImage.setVisibility(hasArt ? View.VISIBLE : View.GONE);
                 djArtView.setVisibility(hasArt ? View.GONE : View.VISIBLE);
+            }
+
+            // Refresh recent DJ remarks history when open
+            if (histBody.getVisibility() == View.VISIBLE && core.getMemoryEngine() != null) {
+                java.util.List<DjMemoryEngine.ScriptHistoryEntry> entries = core.getMemoryEngine().getRecentScriptEntries(5);
+                StringBuilder sig = new StringBuilder();
+                for (DjMemoryEngine.ScriptHistoryEntry e : entries) {
+                    sig.append(e.timestampMs).append(':').append(e.rating).append('|');
+                }
+                String sigStr = sig.toString();
+                if (!sigStr.equals(lastRenderedHistSig[0])) {
+                    lastRenderedHistSig[0] = sigStr;
+                    populateHistoryRows(ctx, histBody, entries, core, dp);
+                }
             }
 
             DjContextEngine.TrackInfo cur = ctxSnap != null ? ctxSnap.current : null;
@@ -1025,6 +1208,72 @@ public final class DjConsoleSheet {
         };
 
         // ---- INTERACTION HANDLERS ----
+        for (DjSettings.HostPersona hp : personas) {
+            TextView pChip = personaChipViews.get(hp);
+            if (pChip != null) {
+                pChip.setOnClickListener(v -> {
+                    DjSettings.setHostPersona(hp);
+                    Toast.makeText(ctx, t("Personalidad: ", "Persona: ") + hp.shortLabel(), Toast.LENGTH_SHORT).show();
+                    applyLiveUi.run();
+                });
+            }
+        }
+
+        likeQuoteBtn.setOnClickListener(v -> {
+            if (!currentQuoteText[0].isEmpty() && core.getMemoryEngine() != null) {
+                core.getMemoryEngine().recordScriptFeedback(currentQuoteText[0], true);
+                Toast.makeText(ctx, t("Anotado: más estilo así", "Noted: more like this"), Toast.LENGTH_SHORT).show();
+                lastRenderedHistSig[0] = "";
+                applyLiveUi.run();
+            }
+        });
+
+        dislikeQuoteBtn.setOnClickListener(v -> {
+            if (!currentQuoteText[0].isEmpty() && core.getMemoryEngine() != null) {
+                core.getMemoryEngine().recordScriptFeedback(currentQuoteText[0], false);
+                Toast.makeText(ctx, t("No volveré a repetir esa frase", "Won't repeat that line again"), Toast.LENGTH_SHORT).show();
+                lastRenderedHistSig[0] = "";
+                applyLiveUi.run();
+            }
+        });
+
+        freshLineBtn.setOnClickListener(v -> {
+            if (!currentQuoteText[0].isEmpty() && core.getMemoryEngine() != null) {
+                core.getMemoryEngine().recordScriptFeedback(currentQuoteText[0], false);
+            }
+            showInlineStatus(inlineFeedbackTv, t("Buscando otro ángulo…", "Finding a fresh angle…"), false);
+            core.regenerateDjLineAsync((ok, msg) -> main.post(() -> {
+                showInlineStatus(inlineFeedbackTv, ok ? "" : msg, !ok);
+                lastRenderedHistSig[0] = "";
+                applyLiveUi.run();
+            }));
+        });
+
+        histHeader.setOnClickListener(v -> {
+            boolean open = histBody.getVisibility() != View.VISIBLE;
+            histBody.setVisibility(open ? View.VISIBLE : View.GONE);
+            histChev.setRotation(open ? 180f : 0f);
+            if (open) {
+                lastRenderedHistSig[0] = "";
+                applyLiveUi.run();
+            }
+        });
+
+        nameFreqSelect.setOnClickListener(v -> {
+            DjSettings.NameFrequency[] nfs = DjSettings.NameFrequency.values();
+            String[] nfLabels = new String[nfs.length];
+            for (int i = 0; i < nfs.length; i++) nfLabels[i] = nfs[i].label();
+            new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(t("¿Cada cuánto usar tu nombre?", "How often to use your name?"))
+                    .setItems(nfLabels, (d, which) -> {
+                        DjSettings.setNameFrequency(nfs[which]);
+                        Toast.makeText(ctx, t("Nombre: ", "Name usage: ") + nfs[which].shortLabel(), Toast.LENGTH_SHORT).show();
+                        applyLiveUi.run();
+                    })
+                    .setNegativeButton(t("Cancelar", "Cancel"), null)
+                    .show();
+        });
+
         for (int i = 0; i < moods.length; i++) {
             final DjSettings.Mood m = moods[i];
             final String lbl = moodLabels[i];
@@ -1052,13 +1301,17 @@ public final class DjConsoleSheet {
                 DjSettings.Frequency.VERY_FREQUENT,
                 DjSettings.Frequency.FREQUENT,
                 DjSettings.Frequency.MODERATE,
+                DjSettings.Frequency.SMART,
+                DjSettings.Frequency.OCCASIONAL,
                 DjSettings.Frequency.ON_DEMAND
         };
         final String[] freqLabels = {
                 t("Cada canción", "Every track"),
-                t("Cada 2 canciones (recomendado)", "Every 2 tracks (recommended)"),
-                t("Cada 3 canciones", "Every 3 tracks"),
+                t("Cada 2 canciones", "Every 2 tracks"),
+                t("Cada 3 canciones (recomendado)", "Every 3 tracks (recommended)"),
                 t("Cada 4 canciones", "Every 4 tracks"),
+                t("Inteligente (3–5 canciones)", "Smart (3–5 tracks)"),
+                t("Ocasional (~6 canciones)", "Occasional (~6 tracks)"),
                 t("Solo cuando toque Hablar", "Only when I tap Speak")
         };
         rhythmSelect.setOnClickListener(v -> new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -1085,14 +1338,14 @@ public final class DjConsoleSheet {
         speakNowBtn.setOnClickListener(v -> {
             if (core.getStateMachine().isSpeakingOrDucking() || core.getAudioMixer().isDucking()) {
                 if (orch != null) orch.cancelSpeechNow();
-                showInlineStatus(inlineFeedbackTv, "");
+                showInlineStatus(inlineFeedbackTv, "", false);
                 Toast.makeText(ctx, t("Voz detenida · música al 100%", "Voice stopped · music at 100%"), Toast.LENGTH_SHORT).show();
                 applyLiveUi.run();
                 return;
             }
-            showInlineStatus(inlineFeedbackTv, t("DJ preparando intervención…", "DJ preparing remark…"));
+            showInlineStatus(inlineFeedbackTv, t("DJ preparando intervención…", "DJ preparing remark…"), false);
             core.triggerDjNowAsync((ok, msg) -> main.post(() -> {
-                showInlineStatus(inlineFeedbackTv, ok ? "" : msg);
+                showInlineStatus(inlineFeedbackTv, ok ? "" : msg, !ok);
                 if (!ok && msg != null && !msg.isEmpty()) Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
                 applyLiveUi.run();
             }));
@@ -1138,6 +1391,10 @@ public final class DjConsoleSheet {
             main.removeCallbacks(ticker);
             if (orch != null) orch.removeSessionListener(listener);
             activeDialogRef = new WeakReference<>(null);
+            if (reopenAfterSettingsLangChange) {
+                reopenAfterSettingsLangChange = false;
+                // Keep Console fresh in new language when user returns from Settings
+            }
         });
 
         dialog.setContentView(sheet);
@@ -1251,11 +1508,12 @@ public final class DjConsoleSheet {
         return tv;
     }
 
-    private static void showInlineStatus(TextView tv, String msg) {
+    private static void showInlineStatus(TextView tv, String msg, boolean isError) {
         if (tv == null) return;
         if (msg == null || msg.trim().isEmpty()) {
             tv.setVisibility(View.GONE);
         } else {
+            tv.setTextColor(isError ? DANGER : MINT);
             tv.setText(msg.trim());
             tv.setVisibility(View.VISIBLE);
         }
@@ -1273,31 +1531,103 @@ public final class DjConsoleSheet {
     }
 
     private static String shortFreqLabel(DjSettings.Frequency f) {
-        if (f == null) return t("Cada 2", "Every 2");
+        if (f == null) return t("Cada 3", "Every 3");
         switch (f) {
             case EVERY_TRACK: return t("Cada canción", "Every track");
             case VERY_FREQUENT: return t("Cada 2", "Every 2");
             case FREQUENT: return t("Cada 3", "Every 3");
             case MODERATE: return t("Cada 4", "Every 4");
+            case OCCASIONAL: return t("Ocasional", "Occasional");
+            case VERY_OCCASIONAL: return t("Muy raro", "Very rare");
+            case CUSTOM: return DjSettings.getCustomIntervalMinutes() + " min";
             case ON_DEMAND: return t("Solo manual", "Manual only");
             case SILENT: return t("Silencio", "Silent");
             default: return t("Inteligente", "Smart");
         }
     }
 
+    private static void populateHistoryRows(
+            Context ctx, LinearLayout container, java.util.List<DjMemoryEngine.ScriptHistoryEntry> entries,
+            DjCore core, float dp
+    ) {
+        container.removeAllViews();
+        container.addView(makeDivider(ctx, dp));
+        if (entries == null || entries.isEmpty()) {
+            TextView empty = makeText(ctx, t("Aún no hay locuciones en esta sesión.", "No remarks yet in this session."), 12, TEXT_SLATE, false);
+            empty.setPadding(0, (int) (10 * dp), 0, (int) (2 * dp));
+            container.addView(empty);
+            return;
+        }
+        for (int i = 0; i < entries.size(); i++) {
+            final DjMemoryEngine.ScriptHistoryEntry e = entries.get(i);
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, (int) (9 * dp), 0, (int) (9 * dp));
+
+            String segBadge = "";
+            if (e.segmentName != null && !e.segmentName.isEmpty()) {
+                for (DjScriptBank.Segment s : DjScriptBank.Segment.values()) {
+                    if (s.name().equalsIgnoreCase(e.segmentName)) {
+                        segBadge = s.label();
+                        break;
+                    }
+                }
+            }
+            if (!segBadge.isEmpty()) {
+                TextView badge = makeText(ctx, segBadge.toUpperCase(Locale.ROOT), 10, MINT, true);
+                row.addView(badge);
+            }
+            TextView scriptTv = makeText(ctx, "«" + e.script + "»", 12, 0xFFE2E8F0, false);
+            scriptTv.setPadding(0, (int) (2 * dp), 0, (int) (4 * dp));
+            row.addView(scriptTv);
+
+            LinearLayout btns = new LinearLayout(ctx);
+            btns.setOrientation(LinearLayout.HORIZONTAL);
+            TextView up = makeText(ctx, e.rating > 0 ? t("👍 Guardada", "👍 Liked") : "👍", 11,
+                    e.rating > 0 ? MINT : TEXT_SLATE, e.rating > 0);
+            up.setPadding((int) (8 * dp), (int) (3 * dp), (int) (8 * dp), (int) (3 * dp));
+            styleRounded(up, e.rating > 0 ? MINT_SOFT : SURFACE_CONTROL, e.rating > 0 ? MINT_BORDER : 0x16FFFFFF, 999f * dp, dp);
+            up.setClickable(true);
+            up.setOnClickListener(v -> {
+                if (core.getMemoryEngine() != null) core.getMemoryEngine().recordScriptFeedback(e.script, true);
+                populateHistoryRows(ctx, container, core.getMemoryEngine().getRecentScriptEntries(5), core, dp);
+            });
+            btns.addView(up);
+
+            TextView dn = makeText(ctx, e.rating < 0 ? t("👎 Evitada", "👎 Avoided") : "👎", 11,
+                    e.rating < 0 ? DANGER : TEXT_SLATE, e.rating < 0);
+            dn.setPadding((int) (8 * dp), (int) (3 * dp), (int) (8 * dp), (int) (3 * dp));
+            styleRounded(dn, e.rating < 0 ? 0x24F87171 : SURFACE_CONTROL, e.rating < 0 ? DANGER : 0x16FFFFFF, 999f * dp, dp);
+            dn.setClickable(true);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.leftMargin = (int) (6 * dp);
+            dn.setLayoutParams(dlp);
+            dn.setOnClickListener(v -> {
+                if (core.getMemoryEngine() != null) core.getMemoryEngine().recordScriptFeedback(e.script, false);
+                populateHistoryRows(ctx, container, core.getMemoryEngine().getRecentScriptEntries(5), core, dp);
+            });
+            btns.addView(dn);
+            row.addView(btns);
+            container.addView(row);
+            if (i + 1 < entries.size()) container.addView(makeDivider(ctx, dp));
+        }
+    }
+
     private static String buildEngineSubtitle(DjOrchestrator orch) {
+        String persona = DjSettings.getHostPersona().shortLabel();
         String voice = DjPersonalityEngine.getActiveVoice();
         DjSettings.VoiceProvider vp = DjSettings.getVoiceProvider();
         String voiceShort = (vp == DjSettings.VoiceProvider.ANDROID_LOCAL)
-                ? t("Voz Android", "Android Voice")
-                : (t("Voz ", "Voice ") + voice);
+                ? t("Android", "Android")
+                : voice;
         if (orch != null && orch.hasConfiguredBrain()) {
             LlmProviderConfig cfg = DjSettings.getBrainPrimaryConfig();
             String model = cfg != null && cfg.modelId != null ? cfg.modelId.trim() : "";
-            if (model.length() > 22) model = model.substring(0, 21) + "…";
-            return (!model.isEmpty() ? model : t("Cerebro IA", "AI Brain")) + " · " + voiceShort;
+            if (model.length() > 18) model = model.substring(0, 17) + "…";
+            return persona + " · " + (!model.isEmpty() ? model : t("IA", "AI")) + " · " + voiceShort;
         }
-        return t("Modo local · ", "Local mode · ") + voiceShort + t(" · Configura IA ⚙", " · Set up AI ⚙");
+        return persona + " · " + t("Local", "Local") + " · " + voiceShort;
     }
 
     private static void showCustomPromptDialog(

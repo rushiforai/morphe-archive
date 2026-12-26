@@ -11,7 +11,7 @@
 ## What it does
 
 - Choosing the original track uses no AI calls. For Auto-translate, the add-on first tries an existing uploaded track in the target language. If it loads, no AI call is needed. If a network error, expired signature or parsing failure prevents loading, translation automatically falls back to your configured API and may incur charges. Uploaded captions retain their line breaks.
-- With bilingual captions enabled, the second line uses the source or an existing track when available. If the selected third language has no matching track, the add-on automatically sends portions of the original captions to Google or Microsoft for translation. This is best effort. On failure the second line stays blank without an alert.
+- With bilingual captions enabled, the second line uses the original text or an existing subtitle track when available. This also works when the main line displays the original track or an uploaded translation directly. If online translation fails, the second line stays blank and the main line continues.
 - Long-press and drag the caption box to reposition it. On regular videos it moves above visible playback controls and returns when they hide.
 - Adjusts the caption layout to the available video area, including when the Shorts comments sheet opens.
 - Uses rounded Morphe-style settings dialogs and supports 14 languages. You can switch, rename and delete API profiles directly in the list, and set an endpoint, key and model for each profile.
@@ -20,7 +20,7 @@ You need a video with an available subtitle track and an OpenAI-compatible chat-
 
 ## Supported versions
 
-Use **Morphe Patches 2.7.0** (stable release) with **Manager 2.11.0+** or **Desktop 2.7.0+** and **Morphe Patcher 2.9.0** on **Android 10 (API 29+)**. The stable YouTube target is **21.35.448**. Experimental targets are **21.47.485**, **21.49.128** and **21.50.524**. See the [compatibility guide](docs/COMPATIBILITY.md).
+Use **Morphe Patches 2.7.0 or 2.8.0** with **Manager 2.11.0+** or **Desktop 2.7.0+** and **Morphe Patcher 2.9.0** on **Android 10 (API 29+)**. The stable YouTube target is **21.35.448**. Experimental targets are **21.47.485** (Patches 2.7.0 only), **21.49.128** and **21.50.524**. See the [compatibility guide](docs/COMPATIBILITY.md).
 
 ## Install
 
@@ -41,7 +41,7 @@ Turn off AI captions to return to YouTube’s native subtitle display.
 ## Costs, privacy and limits
 
 - Your configured provider receives subtitles and limited context. Translation, prefetch and automatic fallback after a failed target track load may cost money.
-- **Bilingual captions** can send parts of the original subtitles to Google and, if needed, Microsoft when the selected third-language track is missing, even with a local AI provider. These requests never include your AI API key, cookies or account information. Turn off bilingual captions to avoid this fallback.
+- **Bilingual captions** use no paid AI calls for the second line. When you enable bilingual captions and select a secondary language other than Off, a missing track can trigger free online translation. Even when displaying an original or uploaded track directly, the add-on sends excerpts from that track to Google and, if needed, Microsoft. For an AI-translated main line it sends excerpts from the source track, even with a local model. The client sends no cookies, AI API key or account information. Turn off bilingual captions or select Off to disable this fallback.
 - Use HTTPS for remote endpoints. Plain HTTP can expose your key and subtitles. Enter keys only in the key field, never in URL query parameters.
 - Android Keystore encrypts API keys on your device. Review diagnostic exports before sharing them. They can include video identifiers, caption text, provider responses and endpoint information even when credentials are redacted.
 - Translation quality and delay depend on the source subtitles, your network and your provider.
@@ -58,14 +58,14 @@ Turn off AI captions to return to YouTube’s native subtitle display.
 The table below is generated from the latest published patch metadata.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.1.0](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
+> **[v2.1.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.1.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
 <details open>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;21.50.524 | 🧪&nbsp;21.49.128 | 🧪&nbsp;21.47.485 | 21.35.448 |
+| 🧪&nbsp;21.50.524 | 🧪&nbsp;21.49.128 | 🧪&nbsp;21.47.485 (2.7.0 only) | 21.35.448 |
 | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

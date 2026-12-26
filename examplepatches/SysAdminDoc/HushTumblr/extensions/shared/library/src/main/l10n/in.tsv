@@ -156,11 +156,13 @@ Disable analytics	Nonaktifkan analitik
 Firebase and Google Analytics collection is turned off	Pengumpulan data Firebase dan Google Analytics dinonaktifkan
 Hide advertising ID	Sembunyikan ID iklan
 Sanitize sharing links	Bersihkan tautan yang dibagikan
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	Hapus lokasi foto
 Remove ad tracking permissions	Hapus izin pelacakan iklan
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr tidak lagi bisa memakai izin ID iklan Google atau layanan iklan Android. Ini diatur saat Anda menambal. Tambal ulang tanpanya untuk mengembalikannya.
 Tumblr's access to the ad ID and Android's ad services is removed	akses Tumblr ke ID iklan dan layanan iklan Android dihapus
 Spoof signature for Google sign-in	Palsukan tanda tangan untuk login Google
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Memberi tahu Android bahwa ini Tumblr asli, agar masuk dengan Google bisa berfungsi dengan microG-RE atau modul XSpoofSignatures. Google Play services biasa mengabaikannya. Ini diatur saat Anda menambal. Tambal ulang tanpanya untuk menghapusnya.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Memberi tahu Android bahwa ini Tumblr asli, agar masuk dengan Google bisa berfungsi dengan Morphe MicroG atau modul XSpoofSignatures. Google Play services biasa mengabaikannya. Ini diatur saat Anda menambal. Tambal ulang tanpanya untuk menghapusnya.
 Tumblr's original signature is added to the app	Tanda tangan asli Tumblr ditambahkan ke aplikasi
 %1$s (%2$s to %3$s)	%1$s (%2$s menjadi %3$s)
 Your choice is saved, but this build doesn't include the patch for it.	Pilihan Anda tersimpan, tetapi build ini tidak menyertakan patch-nya.
@@ -219,6 +221,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	Peringatan push
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr dan perusahaan iklan di dalamnya melihat ID iklan kosong dengan pelacakan iklan dibatasi, seolah Anda menghapus ID iklan di setelan Android.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	Tautan yang Anda bagikan atau salin tidak membawa tanda berbagi yang ditambahkan Tumblr. Tautan tetap membuka postingan yang sama.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	Foto JPEG yang Anda posting diunggah tanpa lokasi pengambilannya, nomor seri kamera, atau catatan produsennya. Rotasinya tetap, dan salinan di ponsel Anda tidak berubah.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Gunakan email akun Tumblr Anda dan kata sandi Tumblr. Masuk dengan Google mungkin tidak berfungsi, karena aplikasi yang ditambal ini ditandatangani dengan kunci yang berbeda. Notifikasi push belum diuji.
 # context: the Feed page and its Hide ads switch.
 Feed	Feed
@@ -254,6 +258,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	Jeda avatar bergerak
 Shows a still picture for blogs with a moving avatar.	Menampilkan gambar diam untuk blog dengan avatar bergerak.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	Sembunyikan lencana di samping nama
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	Menghilangkan lencana setelah nama blog di postingan, balasan, dan pesan. Halaman blog itu sendiri tetap menampilkan lencananya.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Ukuran teks
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Membuat teks Tumblr lebih besar atau lebih kecil dari ukuran font ponselmu. Pilih ukurannya di bawah.
@@ -268,6 +275,24 @@ Fix hard-to-read text	Perbaiki teks yang sulit dibaca
 Plain post text	Teks postingan polos
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Menampilkan teks postingan dengan font dan warna aplikasi, bukan font skrip, serif, atau obrolan dan warna yang dipilih penulisnya. Tautan dan kode tetap seperti semula.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Isi Y/N
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	Menampilkan Y/N di fic reader-insert sebagai nama yang kamu atur di bawah. Hanya tampilan yang berubah: yang kamu salin, reblog, atau edit tetap Y/N.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Namamu untuk Y/N
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	Nama
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	Y/N, y/n, dan (Y/N) yang berdiri sendiri di teks postingan ditampilkan sebagai nama ini. Biarkan kosong untuk mematikannya.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	Gunakan satu baris berisi paling banyak 40 karakter.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	Belum ada nama, jadi Y/N tetap seperti aslinya. Ketuk untuk mengaturnya.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/N ditampilkan sebagai %1$s
+# context: a toast after the name for Y/N is saved.
+Name saved	Nama disimpan
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Menyesuaikan tag terkait di bawah topik yang sedang tren pada ukuran teks lebih besar, yang oleh Tumblr terpotong setengah, dan menjaga angka di bawah postingan tetap dalam satu baris, sedikit lebih kecil jika tempatnya tidak cukup, agar digit terakhirnya tidak turun ke baris kedua. Juga memberi latar pada kotak tempat kamu mengetik saat mencari di sebuah blog agar tulisannya terlihat di atas header yang terang. Baris tab di bagian atas layar menjadi lebih tinggi jika namanya tidak muat.
 Dark search bar and Follow button	Bilah pencarian dan tombol Ikuti gelap
@@ -372,6 +397,10 @@ Hide posts with these words	Sembunyikan postingan dengan kata ini
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Menghapus postingan dari feed jika kata tersembunyi cocok dengan salah satu bidang yang dipilih di bawah.
 Hide filtered posts	Sembunyikan postingan yang difilter
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Menghapus postingan yang ditutupi Tumblr karena tag dan kata yang kamu filter dari feed-mu.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	Tampilkan tag pada postingan yang difilter
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	Menampilkan tag postingan di penutup yang dipasang Tumblr karena filtermu, yang cocok lebih dulu. Berfungsi selama Sembunyikan postingan yang difilter nonaktif.
+Tags on this post: %s	Tag postingan ini: %s
 Words to hide	Kata yang disembunyikan
 One word or phrase a line	Satu kata atau frasa per baris
 Changes are saved only when you tap Save.	Perubahan hanya disimpan setelah Anda mengetuk Simpan.
@@ -396,6 +425,10 @@ Reorder the bottom bar	Atur ulang bilah bawah
 Puts the bottom bar's tabs in the order set below.	Menyusun tab di bilah bawah sesuai urutan yang diatur di bawah.
 Start on another tab	Mulai di tab lain
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Membuka Tumblr di tab yang dipilih di bawah saat kamu memulainya dari ikonnya. Tautan dan notifikasi tetap membuka tujuannya.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	Pulihkan posisi dasbor
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Saat Android atau paksa berhenti menutup Tumblr, Mengikuti terbuka di postingan yang sedang kamu baca, bukan di atas. Hanya ID postingan itu yang disimpan, di ponselmu.
+Couldn't find your place, so Following starts at the top.	Posisimu tidak ditemukan, jadi Mengikuti mulai dari atas.
 Start tab	Tab awal
 Couldn't save the tab. Try again.	Tidak dapat menyimpan tab. Coba lagi.
 Tab order	Urutan tab
@@ -469,6 +502,18 @@ Nothing to clear yet.	Belum ada yang bisa dihapus.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	Melupakan %1$s postingan yang ditandai sudah dilihat di ponsel ini.
 Seen posts cleared. Tap again to put them back.	Daftar yang sudah dilihat dihapus. Ketuk lagi untuk mengembalikannya.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	Tandai postingan yang sudah kamu reblog
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	Postingan yang kamu reblog dari ponsel ini, dan reblog lain dari postingan yang sama, menampilkan tombol reblog yang menyala, dan TalkBack membacanya sebagai sudah di-reblog. Daftarnya tetap di ponsel ini, paling banyak 5.000 postingan.
+Hide posts you already reblogged	Sembunyikan postingan yang sudah kamu reblog
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	Saat Tandai postingan yang sudah kamu reblog aktif, postingan itu tidak muncul di dasbor saat dimuat berikutnya. Postingan dan reblog milikmu sendiri tetap ada.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	Lupakan postingan yang di-reblog
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	Melupakan %1$s postingan yang ditandai sudah di-reblog di ponsel ini.
+Reblogged posts forgotten. Tap again to put them back.	Postingan yang di-reblog dilupakan. Ketuk lagi untuk mengembalikannya.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	sudah di-reblog sebelumnya
 Hide liked posts	Sembunyikan postingan yang disukai
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Menghapus postingan yang sudah kamu sukai dari dasbor. Daftar sukamu dan bagian lain Tumblr tetap menampilkannya.
 Hide followed blogs in For you	Sembunyikan blog yang diikuti di Untuk Anda
@@ -597,6 +642,9 @@ Couldn't save the length. Try again.	Panjang tidak bisa disimpan. Coba lagi.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Buka teks panjang
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Menampilkan postingan utuh, bukan Lanjutkan membaca atau Lihat postingan, serta teks lengkap deskripsi blog, keterangan Tumblr TV, dan pratinjau balasan.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	Pilih teks postingan
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	Tekan lama kata di postingan untuk memilihnya, lalu geser penanda dan salin, bagikan, atau terjemahkan teksnya.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Bagikan tautan video ini
 Copy video link	Salin tautan video
@@ -612,6 +660,12 @@ Download all photos	Unduh semua foto
 Quick tags	Tag cepat
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Menambahkan sebaris set tag milikmu ke layar tempat kamu memberi tag pada postingan. Satu ketukan memasang seluruh set.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	Tag penanya
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	Saat kamu menjawab pertanyaan, baris Tag cepat juga menawarkan nama blog penanya sebagai tag. Pertanyaan anonim tidak menawarkan apa pun.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	Tag penanya, %1$s
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	Set tag milikmu
 # context: that row's summary with nothing in it.
@@ -662,6 +716,18 @@ your folder	foldermu
 This phone has no folder picker, so files keep going to Downloads.	Ponsel ini tidak punya pemilih folder, jadi file tetap masuk ke Download.
 Couldn't open the folder picker. Try again.	Tidak dapat membuka pemilih folder. Coba lagi.
 Couldn't use that folder. Try another one.	Folder itu tidak bisa dipakai. Coba yang lain.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	Ekspor pengaturan otomatis
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	Menyimpan salinan pengaturanmu di folder yang kamu pilih dan memperbaruinya setiap kali ada perubahan, jadi pengaturan tetap aman saat aplikasi dicopot. Ketuk untuk memilih folder.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	Pengaturanmu disalin ke %1$s sebagai %2$s setiap kali ada perubahan. Ketuk untuk mengubah.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	Tumblr tidak bisa lagi menulis ke %1$s, jadi pengaturanmu tidak disalin. Ketuk untuk memilih folder lagi.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	Salinan terakhir ke %1$s gagal disimpan. Pastikan foldernya masih ada, atau ketuk untuk memilih folder lain.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	Ponsel ini tidak punya pemilih folder, jadi tidak ada folder untuk menyalin pengaturanmu.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	Unduh semua %1$d foto
 # context: %1$s is a folder's name.
@@ -690,6 +756,8 @@ tabs across the top	tab di bagian atas
 opening a cut post in place	membuka postingan yang dipotong di tempatnya
 LiveRamp at launch	LiveRamp saat dibuka
 Crashlytics at launch	Crashlytics saat dibuka
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	log peristiwa milik Tumblr sendiri
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	Coba pada sebuah postingan
 Nothing you type here is saved.	Apa pun yang Anda ketik di sini tidak disimpan.
@@ -775,6 +843,13 @@ Don't count photos	Jangan hitung foto
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Saat postingan panjang diciutkan, foto tidak dihitung dalam panjangnya, jadi postingan hanya dipotong karena teksnya.
 Open replies without the keyboard	Buka balasan tanpa keyboard
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Membuka balasan postingan tanpa memunculkan keyboard. Ketuk kotak balasan saat kamu ingin mengetik.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	Ingat urutan komentar
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	Membuka balasan setiap postingan dengan urutan yang terakhir kamu pilih, bukan “Terbaik dulu” setiap kali.
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	Buka reblog yang tepat
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	Mengetuk blog asal reblog sebuah postingan, di header-nya, membuka reblog itu, bukan postingan terbaru blog tersebut.
 Hide the For you tab	Sembunyikan tab Untuk Anda
 Takes For you out of the tabs at the top of your dashboard.	Menghapus Untuk Anda dari tab di bagian atas dasbor.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

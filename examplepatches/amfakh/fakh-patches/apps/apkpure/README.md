@@ -14,7 +14,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Ads | Hide cleaner | On | Removes the junk cleaner card and the Battery Saver, App Cleaner, Large Files and More Functions shortcuts from the Me page. |
 | Appearance | Disable animated icons | On | Shows the first frame of animated images, such as the shining icons of sponsored apps, and keeps the share icon on the app detail page fixed. |
 | Appearance | Static search hint | On | Keeps the search box on its own "Search apps & games" text instead of rotating through server hints. |
-| Feature | GmsCore support | On | Makes "Continue with Google" work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Feature | GmsCore support | On | Makes "Continue with Google" work by signing in through [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) (GmsCore) instead of Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account. |
 | Navigation bar | Hide Games and Tools tabs | On | Removes the Games and Tools tabs from the navigation bar. |
 | Privacy | Disable analytics | On | Turns off analytics and tracking (Firebase, Facebook App Events, AppMetrica, Tencent Bugly, RMonitor, Beacon and Qimei device IDs) and removes the dialog that asks to send Android device info. |
 | Privacy | Disable auto scan | On | Stops the Me page from scanning the storage for junk files every time it opens. |

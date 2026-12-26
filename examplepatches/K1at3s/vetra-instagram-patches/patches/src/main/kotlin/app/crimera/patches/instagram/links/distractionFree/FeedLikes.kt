@@ -47,8 +47,8 @@ internal fun hideFeedLikes() {
     )
 
     hideLithoLikeButton()
-    runCatching { hideComposeLikeButton() }
-    runCatching { hideFeedLikeSummary() }
+    hideComposeLikeButton()
+    hideFeedLikeSummary()
 
     // Carousel slides can also have their own like button over the media.
     Fingerprint(
@@ -141,31 +141,18 @@ private fun hideLithoLikeButton() {
             resourceLiteral(ResourceType.ID, "row_feed_button_like"),
         ),
     ).originalMethod.definingClass
-    val row = runCatching {
-        Fingerprint(
-            parameters = listOf("L"),
-            returnType = "L",
-            filters = listOf(
-                string("onUfiVisible"),
-                methodCall(definingClass = likeComponent, name = "<init>"),
-                methodCall(parameters = listOf("L", "L", "L", "L", "Lcom/instagram/common/session/UserSession;", "Ljava/lang/Integer;", "Z", "Z"), returnType = "L"),
-                opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-                opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-                methodCall(smali = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", location = MatchAfterImmediately()),
-            ),
-        ).match()
-    }.getOrElse {
-        // 459: like component is added directly (no wrapper/null-check).
-        Fingerprint(
-            parameters = listOf("L"),
-            returnType = "L",
-            filters = listOf(
-                string("onUfiVisible"),
-                methodCall(definingClass = likeComponent, name = "<init>"),
-                methodCall(smali = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z"),
-            ),
-        ).match()
-    }
+    val row = Fingerprint(
+        parameters = listOf("L"),
+        returnType = "L",
+        filters = listOf(
+            string("onUfiVisible"),
+            methodCall(definingClass = likeComponent, name = "<init>"),
+            methodCall(parameters = listOf("L", "L", "L", "L", "Lcom/instagram/common/session/UserSession;", "Ljava/lang/Integer;", "Z", "Z"), returnType = "L"),
+            opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            methodCall(smali = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", location = MatchAfterImmediately()),
+        ),
+    ).match()
     // Skip adding the entire wrapped child, including its click handler and spacing.
     val add = row.instructionMatches.last()
     row.method.addInstructions(

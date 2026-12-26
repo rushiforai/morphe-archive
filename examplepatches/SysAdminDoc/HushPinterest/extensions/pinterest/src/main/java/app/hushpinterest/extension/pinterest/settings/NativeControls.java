@@ -20,10 +20,11 @@ import app.hushpinterest.extension.shared.ResourceUtils;
 
 /**
  * Pinterest's own controls next to HushPinterest's switches: its theme, privacy, notification, AI
- * content and cellular autoplay settings. HushPinterest changes none of them. Each row names the
- * path to one in Pinterest's settings, and takes each step's label from Pinterest's own strings, in
- * the language Pinterest shows, so the path reads the way its menus do. A label a build doesn't
- * have falls back to HushPinterest's copy of the 14.39.0 English.
+ * content and autoplay settings. HushPinterest changes none of them. Each row names the path to one in
+ * Pinterest's settings, and takes each step's label from Pinterest's own strings, in the language
+ * Pinterest shows, so the path reads the way its menus do. A label a build doesn't have falls back to
+ * HushPinterest's copy of the 14.39.0 English, except Wi-Fi autoplay's: without that string Pinterest
+ * has no such setting to name, so its row is left out.
  *
  * <p>Pinterest 14.39.0 has links for some of these screens (settings/privacy_data,
  * settings/edit_settings, push_settings), but which of its 80 or so link handlers takes a link
@@ -33,6 +34,7 @@ final class NativeControls {
     private NativeControls() {}
 
     static final String SEPARATOR = " > ";
+    private static final String WIFI_AUTOPLAY = "settings_social_permissions_autoplay_wifi_title";
     /** Longer than any menu label: a string this long under a label's name isn't the label. */
     private static final int LONGEST_LABEL = 80;
 
@@ -60,10 +62,11 @@ final class NativeControls {
         }
     }
 
-    /** Pinterest's controls in the order the rows show them, with 14.39.0's string names. */
-    static List<Control> controls() {
+    /** This build's controls in the order the rows show them, with 14.39.0's string names. */
+    static List<Control> controls(Context context) {
         Step settings = new Step("settings_main_header_settings", L10n.t("Settings"));
-        return Arrays.asList(
+        Step social = new Step("settings_main_social_permissions", L10n.t("Social permissions"));
+        List<Control> controls = new ArrayList<>(Arrays.asList(
                 new Control(L10n.t("App theme"), L10n.t("Pinterest's choice of a light or dark look, or the one your phone uses."),
                         settings, new Step("settings_main_account_management", L10n.t("Account management")),
                         new Step("settings_account_management_app_theme_title", L10n.t("App theme"))),
@@ -79,8 +82,14 @@ final class NativeControls {
                         new Step("homefeed_tuner_gen_ai_topics_master_toggle_title", L10n.t("Show AI content"))),
                 new Control(L10n.t("Autoplay videos on cellular data"), L10n.t("Turned off, videos don't start on their own on "
                         + "cellular data. Pinterest may still load some of a video ahead of time."),
-                        settings, new Step("settings_main_social_permissions", L10n.t("Social permissions")),
-                        new Step("settings_social_permissions_autoplay_cellular_title", L10n.t("Autoplay videos on cellular data"))));
+                        settings, social,
+                        new Step("settings_social_permissions_autoplay_cellular_title", L10n.t("Autoplay videos on cellular data")))));
+        if (context != null && ResourceUtils.getIdentifier(context, ResourceType.STRING, WIFI_AUTOPLAY) != 0) {
+            controls.add(new Control(L10n.t("Autoplay videos on Wi-Fi"), L10n.t("Turned off, videos don't start on their own on "
+                    + "Wi-Fi. Pinterest may still load some of a video ahead of time."),
+                    settings, social, new Step(WIFI_AUTOPLAY, L10n.t("Autoplay videos on Wi-Fi"))));
+        }
+        return controls;
     }
 
     /** The row's summary: what the control covers, then the path to it. */

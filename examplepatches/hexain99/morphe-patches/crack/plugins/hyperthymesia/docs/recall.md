@@ -79,7 +79,7 @@ Hyperthymesia builds one preview from picks first, then automatic reminders, as 
 ```
 
 - The player may change the note after `기억:` ([Prompts](settings.md#prompts)). A longer note leaves less room for the message.
-- Budget: at most 700 Unicode code points of reminder text (excluding the block's framing), and at most Crack's 2,000 code points for the whole message.
+- Budget: at most 700 Unicode code points of reminder text (excluding the block's framing), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
 - Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried.
 - Picks that are gone or changed, or that do not fit, stop the preview and are marked on their chips. Duplicate statements are marked too.
 

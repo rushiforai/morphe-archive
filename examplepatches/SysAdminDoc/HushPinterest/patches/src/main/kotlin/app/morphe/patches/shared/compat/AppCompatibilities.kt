@@ -44,10 +44,17 @@ internal object AppCompatibilities {
     const val PINTEREST_TARGET_VERSION = "14.47.0"
 
     /**
-     * The version code of the [PINTEREST_TARGET_VERSION] build the fixtures were read from:
-     * APKMirror's universal APK for Android 10 and newer (arm64-v8a, armeabi-v7a, x86 and x86_64).
+     * The version code of the newest [PINTEREST_TARGET_VERSION] build the fixtures were read from:
+     * APKMirror's universal APK for Android 10 and newer (arm64-v8a, armeabi-v7a, x86 and x86_64),
+     * posted 2026-12-18.
      */
-    const val PINTEREST_TARGET_VERSION_CODE = 14478010
+    const val PINTEREST_TARGET_VERSION_CODE = 14478020
+
+    /**
+     * Pinterest's first build of [PINTEREST_TARGET_VERSION], posted 2026-12-10 and universal too.
+     * Its dex differs from the newer one's, and every patch finds its code in both.
+     */
+    const val PINTEREST_FIRST_VERSION_CODE = 14478010
 
     /**
      * That APK's own floor, Android 10. Manager offers the patches only where the build itself
@@ -64,9 +71,16 @@ internal object AppCompatibilities {
             appIconColor = PINTEREST_COLOR,
             signatures = setOf(PINTEREST_SIGNER_SHA256),
             targets = listOf(
+                // Morphe holds one code for each ABI, refuses a second target of the same version,
+                // and accepts an APK built as any code named here. Both builds run on every ABI,
+                // so the key only picks the one Manager suggests: the newer build on 64-bit ARM,
+                // which is nearly every phone.
                 AppTarget(
                     version = PINTEREST_TARGET_VERSION,
-                    versionCodes = mapOf(SupportedAbi.ARM64_V8A to PINTEREST_TARGET_VERSION_CODE),
+                    versionCodes = mapOf(
+                        SupportedAbi.ARM64_V8A to PINTEREST_TARGET_VERSION_CODE,
+                        SupportedAbi.ARMEABI_V7A to PINTEREST_FIRST_VERSION_CODE,
+                    ),
                     minSdk = PINTEREST_TARGET_MIN_SDK,
                 ),
             ),

@@ -61,11 +61,11 @@ public final class LocketQuickSnap {
 
     private static final class Gl2Fields {
         final Field a;
-        final Field g;
+        final Field n;
 
-        Gl2Fields(Field a, Field g) {
+        Gl2Fields(Field a, Field n) {
             this.a = a;
-            this.g = g;
+            this.n = n;
         }
     }
 
@@ -233,7 +233,7 @@ public final class LocketQuickSnap {
             return false;
         }
         Gl2Fields fields = resolveGl2Fields(gl2.getClass());
-        return readBooleanField(gl2, fields.a) || readBooleanField(gl2, fields.g);
+        return readBooleanField(gl2, fields.a) || readBooleanField(gl2, fields.n);
     }
 
     private static Gl2Fields resolveGl2Fields(Class<?> clazz) {
@@ -241,7 +241,8 @@ public final class LocketQuickSnap {
         if (cached != null) {
             return cached;
         }
-        Gl2Fields resolved = new Gl2Fields(findDeclaredBooleanField(clazz, "a"), findDeclaredBooleanField(clazz, "g"));
+        // 2.6.2 wm2 (CaptureUi): a = review, n = videoReview; g is fastPhotoCapture.
+        Gl2Fields resolved = new Gl2Fields(findDeclaredBooleanField(clazz, "a"), findDeclaredBooleanField(clazz, "n"));
         Gl2Fields existing = GL2_FIELD_CACHE.putIfAbsent(clazz, resolved);
         return existing != null ? existing : resolved;
     }

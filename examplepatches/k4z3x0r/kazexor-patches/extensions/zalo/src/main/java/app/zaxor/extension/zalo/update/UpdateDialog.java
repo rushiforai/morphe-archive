@@ -71,7 +71,7 @@ final class UpdateDialog {
         // Title + channel chip.
         LinearLayout titleRow = new LinearLayout(context);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = ZaloUi.text(context, vietnamese ? "Có bản cập nhật mới" : "New patch version", dark);
+        TextView title = ZaloUi.text(context, "Có bản cập nhật mới\nNew patch version", dark);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
         titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -97,24 +97,36 @@ final class UpdateDialog {
         // Changelog.
         List<Changelog.Section> sections = Changelog.parse(release.notes);
         if (!sections.isEmpty()) {
-            TextView header = ZaloUi.text(context, vietnamese ? "Thay đổi" : "Changes", dark);
-            header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            header.setTypeface(Typeface.create(header.getTypeface(), Typeface.BOLD));
-            header.setTextColor(ZaloUi.secondaryText(dark));
-            LinearLayout.LayoutParams headerParams = matchWrap();
-            headerParams.topMargin = ZaloUi.px(context, 16);
-            headerParams.bottomMargin = ZaloUi.px(context, 6);
-            box.addView(header, headerParams);
             int maxHeight = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.4f);
             ScrollView scroll = new CappedScrollView(context, maxHeight);
             scroll.setVerticalScrollBarEnabled(true);
             LinearLayout changes = new LinearLayout(context);
             changes.setOrientation(LinearLayout.VERTICAL);
-            for (int index = 0; index < sections.size(); index++) {
-                addSection(changes, context, sections.get(index), index == 0, dark, vietnamese);
+            // Vietnamese block first, English second, whatever the phone language.
+            addLanguage(changes, context, Changelog.VIETNAMESE, dark);
+            boolean translated = false;
+            for (Changelog.Section section : sections) {
+                if (!Changelog.VIETNAMESE.equals(section.heading)) continue;
+                for (Changelog.Item item : section.items) {
+                    changes.addView(itemRow(context, item, colorOf(section.kind, dark), dark), matchWrap());
+                    translated = true;
+                }
+            }
+            if (!translated) {
+                changes.addView(ZaloUi.text(context, "Bản này chưa có ghi chú tiếng Việt, xem phần English bên dưới.",
+                    dark), matchWrap());
+            }
+            addLanguage(changes, context, "English", dark);
+            boolean first = true;
+            for (Changelog.Section section : sections) {
+                if (Changelog.VIETNAMESE.equals(section.heading)) continue;
+                addSection(changes, context, section, first, dark, false);
+                first = false;
             }
             scroll.addView(changes, matchWrap());
-            box.addView(scroll, matchWrap());
+            LinearLayout.LayoutParams scrollParams = matchWrap();
+            scrollParams.topMargin = ZaloUi.px(context, 10);
+            box.addView(scroll, scrollParams);
         }
 
         // Actions: View release on top, then Skip (text, left) and Later (secondary, right).
@@ -201,6 +213,17 @@ final class UpdateDialog {
             case WARN: return vietnamese ? "Lưu ý" : "Heads up";
             default: return section.heading;
         }
+    }
+
+    private static void addLanguage(LinearLayout parent, Context context, String name, boolean dark) {
+        TextView header = ZaloUi.text(context, name, dark);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        header.setTypeface(Typeface.create(header.getTypeface(), Typeface.BOLD));
+        header.setTextColor(ZaloUi.secondaryText(dark));
+        LinearLayout.LayoutParams params = matchWrap();
+        params.topMargin = ZaloUi.px(context, 8);
+        params.bottomMargin = ZaloUi.px(context, 4);
+        parent.addView(header, params);
     }
 
     private static void addSection(LinearLayout parent, Context context, Changelog.Section section, boolean first,

@@ -222,11 +222,6 @@ public final class AddonPrep {
         return id == null ? null : ready.get(id);
     }
 
-    /** Being prepared now (the badge's "Upgrading Quality" for the playing song). */
-    public static boolean busy(String id) {
-        return id != null && id.equals(working);
-    }
-
     // editor.md §11 rule 6: the stage of the copy being prepared for playback (downloads aren't shown)
     public static final String ASKING = "asking", FETCHING = "fetching", FITTING = "fitting";
     private static volatile String stageId, stage;
@@ -303,16 +298,17 @@ public final class AddonPrep {
         if (rows != null) for (String r : rows) {
             String[] hr = r.split("\t", 2);
             ids.add(hr[1]);
-            keys.add(StreamCache.key(hr[0], hr[1] + "_"));
+            keys.add(StreamCache.key(hr[0], hr[1]) + "_");
         }
         int answers = client().forgetSong(info == null ? null : info[0], ids);
-        int files = ctx == null || keys.isEmpty() ? 0 : StreamCache.drop(ctx, keys);
         Prepared p = ready.get(id);
         boolean playing = p != null && app.ayham.extension.music.automix.AddonDirect.inUse(id);
         if (p != null && !playing) {
             ready.remove(id);
             deleteFiles(p);
         }
+        // (after that: a copy still open is not dropped)
+        int files = ctx == null || keys.isEmpty() ? 0 : StreamCache.drop(ctx, keys);
         Log.i(TAG, id + ": upgrade asked (" + answers + " remembered answers and " + files + " kept files dropped)"
                 + (playing ? "; the playing copy stays until a new one is ready" : ""));
         if (playing) pass(id, new Pass(p, -1, false));
@@ -746,8 +742,14 @@ public final class AddonPrep {
 
     /** Forgets a song held in memory (its download was deleted): its next play asks again. */
     public static synchronized void forget(String id) {
-        Prepared p = ready.remove(id);
-        if (p == null) return;
+        Prepared p = ready.get(id);
+        // (a copy streamed for playback isn't the download's: it stays while it plays)
+        if (p == null || !p.saved && app.ayham.extension.music.automix.AddonDirect.inUse(id)) return;
+        ready.remove(id);
+        if (!p.saved) {
+            deleteFiles(p);
+            return;
+        }
         app.ayham.extension.music.automix.AddonPcm.delete(ctx, p.id);
         // an Atmos download's decode: a player still on it keeps reading (the file is unlinked, not
         // emptied), and the next prepare of this id writes a new file rather than over it
@@ -760,6 +762,8 @@ public final class AddonPrep {
         File dir;
         /** A file already downloaded for the same ISRC (another upload of the song) at the same kind (Atmos or stereo): reused. */
         java.util.function.BiFunction<String, Boolean, File> byIsrc;
+        /** A dropped connection is thrown (the song is tried again later); false on the last try: the next tier is asked. */
+        boolean again;
     }
 
     /** The song from the addons, fitted and levelled; null when none fits. */
@@ -920,6 +924,7 @@ public final class AddonPrep {
         opt.atmosOnly = dl != null && Pick.DOLBY.equals(dl.tier);
         opt.atmosDecodes = Atmos::decodes;
         final Prepared[] got = new Prepared[1];
+        final Throwable[] dropped = new Throwable[1];
         // playback: an Atmos file that didn't fit, waiting for a stereo row's offset
         final Held[] held = dl == null ? new Held[1] : null;
         if (dl == null) opt.cancelled = AddonPrep::stale;
@@ -973,8 +978,9 @@ public final class AddonPrep {
                 got[0] = p;
                 return null;
             } catch (Throwable e) {
-                // a fetch or decode that failed (not the song going): the row is refused for the song
-                if (dl == null && !(e instanceof Stale)) refusedRow(id, o);
+                // a fetch or decode that failed (not the song going, nor the network): the row is refused for the song
+                if (network(e)) dropped[0] = e;
+                else if (dl == null && !(e instanceof Stale)) refusedRow(id, o);
                 if (dl == null && !app.ayham.extension.music.automix.AddonDirect.inUse(id)) {
                     Prepared keep = held != null && held[0] != null ? held[0].p : null;
                     File[] fs = dir(c).listFiles((d, n) -> n.startsWith(id + ".") && !n.endsWith(".part"));
@@ -996,17 +1002,34 @@ public final class AddonPrep {
             }
         }
         if (o.stream == null || got[0] == null) {
-            boolean limit = false;
+            boolean limit = false, down = dropped[0] != null;
             if (o.tried != null) for (AddonClient.Tried x : o.tried) {
                 Log.i(TAG, "  passed over: " + x.addon + " " + x.row + ": " + x.why);
-                if (x.why != null && x.why.startsWith("stream limit")) limit = true;
+                if (x.why == null) continue;
+                if (busy(x.why)) limit = true;
+                if (x.why.startsWith("network: ") || x.why.equals("timed out") || x.why.startsWith("server error") || x.why.startsWith("resting after")) down = true;
             }
-            if (limit && dl == null) throw new Limited();
+            if (limit) throw new Limited();
+            if (down && dl != null && dl.again)
+                throw new IOException("an addon couldn't be reached" + (dropped[0] == null ? "" : ": " + Protocol.scrub(String.valueOf(dropped[0]))));
             return null;
         }
         // its deck PCM: a download's when it is played (AddonDownloads.load), a prepared song's by
         // the worker once the song is ready (the player doesn't need it, only a mix does)
         return got[0];
+    }
+
+    /** An addon passed over for its limit (protocol.md §4a: its streams', or a 429's wait): not a "no", asked again in a minute. */
+    static boolean busy(String why) {
+        return why.startsWith("stream limit") || why.startsWith("rate limited");
+    }
+
+    /** The connection's failure, not the file's. */
+    static boolean network(Throwable t) {
+        for (int i = 0; t != null && i < 8; i++, t = t.getCause())
+            if (t instanceof java.net.SocketException || t instanceof java.net.SocketTimeoutException || t instanceof java.net.UnknownHostException
+                    || t instanceof java.net.ProtocolException || t instanceof javax.net.ssl.SSLException) return true;
+        return false;
     }
 
     private static Prepared fetchAndFit(Context c, String id, AddonClient.Opened o, YtDecode yt, double slack, Download dl,
@@ -1031,6 +1054,17 @@ public final class AddonPrep {
                 ext = f.getName().substring(f.getName().lastIndexOf('.') + 1);
             } else {
                 f = Fetch.download(o, new File(dl.dir, id + "." + ext));
+                if (ext.equals("audio")) {
+                    // no codec stated: named after what it is
+                    byte[] head = new byte[64];
+                    int n;
+                    try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                        n = in.read(head);
+                    }
+                    ext = StreamManifest.extOf(head, Math.max(0, n));
+                    File named = new File(dl.dir, id + "." + ext);
+                    if (!named.equals(f) && f.renameTo(named)) f = named;
+                }
             }
             try {
                 return checkAndFit(id, o, f, reuse, ext, yt, slack, dl);
@@ -1147,6 +1181,9 @@ public final class AddonPrep {
                 // the window starts at YouTube's position as the audition starts (offset-map.md, Window check)
                 long pos = app.ayham.extension.music.automix.Automix.positionMs();
                 if (pos > 0) from = pos / 1000.0;
+                // near the song's end there is no whole window left: the last one is taken
+                double dur = app.ayham.extension.music.automix.Automix.durationMs() / 1000.0;
+                if (dur > 0) from = Math.max(0, Math.min(from, dur - WINDOW_SEC - 2));
             }
             Prepared p = streamWindow(id, o, s, e, yt, from);
             Log.i(TAG, String.format(Locale.US, "%s: %s's stream: %d KB read for the fit in %d ms", id, o.addon.name, e.fetched / 1024, SystemClock.elapsedRealtime() - t0));
@@ -1324,7 +1361,7 @@ public final class AddonPrep {
                                         double slack, Download dl) throws Exception {
         Protocol.Stream s = o.stream;
         {
-            String bad = Fetch.formatRefusal(f, ext, dl.tier, s);
+            String bad = Fetch.formatRefusal(f, dl.tier, s);
             if (bad != null) {
                 if (f != reuse) deleteQuietly(f);
                 Prepared p = new Prepared();

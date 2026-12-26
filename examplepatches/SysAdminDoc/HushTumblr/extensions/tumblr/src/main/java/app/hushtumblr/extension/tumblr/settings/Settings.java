@@ -72,6 +72,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting QUICK_TAGS =
             new BooleanSetting("hushtumblr_quick_tags", FALSE);
+    /**
+     * Answering an ask from a named blog, the Quick tags row also offers that blog's name as a tag.
+     * An option of {@link #QUICK_TAGS}, read as the tag screen gets its post. Off to start.
+     */
+    public static final BooleanSetting QUICK_TAGS_ASKER =
+            new BooleanSetting("hushtumblr_tag_the_asker", FALSE);
     public static final BooleanSetting FIT_FULL_SCREEN_VIDEOS = new BooleanSetting("hushtumblr_fit_full_screen_videos", FALSE);
     /** Full screen stays on the blog (#28). Read as each post opens full screen, so it needs no restart. */
     public static final BooleanSetting FULL_SCREEN_STAYS_ON_BLOG = new BooleanSetting("hushtumblr_full_screen_stays_on_blog", FALSE);
@@ -97,8 +103,30 @@ public class Settings extends BaseSettings {
      * opens, so it needs no restart.
      */
     public static final BooleanSetting NO_REPLY_KEYBOARD = new BooleanSetting("hushtumblr_no_reply_keyboard", FALSE);
+    /**
+     * A post's replies open on the sort picked last, the way Tumblr kept it before Best first came
+     * ({@link app.hushtumblr.extension.tumblr.flags.FeatureSwitches}). Off to start.
+     */
+    public static final BooleanSetting REMEMBER_COMMENT_SORT =
+            new BooleanSetting("hushtumblr_remember_comment_sort", FALSE, true);
+    /**
+     * Tapping the name a post was reblogged from, in its header, opens that reblog on its blog
+     * ({@link app.hushtumblr.extension.tumblr.timeline.OpenExactReblog}). Off to start.
+     */
+    public static final BooleanSetting OPEN_EXACT_REBLOG = new BooleanSetting("hushtumblr_open_exact_reblog", FALSE);
+    /**
+     * Following opens at the post that was at its top when Tumblr was ended
+     * ({@link app.hushtumblr.extension.tumblr.timeline.DashboardPlace}). Off to start.
+     */
+    public static final BooleanSetting RESTORE_DASHBOARD_PLACE = new BooleanSetting("hushtumblr_restore_dashboard_place", FALSE);
     /** Unfold long text (#24). Read as each post, description and caption is bound, so it needs no restart. */
     public static final BooleanSetting UNFOLD_LONG_TEXT = new BooleanSetting("hushtumblr_unfold_long_text", FALSE);
+    /**
+     * Touching and holding a word in a post selects it with Android's handles and toolbar
+     * ({@link app.hushtumblr.extension.tumblr.ui.SelectableText}). Read on each long press, so it
+     * needs no restart.
+     */
+    public static final BooleanSetting SELECT_POST_TEXT = new BooleanSetting("hushtumblr_select_post_text", FALSE);
     public static final BooleanSetting SHOW_POST_TIMESTAMPS = new BooleanSetting("hushtumblr_show_post_timestamps", FALSE);
     public static final BooleanSetting WORDS_CURRENT_TEXT = new BooleanSetting("hushtumblr_words_current_text", TRUE);
     public static final BooleanSetting WORDS_REBLOG_TRAIL = new BooleanSetting("hushtumblr_words_reblog_trail", TRUE);
@@ -160,6 +188,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SANITIZE_SHARING_LINKS =
             new BooleanSetting("hushtumblr_sanitize_sharing_links", TRUE);
+
+    /**
+     * JPEG photos a post uploads go without their location, serial numbers, owner's name and maker
+     * note ({@link app.hushtumblr.extension.tumblr.privacy.PhotoMetadata}).
+     */
+    public static final BooleanSetting STRIP_PHOTO_LOCATION =
+            new BooleanSetting("hushtumblr_strip_photo_location", FALSE);
 
     /**
      * Firebase gets Tumblr's own certificate fingerprint when it signs this install up for push
@@ -231,6 +266,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting PAUSE_ANIMATED_AVATARS =
             new BooleanSetting("hushtumblr_pause_animated_avatars", FALSE, true);
+    /**
+     * The badge icons Tumblr draws after a blog's name in post headers, replies and messages are
+     * left out ({@link app.hushtumblr.extension.tumblr.ui.NameBadges}). Read each time a name is
+     * drawn, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_NAME_BADGES = new BooleanSetting("hushtumblr_hide_name_badges", FALSE);
     /** Swaps Tumblr's own font as fonts load. Tumblr keeps what it loaded for as long as it runs. */
     public static final BooleanSetting APP_FONT = new BooleanSetting("hushtumblr_app_font", FALSE, true);
     /** Text size (#23): the size itself is {@link TextSettings#TEXT_SIZE_PERCENT}. Read as each screen opens. */
@@ -247,6 +288,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting PLAIN_POST_TEXT =
             new BooleanSetting("hushtumblr_plain_post_text", FALSE);
+    /**
+     * Y/N in post text shows as {@link TextSettings#READER_NAME} ({@link
+     * app.hushtumblr.extension.tumblr.ui.ReaderName}). Read as each paragraph is drawn, and does
+     * nothing while no name is set. Off to start.
+     */
+    public static final BooleanSetting FILL_READER_NAME =
+            new BooleanSetting("hushtumblr_fill_reader_name", FALSE);
     /** Dark search bar and Follow button (#24). Explore finds its bar once and keeps the screen, so both bar switches wait for a restart. */
     public static final BooleanSetting DARK_SEARCH_BAR = new BooleanSetting("hushtumblr_dark_search_bar", FALSE, true);
     public static final BooleanSetting HIDE_SEARCH_BAR_LABEL = new BooleanSetting("hushtumblr_hide_search_bar_label", FALSE, true);
@@ -513,6 +561,19 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_seen_posts", FALSE);
 
     /**
+     * A post you reblogged from this phone, and any other reblog of the same post, shows its reblog
+     * button lit and reads to TalkBack as reblogged before ({@link
+     * app.hushtumblr.extension.tumblr.timeline.RebloggedPosts}). The posts it remembers are kept on
+     * the phone, 5,000 at most. Off to start.
+     */
+    public static final BooleanSetting MARK_REBLOGGED_POSTS =
+            new BooleanSetting("hushtumblr_mark_reblogged_posts", FALSE);
+
+    /** With Mark posts you already reblogged on, the dashboard leaves those posts out. Off to start. */
+    public static final BooleanSetting HIDE_REBLOGGED_POSTS =
+            new BooleanSetting("hushtumblr_hide_reblogged_posts", FALSE);
+
+    /**
      * Posts the signed-in account had liked when Tumblr sent them leave each page of the dashboard
      * and the feeds that load like it. Likes and blog pages keep them
      * ({@link app.hushtumblr.extension.tumblr.timeline.PostRules}).
@@ -579,6 +640,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_FILTERED_POSTS =
             new BooleanSetting("hushtumblr_hide_filtered_posts", FALSE);
+
+    /**
+     * The cover Tumblr puts over a post for your filters lists that post's tags under its own line,
+     * the matched ones first ({@link app.hushtumblr.extension.tumblr.ui.FilteredCoverTags}). Only
+     * while {@link #HIDE_FILTERED_POSTS} is off, since that takes the covered posts out. Off to start.
+     */
+    public static final BooleanSetting SHOW_FILTERED_POST_TAGS =
+            new BooleanSetting("hushtumblr_filtered_post_tags", FALSE);
 
     /**
      * Tumblr's Dark palette paints its backgrounds in the color picked when patching, black unless

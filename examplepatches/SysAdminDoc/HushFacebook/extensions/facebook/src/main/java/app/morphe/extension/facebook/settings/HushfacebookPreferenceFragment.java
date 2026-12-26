@@ -86,6 +86,7 @@ import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
 import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.menu.MenuTiles;
@@ -100,6 +101,8 @@ import app.morphe.extension.facebook.theme.AmoledLightBackground;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MarkColors.Mark;
+import app.morphe.extension.facebook.theme.TextColors;
+import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.StartTab;
@@ -204,6 +207,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
+    /** The key of the card leading the page while none of Facebook's addresses opens here (#767). It stores nothing. */
+    static final String LINKS_CARD = "action_links_card";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
     static final String MISSING_DEFAULTS = "action_missing_default_patches";
     /** How many of the missing patches that row names before it counts the rest. */
@@ -443,6 +448,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         dropEmptySubheadings(screen);
 
         // The overview shows these under the card by key. Last in the model, they move no other row.
+        Preference links = linksCard(context);
+        if (links != null) screen.addPreference(links);
         Preference soft = softIconsRow(context);
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
@@ -875,11 +882,44 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return rows;
     }
 
+    /**
+     * The card under the status card while none of Facebook's main addresses opens here, on Android
+     * 12 and newer (#767), or null. Its Open button opens Android's page for this app's links, as
+     * the Supported links row does, and Hide takes it away for good. Once an address opens here,
+     * the way back from that page takes it away ({@link #showSupportedLinks}).
+     */
+    @Nullable
+    private Preference linksCard(Context context) {
+        if (SupportedLinks.Stored.CARD_HIDDEN.savedValue() || !SupportedLinks.cardOwed(SupportedLinks.read(context))) {
+            return null;
+        }
+        SettingsRows.CardRow card = new SettingsRows.CardRow(context, () -> openLinkSettings(context), this::hideLinksCard);
+        card.setKey(LINKS_CARD);
+        card.setTitle(SupportedLinks.cardTitle());
+        card.setSummary(SupportedLinks.cardSummary());
+        return card;
+    }
+
+    private void hideLinksCard() {
+        SupportedLinks.Stored.CARD_HIDDEN.save(true);
+        dropLinksCard();
+    }
+
+    private void dropLinksCard() {
+        PreferenceScreen screen = getPreferenceScreen();
+        Preference card = screen == null ? null : screen.findPreference(LINKS_CARD);
+        if (card != null) screen.removePreference(card);
+    }
+
     private void showSupportedLinks() {
         if (getPreferenceScreen() == null) return;
+        Preference card = findPreference(LINKS_CARD);
         Preference row = findPreference(SUPPORTED_LINKS);
+        if (row == null && card == null) return;
+        // One answer from Android for the card and every row, so they can't disagree.
+        SupportedLinks.Snapshot snapshot = SupportedLinks.read((row != null ? row : card).getContext());
+        if (card != null && !SupportedLinks.cardOwed(snapshot)) dropLinksCard();
         if (row == null) return;
-        SupportedLinks.Snapshot snapshot = SupportedLinks.read(row.getContext());
         row.setSummary(SupportedLinks.summary(snapshot.state));
         for (SupportedLinks.Holder holder : SupportedLinks.Holder.values()) {
             Preference holderRow = findPreference(holder.rowKey);
@@ -1972,6 +2012,88 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("A break starts once you've watched %1$d different reels.", reels.count);
     }
 
+    /** How long Daily total lets browsing go in a day, under its switch. Its values are the setting's own names. */
+    static BreakRow breakDailyRow(Context context) {
+        BreakRow row = new BreakRow(context, value -> breakDailySummary(breakDaily(value)),
+                Settings.TAKE_BREAKS, Settings.BREAK_DAILY);
+        row.setKey(Settings.BREAK_DAILY_LIMIT.key);
+        row.setTitle(L10n.t("Time per day"));
+        row.setDialogTitle(L10n.t("Time per day"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        BreakTimer.Daily[] choices = BreakTimer.Daily.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = dailyLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.BREAK_DAILY_LIMIT.savedValue().name());
+        return row;
+    }
+
+    private static BreakTimer.Daily breakDaily(@Nullable String name) {
+        for (BreakTimer.Daily daily : BreakTimer.Daily.values()) {
+            if (daily.name().equals(name)) return daily;
+        }
+        return BreakTimer.Daily.ONE_HOUR;
+    }
+
+    /** What the daily list and the sentences about it call [daily]. */
+    static String dailyLabel(BreakTimer.Daily daily) {
+        switch (daily) {
+            case TWO_HOURS:
+                return L10n.t("2 hours");
+            case THREE_HOURS:
+                return L10n.t("3 hours");
+            case FOUR_HOURS:
+                return L10n.t("4 hours");
+            default:
+                return minutesLabel(daily.minutes);
+        }
+    }
+
+    /** What the daily time does, for its row's summary. */
+    static String breakDailySummary(BreakTimer.Daily daily) {
+        return L10n.f("Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.",
+                dailyLabel(daily));
+    }
+
+    /**
+     * The hour Night hours start ([from]) or end, under its switch. Its values are the setting's own
+     * names and each hour reads as the quiet hours' do.
+     */
+    static BreakRow breakNightRow(Context context, boolean from) {
+        EnumSetting<QuietHour> setting = from ? Settings.BREAK_NIGHT_FROM : Settings.BREAK_NIGHT_UNTIL;
+        QuietHour fallback = from ? QuietHour.H23 : QuietHour.H6;
+        BreakRow row = new BreakRow(context, value -> quietHourLabel(nightHour(value, fallback)),
+                Settings.TAKE_BREAKS, Settings.BREAK_NIGHT);
+        row.setKey(setting.key);
+        String title = from ? L10n.t("Night hours start") : L10n.t("Night hours end");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        QuietHour[] hours = QuietHour.values();
+        CharSequence[] entries = new CharSequence[hours.length];
+        CharSequence[] values = new CharSequence[hours.length];
+        for (int i = 0; i < hours.length; i++) {
+            entries[i] = quietHourLabel(hours[i]);
+            values[i] = hours[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(setting.savedValue().name());
+        return row;
+    }
+
+    private static QuietHour nightHour(@Nullable String name, QuietHour fallback) {
+        for (QuietHour hour : QuietHour.values()) {
+            if (hour.name().equals(name)) return hour;
+        }
+        return fallback;
+    }
+
     private static BreakTimer.Use breakAfter(@Nullable String name) {
         for (BreakTimer.Use use : BreakTimer.Use.values()) {
             if (use.name().equals(name)) return use;
@@ -2888,6 +3010,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         switch (mark) {
             case LOGO: return Settings.LOGO_COLOR;
             case TAB: return Settings.TAB_COLOR;
+            case MESSENGER: return Settings.MESSENGER_BADGE_COLOR;
             default: return Settings.BADGE_COLOR;
         }
     }
@@ -2902,7 +3025,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         MarkColorRow row = new MarkColorRow(context, mark);
         row.setKey(setting.key);
         String title = mark == Mark.LOGO ? L10n.t("Logo color")
-                : mark == Mark.TAB ? L10n.t("Selected tab color") : L10n.t("Badge color");
+                : mark == Mark.TAB ? L10n.t("Selected tab color")
+                : mark == Mark.MESSENGER ? L10n.t("Messenger badge color") : L10n.t("Badge color");
         row.setTitle(title);
         row.setDialogTitle(title);
         row.setDialogMessage(mark == Mark.LOGO
@@ -2911,6 +3035,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 : mark == Mark.TAB
                 ? L10n.t("A color code (#RRGGBB) for the selected tab's icon and the line over it in the tab bar, like "
                         + "#2ECC71. Leave it blank for Facebook's own.")
+                : mark == Mark.MESSENGER
+                ? L10n.t("A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like "
+                        + "#2ECC71. Leave it blank for the badge color the tabs use.")
                 : L10n.t("A color code (#RRGGBB) for the count badges on the tabs, like #2ECC71. Leave it blank for "
                         + "Facebook's red."));
         row.setPositiveButtonText(L10n.t("Save"));
@@ -2933,6 +3060,70 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             return false;
         });
         return row;
+    }
+
+    /**
+     * Text and splash colors (#721): a color code for [part], picked with sliders or typed in
+     * {@link TextColorEditor}. What's saved is the code in capitals, blank for Facebook's own.
+     */
+    ValueRows.TextColorRow textColorRow(Context context, TextColors.Part part) {
+        StringSetting setting = TextColors.setting(part);
+        ValueRows.TextColorRow row = new ValueRows.TextColorRow(context, part);
+        row.setKey(setting.key);
+        String title = textColorTitle(part);
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(textColorNote(part));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        keepEditorInDialog(field, false);
+        field.setHint("#2ECC71");
+        row.setText(setting.savedValue());
+        row.editor = () -> TextColorEditor.show(this, row.getContext(), row);
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            String clean = MarkColors.stored(raw);
+            if (clean == null) return false;
+            if (clean.equals(raw)) return true;
+            ((ValueRows.TextColorRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** A Text and splash colors row's title. */
+    static String textColorTitle(TextColors.Part part) {
+        switch (part) {
+            case NAME: return L10n.t("Name color");
+            case STORY_NAME: return L10n.t("Story name color");
+            case BUTTON: return L10n.t("Button color");
+            case COUNT: return L10n.t("Count color");
+            case SPLASH_LOGO: return L10n.t("Splash screen logo color");
+            default: return L10n.t("Post text color");
+        }
+    }
+
+    /** What a Text and splash colors row's editor says it colors. */
+    static String textColorNote(TextColors.Part part) {
+        switch (part) {
+            case NAME: return L10n.t("The name at the top of each post in the feed.");
+            case STORY_NAME: return L10n.t("The names under the stories at the top of the feed.");
+            case BUTTON: return L10n.t("The Like, Comment and Share labels under each post. A pressed Like keeps its "
+                    + "own color.");
+            case COUNT: return L10n.t("The reaction, comment and share counts on each post.");
+            case SPLASH_LOGO: return L10n.t("The logo Facebook shows while it opens. On Android 12 and later, the "
+                    + "phone shows Facebook's blue logo for a moment first, which this can't change.");
+            default: return L10n.t("The words of each post in the feed. Links, mentions and hashtags keep their own "
+                    + "color.");
+        }
+    }
+
+    /** What a Text and splash colors row says for [text], the code saved there. */
+    static String textColorSummary(TextColors.Part part, String text) {
+        String stored = MarkColors.stored(text);
+        if (stored == null || stored.isEmpty()) return L10n.t("Facebook's color. Tap to pick one.");
+        return L10n.f("%1$s. Restart Facebook to see the change.", L10n.isolate(stored));
     }
 
     /**
@@ -3086,6 +3277,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             switch (mark) {
                 case LOGO: return L10n.t("The Facebook logo keeps its blue. Type a color code to change it.");
                 case TAB: return L10n.t("The selected tab keeps Facebook's color. Type a color code to change it.");
+                case MESSENGER: return L10n.t("The Messenger button's count takes the tabs' badge color. Type a color code "
+                        + "to change it.");
                 default: return L10n.t("Badges keep Facebook's red. Type a color code to change it.");
             }
         }
@@ -3096,6 +3289,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             case TAB:
                 return L10n.f("The selected tab in the tab bar is %1$s. Restart Facebook to see the change.",
                         L10n.isolate(stored));
+            case MESSENGER:
+                return L10n.f("The count on the Messenger button at the top of Home is %1$s.", L10n.isolate(stored));
             default:
                 return L10n.f("Count badges on the tabs are %1$s. Restart Facebook to see the change.", L10n.isolate(stored));
         }
@@ -3427,9 +3622,26 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
     }
 
+    /** Delete old posts on a schedule's Delete posts older than row (#635): days, four digits, blank for 365. */
+    static ValueRows.PercentRow olderThanRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.DELETE_OLDER_THAN_DAYS, L10n.t("Delete posts older than"),
+                L10n.f("Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.",
+                        1, OldPostsCleanup.MAX_DAYS, OldPostsCleanup.DEFAULT_DAYS),
+                OldPostsCleanup.DEFAULT_DAYS, HushfacebookPreferenceFragment::olderThanSummary);
+        // Up to ten years of days, so one digit more than a percent row's three.
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(4)});
+        return row;
+    }
+
+    /** What the Delete posts older than row says for [text], the digits typed there. */
+    static String olderThanSummary(String text) {
+        return L10n.f("Posts older than %1$s days.", OldPostsCleanup.days(text));
+    }
+
     /** What the Deletes a day row says for [text], the digits typed there. */
     static String deletesADaySummary(String text) {
-        return L10n.f("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.", BulkDelete.cap(text));
+        return L10n.f("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                BulkDelete.cap(text));
     }
 
     /** What the Fewest likes row says for [text], the digits typed there. */
@@ -3576,6 +3788,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Tab bar width row says for [text], the digits typed there. */
     static String tabBarWidthSummary(String text) {
         return L10n.f("The rounded tab bar is %1$s percent of the screen wide.", RoundedTabBar.widthPercent(text));
+    }
+
+    /** Center the feed on big screens' Feed column width row (discussion #752). */
+    static ValueRows.PercentRow feedColumnWidthRow(Context context) {
+        return percentRow(context, Settings.CENTER_FEED_WIDTH, L10n.t("Feed column width"),
+                L10n.f("Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it "
+                        + "blank for two thirds of the screen, never narrower than %3$s dp.",
+                        CenteredFeed.MIN_PICKED_PERCENT, CenteredFeed.MAX_PICKED_PERCENT, CenteredFeed.COLUMN_DP),
+                FEED_COLUMN_HINT, HushfacebookPreferenceFragment::feedColumnWidthSummary);
+    }
+
+    /** The Feed column width field's hint: about two thirds, what a blank keeps. */
+    static final int FEED_COLUMN_HINT = 67;
+
+    /** What the Feed column width row says for [text], the digits typed there. */
+    static String feedColumnWidthSummary(String text) {
+        int picked = CenteredFeed.pickedPercent(text);
+        if (picked < 0) return L10n.t("The centered feed is two thirds of the screen wide.");
+        return L10n.f("The centered feed is %1$s percent of the screen wide.", picked);
     }
 
     /** Rounded tab bar's Tab bar height row (#425). */

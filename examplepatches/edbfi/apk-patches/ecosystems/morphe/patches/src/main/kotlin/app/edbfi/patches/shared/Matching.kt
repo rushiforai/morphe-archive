@@ -6,7 +6,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.numberOfParameterRegisters
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /** The one element, else a [PatchException] with how many of [what] there are. */
@@ -46,6 +45,3 @@ internal val MethodReference.prototype: String
 
 /** The method as smali names it in a call. */
 internal fun MethodReference.smali() = "$definingClass->$name$prototype"
-
-/** The field as smali names it in a read or write. */
-internal fun FieldReference.smali() = "$definingClass->$name:$type"

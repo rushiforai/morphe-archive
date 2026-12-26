@@ -121,8 +121,28 @@ public abstract class d {
         throw new UnsupportedOperationException("stub");
     }
 
+    /** Whether the reader has saved it. */
+    public boolean K0() {
+        throw new UnsupportedOperationException("stub");
+    }
+
     /** Whether the reader has downvoted it. */
     public boolean W() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    /** Whether its preview is to be hidden: NSFW, where the settings hide NSFW previews. */
+    public boolean Y() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    /** Whether it is marked a spoiler. */
+    /** How long a post's video runs, in seconds, where Reddit said; 0 otherwise. */
+    public int E0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    public boolean T0() {
         throw new UnsupportedOperationException("stub");
     }
 }

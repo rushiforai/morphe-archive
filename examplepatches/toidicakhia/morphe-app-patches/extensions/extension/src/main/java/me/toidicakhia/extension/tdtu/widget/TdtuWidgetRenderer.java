@@ -45,7 +45,6 @@ import me.toidicakhia.extension.tdtu.m3e.M3eShapes.SegPos;
 import me.toidicakhia.extension.tdtu.m3e.M3eShapes.ShapeType;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eApiClient.ScheduleSnapshot;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels;
-import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuScheduleAnalytics;
 import me.toidicakhia.extension.tdtu.widget.TdtuWidgetLogic.Countdown;
@@ -62,6 +61,11 @@ public final class TdtuWidgetRenderer {
 
     private static final int PADDING_DP = 12; // 6 on each side
     private static final int HEADER_DP = 48;
+    private static final int MIN_ROW_HEIGHT_DP = 110;
+    /** The 48dp end column, less the 6dp of padding it covers. */
+    private static final int END_DP = 42;
+    /** Below this a Month header title only fits the month number. */
+    private static final int MIN_TITLE_DP = 56;
     private static final int WEEKDAYS_DP = 20;
     private static final int MIN_CELL_DP = 22;
     private static final int BAR_DP = 15;
@@ -78,7 +82,12 @@ public final class TdtuWidgetRenderer {
     private final TdtuWidgetOptions options;
     private final ScheduleSnapshot snapshot;
     private final int width;
+    /** What is left for content, after a refresh row. */
     private final int height;
+    /** As placed; the list adapter gets this one and subtracts the row itself. */
+    private final int placedHeight;
+    private final boolean manual;
+    private final TdtuWidgetLogic.Refresh refresh;
     private final boolean preview;
 
     private final String today = TdtuTodayScheduleEngine.todayIsoDateVietnam();
@@ -117,32 +126,32 @@ public final class TdtuWidgetRenderer {
         this.options = options;
         this.snapshot = snapshot;
         this.width = wDp;
-        this.height = hDp;
+        this.placedHeight = hDp;
         this.preview = preview;
+        this.manual = TdtuRuntimeConfig.m3eRefreshIntervalMinutes <= 0;
+        // Month trades no grid height for a row: with room for one, it shows its header instead.
+        this.refresh = TdtuWidgetLogic.refreshPlacement(manual, hasData(), headerHasRefresh(hDp),
+                kind != Kind.MONTH && hDp >= MIN_ROW_HEIGHT_DP);
+        this.height = refresh == TdtuWidgetLogic.Refresh.ROW ? hDp - HEADER_DP : hDp;
 
         String palette = TdtuRuntimeConfig.m3eColorScheme;
         M3eColorScheme day = M3eColorScheme.resolve(ctx, palette, M3eColorScheme.MODE_LIGHT, false);
         M3eColorScheme night = M3eColorScheme.resolve(ctx, palette, M3eColorScheme.MODE_DARK, false);
         String mode = "app".equals(options.theme) ? TdtuRuntimeConfig.m3eThemeMode : options.theme;
-        light = M3eColorScheme.MODE_DARK.equals(mode) ? night : day;
-        dark = M3eColorScheme.MODE_LIGHT.equals(mode) ? day : night;
-
         transparent = "transparent".equals(options.background);
         classic = kind == Kind.AGENDA && "classic".equals(options.style);
+        M3eColorScheme lightPalette = M3eColorScheme.MODE_DARK.equals(mode) ? night : day;
+        M3eColorScheme darkPalette = M3eColorScheme.MODE_LIGHT.equals(mode) ? day : night;
+        boolean invert = classic && options.invertText && !transparent;
+        light = invert ? (lightPalette == day ? night : day) : lightPalette;
+        dark = invert ? (darkPalette == day ? night : day) : darkPalette;
         boolean tinted = "tinted".equals(options.background);
         fill = pair(fill(light, tinted), fill(dark, tinted));
         card = pair(card(light, tinted), card(dark, tinted));
         onCard = pair(light.onSurface, dark.onSurface);
         onCardDim = pair(light.onSurfaceVariant, dark.onSurfaceVariant);
-        if (classic && options.invertText && !transparent) {
-            M3eColorScheme lightText = light == day ? night : day;
-            M3eColorScheme darkText = dark == day ? night : day;
-            onFill = pair(lightText.onSurface, darkText.onSurface);
-            onFillDim = pair(lightText.onSurfaceVariant, darkText.onSurfaceVariant);
-        } else {
-            onFill = onCard;
-            onFillDim = onCardDim;
-        }
+        onFill = onCard;
+        onFillDim = onCardDim;
         primary = pair(light.primary, dark.primary);
         onPrimary = pair(light.onPrimary, dark.onPrimary);
     }
@@ -180,48 +189,80 @@ public final class TdtuWidgetRenderer {
         frame.removeAllViews(id("slot_bottom"));
         frame.removeAllViews(id("content"));
 
+        boolean end = refresh == TdtuWidgetLogic.Refresh.END;
+        show(frame, "end", end);
+        if (end) {
+            tint(frame, id("end_bg"), "setColorFilter", card);
+            icon(frame, "end_icon", Icon.REFRESH, 20, onCard);
+            click(frame, id("end"), TdtuM3eStrings.get("widget_refresh"),
+                    TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0));
+        }
+
         List<Row> rows = rows();
         Event next = kind == Kind.COUNTDOWN && hasData()
                 ? TdtuWidgetLogic.countdownEvent(snapshot, today, now, options)
                 : null;
-        String message = null;
+        String key = null;
         PendingIntent tap = null;
         if (!snapshot.signedIn) {
-            message = TdtuM3eStrings.get("widget_sign_in");
+            key = "widget_sign_in";
             tap = TdtuWidgets.openApp(ctx);
         } else if (!hasData()) {
-            message = TdtuM3eStrings.get("widget_no_data");
+            key = "widget_no_data";
             tap = TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
-        } else if (kind == Kind.AGENDA ? rows.isEmpty() : kind == Kind.COUNTDOWN && next == null) {
-            message = TdtuM3eStrings.get("widget_empty");
-            tap = TdtuWidgets.openSchedule(ctx, today, false);
+        } else if (kind == Kind.AGENDA || kind == Kind.COUNTDOWN || kind == Kind.TODAY) {
+            boolean noEvent = next == null;
+            for (Row row : rows) {
+                noEvent &= row.type != Row.Type.EVENT;
+            }
+            key = TdtuWidgetLogic.emptyKey(snapshot, options.content, noEvent,
+                    kind == Kind.COUNTDOWN ? noEvent : rows.isEmpty());
+            if (key != null) {
+                tap = "widget_empty".equals(key)
+                        ? TdtuWidgets.openSchedule(ctx, today, false)
+                        : TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
+            }
         }
 
+        String message = key == null ? null : TdtuM3eStrings.get(key);
+        // A narrow Countdown says it shorter, in two smaller lines; the description stays whole.
+        boolean wrap = message != null && kind == Kind.COUNTDOWN && contentWidth() < 120;
+        // A 40dp widget needs its whole height for the refresh target or the two lines.
+        int vertical = (end || wrap) && height < 60 ? 0 : px(6);
+        frame.setViewPadding(id("body"), px(6), vertical, px(6), vertical);
+
         show(frame, "message", message != null);
-        show(frame, "message_bg", message != null && transparent);
-        text(frame, "message", message, onFill);
+        show(frame, "message_bg", message != null && needsTextBacking());
+        text(frame, "message", wrap ? TdtuM3eStrings.get(key + "_short") : message, onFill);
+        frame.setContentDescription(id("message"), message);
         tint(frame, id("message_bg"), "setColorFilter", card);
         // 14sp lines of about 19dp, less the 8dp padding of the message.
         frame.setInt(id("message"), "setMaxLines",
-                Math.max(1, Math.min(3, (height - PADDING_DP - 8) / 19)));
+                wrap ? 2 : Math.max(1, Math.min(3, (height - PADDING_DP - 8) / 19)));
+        textSize(frame, "message", wrap ? 12 : 14);
+        frame.setViewPadding(id("message"), px(wrap ? 2 : 12), px(wrap ? 0 : 4),
+                px(wrap ? 2 : 12), px(wrap ? 0 : 4));
         click(frame, android.R.id.background, message, tap);
 
         boolean list = kind.hasList() && message == null && !preview;
         frame.removeAllViews(id("list_slot"));
         show(frame, "content", message == null && !list);
-        show(frame, "side", kind == Kind.TODAY && message == null);
+        // Beside the end column a narrow Today has no room for both the date tile and a title.
+        show(frame, "side", kind == Kind.TODAY && message == null
+                && !(refresh == TdtuWidgetLogic.Refresh.END && width < 250));
         if (list) {
-            // A list keeps its old rows until new ones arrive, so each student gets a list of
-            // their own. The action is part of the adapter's identity, extras are not.
-            int account = TdtuM3eSession.getAccountCacheScope().hashCode();
+            // The action participates in adapter identity; extras do not. A different stable ID
+            // removes the old child and its launcher-cached rows instead of reapplying to it.
             RemoteViews listView = layout("list");
             Intent rowsIntent = new Intent(ctx, TdtuWidgetListService.class)
-                    .setAction(widgetId + ":" + height + ":" + account)
+                    .setAction(widgetId + ":" + placedHeight + ":" + sideDates() + ":" + snapshot.listIdentity)
+                    .putExtra(TdtuWidgetListService.EXTRA_LIST_IDENTITY, snapshot.listIdentity)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                    .putExtra(TdtuWidgetListService.EXTRA_HEIGHT, height);
+                    .putExtra(TdtuWidgetListService.EXTRA_HEIGHT, placedHeight)
+                    .putExtra(TdtuWidgetListService.EXTRA_WIDTH, width);
             if (Build.VERSION.SDK_INT >= 31) {
                 // Same id = same view, which keeps the scroll position.
-                frame.addStableView(id("list_slot"), listView, account);
+                frame.addStableView(id("list_slot"), listView, snapshot.listStableId);
             } else {
                 frame.addView(id("list_slot"), listView);
             }
@@ -231,6 +272,12 @@ public final class TdtuWidgetRenderer {
         }
         if (!hasData()) {
             return frame;
+        }
+        if (refresh == TdtuWidgetLogic.Refresh.ROW) {
+            RemoteViews row = header("", today, false);
+            // Invisible, not gone: its weight keeps the button at the end.
+            row.setViewVisibility(id("title_box"), View.INVISIBLE);
+            frame.addView(id("slot_bottom"), row);
         }
 
         switch (kind) {
@@ -264,8 +311,34 @@ public final class TdtuWidgetRenderer {
     }
 
     private boolean hasData() {
-        return snapshot.signedIn && (snapshot.timetable != null
-                || (!"classes".equals(options.content) && !snapshot.exams.isEmpty()));
+        return TdtuWidgetLogic.hasData(snapshot, options.content);
+    }
+
+    private boolean headerHasRefresh(int hDp) {
+        if (kind == Kind.AGENDA) {
+            return !"hidden".equals(options.header);
+        }
+        if (kind != Kind.MONTH) {
+            return false;
+        }
+        int current = TdtuWidgetLogic.monthIndex(today);
+        int shown = shownMonth(current);
+        return TdtuWidgetLogic.monthHasHeader(
+                manual, hDp, TdtuWidgetLogic.monthDays(shown).size() / 7, shown != current);
+    }
+
+    private int shownMonth(int current) {
+        return preview ? current : TdtuWidgets.shownMonth(ctx, widgetId, current);
+    }
+
+    /** A Countdown with too little width beside the end column for one line of text. */
+    private boolean tightCountdown() {
+        return kind == Kind.COUNTDOWN && refresh == TdtuWidgetLogic.Refresh.END && contentWidth() < 100;
+    }
+
+    /** Width beside the end column, if there is one. */
+    private int contentWidth() {
+        return refresh == TdtuWidgetLogic.Refresh.END ? width - END_DP : width;
     }
 
     private void addPreviewRows(RemoteViews frame, List<Row> rows) {
@@ -284,10 +357,21 @@ public final class TdtuWidgetRenderer {
         click(header, id("title_box"), title, TdtuWidgets.openSchedule(ctx, titleDate, false));
 
         button(header, "prev", month, "widget_prev_month", TdtuWidgets.ACTION_MONTH, -1);
-        button(header, "today", month && width - PADDING_DP >= 180,
+        // In Manual only a narrow Month keeps refresh, and gives up "today" before its title.
+        boolean narrow = month && width < 290;
+        boolean todayFits = width - PADDING_DP >= (manual && narrow ? 4 * HEADER_DP + 36 : 180);
+        int buttons = month ? 2 + (todayFits ? 1 : 0) + (manual || !narrow ? 1 : 0) : 1;
+        boolean tight = month && manual && width - PADDING_DP - buttons * HEADER_DP < MIN_TITLE_DP;
+        if (tight) {
+            // The full title stays as the content description.
+            header.setTextViewText(id("title"),
+                    String.valueOf(Integer.parseInt(titleDate.substring(5, 7))));
+        }
+        header.setViewPadding(id("title"), px(tight ? 2 : 12), px(4), px(tight ? 2 : 12), px(4));
+        button(header, "today", month && todayFits,
                 "widget_this_month", TdtuWidgets.ACTION_MONTH, 0);
         button(header, "next", month, "widget_next_month", TdtuWidgets.ACTION_MONTH, 1);
-        button(header, "refresh", !month || width >= 290,
+        button(header, "refresh", !narrow || manual,
                 "widget_refresh", TdtuWidgets.ACTION_REFRESH, 0);
         icon(header, "prev_icon", Icon.CHEVRON_RIGHT, 20, onCard);
         icon(header, "next_icon", Icon.CHEVRON_RIGHT, 20, onCard);
@@ -313,7 +397,7 @@ public final class TdtuWidgetRenderer {
             return Collections.emptyList();
         }
         return kind == Kind.AGENDA
-                ? TdtuWidgetLogic.agendaRows(snapshot, today, now, options)
+                ? TdtuWidgetLogic.agendaRows(snapshot, today, now, options, sideDates())
                 : TdtuWidgetLogic.todayRows(snapshot, today, now, options);
     }
 
@@ -323,8 +407,9 @@ public final class TdtuWidgetRenderer {
 
     private RemoteViews label(Row row) {
         RemoteViews label = layout("label");
+        boolean incomplete = kind == Kind.TODAY && !TdtuWidgetLogic.hasAllRequestedData(snapshot, options.content);
         String text = kind == Kind.TODAY
-                ? TdtuM3eStrings.get("widget_nothing_left")
+                ? TdtuM3eStrings.get(incomplete ? "widget_partial_data" : "widget_nothing_left")
                 : dayName(row.dateIso, row.monthLabelIso != null);
         text(label, "label_text", text, onFill);
         textSize(label, "label_text", subSp());
@@ -354,7 +439,7 @@ public final class TdtuWidgetRenderer {
             background = container(event);
             foreground = onContainer(event);
         }
-        show(view, "card_bg", !classic);
+        show(view, "card_bg", !classic || transparent || options.opacity < 100);
         view.setImageViewResource(id("card_bg"), res("drawable", shape(row.pos)));
         tint(view, id("card_bg"), "setColorFilter", background);
         show(view, "stripe", classic && event != null);
@@ -408,17 +493,20 @@ public final class TdtuWidgetRenderer {
         return view;
     }
 
+    private boolean sideDates() {
+        // 12dp frame + 52dp gutter + 28dp horizontal card padding + room for useful text.
+        return kind == Kind.AGENDA && !classic && "side".equals(options.dayLabels)
+                && contentWidth() >= 156;
+    }
+
     private void gutter(RemoteViews view, Row row) {
-        boolean visible = kind == Kind.AGENDA && !classic && "side".equals(options.dayLabels);
+        boolean visible = sideDates();
         boolean isToday = row.dateIso.equals(today);
         show(view, "gutter", visible);
         show(view, "gutter_date", row.firstOfDay);
         show(view, "gutter_bg", row.firstOfDay && (isToday || transparent));
-        if (isToday) {
-            view.setImageViewBitmap(id("gutter_bg"), shape(ShapeType.COOKIE_7, 48));
-        } else {
-            view.setImageViewResource(id("gutter_bg"), res("drawable", "cell"));
-        }
+        // Android 16 can display the wrong bitmap in collection rows.
+        view.setImageViewResource(id("gutter_bg"), res("drawable", isToday ? "cookie" : "cell"));
         tint(view, id("gutter_bg"), "setColorFilter", isToday ? primary : card);
         text(view, "weekday", weekday(row.dateIso), isToday ? onPrimary : onFillDim);
         text(view, "day", dayOfMonth(row.dateIso), isToday ? onPrimary : onFill);
@@ -473,13 +561,12 @@ public final class TdtuWidgetRenderer {
 
     private void addMonth(RemoteViews frame) {
         int current = TdtuWidgetLogic.monthIndex(today);
-        int shown = preview ? current : TdtuWidgets.shownMonth(ctx, widgetId, current);
+        int shown = shownMonth(current);
         List<String> days = TdtuWidgetLogic.monthDays(shown);
         int weeks = days.size() / 7;
         int grid = height - PADDING_DP - WEEKDAYS_DP;
         int cell = (grid - HEADER_DP) / weeks;
-        // Away from the current month the header stays, being the only way back.
-        if (cell >= MIN_CELL_DP || shown != current) {
+        if (TdtuWidgetLogic.monthHasHeader(manual, height, weeks, shown != current)) {
             String first = today;
             for (int i = 0; shown != current && i < 7; i++) {
                 if (days.get(i).endsWith("-01")) {
@@ -559,11 +646,19 @@ public final class TdtuWidgetRenderer {
 
     private RemoteViews tile(String iso, boolean showMonth, int missing) {
         RemoteViews tile = layout("tile");
+        int side = px(kind == Kind.WEEK ? TdtuWidgetLogic.weekTileGapDp(contentWidth(), fontScale()) / 2 : 1);
+        tile.setViewPadding(id("tile"), side, 0, side, 0);
         List<Event> events = TdtuWidgetLogic.eventsOn(snapshot, iso, options);
         boolean isToday = iso.equals(today);
         int room = height - PADDING_DP;
         // Weekday, number and month at 10, 16 and 9sp, then the dots.
         boolean tall = room >= 7 + 42 * fontScale();
+        // Seven tiles beside the end column are about 16dp wide at the minimum width.
+        boolean tight = kind == Kind.WEEK && (contentWidth() - PADDING_DP) / 7 - 2 < 22;
+        textSize(tile, "weekday", tight ? 8 : 10);
+        // In dp when tight: two digits at a large font scale would not fit.
+        tile.setTextViewTextSize(id("number"),
+                tight ? TypedValue.COMPLEX_UNIT_DIP : TypedValue.COMPLEX_UNIT_SP, tight ? 13 : 16);
         int[] dim = isToday ? onPrimary : onCardDim;
         tile.setImageViewResource(id("tile_bg"), res("drawable", isToday ? "single" : "cell"));
         tint(tile, id("tile_bg"), "setColorFilter", isToday ? primary : card);
@@ -591,7 +686,14 @@ public final class TdtuWidgetRenderer {
         RemoteViews view = layout("countdown");
         Countdown c = TdtuWidgetLogic.countdown(event, today, now);
         plate(view, id("countdown"), "single");
-        show(view, "badge", height >= 56 && width >= 170 * fontScale()); // The time left matters more.
+        show(view, "badge", height >= 56 && contentWidth() >= 170 * fontScale()); // The time left matters more.
+        boolean tight = tightCountdown();
+        view.setBoolean(id("value"), "setSingleLine", !tight);
+        view.setInt(id("value"), "setMaxLines", tight ? 2 : 1);
+        textSize(view, "title", tight ? 11 : 13);
+        textSize(view, "value", tight ? 14 : 20);
+        textSize(view, "clock", tight ? 14 : 20);
+        view.setViewPadding(id("countdown"), px(tight ? 2 : 6), 0, px(tight ? 2 : 6), 0);
         view.setImageViewBitmap(id("badge_bg"), shape(ShapeType.COOKIE_7, 44));
         tint(view, id("badge_bg"), "setColorFilter",
                 event.exam ? pair(light.tertiary, dark.tertiary) : primary);
@@ -599,6 +701,8 @@ public final class TdtuWidgetRenderer {
                 event.exam ? pair(light.onTertiary, dark.onTertiary) : onPrimary);
 
         boolean clock = c.unit == Unit.CLOCK && Build.VERSION.SDK_INT >= 24;
+        // The chronometer takes the line; the content description still says starts or ends.
+        show(view, "value", !(tight && clock));
         String value;
         if (c.unit == Unit.DAYS) {
             value = c.amount == 1
@@ -806,9 +910,13 @@ public final class TdtuWidgetRenderer {
         tint(views, id(name), "setColorFilter", color);
     }
 
-    /** Backing for a text on the widget background; only needed when that is the wallpaper. */
+    private boolean needsTextBacking() {
+        return transparent || (classic && options.opacity < 100);
+    }
+
+    /** Backing for text when wallpaper can show through the widget fill. */
     private void pill(RemoteViews views, String name, boolean textVisible) {
-        show(views, name, textVisible && transparent);
+        show(views, name, textVisible && needsTextBacking());
         tint(views, id(name), "setColorFilter", card);
     }
 

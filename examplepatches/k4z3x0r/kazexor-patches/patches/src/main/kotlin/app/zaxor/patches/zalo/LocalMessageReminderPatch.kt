@@ -42,7 +42,7 @@ private val localMessageReminderManifestPatch = patch {
 internal val localMessageReminderPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, chatInfoRowsPatch, localMessageReminderManifestPatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch, localMessageReminderManifestPatch, chatRootIdentityPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -61,19 +61,17 @@ internal val localMessageReminderPatch = patch {
         )
         registerTouched(PatchId.LOCAL_MESSAGE_REMINDERS, attach)
 
-        // 2. Structurally resolve ChatView's presenter field, convId getter, and ActionEditText composer field.
-        val (presenterField, convIdGetter) = ZaloChatViewAnchor.resolvePresenterConvIdGetter("LocalMessageReminder")
+        // 2. Resolve the reminder-specific composer field; the shared dependency resolves identity.
         val chatViewCls = classDefBy(ZALO_CHAT_VIEW)
         val composerField = chatViewCls.fields.single {
             it.type == "Lcom/zing/zalo/uicontrol/ActionEditText;"
         }
-        bakeStringStub(MESSAGE_REMINDERS, "bakedChatPresenterField", presenterField.name)
-        bakeStringStub(MESSAGE_REMINDERS, "bakedPresenterConvIdMethod", convIdGetter.name)
         bakeStringStub(MESSAGE_REMINDERS, "bakedComposerEditTextField", composerField.name)
 
         // 3. Hook ChatView.onViewCreated right after invoke-super for automatic composer pre-fill.
         val chatViewCreated = ZaloChatViewAnchor.hookAfterSuper(
             invokeSmali = "invoke-static/range {p0 .. p1}, $MESSAGE_REMINDERS->onChatViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
+            verifyP1Untouched = true,
             matchSameMethodSuper = true,
         )
         registerTouched(PatchId.LOCAL_MESSAGE_REMINDERS, chatViewCreated)

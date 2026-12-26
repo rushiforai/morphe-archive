@@ -328,9 +328,12 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
         return new CaptionOverlay.RenderGuard() {
             public boolean isValid() { return value.isValid(); }
             public void onApplied() { value.onApplied(); }
-            public void onDrawn() {
-                if (!NativeCaptionBridge.suppressNativeDraw()) NativeCaptionBridge.onCaptionDrawn();
+            public boolean sourceOnly() { return value.sourceOnly(); }
+            public boolean onDrawn() {
+                if (!value.isValid()) return false;
+                NativeCaptionBridge.onCaptionDrawn();
                 if (faultSession.equals(value.session())) consecutiveDrawFaults = 0;
+                return NativeCaptionBridge.suppressNativeDraw();
             }
             public void onDisplayFault(RuntimeException fault) { displayFault(value, fault); }
             public long displayPosition(long supplied) { return value.displayPosition(supplied); }
@@ -355,7 +358,13 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
 
     @Override
     public void refreshSurface() {
-        CaptionOverlay.refreshSurface();
+        CaptionOverlay.refreshSurface(true);
+    }
+
+    @Override
+    public void present(TranslationOutput.Frame frame) {
+        // Worker completions cross the host handoff once, with independent source and display guards.
+        AiCaptionHook.dispatch("caption frame", () -> TranslationOutput.Sink.super.present(frame));
     }
 
     @Override

@@ -1,3 +1,9 @@
+## [1.0.11](https://github.com/RoundSalmon4/morphe-patches-template/compare/v1.0.10...v1.0.11) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **patches:** match static hasAccessToPaidFeatures in SeriesGuide 2026.6.x ([e7d9b37](https://github.com/RoundSalmon4/morphe-patches-template/commit/e7d9b37d3a7dcbcfddc8dc3271f0991eb3a9ee7c))
+
 ## [1.0.10](https://github.com/RoundSalmon4/morphe-patches-template/compare/v1.0.9...v1.0.10) (2026-12-23)
 
 ### 🚀 Updated App Support

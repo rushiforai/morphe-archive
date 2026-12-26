@@ -28,11 +28,11 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -66,7 +66,7 @@ import java.util.Map;
  * Drives are recorded on the phone from navigation start to arrival (or stop). The distance is the GPS track
  * driven; if no GPS fixes arrive, the drop in remaining route distance is used instead. The newest drive to a place
  * is shown on the right of that place's row under "Where to?" › Recent. The side menu gets a "Trip history" screen
- * listing every drive, merged with the drive list from waze.com when that can be loaded (phone records win).
+ * listing every drive, and opens Waze's own drive history page.
  * <p>
  * Waze's classes are obfuscated and not on the compile classpath, so they are reached by reflection. Names the
  * patch can only find at patch time are written into the stub methods below.
@@ -95,7 +95,7 @@ public final class TripHistoryPatch {
 
     /**
      * Safety net for the manual-stop timer: if the drive is never stopped by hand, end it this long after Waze
-     * reported arrival, at the last moment the phone moved. Keeps a forgotten timer from running forever.
+     * reported arrival, at the arrival itself. Keeps a forgotten timer from running forever.
      */
     private static final long MANUAL_STOP_MAX_MS = 2 * 60 * 60_000L;
 
@@ -149,7 +149,7 @@ public final class TripHistoryPatch {
 
     // region Data
 
-    private static final class Trip implements Comparable<Trip> {
+    static final class Trip implements Comparable<Trip> {
         long start;
         long end;
         /** Negative when unknown. */
@@ -197,18 +197,32 @@ public final class TripHistoryPatch {
     }
 
     /** The drive in progress. Saved to prefs so a drive survives the app being killed. */
-    private static final class OpenTrip {
+    static final class OpenTrip {
         long start;
         long lastSeen;
         long arrivedAt;
         double gpsMeters;
+        /** The GPS distance when Waze reported arrival; anything after that may be walking. */
+        double arrivedMeters;
         int firstRemaining = -1;
         int lastRemaining = -1;
         Trip destination = new Trip();
 
+        void arrive(long now) {
+            arrivedAt = now;
+            arrivedMeters = gpsMeters;
+        }
+
+        /** For a drive nobody stopped by hand: forgets everything after arrival and returns the arrival time. */
+        long endAtArrival() {
+            gpsMeters = arrivedMeters;
+            return arrivedAt;
+        }
+
         JSONObject toJson() throws Exception {
             return new JSONObject().put("start", start).put("seen", lastSeen).put("arrived", arrivedAt)
-                    .put("gps", gpsMeters).put("rem0", firstRemaining).put("rem1", lastRemaining)
+                    .put("gps", gpsMeters).put("gpsArrived", arrivedMeters)
+                    .put("rem0", firstRemaining).put("rem1", lastRemaining)
                     .put("dest", destination.toJson());
         }
 
@@ -218,6 +232,7 @@ public final class TripHistoryPatch {
             open.lastSeen = json.optLong("seen");
             open.arrivedAt = json.optLong("arrived");
             open.gpsMeters = json.optDouble("gps", 0);
+            open.arrivedMeters = json.optDouble("gpsArrived", open.gpsMeters);
             open.firstRemaining = json.optInt("rem0", -1);
             open.lastRemaining = json.optInt("rem1", -1);
             JSONObject destination = json.optJSONObject("dest");
@@ -245,6 +260,12 @@ public final class TripHistoryPatch {
                 @Override
                 public void onActivityResumed(Activity activity) {
                     currentActivity = new WeakReference<>(activity);
+                    // The drive ended while Waze was in the background: the button couldn't be shown then.
+                    boolean waiting;
+                    synchronized (lock) {
+                        waiting = openTrip != null && openTrip.arrivedAt > 0;
+                    }
+                    if (waiting && manualStop()) showStopChip();
                 }
 
                 @Override
@@ -281,8 +302,8 @@ public final class TripHistoryPatch {
                 String saved = prefs().getString(KEY_OPEN, null);
                 if (saved != null) {
                     OpenTrip open = OpenTrip.fromJson(new JSONObject(saved));
-                    long end = open.arrivedAt > 0 ? open.arrivedAt : Math.max(open.lastSeen, open.start);
-                    finishTrip(open, end, open.arrivedAt == 0);
+                    boolean arrived = open.arrivedAt > 0;
+                    finishTrip(open, arrived ? open.endAtArrival() : Math.max(open.lastSeen, open.start), !arrived);
                 }
             }
         } catch (Throwable t) {
@@ -298,12 +319,12 @@ public final class TripHistoryPatch {
                 if (navigating) {
                     if (openTrip != null) {
                         if (openTrip.arrivedAt > 0) {
-                            // A previous drive is still waiting to be stopped by hand; close it (at its last
-                            // known moment, estimated) before the new drive begins.
+                            // A previous drive is still waiting to be stopped by hand; close it (at its
+                            // arrival, estimated) before the new drive begins.
                             OpenTrip previous = openTrip;
                             openTrip = null;
                             removeStopChip();
-                            finishTrip(previous, Math.max(previous.arrivedAt, previous.lastSeen), true);
+                            finishTrip(previous, previous.endAtArrival(), true);
                         } else {
                             return; // Duplicate "navigation started" for the same drive.
                         }
@@ -320,7 +341,7 @@ public final class TripHistoryPatch {
                     // for the Stop button — the native arrival callback (onReachedDestinationJNI) can fire after
                     // this, or not at all, so we don't wait for it.
                     if (manualStop()) {
-                        if (openTrip.arrivedAt == 0) openTrip.arrivedAt = now; // The drive reached its end here.
+                        if (openTrip.arrivedAt == 0) openTrip.arrive(now); // The drive reached its end here.
                         openTrip.lastSeen = now;
                         saveOpenTrip();
                         showStopChip();
@@ -415,7 +436,7 @@ public final class TripHistoryPatch {
         try {
             synchronized (lock) {
                 if (openTrip == null || openTrip.arrivedAt > 0) return;
-                openTrip.arrivedAt = System.currentTimeMillis();
+                openTrip.arrive(System.currentTimeMillis());
                 saveOpenTrip();
             }
             if (manualStop()) showStopChip();
@@ -555,6 +576,7 @@ public final class TripHistoryPatch {
 
     private static void onFix(Location fix) {
         try {
+            closeIfForgotten();
             if (fix.hasAccuracy() && fix.getAccuracy() > 40) return;
             Location previous = lastFix;
             if (previous == null) {
@@ -568,20 +590,12 @@ public final class TripHistoryPatch {
             if (meters / seconds > 70) return; // Faster than 250 km/h: a jump, not driving.
 
             long now = System.currentTimeMillis();
-            boolean overCap = false;
-            long capEnd = 0;
             synchronized (lock) {
                 if (openTrip == null) return;
                 // Count the whole track, including any driving around after arrival while the timer runs on.
                 openTrip.gpsMeters += meters;
                 openTrip.lastSeen = now;
-                // Safety net when the Stop button is never tapped (e.g. the drive ended in the background).
-                if (openTrip.arrivedAt > 0 && now - openTrip.arrivedAt > MANUAL_STOP_MAX_MS) {
-                    overCap = true;
-                    capEnd = Math.max(openTrip.arrivedAt, openTrip.lastSeen);
-                }
             }
-            if (overCap) finishManualStop(capEnd, true);
         } catch (Throwable t) {
             Log.w(TAG, "onFix failed", t);
         }
@@ -935,16 +949,7 @@ public final class TripHistoryPatch {
                 settings.setDomStorageEnabled(true);
                 CookieManager.getInstance().setAcceptCookie(true);
                 CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
-                webView.setWebViewClient(new WebViewClient() {
-                    @Override
-                    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                        // Logged (without the query) to find the page's drive list API for a later version.
-                        Uri requested = request.getUrl();
-                        Log.i(TAG, "Drive history page request: " + request.getMethod() + " "
-                                + requested.getScheme() + "://" + requested.getHost() + requested.getPath());
-                        return null;
-                    }
-                });
+                webView.setWebViewClient(new WebViewClient());
 
                 DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
                 Map<String, String> headers = webHeaders(metrics.widthPixels, metrics.heightPixels);
@@ -1038,10 +1043,11 @@ public final class TripHistoryPatch {
     /**
      * Shows a floating "Stop" chip over the app once Waze reports arrival, so the user can end the drive's timer
      * when they've actually finished. The chip is added to the current activity's content view and ticks up the
-     * elapsed time. If no activity is in the foreground (screen off / Android Auto), no chip is shown and the
-     * drive is closed by a safety fallback instead.
+     * elapsed time. If no activity is in the foreground (screen off / Android Auto), it appears when Waze is opened
+     * again; a drive nobody stops is closed by {@link #closeIfForgotten}.
      */
     private static void showStopChip() {
+        mainHandler.postDelayed(TripHistoryPatch::closeIfForgotten, MANUAL_STOP_MAX_MS + 1000);
         mainHandler.post(() -> {
             try {
                 removeStopChipNow();
@@ -1053,9 +1059,6 @@ public final class TripHistoryPatch {
                 DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
                 int padH = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 22, metrics));
                 int padV = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12, metrics));
-                // Near the top: Waze's arrival screen is a bottom sheet, so a bottom chip would hide behind it.
-                int top = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 90, metrics));
-
                 final TextView chip = new TextView(activity);
                 chip.setTextColor(Color.WHITE);
                 chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -1070,34 +1073,29 @@ public final class TripHistoryPatch {
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                         Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-                params.topMargin = top;
                 chip.setLayoutParams(params);
                 chip.setOnClickListener(v -> stopTimerNow());
 
                 content.addView(chip);
                 chip.bringToFront();
                 stopChipView = chip;
+                keepBelowTopBar(chip, content);
 
                 chipRefresh = new Runnable() {
                     @Override
                     public void run() {
                         try {
-                            long start, arrivedAt, lastSeen;
+                            closeIfForgotten();
+                            long start;
                             synchronized (lock) {
                                 if (openTrip == null) {
                                     removeStopChipNow();
                                     return;
                                 }
                                 start = openTrip.start;
-                                arrivedAt = openTrip.arrivedAt;
-                                lastSeen = openTrip.lastSeen;
                             }
                             chip.setText("Timing " + formatDuration(System.currentTimeMillis() - start)
                                     + " · tap to stop");
-                            if (arrivedAt > 0 && System.currentTimeMillis() - arrivedAt > MANUAL_STOP_MAX_MS) {
-                                finishManualStop(Math.max(arrivedAt, lastSeen), true);
-                                return;
-                            }
                             mainHandler.postDelayed(this, 30_000);
                         } catch (Throwable t) {
                             Log.w(TAG, "Stop-timer chip refresh failed", t);
@@ -1109,6 +1107,52 @@ public final class TripHistoryPatch {
                 Log.w(TAG, "Could not show the stop-timer button", t);
             }
         });
+    }
+
+    /**
+     * Near the top, because Waze's arrival screen is a bottom sheet, but under the status bar and Waze's own top bar.
+     * That bar grows and shrinks (the destination photo on arrival), so the place is worked out on every layout.
+     */
+    private static void keepBelowTopBar(View chip, ViewGroup content) {
+        float density = content.getResources().getDisplayMetrics().density;
+        int barId = content.getResources().getIdentifier("navbarInMainScreen", "id", content.getContext().getPackageName());
+        ViewTreeObserver.OnGlobalLayoutListener place = new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                try {
+                    if (stopChipView != chip) {
+                        content.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        return;
+                    }
+                    int[] at = new int[2];
+                    content.getLocationInWindow(at);
+                    int contentTop = at[1];
+                    WindowInsets insets = content.getRootWindowInsets();
+                    float top = (insets == null ? 0 : insets.getSystemWindowInsetTop()) - contentTop + 64 * density;
+                    View bar = barId == 0 ? null : content.findViewById(barId);
+                    if (bar != null && bar.isShown()) {
+                        bar.getLocationInWindow(at);
+                        int bottom = at[1] + bar.getHeight() - contentTop;
+                        // A bar that fills the screen is only a frame: there is no edge to go under.
+                        if (bottom < content.getHeight() / 2) top = Math.max(top, bottom + 12 * density);
+                    }
+                    chip.setTranslationY(top);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Could not place the stop-timer button", t);
+                }
+            }
+        };
+        content.getViewTreeObserver().addOnGlobalLayoutListener(place);
+        place.onGlobalLayout();
+    }
+
+    /** Ends a drive that arrived long ago and was never stopped by hand. */
+    private static void closeIfForgotten() {
+        synchronized (lock) {
+            if (openTrip == null || openTrip.arrivedAt == 0
+                    || System.currentTimeMillis() - openTrip.arrivedAt <= MANUAL_STOP_MAX_MS) return;
+            finishManualStop(openTrip.endAtArrival(), true);
+        }
     }
 
     /** The user tapped Stop: the drive ends now. */

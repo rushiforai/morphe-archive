@@ -13,8 +13,6 @@ release:
     - if: $CI_PIPELINE_SOURCE == "web"
   variables:
     ANDROID_HOME: "/opt/android-sdk"
-    GITHUB_ACTOR: "${GPR_USER}"
-    GITHUB_TOKEN: "${GPR_TOKEN}"
   before_script:
     - yes | sdkmanager --licenses || true
     - sdkmanager "platforms;android-36" "build-tools;36.0.0"
@@ -23,7 +21,7 @@ release:
     - apt-get install -y nodejs
   script:
     - chmod +x ./gradlew
-    - ./gradlew :patches:buildAndroid :patches:generatePatchesList -Pgpr.user=$GITHUB_ACTOR -Pgpr.key=$GITHUB_TOKEN
+    - ./gradlew :patches:buildAndroid :patches:generatePatchesList
     - npm install
     - npx semantic-release
   artifacts:

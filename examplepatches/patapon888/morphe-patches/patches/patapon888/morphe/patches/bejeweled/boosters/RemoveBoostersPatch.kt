@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.boosters
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -14,7 +14,7 @@ private const val NOP = 0xd503201f.toInt()
  * so skipping them hides the boosts everywhere. The hint button is drawn and handled separately.
  */
 @Suppress("unused")
-val removeBoostersPatch = resourcePatch(
+val removeBoostersPatch = patch(
     name = "Remove boosters",
     description = "Removes the paid boosts from every mode, the Diamond Mine \"use a time boost and continue\" offer " +
         "and the \"no more moves, use a mixer\" offer. The hint stays, centered in the tray. " +

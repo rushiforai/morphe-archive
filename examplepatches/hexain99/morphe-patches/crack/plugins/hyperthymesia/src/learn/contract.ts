@@ -19,7 +19,7 @@ import renderRequest from './request.hbs';
 import { isRecord } from '../../../lib/util.ts';
 
 /** Changes with the request or the checks, so an attempt made under another one is not committed. */
-export const CONTRACT = 9;
+export const CONTRACT = 10;
 
 /** The most rows of the room a request tells the model. */
 export const KNOWN_LIMIT = 120;
@@ -280,6 +280,30 @@ export function readAnswer(
 }
 
 /**
+ * The first place where the answer's entries are not the lines of the batch, each once and in order,
+ * by their numbers in the batch from 1, or null. Only the first, since one entry left out shifts
+ * every entry after it.
+ */
+function misplaced(listed: ReadonlyArray<unknown>, count: number): string | null {
+  const received = (item: unknown) =>
+    isRecord(item) && item.line !== undefined
+      ? `line ${JSON.stringify(item.line).slice(0, 40)}`
+      : 'an entry without "line"';
+  for (let index = 0; index < count; index++) {
+    const item = listed[index];
+    if (index >= listed.length) {
+      return `expected line ${index + 1}, received the end of the list`;
+    }
+    if (!isRecord(item) || item.line !== index + 1) {
+      return `expected line ${index + 1}, received ${received(item)}`;
+    }
+  }
+  return listed.length > count
+    ? `expected the end of the list after line ${count}, received ${received(listed[count])}`
+    : null;
+}
+
+/**
  * The changes the answer supports, in the order of its lines, or the error of an answer that cannot
  * be used at all: one that is not the object asked for, or does not list every line of the batch in
  * order, or holds an observation that fails a check. Such an answer stores nothing, however much
@@ -303,14 +327,13 @@ export function readObservations(
     return { error: 'The answer is not the JSON object asked for' };
   }
   const listed: Array<unknown> = parsed.messages;
-  if (
-    listed.length !== batch.length ||
-    listed.some(
-      (item, index) =>
-        !isRecord(item) || item.id !== batch[index].id || !Array.isArray(item.observations),
-    )
-  ) {
-    return { error: 'The answer does not list every line of the batch once, in order' };
+  const wrong = misplaced(listed, batch.length);
+  if (wrong) {
+    return { error: `The answer does not list every line of the batch once, in order: ${wrong}` };
+  }
+  const bare = listed.findIndex((item) => !isRecord(item) || !Array.isArray(item.observations));
+  if (bare >= 0) {
+    return { error: `Line ${bare + 1} of the answer has no "observations" list` };
   }
 
   const held = new Map<string, Held>(
@@ -410,7 +433,8 @@ export function readObservations(
     const observations: Array<unknown> =
       isRecord(item) && Array.isArray(item.observations) ? item.observations : [];
     observations.forEach((raw, place) => {
-      const drop = (why: string) => void failed.push(`${line.id}#${place + 1}: ${why}`);
+      const where = `line ${index + 1}, observation ${place + 1}`;
+      const drop = (why: string) => void failed.push(`${where}: ${why}`);
       if (!isRecord(raw)) {
         return drop('not an object');
       }
@@ -520,7 +544,7 @@ export function readObservations(
         return refer(match.id);
       }
       if (match) {
-        unmatched.push(`${line.id}#${place + 1}: ${match.why}`);
+        unmatched.push(`${where}: ${match.why}`);
       }
 
       if (type !== 'state' && isNodeKind(type)) {

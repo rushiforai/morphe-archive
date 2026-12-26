@@ -131,6 +131,20 @@ address of anything the reader runs or typed in themselves.
 - [ ] **If it changes what the Glass style draws, or how, [styles.md](styles.md) says so**: a new
   surface under *What a style has to cover*, a new trap under *Traps*. That guide is what the
   next style is built from.
+- [ ] **If it adds a screen, a dialog, a sheet, or a menu, back has been tried on it as a
+  gesture**, held and let go and completed, with *Swipe to dismiss* on and off. A dialog that
+  listens for the back key is handed one as the gesture completes; a screen that handles back
+  in `onKeyUp` is found by the predictive back patch. Neither has to be registered, but both have
+  to be seen working.
+- [ ] **A set of buttons a reader chooses is chosen in `ButtonsEditor`**, with a switch and a
+  handle each, never as a numbered row per place. If the set replaces settings an older build
+  reads, those go on being written from the new list, with a note of what was written, so a
+  backup restores either way (see *Sets of buttons* in CLAUDE.md).
+- [ ] **A resource patch reads the files it needs by name, never by listing a folder.** The
+  patcher decodes resources as they are asked for, so `res/xml` holds only what some patch has
+  already touched: listing it found 37 files and missed the screen being looked for.
+- [ ] **If it adds a page to Sync's setup, its fields are made in `setup()`, not where they are
+  declared**: Sync's constructor calls `setup()` before a subclass's initializers run.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is

@@ -5,6 +5,7 @@ import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -20,19 +21,31 @@ public final class SyncHttp implements Http.Transport {
         OkHttpClient get();
     }
 
+    /** Told of each request's call before it is sent, so that the app can cancel it. */
+    interface Calls {
+        void started(Call call);
+    }
+
     private final Client client;
+    private final Calls calls;
 
     public SyncHttp(Client client) {
+        this(client, call -> {});
+    }
+
+    SyncHttp(Client client, Calls calls) {
         this.client = client;
+        this.calls = calls;
     }
 
     @Override
-    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
-            int timeoutMs, int maxBytes) throws IOException {
-        // As HttpURLConnection, never follows a redirect between http and https.
-        OkHttpClient http = client.get().newBuilder().followRedirects(followRedirects).followSslRedirects(false)
-                .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS).readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS).build();
+    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+            int maxBytes) throws IOException {
+        OkHttpClient sync = client.get();
+        // An upload's long timeout is for sending it, not for reaching the server.
+        OkHttpClient http = sync.newBuilder().followRedirects(false)
+                .connectTimeout(Math.min(timeoutMs, sync.connectTimeoutMillis()), TimeUnit.MILLISECONDS)
+                .readTimeout(timeoutMs, TimeUnit.MILLISECONDS).writeTimeout(timeoutMs, TimeUnit.MILLISECONDS).build();
         Request.Builder request = new Request.Builder();
         try {
             request.url(url).method(method, body == null ? null : RequestBody.create(body, null));
@@ -41,19 +54,11 @@ public final class SyncHttp implements Http.Transport {
             // A URL or header OkHttp refuses.
             throw new IOException("Bad request to " + url, refused);
         }
-        try (Response response = http.newCall(request.build()).execute()) {
-            // The body of a redirect the caller follows itself is never read.
-            boolean redirect = !followRedirects && response.isRedirect() && response.header("Location") != null;
-            return reply(response, redirect ? 0 : maxBytes);
+        Call call = http.newCall(request.build());
+        calls.started(call);
+        try (Response response = call.execute()) {
+            byte[] content = response.code() == 200 && maxBytes > 0 ? Http.read(response.body().byteStream(), maxBytes) : null;
+            return Http.Reply.received(response.code(), content, response.headers().toMultimap());
         }
-    }
-
-    /**
-     * The whole answer, with every value of each header, and no body for a limit of 0. Throws {@link Http.TooLarge} for
-     * a body over the limit.
-     */
-    static Http.Reply reply(Response response, int maxBytes) throws IOException {
-        byte[] body = maxBytes == 0 ? null : Http.read(response.body().byteStream(), maxBytes);
-        return Http.Reply.received(response.code(), body, response.headers().toMultimap());
     }
 }

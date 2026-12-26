@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -806,7 +807,7 @@ class NativeMediaControlsTest {
             Files.newInputStream(apk).use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
             assertEquals(expectedHash, digest.digest().joinToString("") { "%02x".format(it) })
             val classes = StockFixtureCache.classes(apk)
-            val discovered = findControls(classes)
+            val discovered = stockControls(classes)
             validateControls(discovered, setOf("ai_sticker_cell", "screenshot_viewers", EMOJI_DRAWER, ANALYTICS_UPLOADS, MESSAGE_LOG))
             // The emoji drawer rides on the same discovery: every flag read takes the helper and nothing else moves.
             val drawerReads = discovered.getValue(EMOJI_DRAWER).sumOf { assertEmojiDrawerInjected(it, "$code ${it.hookId()}") }

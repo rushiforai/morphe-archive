@@ -16,6 +16,8 @@ import dev.jason.gboardpatches.extension.customsettings.CustomSettingsHelper;
  * </ul>
  */
 public final class GboardLongPressQuickActionsPolicy {
+    public static final int ACTION_CODE_UNDO = -0x273d;
+    public static final int ACTION_CODE_REDO = -0x27a3;
     /** Bit indicating raw {@link KeyEvent} dispatch (set bit 30). */
     public static final int ROUTE_RAW_KEYEVENT = 0x40000000;
     /** Bit indicating a KeyShortcutHelper special action (set bit 29). */
@@ -66,19 +68,25 @@ public final class GboardLongPressQuickActionsPolicy {
                 && (routeCode & 0x0000FF00) == 0x00000100;
     }
 
-        /**
-         * Returns the native Android context menu action ID for UNDO and REDO shortcuts,
-         * or 0 for other shortcuts (which route through KeyShortcutHelper).
-         */
-        public static int nativeUndoRedoActionCode(GboardEditingShortcutPolicy.Shortcut shortcut) {
-            if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO) {
-                return android.R.id.undo;
-            }
-            if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO) {
-                return android.R.id.redo;
-            }
-            return 0;
+    public static GboardEditingShortcutPolicy.Shortcut nativeUndoRedoShortcut(int selectedCode) {
+        if (selectedCode == ACTION_CODE_UNDO) {
+            return GboardEditingShortcutPolicy.Shortcut.UNDO;
         }
+        if (selectedCode == ACTION_CODE_REDO) {
+            return GboardEditingShortcutPolicy.Shortcut.REDO;
+        }
+        return null;
+    }
+
+    public static int nativeUndoRedoActionCode(GboardEditingShortcutPolicy.Shortcut shortcut) {
+        if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO) {
+            return ACTION_CODE_UNDO;
+        }
+        if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO) {
+            return ACTION_CODE_REDO;
+        }
+        return 0;
+    }
 
     /** Extracts the keyCode from a raw KeyEvent routeCode. */
     public static int keyCodeFromRawRoute(int routeCode) {
@@ -263,7 +271,9 @@ public final class GboardLongPressQuickActionsPolicy {
             // performContextMenuAction(0) and did nothing.
             this.routeCode = this.contextMenuActionId != 0
                     ? this.contextMenuActionId
-                    : (ROUTE_SHORTCUT_HELPER | (shortcut.ordinal & 0x0000001F));
+                    : nativeUndoRedoActionCode(shortcut) != 0
+                            ? 0
+                            : (ROUTE_SHORTCUT_HELPER | (shortcut.ordinal & 0x0000001F));
         }
     }
 }

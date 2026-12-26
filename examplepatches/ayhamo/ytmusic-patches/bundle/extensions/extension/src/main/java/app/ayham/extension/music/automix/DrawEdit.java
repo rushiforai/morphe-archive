@@ -306,6 +306,8 @@ public final class DrawEdit {
             final int barsAfter;
             /** The whole edit comes back, its window too (Reset, an import over it). */
             boolean whole;
+            /** The place this edit saved with it (editor.md §7), or null: it goes back too, unless moved since. */
+            MixOverride placed;
 
             Step(String pair, MixOverride before, int barsAfter) {
                 this.pair = pair;
@@ -320,6 +322,12 @@ public final class DrawEdit {
         public void push(String pair, MixOverride before, int barsAfter) {
             steps.addLast(new Step(pair, before == null ? null : before.copy(), barsAfter));
             while (steps.size() > UNDO_MAX) steps.removeFirst();
+        }
+
+        /** The same, for an edit that also saves the place shown: [placed]'s window. */
+        public void push(String pair, MixOverride before, int barsAfter, MixOverride placed) {
+            push(pair, before, barsAfter);
+            steps.peekLast().placed = placed == null ? null : placed.copy();
         }
 
         /** Before Reset, or an import that replaces [pair]'s edit, takes it away (editor.md §10): undone, it is all back. */
@@ -338,10 +346,14 @@ public final class DrawEdit {
             steps.clear();
         }
 
+        private static boolean same(MixOverride.Position now, MixOverride.Position then) {
+            return now != null && then != null && !(now.delaySec > 0) && Math.abs(now.sec - then.sec) < 0.005;
+        }
+
         /**
          * One step back for [pair] from [now]: the preset, lanes and drawings as before; the length
          * goes back only if it is still the one the edit set (one picked by hand since stays); the
-         * window and the rest stay as they are now. Another pair's steps are dropped. Null: none.
+         * window (but the place the edit itself saved) and the rest stay as they are now. Another pair's steps are dropped. Null: none.
          */
         public MixOverride undo(String pair, MixOverride now) {
             while (!steps.isEmpty() && !steps.peekLast().pair.equals(pair)) steps.removeLast();
@@ -361,6 +373,7 @@ public final class DrawEdit {
             c.retiredPreset = b != null ? b.retiredPreset : null;
             int bNow = now != null ? now.bars : 0;
             c.bars = bNow == s.barsAfter ? (b != null ? b.bars : 0) : bNow;
+            if (s.placed != null && same(c.out, s.placed.out) && same(c.in, s.placed.in)) c.out = c.in = null;
             // (the roll goes back with the lanes: its first edit undone is Auto's again, one given back to Auto returns)
             boolean had = b != null && RollEdit.isRoll(b.cuesOut), has = RollEdit.isRoll(c.cuesOut);
             if (had != has) {

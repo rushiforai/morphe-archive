@@ -10,7 +10,7 @@ Every patch is on by default. Morphe Manager groups them by category. `Premium u
 
 | Category | Patch | Target | What it does |
 |---|---|---|---|
-| Feature | GmsCore support | Phone | Makes "Sign in with Google" work through [microG RE](https://github.com/MorpheApp/microg-RE) (GmsCore) instead of Google Play services, while keeping Wear OS watch sync on Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Feature | GmsCore support | Phone | Makes "Sign in with Google" work through [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) (GmsCore) instead of Google Play services, while keeping Wear OS watch sync on Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account. |
 | Feature | Stop Featured Looks autoplay | Phone | Pauses Featured Looks video cards on Home at the 1-second frame instead of autoplaying. |
 | Feature | Stop video autoplay | Phone | Pauses Looks feed and legacy promo videos at the 1-second frame while keeping Looks Detail playback active. |
 | Home | Hide category header emoji | Phone | Removes emoji and icons from Home category headers. |

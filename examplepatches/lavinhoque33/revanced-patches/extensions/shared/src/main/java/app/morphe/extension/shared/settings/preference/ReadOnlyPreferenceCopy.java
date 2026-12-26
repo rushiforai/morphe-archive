@@ -42,10 +42,10 @@ import app.morphe.extension.shared.utils.Utils;
 public final class ReadOnlyPreferenceCopy {
 
     /**
-     * Starts watching the list for long presses on read-only rows.
+     * @return The touch listener that watches the list for long presses on read-only rows.
      */
-    public static void attach(ListView listView) {
-        listView.setOnTouchListener(new LongPressListener(listView));
+    static View.OnTouchListener createListener(ListView listView) {
+        return new LongPressListener(listView);
     }
 
     /**

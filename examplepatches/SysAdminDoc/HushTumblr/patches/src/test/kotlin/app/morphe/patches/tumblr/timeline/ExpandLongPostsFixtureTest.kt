@@ -140,7 +140,7 @@ class ExpandLongPostsFixtureTest {
             val calls = steps.mapNotNull { it.methodRef()?.toString() }
             assertEquals(
                 listOf(
-                    "$TIMELINE_FRAGMENT->D5()$TIMELINE_ADAPTER", "$GRAYWATER_ADAPTER->f0()Ljava/util/List;",
+                    "$TIMELINE_FRAGMENT->t5()$TIMELINE_ADAPTER", "$GRAYWATER_ADAPTER->f0()Ljava/util/List;",
                     "Ljava/util/List;->indexOf(Ljava/lang/Object;)I", "$TIMELINE_CARD->l()Lcom/tumblr/rumblr/model/Timelineable;",
                     "$POST_BASE->G1()Z", "$COMPOSED_POST->p2(Z)V", "$GRAYWATER_ADAPTER->y0(IZ)Ljava/lang/Object;",
                     "$GRAYWATER_ADAPTER->V(ILjava/lang/Object;Z)V", "$RECYCLER_ADAPTER->x()V",

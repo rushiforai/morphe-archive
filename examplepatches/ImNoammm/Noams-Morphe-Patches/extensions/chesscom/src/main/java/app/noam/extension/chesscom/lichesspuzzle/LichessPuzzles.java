@@ -18,6 +18,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,8 +41,17 @@ public final class LichessPuzzles {
     private static final String DEVIATION = "lichess_puzzle_deviation";
     private static final String VOLATILITY = "lichess_puzzle_volatility";
     private static final String TARGET = "lichess_puzzle_target";
+    private static final String THEME = "lichess_puzzle_theme";
     private static final String SOLVED = "lichess_puzzle_solved";
     private static final String FAILED = "lichess_puzzle_failed";
+    private static final String STREAK_COUNT = "lichess_puzzle_streak";
+    private static final String STREAK_BEST = "lichess_puzzle_streak_best";
+    /**
+     * What can be practiced besides one of Lichess's themes: a bit of everything, the puzzles answered
+     * wrong, a streak, where every puzzle is harder than the last until one is answered wrong, or the
+     * themes solved least often.
+     */
+    public static final String MIX = "", MISSED = "missed", STREAK = "streak", WEAK_SPOTS = "weak";
     /** Lichess shows a rating as provisional (with a ?) while its deviation is above this. */
     private static final double PROVISIONAL = 110;
 
@@ -53,6 +63,10 @@ public final class LichessPuzzles {
     private static volatile boolean puzzleVisible;
     /** The session has yet to store its first puzzles, which replace what the guest queue holds. */
     private static volatile boolean freshQueue;
+    /** The session has no more puzzles of the chosen theme: the mix goes on. */
+    private static volatile boolean themeOver;
+    /** How many solved puzzles into the streak the next one stored belongs. */
+    private static int streakNext;
     private static boolean watching;
     private static final String PUZZLE_SCREEN = "com.chess.features.puzzles.rated.RatedPuzzlesGameActivity";
     private static final String HOME_SCREEN = "com.chess.home.HomeActivity";
@@ -121,6 +135,7 @@ public final class LichessPuzzles {
         unfreezeAt = Long.MAX_VALUE;
         active = true;
         freshQueue = true;
+        themeOver = false;
         puzzleVisible = true;
         watchScreen();
         return LICHESS_PUZZLES;
@@ -156,7 +171,8 @@ public final class LichessPuzzles {
         if (isPuzzle(activity) && activity.isFinishing()) active = false;
     }
 
-    private static boolean isPuzzle(Activity activity) {
+    /** chess.com's puzzle screen, whoever the puzzle is from. */
+    public static boolean isPuzzle(Activity activity) {
         return activity.getClass().getName().equals(PUZZLE_SCREEN);
     }
 
@@ -286,7 +302,8 @@ public final class LichessPuzzles {
             if (context == null) return;
             PuzzleStore store = PuzzleStore.get(context);
             if (fresh) clearGuestQueue(repository, store);
-            give(repository, store, BATCH);
+            if (streak()) giveStreak(repository, store, fresh);
+            else give(repository, store, BATCH);
         }, "MorpheLichessPuzzles").start();
     }
 
@@ -331,12 +348,23 @@ public final class LichessPuzzles {
             long number = id - ID_BASE;
             int puzzleRating = store.rating(number);
             boolean correct = "CORRECT".equals(String.valueOf(fieldOfType(solution, "Outcome")));
+            if (store.done(number)) {
+                // Restarted and played again: chess.com sends the first try's outcome once more.
+                Glicko current = streak() ? new Glicko(counter(STREAK_COUNT), 0, 0) : glicko();
+                return result(solution, current, current);
+            }
+            if (streak()) return streakSolved(repository, store, solution, number, correct);
 
             Glicko before = glicko();
-            Glicko after = before.after(puzzleRating > 0 ? puzzleRating : before.rating, correct ? 1 : 0);
-            save(after);
-            count(correct ? SOLVED : FAILED);
-            store.solved(number);
+            Glicko after = before;
+            // As on Lichess, only a puzzle's first try counts.
+            if (!store.missed(number)) {
+                after = before.after(puzzleRating > 0 ? puzzleRating : before.rating, correct ? 1 : 0);
+                save(after);
+                count(correct ? SOLVED : FAILED);
+                store.tried(number, correct);
+            }
+            store.answered(number, correct);
             STORE_WORK.execute(() -> counts = null);
             give(repository, store, 1);
             return result(solution, before, after);
@@ -344,6 +372,25 @@ public final class LichessPuzzles {
             Utils.logError("Lichess puzzle not scored", throwable);
         }
         return null;
+    }
+
+    /** A streak doesn't touch the rating: the screen counts the streak where it shows one. */
+    private static Object streakSolved(Object repository, PuzzleStore store, Object solution, long number, boolean correct)
+            throws Exception {
+        int before = counter(STREAK_COUNT), after = correct ? before + 1 : 0, best = streakBest();
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(STREAK_COUNT, after).putInt(STREAK_BEST, Math.max(best, after)).apply();
+        }
+        store.answered(number, correct);
+        STORE_WORK.execute(() -> counts = null);
+        if (!correct) {
+            // The harder puzzles waiting were for this streak.
+            clearGuestQueue(repository, store);
+            if (before > 0) Utils.toast("Streak over: " + before + " in a row, " + (before < best ? "your best is " + best : "your best so far"));
+        }
+        giveStreak(repository, store, !correct);
+        return result(solution, new Glicko(before, 0, 0), new Glicko(after, 0, 0));
     }
 
     /** The repository's result for a solution, with the rating before and after it. */
@@ -385,10 +432,47 @@ public final class LichessPuzzles {
         return null;
     }
 
-    /** Hands Lichess puzzles near the rating to chess.com's puzzle database as guest puzzles. */
+    /** The next puzzles of the chosen theme near the rating; once there are no more, of the mix. */
+    private static List<PuzzleStore.Puzzle> next(PuzzleStore store, int count) {
+        String theme = theme();
+        if (!theme.equals(MIX) && !themeOver) {
+            List<PuzzleStore.Puzzle> puzzles = theme.equals(MISSED) ? store.takeMissed(count)
+                : store.take(puzzleRating(), 100, count, theme.equals(WEAK_SPOTS) ? weakSpots(store) : Themes.bits(theme));
+            if (!puzzles.isEmpty()) return puzzles;
+            themeOver = true;
+            if (store.any()) {
+                Utils.toast((theme.equals(MISSED) ? "No missed puzzles left" : "No more " + themeTitle(theme) + " puzzles on this phone")
+                    + ", so here's the usual mix");
+            }
+        }
+        return store.take(puzzleRating(), 100, count, 0);
+    }
+
+    /** The three weakest themes' bits; none, which is the mix, while no theme was tried often enough. */
+    private static long weakSpots(PuzzleStore store) {
+        long bits = 0;
+        List<Strength> strengths = strengths(store.tries());
+        for (int i = 0; i < Math.min(3, strengths.size()); i++) bits |= Themes.bits(strengths.get(i).theme);
+        return bits;
+    }
+
     private static void give(Object repository, PuzzleStore store, int count) {
+        queue(repository, next(store, count));
+    }
+
+    /** Keeps a batch of the streak's next puzzles waiting. chess.com's queue hands them out in this order. */
+    private static synchronized void giveStreak(Object repository, PuzzleStore store, boolean emptied) {
+        int solved = counter(STREAK_COUNT);
+        if (emptied) streakNext = solved;
+        List<PuzzleStore.Puzzle> puzzles = new ArrayList<>();
+        // From 1000 up, about as steep as Lichess's own streaks.
+        for (; streakNext < solved + BATCH; streakNext++) puzzles.addAll(store.take(Math.min(1000 + 30 * streakNext, 2800), 15, 1, 0));
+        if (emptied || !puzzles.isEmpty()) queue(repository, puzzles);
+    }
+
+    /** Hands Lichess puzzles to chess.com's puzzle database as guest puzzles. */
+    private static void queue(Object repository, List<PuzzleStore.Puzzle> puzzles) {
         try {
-            List<PuzzleStore.Puzzle> puzzles = store.take(puzzleRating(), count);
             if (puzzles.isEmpty()) {
                 Utils.toast("You've played all your downloaded Lichess puzzles. Download more in settings.");
                 return;
@@ -413,7 +497,7 @@ public final class LichessPuzzles {
                     puzzle.rating, 0, false, player, moves / 2, false, Collections.emptyList());
                 rows.add(convert.invoke(null, problem, guest, -1L));
             }
-            Utils.log("Lichess puzzles: storing " + rows.size() + " near " + puzzleRating());
+            Utils.log("Lichess puzzles: storing " + rows.size() + " from " + puzzles.get(0).rating);
             Field dao = repository.getClass().getDeclaredField(daoField());
             dao.setAccessible(true);
             Object target = dao.get(repository);
@@ -428,9 +512,9 @@ public final class LichessPuzzles {
         return (int) Math.round(glicko().rating);
     }
 
-    /** A rating chess.com stores while a session runs: the Lichess one. */
+    /** A rating chess.com stores while a session runs: the Lichess one, or how long the streak is. */
     public static int sessionRating(int rating) {
-        return active ? rating() : rating;
+        return !active ? rating : streak() ? counter(STREAK_COUNT) : rating();
     }
 
     /** The puzzle screen's mode as its settings store it: rated, during a session. */
@@ -486,6 +570,38 @@ public final class LichessPuzzles {
         if (preferences != null) preferences.edit().putInt(TARGET, rating).apply();
     }
 
+    private static boolean streak() {
+        return theme().equals(STREAK);
+    }
+
+    public static int streakBest() {
+        return counter(STREAK_BEST);
+    }
+
+    /** What is practiced: MIX, MISSED, STREAK, WEAK_SPOTS or one of Lichess's themes. */
+    public static String theme() {
+        SharedPreferences preferences = Features.preferences();
+        return preferences == null ? MIX : preferences.getString(THEME, MIX);
+    }
+
+    public static void setTheme(String theme) {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putString(THEME, theme).apply();
+    }
+
+    public static String themeTitle(String theme) {
+        if (theme.equals(MISSED)) return "Puzzles you missed";
+        if (theme.equals(STREAK)) return "Streak";
+        if (theme.equals(WEAK_SPOTS)) return "Weak spots";
+        String title = Themes.title(theme);
+        return title == null ? "Healthy mix" : title;
+    }
+
+    /** Lichess's themes in its groups: the group's title, then each theme and its title. */
+    public static String[][] themeGroups() {
+        return Themes.GROUPS;
+    }
+
     private static int puzzleRating() {
         int target = targetRating();
         return target > 0 ? target : rating();
@@ -510,9 +626,57 @@ public final class LichessPuzzles {
     /** A download in progress: 0..100, -1 while its size is unknown, or null when none is. */
     private static volatile Integer downloading;
     private static volatile boolean deleting;
-    /** The puzzles on the phone and how many of them are solved, or null until counted again. */
-    private static volatile int[] counts;
-    private static volatile boolean counting;
+    /** What is on the phone, or null until counted again. */
+    private static volatile Counts counts;
+
+    /**
+     * The puzzles on the phone: how many, how many solved and missed, whether they have their themes, and how the
+     * themes tried often enough went, weakest first.
+     */
+    public static final class Counts {
+        public final int all, solved, missed;
+        public final boolean themed;
+        public final List<Strength> strengths;
+
+        private Counts(int all, int solved, int missed, boolean themed, List<Strength> strengths) {
+            this.all = all;
+            this.solved = solved;
+            this.missed = missed;
+            this.themed = themed;
+            this.strengths = strengths;
+        }
+    }
+
+    /** Fewer tries say little about a theme. */
+    public static final int ENOUGH_TRIES = 5;
+
+    /** A theme's rated puzzles: how many were tried, and how many of them solved at the first try. */
+    public static final class Strength {
+        public final String theme;
+        public final int tried, solved;
+
+        private Strength(String theme, int[] tries) {
+            this.theme = theme;
+            tried = tries[0];
+            solved = tries[1];
+        }
+
+        public int percent() {
+            return Math.round(100f * solved / tried);
+        }
+    }
+
+    private static List<Strength> strengths(Map<Long, int[]> tries) {
+        List<Strength> strengths = new ArrayList<>();
+        for (String[] group : Themes.GROUPS) {
+            for (int i = 1; i < group.length; i += 2) {
+                int[] theme = tries.get(Themes.bits(group[i]));
+                if (theme != null && theme[0] >= ENOUGH_TRIES) strengths.add(new Strength(group[i], theme));
+            }
+        }
+        Collections.sort(strengths, (a, b) -> a.percent() != b.percent() ? a.percent() - b.percent() : b.tried - a.tried);
+        return strengths;
+    }
 
     public static String[] packNames() {
         return PuzzleStore.PACK_NAMES;
@@ -530,22 +694,23 @@ public final class LichessPuzzles {
         return deleting;
     }
 
-    /** The puzzles on the phone and how many are solved; null while they are counted, then done runs. */
-    public static int[] counts(Runnable done) {
-        int[] known = counts;
+    /** What is on the phone; null while it is counted, then done runs. */
+    public static Counts counts(Runnable done) {
+        Counts known = counts;
         Context context = Utils.context();
-        if (known != null || context == null || counting) return known;
-        counting = true;
+        if (known != null || context == null) return known;
         STORE_WORK.execute(() -> {
-            try {
-                PuzzleStore store = PuzzleStore.get(context);
-                counts = new int[]{store.count(), store.solvedCount()};
-            } catch (Throwable throwable) {
-                // Unreadable puzzles are as good as none, and asking again would fail again.
-                Utils.logError("Lichess puzzles not counted", throwable);
-                counts = new int[]{0, 0};
-            } finally {
-                counting = false;
+            // Another page may have asked first, and this one waited for the same answer.
+            if (counts == null) {
+                try {
+                    PuzzleStore store = PuzzleStore.get(context);
+                    counts = new Counts(store.count(), store.solvedCount(), store.missedCount(), store.themed(),
+                        strengths(store.tries()));
+                } catch (Throwable throwable) {
+                    // Unreadable puzzles are as good as none, and asking again would fail again.
+                    Utils.logError("Lichess puzzles not counted", throwable);
+                    counts = new Counts(0, 0, 0, false, Collections.emptyList());
+                }
             }
             MAIN.post(done);
         });

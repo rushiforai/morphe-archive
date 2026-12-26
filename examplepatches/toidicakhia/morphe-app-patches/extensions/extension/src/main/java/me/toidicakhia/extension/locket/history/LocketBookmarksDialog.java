@@ -861,9 +861,16 @@ public final class LocketBookmarksDialog extends Dialog {
         private static Uri resolveFileProviderUri(Activity activity, File file) {
             try {
                 Class<?> fpClass = Class.forName("androidx.core.content.FileProvider");
-                Method getUri = fpClass.getMethod("getUriForFile", Context.class, String.class, File.class);
+                Method getUri;
+                try {
+                    getUri = fpClass.getMethod("getUriForFile", Context.class, String.class, File.class);
+                } catch (NoSuchMethodException renamed) {
+                    // 2.6.2 renames getUriForFile to c.
+                    getUri = fpClass.getMethod("c", Context.class, String.class, File.class);
+                }
                 String pkg = activity.getPackageName();
-                String[] authorities = {pkg + ".fileprovider", pkg + ".provider", pkg + ".FileProvider"};
+                // Only the cropper provider's paths cover all of filesDir, where bookmark media lives.
+                String[] authorities = {pkg + ".cropper.fileprovider", pkg + ".photos"};
                 for (String auth : authorities) {
                     try {
                         Object uri = getUri.invoke(null, activity, auth, file);

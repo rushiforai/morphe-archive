@@ -24,7 +24,7 @@ private object UserStatisticsCallFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
 )
 
-/** GeocacheLogsApi: b = delete a log, e = edit a log, g = post a log. */
+/** GeocacheLogsApi: b = delete a log, f = edit a log, h = post a log. */
 private const val LOGS_API = "Lcom/groundspeak/geocaching/intro/network/api/geocaches/logs/a;"
 
 /** Gives the extension the app's context, its API client id, and a signal when your logs change. */
@@ -57,7 +57,7 @@ internal val extensionHookPatch = bytecodePatch(
         )
 
         // Posting, editing or deleting a log changes found status; cached caches are rebuilt after it.
-        for (name in listOf("b", "e", "g")) {
+        for (name in listOf("b", "f", "h")) {
             mutableClassDefBy(LOGS_API).methods.first { it.name == name && it.returnType == "Ljava/lang/Object;" }
                 .addInstruction(0, "invoke-static { }, ${Constants.GC_LIVE_DETAIL}->forgetRecent()V")
         }

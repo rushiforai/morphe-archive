@@ -34,11 +34,11 @@ mapfile -t STUB_FILES < <(find "${COMPILE_ONLY_SRC}" -name '*.java' | sort)
 javac --release 11 -encoding UTF-8 -cp "${ANDROID_JAR}" -d "${BUILD_TMP}/stub-classes" "${STUB_FILES[@]}"
 
 mapfile -t JAVA_FILES < <(find "${JAVA_SRC}" -name '*.java' | sort)
-echo "[1/2] Compiling ${#JAVA_FILES[@]} PatchLab YouTube TV Java extension files -> classes.dex (min-api 26)..."
+echo "[1/2] Compiling ${#JAVA_FILES[@]} PatchLab YouTube TV Java extension files -> classes.dex (min-api 24)..."
 javac --release 11 -encoding UTF-8 -cp "${ANDROID_JAR}:${BUILD_TMP}/stub-classes" -d "${BUILD_TMP}/classes" "${JAVA_FILES[@]}"
 
 mapfile -t CLASS_FILES < <(find "${BUILD_TMP}/classes" -name '*.class' | sort)
-"${D8_BIN}" --min-api 26 --lib "${ANDROID_JAR}" --lib "${BUILD_TMP}/stub-classes" --output "${BUILD_TMP}/dex" "${CLASS_FILES[@]}"
+"${D8_BIN}" --min-api 24 --lib "${ANDROID_JAR}" --lib "${BUILD_TMP}/stub-classes" --output "${BUILD_TMP}/dex" "${CLASS_FILES[@]}"
 cp "${BUILD_TMP}/dex/classes.dex" "${RES_OUT}/patchlab-youtubetv-ext.dex"
 base64 -w 0 "${BUILD_TMP}/dex/classes.dex" > "${RES_OUT}/patchlab-youtubetv-ext.dex.b64"
 

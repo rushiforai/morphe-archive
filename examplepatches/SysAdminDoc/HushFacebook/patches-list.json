@@ -64,7 +64,7 @@
     },
     {
       "name": "Accent color",
-      "description": "Swaps Facebook's blue on links, buttons, switches and the selected tab for a color you like better. Nothing changes until you pick one. Pick a color in Hushfacebook settings > Appearance.",
+      "description": "Swaps Facebook's blue on links, buttons, switches and the selected tab for a color you like better, and with a second switch on verified marks too. Nothing changes until you pick one. Pick a color in Hushfacebook settings > Appearance.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -299,7 +299,7 @@
     },
     {
       "name": "Badge and logo colors",
-      "description": "Paints the count badges on the tabs, the Facebook logo at the top of Home and the selected tab in colors you pick. Nothing changes until you type a color. Set them in Hushfacebook settings > Appearance.",
+      "description": "Paints the count badges on the tabs, the Messenger button's count, the Facebook logo at the top of Home and the selected tab in colors you pick. Nothing changes until you type a color. Set them in Hushfacebook settings > Appearance.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -719,7 +719,7 @@
     },
     {
       "name": "Clean up Reels",
-      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick or the photo posts mixed in between them, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
+      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts or write them short, 43.8K or 43K, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick or the photo posts mixed in between them, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -1066,7 +1066,7 @@
     },
     {
       "name": "Delete your posts",
-      "description": "Keeps a list of the posts and shares of yours that your own profile shows while you scroll it, and deletes the ones you pick through Facebook's own Delete, one every 3 seconds, up to a daily limit you set. Nothing is deleted until you read the list and tap Delete under it. Starts off. Turn it on in Hushfacebook settings > News feed, where the list is.",
+      "description": "Keeps a list of the posts and shares of yours that your own profile shows while you scroll it, and deletes the ones you pick through Facebook's own Delete, 3 to 6 seconds apart, up to a daily limit you set. Nothing is deleted until you read the list and tap Delete under it, unless you also turn on Delete old posts on a schedule, which once a day deletes those older than the days you set, at the same pace. Both start off. Turn them on in Hushfacebook settings > News feed, where the list is.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1207,7 +1207,7 @@
     },
     {
       "name": "Don't save search history",
-      "description": "Stops Facebook from adding what you search for, and the pages and profiles you open from a search, to your search history, so there's nothing to clear by hand. Searches already there stay until you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
+      "description": "Stops Facebook from adding what you search for, and the pages and profiles you open from a search, to your search history, so there's nothing to clear by hand. A second switch keeps out only the profiles you open, such as one you open to watch a story, and still saves your searches. Searches already there stay until you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1254,7 +1254,7 @@
     },
     {
       "name": "Don't send reel watch history",
-      "description": "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less about what you watch. Videos you've already seen may come back. Starts off. Turn it on in Hushfacebook settings > Reels and Watch.",
+      "description": "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less about what you watch. Videos you've already seen may come back. With Hide seen posts and Clean up Reels, Hide reels you've already watched keeps the ones you played out of Reels. Starts off. Turn it on in Hushfacebook settings > Reels and Watch.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1544,7 +1544,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.lite": [
-          "543.0.0.6.108"
+          "544.0.0.11.106"
         ]
       },
       "compatibility": [
@@ -1559,11 +1559,11 @@
           ],
           "targets": [
             {
-              "version": "543.0.0.6.108",
+              "version": "544.0.0.11.106",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 517902000,
-                "ARMEABI_V7A": 517902008
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
               }
             }
           ]
@@ -1806,7 +1806,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "For phones that run microG-RE instead of Google Play services. Facebook asks microG-RE for its push notifications, and microG-RE gets the signature of Meta's own Facebook for the Google services that check one. Install microG-RE first. It isn't selected by default because Facebook then stops asking Google Play services, so on a phone without microG-RE push notifications stop and Google shows a notice asking you to get Play services. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
+      "description": "For phones that run MicroG instead of Google Play services. Facebook asks MicroG for its push notifications, and MicroG gets the signature of Meta's own Facebook for the Google services that check one. It talks to Morphe MicroG (MicroG 8) unless you pick microG-RE (MicroG 7) under MicroG, so install that one first. It isn't selected by default because Facebook then stops asking Google Play services, so on a phone without that MicroG push notifications stop and Google shows a notice asking you to get Play services. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
       "use": false,
       "dependencies": [
@@ -1849,7 +1849,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "MicroG",
+          "description": "Which MicroG the phone has. Morphe MicroG (app.morphe.android.gms) is MicroG 8 and newer. microG-RE (app.revanced.android.gms) is MicroG 7 and older. Morphe MicroG installs beside microG-RE instead of updating it, so patch again if you move from one to the other.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG (MicroG 8)": "app.morphe",
+            "microG-RE (MicroG 7)": "app.revanced"
+          }
+        }
+      ]
     },
     {
       "name": "Hide AI-detected posts",
@@ -2086,7 +2099,7 @@
     },
     {
       "name": "Hide Meta upsells",
-      "description": "Hides Meta's pushes for its other products, such as Edits, Threads cross-posting, Meta Verified, avatar stickers, Meta AI's Imagine and the Forum app, so you see fewer sales pitches. Starts off. Turn on the parts you want in Hushfacebook settings > Meta's other products.",
+      "description": "Hides Meta's pushes for its other products, such as Edits, Threads cross-posting, Meta Verified, avatar stickers, Meta AI's Imagine, the Forum app and Facebook Plus in stories, so you see fewer sales pitches. Starts off. Turn on the parts you want in Hushfacebook settings > Meta's other products.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -2320,7 +2333,7 @@
     },
     {
       "name": "Hide post prompts",
-      "description": "Removes the strip Facebook adds to some posts, like \"Are you interested in this post?\", \"Show less\" or follow suggestions, so posts look less cluttered. No gap is left. On by default. Turn it off in Hushfacebook settings > News feed. Ten more switches there, Hide the Follow link on posts, Hide the Subscribe link on posts, Hide the Join button on posts, Hide the X on posts, Hide counts on posts, Hide the reaction preview on posts, Show reactions on the Like button, Hide friends' reactions on photos and videos, Hide who reacted under posts and Show Comment on posts with comments off, start off.",
+      "description": "Removes the strip Facebook adds to some posts, like \"Are you interested in this post?\", \"Show less\" or follow suggestions, so posts look less cluttered. No gap is left. On by default. Turn it off in Hushfacebook settings > News feed. Twelve more switches there, Hide the Follow link on posts, Hide the Subscribe link on posts, Hide the Join button on posts, Hide the X on posts, Hide counts on posts, Short counts on posts, Leave out the decimal on posts, Hide the reaction preview on posts, Show reactions on the Like button, Hide friends' reactions on photos and videos, Hide who reacted under posts and Show Comment on posts with comments off, start off.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -2413,7 +2426,7 @@
     },
     {
       "name": "Hide profile notes",
-      "description": "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile included, and with switches of their own the Send a gift button on other people's profiles, the Message, Add friend and Follow buttons at the top of profiles and Pages, and the Show your profile is verified and Turn on professional mode rows in your own profile's three-dot menu. All start off. Turn them on in Hushfacebook settings > News feed.",
+      "description": "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile included, and with switches of their own the Send a gift button on other people's profiles, the Message, Add friend and Follow buttons at the top of profiles and Pages (Add friend and Follow on people in search results too), and the Show your profile is verified and Turn on professional mode rows in your own profile's three-dot menu. All start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -2742,7 +2755,7 @@
     },
     {
       "name": "Hide sponsored posts in Lite",
-      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it.",
+      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. Unpack Lite with Hush Unpacker before you patch it.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -2750,7 +2763,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.lite": [
-          "543.0.0.6.108"
+          "544.0.0.11.106"
         ]
       },
       "compatibility": [
@@ -2765,11 +2778,11 @@
           ],
           "targets": [
             {
-              "version": "543.0.0.6.108",
+              "version": "544.0.0.11.106",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 517902000,
-                "ARMEABI_V7A": 517902008
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
               }
             }
           ]
@@ -4335,7 +4348,7 @@
     },
     {
       "name": "Open comments with a gesture",
-      "description": "Open a reel's comments with a double tap or a long press, on the sheet the Comment button opens, instead of liking or holding, and a feed post's with a long press on its photo or name line. Starts off. Turn it on in Hushfacebook settings > Reels and Watch. It also lets a long press on a post's text open that text to select part of it, a switch in Hushfacebook settings > News feed. Two more switches there make holding a post's photo, or its video, open its reactions or give one reaction you pick.",
+      "description": "Open a reel's comments with a double tap or a long press, on the sheet the Comment button opens, instead of liking or holding, and a feed post's with a long press on its photo or name line or a double tap on its photo or video. Starts off. Turn it on in Hushfacebook settings > Reels and Watch. It also lets a long press on a post's text open that text to select part of it, a switch in Hushfacebook settings > News feed. Two more switches there make holding a post's photo, or its video, open its reactions or give one reaction you pick.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -4468,6 +4481,43 @@
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open links in external browser in Lite",
+      "description": "Opens links to other websites in your own browser instead of Facebook Lite's, out of Facebook's link redirect when there is one. Facebook's own pages still open in Lite. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
               }
             }
           ]
@@ -4711,7 +4761,7 @@
     },
     {
       "name": "Post action buttons",
-      "description": "Adds Facebook's own Save button next to Like, Comment and Share under posts, and a Download button on posts with a video or photos that saves them the way the post's menu does. It can also take Like, Comment, Share, Send, Save or the Stars and gifts button out of that row, hide the Messenger Send message bar some posts get, and keep a tap on the row's empty part from opening the comments. Each has its own switch, and they all start off. Find them in Hushfacebook settings > News feed.",
+      "description": "Adds Facebook's own Save button next to Like, Comment and Share under posts, and a Download button on posts with a video or photos that saves them the way the post's menu does. It can also take Like, Comment, Share, Send, Save or the Stars and gifts button out of that row, hide the Messenger Send message bar some posts get, keep a tap on the row's empty part from opening the comments, and keep the buttons' icons instead of their words when there's no room for both. Each has its own switch, and they all start off. Find them in Hushfacebook settings > News feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -6114,6 +6164,53 @@
       "options": []
     },
     {
+      "name": "Text and splash colors",
+      "description": "Paints the text of posts, the names on posts and under stories, the Like, Comment and Share labels, the counts on posts and the logo Facebook shows as it opens in colors you pick. Nothing changes until you pick a color. Set them in Hushfacebook settings > Appearance.",
+      "category": "Theme",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Translate posts",
       "description": "Translates posts in another language through Google Translate, from a Translate line under the post or by themselves. Starts off. Turn it on in Hushfacebook settings > News feed.",
       "category": "Feed",
@@ -6161,7 +6258,7 @@
     },
     {
       "name": "Turn off HDR brightness",
-      "description": "Stops HDR videos and photos from turning your screen up to full brightness, which can be harsh in the dark. They keep their resolution. A second switch fixes pale, washed-out reels on phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
+      "description": "Stops HDR videos and photos from turning your screen up to full brightness, which can be harsh in the dark. They keep their resolution. Fix pale AV1 videos, on by default, gives AV1 videos the color range Facebook sometimes leaves out, and another switch fixes reels that still look washed out. The other switches start off. Turn them on in Hushfacebook settings > Video and audio.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -6394,7 +6491,7 @@
     },
     {
       "name": "Upload Stories in HD",
-      "description": "Videos you post to your Story ask Facebook for its high upload quality instead of standard, so they can come out sharper. Starts off. Turn it on in Hushfacebook settings > Stories.",
+      "description": "Videos you post to your Story ask Facebook for its high upload quality instead of standard, so they can come out sharper, and with Upload Story photos in HD, Story photos are saved at full JPEG quality before they go up. Both start off. Turn them on in Hushfacebook settings > Stories.",
       "category": "Stories",
       "use": true,
       "dependencies": [
@@ -6626,7 +6723,7 @@
     },
     {
       "name": "Video controls in Lite",
-      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures.",
+      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -6634,7 +6731,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.lite": [
-          "543.0.0.6.108"
+          "544.0.0.11.106"
         ]
       },
       "compatibility": [
@@ -6649,11 +6746,11 @@
           ],
           "targets": [
             {
-              "version": "543.0.0.6.108",
+              "version": "544.0.0.11.106",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 517902000,
-                "ARMEABI_V7A": 517902008
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
               }
             }
           ]

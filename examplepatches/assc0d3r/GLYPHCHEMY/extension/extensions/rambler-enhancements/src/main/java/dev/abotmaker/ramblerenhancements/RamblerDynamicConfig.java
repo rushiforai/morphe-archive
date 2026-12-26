@@ -27,6 +27,8 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_ROTATION_GRACE = false;
     public static boolean FEATURE_WRITING_TOOLS = false;
     public static boolean FEATURE_PAUSE_RESUME = false;
+    public static boolean FEATURE_FULL_TRANSCRIPT_CHIP = false;
+    public static boolean FEATURE_VERBATIM_MODE = false;
 
     // Patch targets that could not be fingerprinted and fell back to defaults or stayed off
     public static String DEFAULTED_BINDINGS = "";

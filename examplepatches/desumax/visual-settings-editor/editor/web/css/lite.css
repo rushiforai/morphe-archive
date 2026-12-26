@@ -164,5 +164,20 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-glass.lite .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(220,60,50,.16)); color: #b3261e; }
 html .phone.theme-glass.lite .group > .row:active:not(.touchwait), html .phone.theme-glass.lite .row:active:not(.touchwait) { background-color: rgba(0,0,0,.04); }
 .phone.theme-glass.lite .tut { background: rgba(243,245,251,.9); }
+/* the tutorial: its cover, cards and menu (the demo preview stays as it is, like the YouTube pictures) */
+.phone.lite:not(.theme-glass) .tut { background: color-mix(in srgb, var(--m-bg) 94%, transparent); }
+.phone.lite:not(.theme-glass) .tut :is(.tlist:not(.sel), .tbar7, .tres, .tstyle, .ttabs span:not(.on)) { background: var(--m-c-high); }
+.phone.lite:not(.theme-glass) .tut :is(.tseg, .tseg3) { background: var(--m-c-highest); }
+.phone.lite:not(.theme-glass) .tut .tq { background: var(--m-c-lowest); }
+.phone.lite:not(.theme-glass) .tut .ttabs:not(.gliding) > span.on { background: var(--m-on); }
+.phone.lite:not(.theme-glass) .tut .ttabs > span.on { color: var(--m-bg); }
+.phone.lite .tut :is(.tpick, .tdlg) { background: rgba(250,250,253,.97); }
+.phone.lite .tut :is(.tpg span, .tprow, .tdlg b, .tch span, .ttabs span:not(.on)) { color: var(--m-on); }
+.phone.lite .tut .tpg span svg { fill: var(--m-on); }
+.phone.lite .tut :is(.tdlg p, .tch small, .tseg3 b:not(.on)) { color: var(--m-on-var); }
+.phone.lite .tut .tpfoot { border-top-color: var(--m-outline-var); }
+.phone.lite .tut :is(.tpg, .tch, .tacts) span.hit, .phone.lite .tut .tsres.hit { background: rgba(0,0,0,.08); }
+.phone.lite .tut .steps button:not(.on, .done) i { background: rgba(0,0,0,.16); }
+.phone.lite .tut .steps button.done:not(.on) i { background: color-mix(in srgb, var(--m-primary) 45%, transparent); }
 
 /* the page around the editor in the app takes the same colour (app.css uses --app-bg) */

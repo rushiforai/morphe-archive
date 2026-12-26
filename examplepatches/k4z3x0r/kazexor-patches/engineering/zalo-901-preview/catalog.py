@@ -5,7 +5,7 @@ import argparse
 import json
 from audit import ROOT, declarations, registrations
 from evidence import LABELS, PERMISSION
-from verify import verify_catalog, verify_preview_dependencies
+from verify import verify_catalog, verify_preview_source
 
 OUT = ROOT / 'extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/SelectionCatalog.java'
 
@@ -13,9 +13,16 @@ OUT = ROOT / 'extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/Se
 def generate():
     catalog = json.loads((ROOT / 'patches-list.json').read_bytes())
     verify_catalog(catalog)
-    nodes = declarations()
-    verify_preview_dependencies(nodes)
+    targets = {}
+    nodes = declarations(targets=targets)
+    verify_preview_source(nodes, targets)
     symbols = {node[0]: key for key, node in nodes.items() if node[0]}
+    catalog_names = {
+        p['name'] for p in catalog['patches']
+        if any(c['packageName'] == 'com.zing.zalo' for c in p['compatiblePackages'])
+    }
+    if symbols.keys() != catalog_names or len(symbols) != sum(node[0] is not None for node in nodes.values()):
+        raise ValueError('Zalo selection names differ between source and release catalog')
     registry = json.loads((ROOT / 'docs/provenance-registry.json').read_bytes())
     sources = {p['name']: p for p in registry['patches'] if p['packageName'] == 'com.zing.zalo'}
     lines = ['/*', ' * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)',

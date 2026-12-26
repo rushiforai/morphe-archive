@@ -226,6 +226,11 @@ internal fun installDarkContrast() {
         if-lt v0, v1, :done
         iget-object v0, p0, $motionHolder->g:Landroid/widget/ImageView;
         if-eqz v0, :done
+        # The holder is recycled across event types. Clear only these two
+        # channels, never replace the native glyph or its background geometry.
+        const/4 v1, 0x0
+        invoke-virtual {v0, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        invoke-virtual {v0}, Landroid/widget/ImageView;->clearColorFilter()V
         const/4 v2, 0x1
         const/4 v3, 0x1
         invoke-virtual {v0}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
@@ -239,10 +244,16 @@ internal fun installDarkContrast() {
         sget v1, Lcom/ants360/yicamera/R${'$'}drawable;->bg_motion_detection:I
         if-ne p1, v1, :apply
         const/4 v2, 0x0
+        const/4 v3, 0x0
         invoke-virtual {p2}, $motionAlert->x3()Z
         move-result v1
-        if-eqz v1, :apply
-        const/4 v3, 0x0
+        if-nez v1, :apply
+        const v1, 0xff2d2d2d
+        invoke-static {v1}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        move-result-object v1
+        invoke-virtual {v0, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        const v1, 0xffdddddd
+        invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setColorFilter(I)V
         :apply
         invoke-virtual {v0, v3}, Landroid/view/View;->setForceDarkAllowed(Z)V
         iget-object v0, p0, $motionHolder->m:Landroid/view/View;
@@ -574,17 +585,51 @@ internal fun installDarkContrast() {
     """))
     for (index in aboutReturns.asReversed())
         aboutInit.addInstructions(index, "invoke-direct {p0}, $aboutOwner->yiPatchNightVersionLabels()V")
-    for (name in listOf("selector_cloud_videos", "selector_sd_card", "selector_free_cloud_videos")) nightXml(name) { node ->
-        if (node.tagName == "solid") {
-            val color = node.getAttributeNS(NIGHT_NS, "color").lowercase()
-            if (color in listOf("#ffffffff", "#ffffff", "#fff", "#ffff", "#00ffffff", "@color/white", "@android:color/white"))
-                node.setAttributeNS(NIGHT_NS, "android:color", "#FF303030")
+    // Preserve the original selected/transparent unselected layers and vector
+    // geometry. The backing track is set by AlertCloudSeekbarFragment.v5().
+    for (name in listOf("selector_cloud_videos", "selector_sd_card", "selector_free_cloud_videos")) {
+        var selectedSolids = 0
+        var unselectedSolids = 0
+        nightXml(name) { node ->
+            var ancestor: org.w3c.dom.Node? = node
+            var selected: String? = null
+            while (ancestor is Element) {
+                if (ancestor.hasAttributeNS(NIGHT_NS, "state_selected")) {
+                    selected = ancestor.getAttributeNS(NIGHT_NS, "state_selected")
+                    break
+                }
+                ancestor = ancestor.parentNode
+            }
+            if (node.tagName == "solid") {
+                when (selected) {
+                    "true" -> { nightAttr(node, "color", "#FF414141"); selectedSolids++ }
+                    "false" -> { nightAttr(node, "color", "#00FFFFFF"); unselectedSolids++ }
+                }
+            }
+            if (node.tagName == "path") {
+                val color = node.getAttributeNS(NIGHT_NS, "fillColor").lowercase()
+                if (color in listOf("#ff424651", "#424651", "#ff888d97", "#888d97", "#ffa5aab4", "#a5aab4"))
+                    nightAttr(node, "fillColor", if (selected == "true") "#FFE4E4E4" else "#FFA8A8A8")
+            }
         }
-        if (node.tagName == "path") {
-            val color = node.getAttributeNS(NIGHT_NS, "fillColor").lowercase()
-            if (color in listOf("#ff424651", "#424651", "#ff888d97", "#888d97", "#ffa5aab4", "#a5aab4"))
-                node.setAttributeNS(NIGHT_NS, "android:fillColor", "#FFD5D5D5")
+        if (selectedSolids != 1 || unselectedSolids != 1)
+            throw PatchException("[YI Dark] Unexpected Cloud/SD selector states: $name")
+    }
+    nightXml("custom_track") { node ->
+        if (node.tagName == "gradient") {
+            nightAttr(node, "startColor", "#FF222222")
+            nightAttr(node, "endColor", "#FF222222")
         }
+    }
+    // Scope the subscription border to this view (bg_tip_view is also used
+    // for the network-camera prompt). Tint the original transparent outline.
+    nightXml("layout_cloud_remind", "layout") { node ->
+        if (node.getAttributeNS(NIGHT_NS, "background") == "@drawable/bg_tip_view") {
+            nightAttr(node, "backgroundTint", "#FF424242")
+            protect(node)
+        }
+        if (nightId(node) == "tv_subscription_expire")
+            textContrast(node, "#FFB0B0B0")
     }
     // Live uses the same stock state-list resources in both timeline layouts.
     // Only the night, unselected surface changes; keep native selected red,
@@ -845,11 +890,21 @@ internal fun installDarkContrast() {
             }
         }
     }
+    // Native elevation and outline are already present (4dp); recolor
+    // the existing shadow rather than adding a glow, border or extra layer.
+    nightXml("activity_player", "layout") { node ->
+        if (nightId(node) in listOf("btnTalk", "btnSpeak")) {
+            nightAttr(node, "outlineAmbientShadowColor", "#66FFFFFF")
+            nightAttr(node, "outlineSpotShadowColor", "#B3FFFFFF")
+            protect(node)
+            node.removeAttributeNS(NIGHT_NS, "backgroundTint")
+        }
+    }
     document("res/layout/fragment_video_seekbar.xml").use { doc ->
         val nodes = doc.getElementsByTagName("*")
         for (i in 0 until nodes.length) {
             val node = nodes.item(i) as Element
-            if (node.getAttributeNS(NIGHT_NS, "id").substringAfterLast('/') in listOf("imb_cloud", "imb_sdcard", "horizontalVideoSeekBar", "horizontalVideoSeekBarSdcard") ||
+            if (node.getAttributeNS(NIGHT_NS, "id").substringAfterLast('/') in listOf("llCloudSdCard", "imb_cloud", "imb_sdcard", "horizontalVideoSeekBar", "horizontalVideoSeekBarSdcard") ||
                 node.getAttributeNS(NIGHT_NS, "background").substringAfterLast('/') == "bg_round_corners_white_right")
                 node.setAttributeNS(NIGHT_NS, "android:forceDarkAllowed", "false")
         }

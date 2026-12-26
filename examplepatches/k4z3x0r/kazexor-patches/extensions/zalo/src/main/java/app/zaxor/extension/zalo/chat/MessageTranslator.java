@@ -94,6 +94,20 @@ public final class MessageTranslator {
         ZaxorPrefs.of(context).edit().putString(ZaxorPrefs.INLINE_TRANSLATOR_LANG, normalizeLang(code)).apply();
     }
 
+    /** The language last picked in this chat, else the last pick anywhere. */
+    static String targetLang(Context context, String chatKey) {
+        if (context == null || chatKey == null) return targetLang(context);
+        return normalizeLang(ZaxorPrefs.of(context).getString(
+            ZaxorPrefs.INLINE_TRANSLATOR_LANG + "_" + chatKey, targetLang(context)));
+    }
+
+    static void setTargetLang(Context context, String chatKey, String code) {
+        setTargetLang(context, code);
+        if (context == null || chatKey == null) return;
+        ZaxorPrefs.of(context).edit()
+            .putString(ZaxorPrefs.INLINE_TRANSLATOR_LANG + "_" + chatKey, normalizeLang(code)).apply();
+    }
+
     public static String langDisplayLabel(String code) {
         String norm = normalizeLang(code);
         for (int i = 0; i < LANG_CODES.length; i++) {
@@ -120,6 +134,13 @@ public final class MessageTranslator {
             if (root.isEmpty() || !(root.get(0) instanceof List)) return null;
             List<?> segments = (List<?>) root.get(0);
             if (segments.isEmpty()) return null;
+            // The fallback route answers [["text","lang"]] instead of nested segments.
+            if (segments.get(0) instanceof String) {
+                String text = ((String) segments.get(0)).trim();
+                if (text.isEmpty()) return null;
+                return new TranslationResult(text,
+                    segments.size() > 1 && segments.get(1) instanceof String ? (String) segments.get(1) : "auto");
+            }
             StringBuilder out = new StringBuilder();
             for (Object item : segments) {
                 if (item instanceof List) {
@@ -181,6 +202,7 @@ public final class MessageTranslator {
                     Hits.inlineMessageTranslator();
                     final Context dialogCtx = safeCtx;
                     final String dialogText = text;
+                    final String convId = MessageMenuRegistry.extractConvId(message, chatSession);
                     String owner = ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR);
                     new Handler(Looper.getMainLooper()).post(() -> {
                         Activity host = ZaloEnv.topActivity(dialogCtx);
@@ -193,7 +215,7 @@ public final class MessageTranslator {
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton(vi ? "Dịch" : "Translate", (dialog, which) -> {
                                 if (host == ZaloEnv.topActivity(host) && isEnabled(host)
-                                        && owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR))) showDialog(host, dialogText);
+                                        && owner.equals(ZaloEnv.currentAccount(Patch.INLINE_MESSAGE_TRANSLATOR))) showDialog(host, dialogText, convId);
                             }).show();
                     });
                 } else if (safeCtx != null) {
@@ -217,6 +239,10 @@ public final class MessageTranslator {
     }
 
     public static void showDialog(Context context, String rawText) {
+        showDialog(context, rawText, null);
+    }
+
+    private static void showDialog(Context context, String rawText, String convId) {
         Activity activity = ZaloEnv.topActivity(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         String text = rawText.trim();
@@ -240,7 +266,8 @@ public final class MessageTranslator {
         bg.setCornerRadius(ZaloUi.px(activity, 16));
         box.setBackground(bg);
 
-        final String[] currentLang = { targetLang(activity) };
+        final String chatKey = convId == null || convId.isEmpty() ? null : owner + "_" + convId;
+        final String[] currentLang = { targetLang(activity, chatKey) };
         final String[] latestResult = { null };
 
         TextView header = ZaloUi.text(activity, vi ? "Dịch tin nhắn" : "Translate message", darkMode);
@@ -330,7 +357,7 @@ public final class MessageTranslator {
                 }
             }
             currentLang[0] = LANG_CODES[next];
-            setTargetLang(activity, currentLang[0]);
+            setTargetLang(activity, chatKey, currentLang[0]);
             runTranslate.run();
         });
 
@@ -380,11 +407,18 @@ public final class MessageTranslator {
         return tv;
     }
 
-    private static TranslationResult fetchTranslation(String text, String targetLang) {
+    static TranslationResult fetchTranslation(String text, String targetLang) {
+        String tl = normalizeLang(targetLang);
+        TranslationResult result = post("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t", text, tl);
+        // Google answers 429 per public IP on one route while the other still serves.
+        return result != null ? result
+            : post("https://clients5.google.com/translate_a/t?client=dict-chrome-ex", text, tl);
+    }
+
+    private static TranslationResult post(String route, String text, String targetLang) {
         HttpURLConnection conn = null;
         try {
-            String urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
-                + URLEncoder.encode(normalizeLang(targetLang), "UTF-8") + "&dt=t";
+            String urlStr = route + "&sl=auto&tl=" + URLEncoder.encode(targetLang, "UTF-8");
             byte[] bodyBytes = ("q=" + URLEncoder.encode(text, "UTF-8")).getBytes(StandardCharsets.UTF_8);
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("POST");
@@ -392,13 +426,19 @@ public final class MessageTranslator {
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setInstanceFollowRedirects(false);
+            // Google redirects the default Android agent to its block page.
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             conn.setRequestProperty("Accept", "application/json");
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
             conn.setFixedLengthStreamingMode(bodyBytes.length);
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(bodyBytes);
             }
-            if (conn.getResponseCode() != 200) return null;
+            int status = conn.getResponseCode();
+            if (status != 200) {
+                ZaxorLog.w(Patch.INLINE_MESSAGE_TRANSLATOR, TAG, "translation request failed: HTTP " + status);
+                return null;
+            }
             StringBuilder sb = new StringBuilder();
             try (Reader reader = new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)) {
                 char[] chunk = new char[4096];

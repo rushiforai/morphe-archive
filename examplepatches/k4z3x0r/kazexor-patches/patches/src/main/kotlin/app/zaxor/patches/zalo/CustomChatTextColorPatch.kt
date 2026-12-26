@@ -46,7 +46,7 @@ private object ChatRowTimeTextAnchorFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-private object ChatRowBubbleDrawFingerprint : Fingerprint(
+internal object ChatRowBubbleDrawFingerprint : Fingerprint(
     definingClass = CHAT_ROW,
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC),
@@ -59,45 +59,14 @@ private object ChatRowBubbleDrawFingerprint : Fingerprint(
     ),
 )
 
-internal val customChatTextColorPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+internal val chatBubbleRendererPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
-        registerApplied(PatchId.CUSTOM_CHAT_TEXT_COLOR)
-        check(ChatRowHasCaptionDrawFingerprint.matchAll(1..1).size == 1)
         check(ChatRowTimeTextAnchorFingerprint.matchAll(1..1).size == 1)
         check(ChatRowBubbleDrawFingerprint.matchAll(1..1).size == 1)
-
-        val drawMethod = ChatRowHasCaptionDrawFingerprint.method
-        val drawImpl = drawMethod.implementation!!
-        val drawInsns = drawImpl.instructions.toList()
-
-        val drawIdx = drawInsns.indices.single { idx ->
-            val ins = drawInsns[idx]
-            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_VIRTUAL &&
-                ref != null &&
-                ref.definingClass == "Landroid/text/Layout;" &&
-                ref.name == "draw" &&
-                ref.parameterTypes.map { it.toString() } == listOf("Landroid/graphics/Canvas;")
-        }
-        val drawCall = drawInsns[drawIdx] as FiveRegisterInstruction
-        val thisReg = drawImpl.registerCount - 2
-        val layoutReg = drawCall.registerC
-        val canvasReg = drawCall.registerD
-        check(thisReg in 0..15 && layoutReg in 0..15 && canvasReg in 0..15) {
-            "Unexpected registers in ChatRowHasCaption draw: this=v$thisReg layout=v$layoutReg canvas=v$canvasReg"
-        }
-
-        // Dynamically locate the recalled/dimmed boolean field read right before Layout.draw(Canvas).
-        val dimmedFieldName = (drawIdx - 1 downTo 0).asSequence()
-            .filter { drawInsns[it].opcode == Opcode.IGET_BOOLEAN }
-            .mapNotNull { (drawInsns[it] as? ReferenceInstruction)?.reference as? FieldReference }
-            .first { it.definingClass == CHAT_ROW_HAS_CAPTION && it.type == "Z" }
-            .name
 
         // Dynamically locate ChatRow's message field and its outgoing-sender check against CoreUtility.
         val timeTextInsns = ChatRowTimeTextAnchorFingerprint.method.implementation!!.instructions.toList()
@@ -171,6 +140,10 @@ internal val customChatTextColorPatch = patch {
         check(bubbleThisReg in 0..15 && bubbleObjReg in 0..15 && bubbleCanvasReg in 0..15) {
             "Unexpected registers in ChatRow bubble draw: this=v$bubbleThisReg bubble=v$bubbleObjReg canvas=v$bubbleCanvasReg"
         }
+        check(bubbleDrawCall.registerCount == 2 && bubbleCanvasReg == bubbleThisReg + 1 && bubbleObjReg != bubbleThisReg)
+        assertRegistersNotWritten(
+            bubbleInsns.take(bubbleDrawIdx), intArrayOf(bubbleThisReg, bubbleCanvasReg), "Zalo bubble draw",
+        )
 
         val bubbleClassDef = mutableClassDefBy(bubbleDrawRef.definingClass)
         val bubbleClassDrawInsns = bubbleClassDef.methods.single { m ->
@@ -228,7 +201,6 @@ internal val customChatTextColorPatch = patch {
         bakeStringStub(CHAT_TEXT_COLOR, "bakedSenderField", binding.senderFieldName)
         bakeStringStub(CHAT_TEXT_COLOR, "bakedCurrentUidClass", binding.currentUidClass)
         bakeStringStub(CHAT_TEXT_COLOR, "bakedCurrentUidField", binding.currentUidFieldName)
-        bakeStringStub(CHAT_TEXT_COLOR, "bakedDimmedField", dimmedFieldName)
         bakeStringStub(
             CHAT_TEXT_COLOR,
             "bakedBubbleClass",
@@ -237,14 +209,52 @@ internal val customChatTextColorPatch = patch {
         bakeStringStub(CHAT_TEXT_COLOR, "bakedBubbleFillField", fillFields[0])
         bakeStringStub(CHAT_TEXT_COLOR, "bakedBubbleTopFillField", fillFields.getOrElse(1) { "" })
 
-        // Replace Layout.draw(Canvas) and bubble Drawable.draw(Canvas) in-place so goto targets & try/catch stay intact.
+        bubbleMethod.replaceInstruction(
+            bubbleDrawIdx,
+            "invoke-static {v$bubbleThisReg, v$bubbleObjReg, v$bubbleCanvasReg}, $CHAT_TEXT_COLOR->drawInstalledBubble(Landroid/view/View;Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;)V",
+        )
+    }
+}
+
+internal val customChatTextColorPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(chatBubbleRendererPatch)
+    extendWith(ZALO_EXTENSION_FILE)
+
+    execute {
+        registerApplied(PatchId.CUSTOM_CHAT_TEXT_COLOR)
+        check(ChatRowHasCaptionDrawFingerprint.matchAll(1..1).size == 1)
+        val drawMethod = ChatRowHasCaptionDrawFingerprint.method
+        val drawImpl = drawMethod.implementation!!
+        val drawInsns = drawImpl.instructions.toList()
+
+        val drawIdx = drawInsns.indices.single { idx ->
+            val ins = drawInsns[idx]
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+            ins.opcode == Opcode.INVOKE_VIRTUAL &&
+                ref != null &&
+                ref.definingClass == "Landroid/text/Layout;" &&
+                ref.name == "draw" &&
+                ref.parameterTypes.map { it.toString() } == listOf("Landroid/graphics/Canvas;")
+        }
+        val drawCall = drawInsns[drawIdx] as FiveRegisterInstruction
+        val thisReg = drawImpl.registerCount - 2
+        val layoutReg = drawCall.registerC
+        val canvasReg = drawCall.registerD
+        check(thisReg in 0..15 && layoutReg in 0..15 && canvasReg in 0..15)
+        check(drawCall.registerCount == 2 && canvasReg == thisReg + 1 && layoutReg != thisReg)
+        assertRegistersNotWritten(drawInsns.take(drawIdx), intArrayOf(thisReg, canvasReg), "Zalo caption draw")
+
+        val dimmedFieldName = (drawIdx - 1 downTo 0).asSequence()
+            .filter { drawInsns[it].opcode == Opcode.IGET_BOOLEAN }
+            .mapNotNull { (drawInsns[it] as? ReferenceInstruction)?.reference as? FieldReference }
+            .first { it.definingClass == CHAT_ROW_HAS_CAPTION && it.type == "Z" }
+            .name
+        bakeStringStub(CHAT_TEXT_COLOR, "bakedDimmedField", dimmedFieldName)
+        bakeStringStub(CHAT_TEXT_COLOR, "bakedCustomStyles", "enabled")
         drawMethod.replaceInstruction(
             drawIdx,
             "invoke-static {v$thisReg, v$layoutReg, v$canvasReg}, $CHAT_TEXT_COLOR->drawLayout(Landroid/view/View;Landroid/text/Layout;Landroid/graphics/Canvas;)V",
-        )
-        bubbleMethod.replaceInstruction(
-            bubbleDrawIdx,
-            "invoke-static {v$bubbleThisReg, v$bubbleObjReg, v$bubbleCanvasReg}, $CHAT_TEXT_COLOR->drawBubble(Landroid/view/View;Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;)V",
         )
 
         // Only text rows override the inherited getters. Keep native media measurement untouched.
@@ -277,7 +287,9 @@ internal val customChatTextColorPatch = patch {
             text.methods.add(method)
             method
         }
-        registerHooks(PatchId.CUSTOM_CHAT_TEXT_COLOR, drawMethod, bubbleMethod, *geometry.toTypedArray())
+        registerHooks(
+            PatchId.CUSTOM_CHAT_TEXT_COLOR, drawMethod, ChatRowBubbleDrawFingerprint.method, *geometry.toTypedArray(),
+        )
         attachZaxorSettings("attachCustomChatTextColor")
     }
 }

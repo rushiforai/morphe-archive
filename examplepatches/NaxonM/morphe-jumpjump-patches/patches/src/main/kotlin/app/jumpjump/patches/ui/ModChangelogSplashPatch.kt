@@ -15,7 +15,7 @@ private const val SPLASH_HELPER = "$EXTENSION_PACKAGE/ModChangelogSplash;"
 @Suppress("unused")
 val modChangelogSplashPatch = patch(
     name = "Mod info, changelog & updates",
-    description = "Shows a concise localized overview of key patch changes on launch, adds a Home-only MOD pill, dynamic launcher shortcuts, and a GitHub Releases update checker that opens Morphe Manager.",
+    description = "Shows a centered Mod Info dialog on launch, adds a Home-only MOD pill, dynamic launcher shortcuts, and a GitHub Releases update checker that opens Morphe Manager.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -36,13 +36,11 @@ val modChangelogSplashPatch = patch(
         }
         check(superIdx >= 0) { "super.onCreate not found in MainActivity.onCreate" }
 
-        // Insert right after super.onCreate so no early branch (e.g. if-eqz intent.getData()) skips it.
         onCreate.addInstructions(
             superIdx + 1,
             "invoke-static {p0}, $SPLASH_HELPER->showIfNeeded(Landroid/app/Activity;)V"
         )
 
-        // Handle "Mod Info" dynamic shortcut when MainActivity is already running.
         val onNewIntent = maClass.methods.firstOrNull {
             it.name == "onNewIntent" && it.parameterTypes == listOf("Landroid/content/Intent;")
         }

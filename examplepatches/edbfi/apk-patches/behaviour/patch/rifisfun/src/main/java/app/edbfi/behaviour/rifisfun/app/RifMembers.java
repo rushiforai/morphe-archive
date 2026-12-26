@@ -25,7 +25,6 @@ public final class RifMembers {
     private static final String HISTORY_SETTINGS = RIF + "settings/HistorySettingsFragment;";
     private static final String THEME_SHOP = RIF + "theme/shop/ThemeShopActivity;";
     private static final String MORE_COMMENTS = "Lp2/b;";
-    private static final String BAD_VIDEO_LINK = "Bad reddit video URL: %s";
 
     /** The paid build's package. A feature is "pro" where rif compares its own package name to it. */
     public static final String PAID_PACKAGE = "com.andrewshu.android.redditdonation";
@@ -156,13 +155,14 @@ public final class RifMembers {
     public static final AppMethod TAKES_APP_TOKEN = AppMethod.holding(OAUTH + "->p(" + URI + ")Z", "oauth.reddit.com", "/api/v1/");
 
     /**
-     * Hands out the cached app-only token, or gets a new one once it expires: it reads the token, then its expiry, and
-     * compares that with the time.
+     * Load and save the app-only token and its expiry, each under a key of {@code AppTokenKeys}, its method's only literal.
+     * Nothing else in rif holds the keys. rif gets a new token when there is none or it has expired.
      */
-    public static final AppMethod APP_TOKEN = AppMethod.beside(OAUTH + "->k()" + STRING, "client_id", "redirect_uri");
-
-    /** Runs before any request does. */
-    public static final AppMethod APP_START = AppMethod.kept(RIF + "RedditIsFunApplication;->onCreate()V");
+    public static final List<AppMethod> STORED_APP_TOKEN = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.holding("Lk4/v;->z2(Landroid/content/SharedPreferences;)V", AppTokenKeys.TOKEN),
+            AppMethod.holding("Lk4/v;->A2(Landroid/content/SharedPreferences;)V", AppTokenKeys.EXPIRY),
+            AppMethod.holding("Lk4/v;->z4(Landroid/content/SharedPreferences$Editor;)V", AppTokenKeys.TOKEN),
+            AppMethod.holding("Lk4/v;->B4(Landroid/content/SharedPreferences$Editor;)V", AppTokenKeys.EXPIRY)));
 
     // Enable golden platinum.
 
@@ -269,27 +269,17 @@ public final class RifMembers {
     public static final AppMethod OPEN_LINK = AppMethod.beside("Ll3/g;->q(" + STRING + STRING + "Ln3/d;" + STRING + STRING + "Z" + RIF
             + "ads/WhitelistStatus;Landroidx/fragment/app/FragmentManager;Landroid/content/Context;Lu1/b;)V", "com.andrewshu.android.reddit.ACTION_COPY_URL");
 
-    /** The key of rif's Reddit video cache: {@code https://v.redd.it/<id>} for each of the video's links. */
-    public static final AppMethod VIDEO_KEY = AppMethod.holding("Lj2/d;->c(" + STRING + ")" + STRING, BAD_VIDEO_LINK, "https://v.redd.it/");
-
     /**
-     * The cache's lookup, which every Reddit video player, both link paths and downloads call first: the metadata kept
-     * under the link's key, else null, and the player asks Reddit's API.
+     * The parser of rif's lookup of a v.redd.it video, a task of the request engine like that of a {@code /link/…/video/…}
+     * link ({@link #PARSE_VIDEO}). A player whose video isn't in rif's cache starts one, on a pool of four threads. Its
+     * result goes to the cache and the player, or nowhere once the player is gone. Its {@link #TASK_URI} is no longer the
+     * link, but {@code https://www.reddit.com/video/<id>/.json}, which still names the video.
      */
-    public static final AppMethod CACHED_VIDEO = AppMethod.beside("Lj2/d;->b(" + STRING + ")" + REDDIT_VIDEO, BAD_VIDEO_LINK);
+    public static final AppMethod PARSE_HOSTED_VIDEO =
+            AppMethod.beside("Lj2/e;->e0(" + INPUT_STREAM + ")" + REDDIT_VIDEO, "Bad Reddit video ID for Uri %s");
 
-    /** The cache's map, by that key. */
-    public static final AppField VIDEO_CACHE = new AppField("Lj2/d;->a:Ljava/util/HashMap;");
-
-    /**
-     * The setup of rif's two Reddit video players, for v.redd.it and {@code /link/…/video/…} links, alike but for their
-     * names: it keeps the cache's video, or starts rif's lookup through Reddit's API, which calls the player, the last
-     * parameter, back once it has the video.
-     */
-    public static final List<AppMethod> SET_UP_VIDEO = Collections.unmodifiableList(Arrays.asList(videoSetup("Lj2/a;"), videoSetup("Lj2/c;")));
-
-    /** The player's callback once its video is in. */
-    public static final AppMethod VIDEO_LOADED = AppMethod.unproven("Lv1/y;->Q()V");
+    /** The {@code /link/…/video/…} link its task looks up, whose {@link #TASK_URI} names only the post. */
+    public static final AppField VIDEO_LINK = new AppField("Lj2/a$b;->t:" + URI);
 
     /** Opens the link of the intent MainActivity was started with. */
     public static final AppMethod OPEN_INTENT = AppMethod.holding(RIF + "MainActivity;->l1()V", "reddit url type %s");
@@ -385,9 +375,5 @@ public final class RifMembers {
 
     private static AppMethod settings(String smali) {
         return AppMethod.holding(RIF + "settings/" + smali, "ADS_ENABLED");
-    }
-
-    private static AppMethod videoSetup(String player) {
-        return AppMethod.beside(player + "->h(" + URI + URI + "Landroid/content/Context;Lv1/y;)V", "com.andrewshu.android.reddit.KEY_REDDIT_VIDEO");
     }
 }

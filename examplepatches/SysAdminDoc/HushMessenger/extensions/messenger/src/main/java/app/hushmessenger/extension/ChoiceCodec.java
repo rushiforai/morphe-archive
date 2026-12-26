@@ -107,6 +107,7 @@ final class ChoiceCodec {
         texts(MessageActions.ORDER, MessageActions.KEY),
         texts(MessageActions.HIDDEN, MessageActions.KEY),
         texts(ChatHiding.SAVED, ChatHiding.KEY),
+        texts(ChatFolders.SAVED, ChatFolders.KEY),
         texts(LocalPins.SAVED, LocalPins.KEY),
         bools(QuietCalls.CHAT_PREFIX, QuietCalls.KEY),
         text(ReadReceiptChats.SCOPE, ReadReceiptChats.KEY),

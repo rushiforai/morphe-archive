@@ -116,10 +116,10 @@ public final class Analysis {
             View view = screen.get();
             if (view != null) Arrows.clearEngine(view);
         });
-        WORKER.execute(() -> analyse(fen, screen, withBar));
+        WORKER.execute(() -> analyze(fen, screen, withBar));
     }
 
-    private static void analyse(String fen, WeakReference<View> screen, boolean withBar) {
+    private static void analyze(String fen, WeakReference<View> screen, boolean withBar) {
         if (!fen.equals(wanted)) return;
         Context context = Utils.context();
         if (context == null) return;
@@ -133,7 +133,7 @@ public final class Analysis {
         searching = true;
         Engine.Result result;
         try {
-            result = ENGINE.analyse(fen, depth(), lines(), partial -> publish(fen, partial, screen, withBar));
+            result = ENGINE.analyze(fen, depth(), lines(), partial -> publish(fen, partial, screen, withBar));
         } finally {
             searching = false;
         }

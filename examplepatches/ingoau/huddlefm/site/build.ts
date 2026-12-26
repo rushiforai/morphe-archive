@@ -60,7 +60,7 @@ const plugins: Plugin[] = [
     files: [
       {
         path: "plugins/slick/HuddleFM.js",
-        note: "For the desktop app and the browser extension",
+        note: "Desktop app and browser extension",
       },
       {
         path: "plugins/slick/HuddleFM.user.js",
@@ -79,7 +79,7 @@ const plugins: Plugin[] = [
         href: `https://morphe.software/add-source?github=${repo.replace("https://github.com/", "")}&name=HuddleFM&app=com.Slack`,
         title: "Morphe patch for Slack",
         label: "Add to Morphe",
-        note: "In Morphe Manager, on its own or beside Slick Android",
+        note: "Works with or without Slick Android",
       },
     ],
   },
@@ -97,7 +97,7 @@ const sha =
   (await $`git rev-parse HEAD`.cwd(root).text()).trim();
 const pluginSection = `<section id="plugins">
   <h2>Client plugins</h2>
-  <p>Put HuddleFM's controls, queue and settings in the huddle itself. The desktop plugins are built from <a href="${repo}/commit/${sha}"><code>${sha.slice(0, 7)}</code></a>; Morphe keeps the Android patch up to date from its latest release.</p>
+  <p>Control HuddleFM from the huddle. Desktop plugins are built from <a href="${repo}/commit/${sha}"><code>${sha.slice(0, 7)}</code></a>. Morphe updates the Android patch automatically.</p>
   ${plugins
     .map(
       (p) => `<div class="plugin">

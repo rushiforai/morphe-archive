@@ -385,6 +385,7 @@ internal val PROFILE_348119500 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/67N;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7WC;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8Aw;LX/1hy;LX/7Jt;LX/7Jx;)Z"),
         "quiet_mode" to setOf("LX/5PR;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/PqG;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",
@@ -879,6 +880,7 @@ internal val PROFILE_348119478 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/69L;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7Y7;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8Bq;LX/1iO;LX/7Lr;LX/7Lv;)Z"),
         "quiet_mode" to setOf("LX/5RO;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/Pd5;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",
@@ -1373,6 +1375,7 @@ internal val PROFILE_348119480 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/68w;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7Xj;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8CH;LX/1hy;LX/7LS;LX/7LW;)Z"),
         "quiet_mode" to setOf("LX/5R0;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/Prq;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",
@@ -1867,6 +1870,7 @@ internal val PROFILE_348119485 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/68u;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7Xh;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8CH;LX/1hy;LX/7LQ;LX/7LU;)Z"),
         "quiet_mode" to setOf("LX/5Qy;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/Prt;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",
@@ -2360,6 +2364,7 @@ internal val PROFILE_348119494 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/67W;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7WI;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8A5;LX/1iO;LX/7K2;LX/7K6;)Z"),
         "quiet_mode" to setOf("LX/5PZ;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/Pax;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",
@@ -2853,6 +2858,7 @@ internal val PROFILE_348119501 = ControlProfile(
         "quiet_chat_head_notice" to setOf("LX/67O;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;"),
         "quiet_log_check" to setOf("Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser\$getThreadSummaryThreadLevelResult\$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "quiet_log_drop" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
+        "quiet_log_push" to setOf("LX/7WD;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8B0;LX/1hy;LX/7Ju;LX/7Jy;)Z"),
         "quiet_mode" to setOf("LX/5PS;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z"),
         "reaction_bar_read" to setOf(
             "LX/PqF;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V",

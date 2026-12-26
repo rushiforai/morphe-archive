@@ -53,6 +53,8 @@ public class ToastLengthTest {
         "page_reset_none",
         "settings_lock_failed", "settings_lock_set", "settings_lock_changed",
         "chat_lock_locked", "chat_lock_unlocked", "chat_lock_failed", "chat_lock_no_screen_lock", "chat_lock_prompt_failed",
+        "chat_folders_made", "chat_folders_name_blank", "chat_folders_name_taken", "chat_folders_full", "chat_folders_failed",
+        "chat_folders_showing_all",
         UnsendPicking.NOTHING, StoryReactions.FAILED, "chats_background_saved",
     };
 
@@ -75,6 +77,9 @@ public class ToastLengthTest {
         check(cut, "own_chat_sounds_too_large", words.get("own_chat_sounds_too_large", OwnChatSounds.MAX_MEGABYTES));
         check(cut, "emoji_font_too_large", words.get("emoji_font_too_large", OwnEmojiFont.MAX_MEGABYTES));
         check(cut, "auto_reply_saved", words.get("auto_reply_saved", 12));
+        // The longest name a folder can have.
+        check(cut, "chat_folders_showing", words.get("chat_folders_showing", "Weekend football friends"));
+        check(cut, "chat_folders_deleted", words.get("chat_folders_deleted", "Weekend football friends"));
         // The log's kept media is held to a few dozen megabytes, so three figures is more than it gets to.
         check(cut, "message_log_space_freed", words.get("message_log_space_freed", words.megabytes(999_900_000L)));
         check(cut, UnsendMore.DONE, words.get(UnsendMore.DONE, 148, 150));

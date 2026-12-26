@@ -1,5 +1,5 @@
 {
-  "version": "1.5.15",
+  "version": "1.5.16",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -2327,6 +2327,60 @@
       "description": "Z-Board frosted glass backdrop blur, luminous top/bottom contour glow, rounded top corners, seamless gesture bar, dynamic Monet Enter accent, Z-Board outline icons, minimal monochrome key popups, full sub-panel styling, glitch fixes, and the Z-Board Tweaks settings page. If stacking with jasonwu1994/Gboard-patches, disable its Frosted Glass & Rounded Panel patches.",
       "use": true,
       "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Full Transcript Chip",
+      "description": "Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shift Recase Guard Selection Hook",
+      "description": "Resets Shift re-case when the selection or cursor changes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Smart Space Commit Hook",
+      "description": "Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path.",
+      "use": true,
+      "dependencies": [
+        "Toolbar Text Action Service Capture"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Verbatim Mode",
+      "description": "Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled.",
+      "use": true,
+      "dependencies": [
+        "Full Transcript Chip"
+      ],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"

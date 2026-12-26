@@ -1,6 +1,8 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
+import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.InputMethodSubtype;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
@@ -53,7 +55,85 @@ public final class RamblerVoiceOrbLanguageBridge {
         catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to read enabled languages", err); return Collections.emptyList(); }
     }
     public static LanguageOption getActiveLanguage(Context c) { try { return backend.getActiveLanguage(c); } catch (Throwable e) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to read active language", e); return null; } }
-    public static boolean switchTo(Context c, LanguageOption o) { if (o == null) return false; try { boolean ok = backend.switchTo(c, o); if (ok) syncScriptFix(o); return ok; } catch (Throwable e) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to switch keyboard language", e); return false; } }
+    public static boolean switchTo(Context c, LanguageOption o) {
+        if (o == null) return false;
+        try {
+            if (!backend.switchTo(c, o)) return false;
+            syncScriptFix(o);
+            RamblerEnhancementsSettings.applyEffectiveVoiceBackend(c, false);
+            return true;
+        } catch (Throwable e) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to switch keyboard language", e); return false; }
+    }
+
+    static boolean syncVoiceKeyboard(Context c) {
+        LanguageOption current = getActiveLanguage(c);
+        if (current == null || !current.active || (isBlank(current.languageTag) && isBlank(current.layoutId))) return false;
+        syncScriptFix(current);
+        RamblerEnhancementsSettings.applyEffectiveVoiceBackend(c, false);
+        return true;
+    }
+
+    /** Called when Gboard changes its active input subtype (globe tap or keyboard language picker). */
+    public static void onGboardSubtypeChanged(Object receiver, InputMethodSubtype subtype) {
+        Context ctx = receiver instanceof Context ? (Context) receiver : RamblerFlagRuntime.resolveContext();
+        onGboardKeyboardSwitch(ctx, subtypeTag(subtype));
+    }
+
+    /** Syncs the active IME language when the input view starts, before the first voice press. */
+    public static void onGboardInputViewStarted(Context ctx) {
+        Context c = ctx != null ? ctx : RamblerFlagRuntime.resolveContext();
+        if (c == null) return;
+        if (syncVoiceKeyboard(c)) {
+            try { RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon(); } catch (Throwable ignored) {}
+            return;
+        }
+        onGboardKeyboardSwitch(c, currentSystemSubtypeTag(c));
+    }
+
+    static void onGboardKeyboardSwitch(Context ctx, String subtypeTag) {
+        Context c = ctx != null ? ctx : RamblerFlagRuntime.resolveContext();
+        if (c == null) return;
+        String tag = normalizeSubtypeTag(subtypeTag);
+        boolean synced = syncVoiceKeyboard(c);
+        boolean matches = synced && (isBlank(tag) || sameLocale(GboardRamblerScriptFix.getActiveLocaleTag(), tag));
+        if (!matches) {
+            if (!isBlank(tag)) {
+                GboardRamblerScriptFix.setActiveGboardKeyboard(tag, null);
+                RamblerEnhancementsSettings.applyEffectiveVoiceBackend(c, false);
+            } else if (!isBlank(GboardRamblerScriptFix.getActiveLocaleTag())) {
+                // Keep the previous explicit keyboard state but re-apply the effective mode.
+                RamblerEnhancementsSettings.applyEffectiveVoiceBackend(c, false);
+            }
+        }
+        try { RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon(); } catch (Throwable ignored) {}
+    }
+
+    private static String subtypeTag(InputMethodSubtype subtype) {
+        if (subtype == null) return "";
+        String tag = subtype.getLanguageTag();
+        if (isBlank(tag)) tag = subtype.getLocale();
+        return normalizeSubtypeTag(tag);
+    }
+
+    private static String currentSystemSubtypeTag(Context ctx) {
+        try {
+            InputMethodManager imm = (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            return imm == null ? "" : subtypeTag(imm.getCurrentInputMethodSubtype());
+        } catch (Throwable ignored) { return ""; }
+    }
+
+    static void onGboardSubtypeTagForTesting(Context ctx, String subtypeTag) { onGboardKeyboardSwitch(ctx, subtypeTag); }
+
+    static String normalizeSubtypeTag(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim().replace('_', '-');
+        return t;
+    }
+
+    private static boolean sameLocale(String a, String b) {
+        String x = normalizeSubtypeTag(a), y = normalizeSubtypeTag(b);
+        return !x.isEmpty() && !y.isEmpty() && x.equalsIgnoreCase(y);
+    }
     public static LanguageOption cycleNextLanguage(Context c) { return cycleLanguage(c, 1); }
     public static LanguageOption cycleLanguage(Context c, int delta) {
         List<LanguageOption> en = getEnabledLanguages(c); int sz = en.size(); if (sz < 2) return null;
@@ -105,7 +185,7 @@ public final class RamblerVoiceOrbLanguageBridge {
                 Object mgr = resolveImeManager(ctx, ld), src = mgr != null ? resolveSwitchSource(ld) : null;
                 Method sm = src != null ? findSwitchMethod(mgr.getClass(), RamblerDynamicConfig.VOICE_ORB_IME_MANAGER_SWITCH_METHOD, opt.nativeEntry.getClass(), src.getClass()) : null;
                 if (sm == null) return false;
-                sm.invoke(mgr, opt.nativeEntry, src); syncScriptFix(opt); return true;
+                sm.invoke(mgr, opt.nativeEntry, src); return true;
             } catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to invoke Gboard IME language switch", err); return false; }
         }
 

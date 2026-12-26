@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.layout
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -13,7 +13,7 @@ import patapon888.morphe.patches.bejeweled.native.patchGameLibrary
  * Poker bottom left.
  */
 @Suppress("unused")
-val classicModeLayoutPatch = resourcePatch(
+val classicModeLayoutPatch = patch(
     name = "Classic mode layout",
     description = "Arranges the game modes in the main menu like the original iPad version. " +
         "Only the arm64-v8a library is kept."

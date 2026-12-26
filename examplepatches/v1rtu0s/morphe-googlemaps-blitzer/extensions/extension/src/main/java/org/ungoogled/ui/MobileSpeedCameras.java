@@ -524,42 +524,6 @@ public final class MobileSpeedCameras {
 
     private static volatile boolean initialCamPollScheduled = false;
 
-    // Real-pipeline virtual Test Drive simulator & projection telemetry
-    static volatile boolean debugNavActive = false;
-    private static volatile boolean pendingStartDebugNav = false;
-    private static volatile boolean debugNavPaused = false;
-    private static volatile boolean debugFreeSteer = false;
-    private static volatile boolean debugUsingLiveTraps = false;
-    private static volatile int debugNavScenarioIdx = 0; // 0 = live nearby traps (fallback demo), 1 = mixed demo loop
-    private static volatile int debugNextJumpIdx = 0;
-    private static volatile double debugStartLat = Double.NaN, debugStartLng = Double.NaN;
-    private static volatile double debugUserLat = Double.NaN, debugUserLng = Double.NaN;
-    private static volatile float debugHeadingDeg = 0f;
-    private static volatile float debugSpeedKmh = 72f;
-    private static volatile double debugAlongM = 0.0;
-    private static volatile double debugInitialDistM = 740.0;
-    private static volatile long debugLastStepMs = 0L;
-    private static volatile long debugLastEvalMs = 0L;
-    private static volatile long debugNavStartedElapsed = 0L;
-    private static volatile RouteGeometry debugRoute = null;
-    private static volatile List<MobileCamera> debugDemoCams = Collections.emptyList();
-    private static volatile List<MobileCamera> debugRouteTraps = Collections.emptyList();
-    private static volatile MobileCamera debugPrimaryCam = null;
-    private static volatile MobileCamera debugSecondaryCam = null;
-
-    // Pre-test snapshot so exiting Test Drive restores 100% of real state cleanly
-    private static volatile boolean debugStateSaved = false;
-    private static volatile List<RouteGeometry> savedRealCandidateRoutes = Collections.emptyList();
-    private static volatile boolean savedRealRoutesFromSession = false;
-    private static volatile int savedRealLockedRouteIdx = -1;
-    private static volatile double savedRealLockedRouteAlongM = 0.0;
-    private static volatile int savedRealRouteLostStreak = 0;
-    private static volatile Location savedRealLastLocation = null;
-    private static volatile float savedRealCurrentHeading = Float.NaN;
-    private static volatile float savedRealCurrentSpeedMs = 0f;
-    private static Map<String, ApproachState> savedRealApproaches = null;
-    private static Map<String, Long> savedRealAudioAlerted = null;
-
     static final class PlaceTrapMatch {
         final String title;
         final String subtitle;
@@ -1330,6 +1294,7 @@ public final class MobileSpeedCameras {
         routeSwitchCandIdx = -1;
         routeSwitchStreak = 0;
         invalidateMemoizedLists();
+        GpsSpoofer.onCandidateRoutesUpdated();
         MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
     }
 
@@ -1416,6 +1381,16 @@ public final class MobileSpeedCameras {
 
     static boolean useOverlayMarkers() {
         return RENDER_MODE == RENDER_OVERLAY;
+    }
+
+    /**
+     * Always true during real active driving navigation when speed-trap display is enabled.
+     * Google Maps suppresses native PersonalPlaceLabelGenerator items inside Turn-by-Turn
+     * Navigation, so active navigation unconditionally renders NavRoadMarkersView directly
+     * over the map regardless of RENDER_NATIVE vs RENDER_OVERLAY.
+     */
+    static boolean isRealNavPinOverlayActive() {
+        return ON && (NAV || MAP) && navigating && !Steer.isNonDrivingNavSuppressed();
     }
 
     static float overlayMarkerScale() {
@@ -1733,7 +1708,7 @@ public final class MobileSpeedCameras {
         if (Steer.isNonDrivingNavSuppressed()) {
             resetActiveNavAlert();
         } else {
-            if (!navigating && !debugNavActive && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
+            if (!navigating && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
                     && ON && (MAP || NAV || WATCHER)) {
                 MAIN.removeCallbacks(DIRECTIONS_UPDATED_RUNNABLE);
                 MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
@@ -1935,6 +1910,7 @@ public final class MobileSpeedCameras {
     }
 
     static void refresh(Context c) {
+        GpsSpoofer.ensureLoaded(c);
         ON = enabled(c);
         MAP = ON && onMap(c);
         MAP_BUTTON = ON && mapButton(c);
@@ -1995,9 +1971,6 @@ public final class MobileSpeedCameras {
         if (navigating == on) return;
         navigating = on;
         Steer.navigation(on);
-        if (on && debugNavActive) {
-            stopDebugNav();
-        }
         invalidateMemoizedLists();
         approaches.clear();
         MapsCameraBridge.flushForNavTransition(on);
@@ -2349,7 +2322,7 @@ public final class MobileSpeedCameras {
      */
     static void maybeAutoPrefetchViewport(ViewGroup decor) {
         boolean routePreview = !navigating && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
-        if (!ON || debugNavActive) return;
+        if (!ON) return;
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
         MapViewport vp = readMapViewportOnly(decor);
@@ -2436,7 +2409,7 @@ public final class MobileSpeedCameras {
         return MapsCameraBridge.readMapViewport(decor);
     }
 
-    private static boolean isValidNonZeroLatLng(double lat, double lng) {
+    static boolean isValidNonZeroLatLng(double lat, double lng) {
         return MapsCameraBridge.isValidNonZeroLatLng(lat, lng);
     }
 
@@ -2490,7 +2463,7 @@ public final class MobileSpeedCameras {
     static boolean hasAnyActiveMapCameras() {
         if (!ON) return false;
         if (!memoizedMapCameras.isEmpty()) return true;
-        if (!hasScannedInSession && !MAP && !WATCHER && !navigating && !debugNavActive) {
+        if (!hasScannedInSession && !MAP && !WATCHER && !navigating) {
             return false;
         }
         return !activeMapCameras().isEmpty();
@@ -2509,8 +2482,8 @@ public final class MobileSpeedCameras {
             memoizedMapItemsKey = "";
             return Collections.emptyList();
         }
-        boolean nonDrivingNav = navigating && !debugNavActive && Steer.isNonDrivingNavSuppressed();
-        boolean nav = (navigating && !nonDrivingNav) || debugNavActive;
+        boolean nonDrivingNav = navigating && Steer.isNonDrivingNavSuppressed();
+        boolean nav = navigating && !nonDrivingNav;
         boolean routePreview = !nav && !nonDrivingNav && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
         if (nav && !NAV && !MAP) return Collections.emptyList();
         if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
@@ -2525,10 +2498,7 @@ public final class MobileSpeedCameras {
                 : (!Double.isNaN(spotlightFocusLng) ? spotlightFocusLng
                         : (!Double.isNaN(BlitzerApiClient.fetchedLng) ? BlitzerApiClient.fetchedLng
                                 : (lastLocation != null ? lastLocation.getLongitude() : 0.0)));
-        if (debugNavActive) {
-            anchorLat = !Double.isNaN(debugUserLat) ? debugUserLat : debugStartLat;
-            anchorLng = !Double.isNaN(debugUserLng) ? debugUserLng : debugStartLng;
-        } else if ((nav || WATCHER) && lastLocation != null) {
+        if ((nav || WATCHER) && lastLocation != null) {
             anchorLat = lastLocation.getLatitude();
             anchorLng = lastLocation.getLongitude();
         } else if (routePreview && !Double.isNaN(MapsCameraBridge.lastLiveCamLat) && !Double.isNaN(MapsCameraBridge.lastLiveCamLng)) {
@@ -2543,15 +2513,14 @@ public final class MobileSpeedCameras {
         int navRouteState = (nav || routePreview) ? (candidateRoutes.size() * 31 + lockedRouteIdx) : 0;
         MobileCamera wWake = !nav ? activeWatcherWakeCam() : null;
         String alertId = nav ? activeNavAlertCamId : (wWake != null ? wWake.id : "");
-        String dbgPrimId = (debugNavActive && debugPrimaryCam != null) ? debugPrimaryCam.id : "";
         List<WazeAlerts.Alert> waze = WazeAlerts.activeAlertsSnapshot();
         String key = System.identityHashCode(BlitzerApiClient.cached)
                 + ":" + System.identityHashCode(OsmRoadMatcher.cachedRoadTile)
-                + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
+                + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
                 + (MAP ? 1 : 0) + ":" + (hasScannedInSession ? 1 : 0) + ":" + MIN_CONFIRMS_IDX + ":" + mapAnchorEpoch + ":"
                 + (FILTER_REDLIGHT ? 1 : 0) + ":" + (POLICE ? 1 : 0) + ":" + SOURCE_MODE + ":"
                 + RENDER_MODE + ":" + MARKER_SIZE + ":" + ICON_STYLE + ":" + ICON_OVERRIDE_GEN + ":"
-                + navRouteState + ":" + qNavAlong + ":" + alertId + ":" + dbgPrimId + ":"
+                + navRouteState + ":" + qNavAlong + ":" + alertId + ":"
                 + (waze != null ? waze.size() : 0) + ":" + qAnchorLat + ":" + qAnchorLng;
         if (key.equals(memoizedMapItemsKey)) {
             return memoizedMapItems;
@@ -2566,8 +2535,8 @@ public final class MobileSpeedCameras {
         }
         memoizedMapCameras = Collections.unmodifiableList(new ArrayList<>(chosen));
         List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
-        RouteMatch activeNavRoute = (nav && !debugNavActive) ? matchUserToRoutes(anchorLat, anchorLng, currentHeading) : null;
-        List<RouteGeometry> navCandidateRoutes = (nav && !debugNavActive && activeNavRoute == null)
+        RouteMatch activeNavRoute = nav ? matchUserToRoutes(anchorLat, anchorLng, currentHeading) : null;
+        List<RouteGeometry> navCandidateRoutes = (nav && activeNavRoute == null)
                 ? candidateRoutes : Collections.emptyList();
         List<Object> out = new ArrayList<>(chosen.size());
         Map<String, Object> lists = new HashMap<>();
@@ -2580,7 +2549,7 @@ public final class MobileSpeedCameras {
             boolean onRouteHighlight = false;
             if (routePreview && !previewRoutes.isEmpty()) {
                 onRouteHighlight = isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
-            } else if (nav && !debugNavActive) {
+            } else if (nav) {
                 if (activeNavRoute != null) {
                     boolean exactFixed = isExactStationaryCamera(cam);
                     onRouteHighlight = projectPointOnRouteStrict(
@@ -2659,10 +2628,7 @@ public final class MobileSpeedCameras {
 
     private static List<MobileCamera> selectVisible(boolean nav) {
         double refLat = Double.NaN, refLng = Double.NaN;
-        if (debugNavActive) {
-            refLat = !Double.isNaN(debugUserLat) ? debugUserLat : debugStartLat;
-            refLng = !Double.isNaN(debugUserLng) ? debugUserLng : debugStartLng;
-        } else if (nav) {
+        if (nav) {
             Location l = lastLocation;
             if (l != null) {
                 refLat = l.getLatitude();
@@ -2697,9 +2663,7 @@ public final class MobileSpeedCameras {
             }
         }
 
-        List<MobileCamera> source = debugNavActive
-                ? getDebugEvaluationSnapshot(refLat, refLng)
-                : BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
+        List<MobileCamera> source = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
         if (source.isEmpty()) return Collections.emptyList();
 
         if (Double.isNaN(refLat) || Double.isNaN(refLng)) {
@@ -2720,7 +2684,7 @@ public final class MobileSpeedCameras {
         }
 
         int cap = nav ? MAX_NAV_PINS : MAX_NORMAL_PINS;
-        RouteMatch rm = (nav && !debugNavActive) ? matchUserToRoutes(refLat, refLng, currentHeading) : null;
+        RouteMatch rm = nav ? matchUserToRoutes(refLat, refLng, currentHeading) : null;
         return selectVisibleAt(source, refLat, refLng, currentHeading, nav,
                 CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX], FILTER_REDLIGHT, POLICE, rm, cap);
     }
@@ -2805,7 +2769,7 @@ public final class MobileSpeedCameras {
                 }
             }
             double distM = distMeters(lat, lng, cam.lat, cam.lng);
-            if (distM <= 8_000.0) {
+            if (distM <= 20_000.0) {
                 nearbyFallback.add(cam);
             }
         }
@@ -2831,11 +2795,11 @@ public final class MobileSpeedCameras {
      * off-route speed traps during active turn-by-turn navigation.
      */
     static boolean isNavRouteFilterActive() {
-        return navigating && !debugNavActive && (!candidateRoutes.isEmpty() || lastLocation != null);
+        return navigating && (!candidateRoutes.isEmpty() || lastLocation != null);
     }
 
     static boolean isPointOnActiveNavRoute(double camLat, double camLng, double maxAheadM, boolean exactFixed) {
-        if (!navigating || debugNavActive) return true;
+        if (!navigating) return true;
         Location cur = lastLocation;
         if (cur == null) return false;
         double lat = cur.getLatitude(), lng = cur.getLongitude();
@@ -3498,15 +3462,15 @@ public final class MobileSpeedCameras {
     }
 
     static void evaluateNavigationWarning(Location l, float speedMs, float headingDeg) {
-        if (l == null || !ON || !NAV || (!navigating && !debugNavActive)) return;
-        if (!debugNavActive && Steer.isNonDrivingNavSuppressed()) {
+        if (l == null || !ON || !NAV || !navigating) return;
+        if (Steer.isNonDrivingNavSuppressed()) {
             if (activeWarnCam != null) resetActiveNavAlert();
             return;
         }
         long now = SystemClock.elapsedRealtime();
         double lat = l.getLatitude(), lng = l.getLongitude();
-        if (!debugNavActive && (speedMs >= 1.5f || OsmRoadMatcher.lastRoadTileAttemptElapsed == 0L
-                || (now - OsmRoadMatcher.lastRoadTileAttemptElapsed) >= 15_000L)) {
+        if (speedMs >= 1.5f || OsmRoadMatcher.lastRoadTileAttemptElapsed == 0L
+                || (now - OsmRoadMatcher.lastRoadTileAttemptElapsed) >= 15_000L) {
             OsmRoadMatcher.maybeFetchRoadTileAsync(lat, lng);
         }
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
@@ -3534,9 +3498,7 @@ public final class MobileSpeedCameras {
         // Identify any alternative candidate routes that currently share our trunk before an upcoming fork
         List<RouteGeometry> sharedAltRoutes = collectSharedAltRoutes(rm, lat, lng, drivenHeading);
 
-        List<MobileCamera> snapshot = debugNavActive
-                ? getDebugEvaluationSnapshot(lat, lng)
-                : BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
+        List<MobileCamera> snapshot = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         List<MobileCamera> fallbackCandidates = new ArrayList<>();
         double[] alongOut = new double[1];
         for (int i = 0; i < snapshot.size(); i++) {
@@ -3702,7 +3664,7 @@ public final class MobileSpeedCameras {
         if (soundCooldownOk) {
             Chime.mobileCamera();
             MobileCameraOverlay.triggerRedFlash();
-            if (debugNavActive && AA_ALERTS) {
+            if (GpsSpoofer.isSpoofEnabled() && AA_ALERTS) {
                 Context app = Shapes.appContext();
                 if (app != null) {
                     try {
@@ -3953,10 +3915,7 @@ public final class MobileSpeedCameras {
     }
 
     static List<NavRoadMarker> navVisibleRoadMarkers(MapViewport vp, int maxCount) {
-        if (debugNavActive) {
-            return debugNavUpcomingMarkers(maxCount);
-        }
-        if (!ON || !NAV || !navigating || maxCount <= 0 || Steer.isNonDrivingNavSuppressed()) {
+        if (!ON || (!NAV && !MAP) || !navigating || maxCount <= 0 || Steer.isNonDrivingNavSuppressed()) {
             return Collections.emptyList();
         }
 
@@ -4040,7 +3999,7 @@ public final class MobileSpeedCameras {
      * active/nearby speed trap (and traps along candidate navigation routes) stays visible at all times.
      */
     static List<NavRoadMarker> mainMapVisibleRoadMarkers(MapViewport vp, int maxCount) {
-        if (!ON || navigating || debugNavActive || maxCount <= 0) return Collections.emptyList();
+        if (!ON || navigating || maxCount <= 0) return Collections.emptyList();
         boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
         MobileCamera wakeCam = activeWatcherWakeCam();
         if (!WATCHER && !MAP && !hasScannedInSession && wakeCam == null && !(routePreview && NAV)) {
@@ -4107,9 +4066,6 @@ public final class MobileSpeedCameras {
     }
 
     private static List<NavRoadMarker> collectNavMarkers(int maxCount, boolean extendedAhead) {
-        if (debugNavActive) {
-            return debugNavUpcomingMarkers(maxCount);
-        }
         if (!ON || !NAV || !navigating || maxCount <= 0
                 || Steer.isNonDrivingNavSuppressed()) return Collections.emptyList();
         Location l = lastLocation;
@@ -4153,536 +4109,7 @@ public final class MobileSpeedCameras {
         return out;
     }
 
-    // ---- live navigation debug simulator & projection diagnostics ------------------------
-
-    public static void requestStartDebugNav() {
-        ON = true;
-        NAV = true;
-        pendingStartDebugNav = true;
-        MobileCameraOverlay.onSettingsOrStateChanged();
-    }
-
-    static boolean consumePendingStartDebugNav() {
-        if (!pendingStartDebugNav) return false;
-        pendingStartDebugNav = false;
-        return true;
-    }
-
-    static boolean isNavOrDebugActive() {
-        return navigating || debugNavActive;
-    }
-
-    static boolean isDebugNavActive() {
-        return debugNavActive;
-    }
-
-    static boolean isDebugNavPaused() {
-        return debugNavPaused;
-    }
-
-    static boolean isDebugFreeSteer() {
-        return debugFreeSteer;
-    }
-
-    static boolean isDebugUsingLiveTraps() {
-        return debugUsingLiveTraps;
-    }
-
-    static double debugUserLat() {
-        return debugUserLat;
-    }
-
-    static double debugUserLng() {
-        return debugUserLng;
-    }
-
-    static float debugHeadingDeg() {
-        return debugHeadingDeg;
-    }
-
-    static float debugSpeedKmh() {
-        return debugSpeedKmh;
-    }
-
-    static RouteGeometry debugRouteGeometry() {
-        return debugRoute;
-    }
-
-    static int minConfirmThreshold() {
-        return CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
-    }
-
-    static List<MobileCamera> getDebugEvaluationSnapshot(double refLat, double refLng) {
-        if (!debugNavActive) {
-            return BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
-        }
-        List<MobileCamera> demo = debugDemoCams;
-        if (!debugUsingLiveTraps && !demo.isEmpty()) {
-            return demo;
-        }
-        List<MobileCamera> live = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, refLat, refLng);
-        if (demo.isEmpty()) return live;
-        List<MobileCamera> merged = new ArrayList<>(live.size() + demo.size());
-        merged.addAll(demo);
-        merged.addAll(live);
-        return merged;
-    }
-
-    private static void saveRealStateForDebug() {
-        if (debugStateSaved) return;
-        debugStateSaved = true;
-        savedRealCandidateRoutes = candidateRoutes;
-        savedRealRoutesFromSession = candidateRoutesFromSession;
-        savedRealLockedRouteIdx = lockedRouteIdx;
-        savedRealLockedRouteAlongM = lockedRouteAlongM;
-        savedRealRouteLostStreak = routeLostStreak;
-        savedRealLastLocation = lastLocation;
-        savedRealCurrentHeading = currentHeading;
-        savedRealCurrentSpeedMs = currentSpeedMs;
-        savedRealApproaches = new HashMap<>(approaches);
-        savedRealAudioAlerted = new HashMap<>(audioAlerted);
-    }
-
-    private static void restoreRealStateAfterDebug() {
-        if (!debugStateSaved) return;
-        debugStateSaved = false;
-        candidateRoutes = savedRealCandidateRoutes;
-        candidateRoutesFromSession = savedRealRoutesFromSession;
-        lockedRouteIdx = savedRealLockedRouteIdx;
-        lockedRouteAlongM = savedRealLockedRouteAlongM;
-        routeLostStreak = savedRealRouteLostStreak;
-        lastLocation = savedRealLastLocation;
-        currentHeading = savedRealCurrentHeading;
-        currentSpeedMs = savedRealCurrentSpeedMs;
-        approaches.clear();
-        if (savedRealApproaches != null) {
-            approaches.putAll(savedRealApproaches);
-            savedRealApproaches = null;
-        }
-        audioAlerted.clear();
-        if (savedRealAudioAlerted != null) {
-            audioAlerted.putAll(savedRealAudioAlerted);
-            savedRealAudioAlerted = null;
-        }
-    }
-
-    static void startDebugNav(ViewGroup decor) {
-        if (navigating) return;
-        MapViewport vp = readMapViewport(decor);
-        double anchorLat = vp != null ? vp.lat : (lastLocation != null ? lastLocation.getLatitude() : 52.52000);
-        double anchorLng = vp != null ? vp.lng : (lastLocation != null ? lastLocation.getLongitude() : 13.40500);
-        float initHeading = vp != null ? vp.bearing : 0f;
-        startDebugNavAt(anchorLat, anchorLng, initHeading);
-    }
-
-    static void startDebugNavAt(double anchorLat, double anchorLng, float initHeading) {
-        if (navigating) return;
-        saveRealStateForDebug();
-        debugStartLat = anchorLat;
-        debugStartLng = anchorLng;
-        debugHeadingDeg = ((initHeading % 360f) + 360f) % 360f;
-        debugSpeedKmh = 72f;
-        debugNavPaused = false;
-        debugFreeSteer = false;
-        debugNextJumpIdx = 0;
-        debugNavStartedElapsed = SystemClock.elapsedRealtime();
-        debugNavActive = true;
-        rebuildDebugNavScenario();
-        invalidateAndRefreshMapPins();
-        MobileCameraOverlay.onSettingsOrStateChanged();
-    }
-
-    static void stopDebugNav() {
-        if (!debugNavActive && !pendingStartDebugNav) return;
-        pendingStartDebugNav = false;
-        debugNavActive = false;
-        debugNavPaused = false;
-        debugFreeSteer = false;
-        debugNavStartedElapsed = 0L;
-        debugRoute = null;
-        debugDemoCams = Collections.emptyList();
-        debugRouteTraps = Collections.emptyList();
-        debugPrimaryCam = null;
-        debugSecondaryCam = null;
-        resetActiveNavAlert();
-        restoreRealStateAfterDebug();
-        invalidateAndRefreshMapPins();
-        MobileCameraOverlay.onExitedDebugNavigation();
-    }
-
-    static void restartDebugNav() {
-        if (!debugNavActive) return;
-        debugNavPaused = false;
-        debugFreeSteer = false;
-        debugAlongM = 0.0;
-        debugNextJumpIdx = 0;
-        approaches.clear();
-        audioAlerted.clear();
-        resetActiveNavAlert();
-        if (debugRoute != null) {
-            candidateRoutes = Collections.singletonList(debugRoute);
-            candidateRoutesFromSession = true;
-        }
-        lockedRouteIdx = debugRoute != null ? 0 : -1;
-        lockedRouteAlongM = 0.0;
-        routeLostStreak = 0;
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        debugLastEvalMs = 0L;
-        syncDebugCarFromRoute();
-        evaluateDebugStepNow();
-        invalidateAndRefreshMapPins();
-    }
-
-    static void toggleDebugNavPause() {
-        if (!debugNavActive) return;
-        debugNavPaused = !debugNavPaused;
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        MobileCameraOverlay.onSettingsOrStateChanged();
-    }
-
-    static void toggleDebugFreeSteer() {
-        if (!debugNavActive) return;
-        debugFreeSteer = !debugFreeSteer;
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        debugLastEvalMs = 0L;
-        if (debugFreeSteer) {
-            candidateRoutes = Collections.emptyList();
-            lockedRouteIdx = -1;
-            lockedRouteAlongM = 0.0;
-            routeLostStreak = 0;
-        } else if (debugRoute != null) {
-            candidateRoutes = Collections.singletonList(debugRoute);
-            candidateRoutesFromSession = true;
-            RouteMatch rm = matchUserToRoutes(debugUserLat, debugUserLng, debugHeadingDeg);
-            if (rm != null) {
-                debugAlongM = rm.alongM;
-            } else {
-                syncDebugCarFromRoute();
-            }
-        }
-        evaluateDebugStepNow();
-        invalidateAndRefreshMapPins();
-    }
-
-    static void steerDebugNav(float deltaDeg) {
-        if (!debugNavActive) return;
-        if (!debugFreeSteer) {
-            debugFreeSteer = true;
-            candidateRoutes = Collections.emptyList();
-            lockedRouteIdx = -1;
-            lockedRouteAlongM = 0.0;
-            routeLostStreak = 0;
-        }
-        debugHeadingDeg = ((debugHeadingDeg + deltaDeg) % 360f + 360f) % 360f;
-        debugLastEvalMs = 0L;
-        evaluateDebugStepNow();
-    }
-
-    static void adjustDebugNavSpeed(float deltaKmh) {
-        debugSpeedKmh = Math.max(30f, Math.min(180f, debugSpeedKmh + deltaKmh));
-    }
-
-    static void cycleDebugNavScenario() {
-        if (!debugNavActive) return;
-        debugNavScenarioIdx = (debugNavScenarioIdx + 1) & 1;
-        debugFreeSteer = false;
-        rebuildDebugNavScenario();
-        invalidateAndRefreshMapPins();
-    }
-
-    static void jumpToNextDebugTrap() {
-        if (!debugNavActive || debugRoute == null || debugRouteTraps.isEmpty()) return;
-        int idx = debugNextJumpIdx % debugRouteTraps.size();
-        debugNextJumpIdx = (idx + 1) % debugRouteTraps.size();
-        MobileCamera target = debugRouteTraps.get(idx);
-        RouteProjection proj = debugRoute.projectAhead(target.lat, target.lng, 0.0, debugRoute.totalLengthM);
-        if (proj != null) {
-            double jumpAlong = proj.alongM - 560.0;
-            if (jumpAlong < 0.0) jumpAlong += debugRoute.totalLengthM;
-            debugAlongM = jumpAlong % debugRoute.totalLengthM;
-        }
-        debugFreeSteer = false;
-        debugNavPaused = false;
-        candidateRoutes = Collections.singletonList(debugRoute);
-        candidateRoutesFromSession = true;
-        lockedRouteIdx = 0;
-        lockedRouteAlongM = debugAlongM;
-        routeLostStreak = 0;
-        approaches.clear();
-        audioAlerted.remove(target.id);
-        resetActiveNavAlert();
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        debugLastEvalMs = 0L;
-        syncDebugCarFromRoute();
-        evaluateDebugStepNow();
-        invalidateAndRefreshMapPins();
-    }
-
-    private static void rebuildDebugNavScenario() {
-        long nowWall = System.currentTimeMillis();
-        double originLat = !Double.isNaN(debugStartLat) ? debugStartLat : 52.52000;
-        double originLng = !Double.isNaN(debugStartLng) ? debugStartLng : 13.40500;
-        debugStartLat = originLat;
-        debugStartLng = originLng;
-
-        approaches.clear();
-        audioAlerted.clear();
-        resetActiveNavAlert();
-
-        List<MobileCamera> livePicked = new ArrayList<>(3);
-        if (debugNavScenarioIdx == 0) {
-            List<MobileCamera> allLive = BlitzerApiClient.withLiveExternalSources(
-                    BlitzerApiClient.cached, originLat, originLng);
-            for (int i = 0; i < allLive.size(); i++) {
-                MobileCamera c = allLive.get(i);
-                double d = distMeters(originLat, originLng, c.lat, c.lng);
-                if (d < 80.0 || d > 8_000.0) continue;
-                livePicked.add(c);
-            }
-            if (livePicked.size() > 1) {
-                for (int i = 0; i < livePicked.size() - 1; i++) {
-                    for (int j = i + 1; j < livePicked.size(); j++) {
-                        double di = distMeters(originLat, originLng, livePicked.get(i).lat, livePicked.get(i).lng);
-                        double dj = distMeters(originLat, originLng, livePicked.get(j).lat, livePicked.get(j).lng);
-                        if (dj < di) {
-                            MobileCamera tmp = livePicked.get(i);
-                            livePicked.set(i, livePicked.get(j));
-                            livePicked.set(j, tmp);
-                        }
-                    }
-                }
-            }
-            if (livePicked.size() > 3) {
-                livePicked = new ArrayList<>(livePicked.subList(0, 3));
-            }
-        }
-
-        if (!livePicked.isEmpty()) {
-            debugUsingLiveTraps = true;
-            debugDemoCams = Collections.emptyList();
-            debugRouteTraps = livePicked;
-
-            // Build a smooth route starting 620 m before the first live trap and extending 220 m past the last
-            MobileCamera first = livePicked.get(0);
-            double approachBrg = bearingDeg(originLat, originLng, first.lat, first.lng);
-            double[] leadStart = offsetGeo(first.lat, first.lng, (approachBrg + 180.0) % 360.0, 620.0);
-            MobileCamera last = livePicked.get(livePicked.size() - 1);
-            double exitBrg = livePicked.size() >= 2
-                    ? bearingDeg(livePicked.get(livePicked.size() - 2).lat, livePicked.get(livePicked.size() - 2).lng, last.lat, last.lng)
-                    : approachBrg;
-            double[] exitPt = offsetGeo(last.lat, last.lng, exitBrg, 240.0);
-
-            int wpCount = 2 + livePicked.size();
-            double[] pts = new double[wpCount * 2];
-            pts[0] = leadStart[0];
-            pts[1] = leadStart[1];
-            for (int i = 0; i < livePicked.size(); i++) {
-                pts[(i + 1) * 2] = livePicked.get(i).lat;
-                pts[(i + 1) * 2 + 1] = livePicked.get(i).lng;
-            }
-            pts[(wpCount - 1) * 2] = exitPt[0];
-            pts[(wpCount - 1) * 2 + 1] = exitPt[1];
-            debugRoute = RouteGeometry.fromPolyline(pts);
-            debugPrimaryCam = livePicked.get(0);
-            debugSecondaryCam = livePicked.size() > 1 ? livePicked.get(1) : null;
-        } else {
-            // Mixed demo rectangular circuit with 90° turns + 4 trap types + 1 off-route decoy (48 m aside)
-            debugUsingLiveTraps = false;
-            double brg0 = debugHeadingDeg;
-            double[] c0 = offsetGeo(originLat, originLng, brg0, 0.0);
-            double[] c1 = offsetGeo(c0[0], c0[1], brg0, 860.0);
-            double[] c2 = offsetGeo(c1[0], c1[1], (brg0 + 90.0) % 360.0, 740.0);
-            double[] c3 = offsetGeo(c2[0], c2[1], (brg0 + 180.0) % 360.0, 860.0);
-            double[] pts = new double[]{
-                    c0[0], c0[1],
-                    c1[0], c1[1],
-                    c2[0], c2[1],
-                    c3[0], c3[1],
-                    c0[0], c0[1]
-            };
-            debugRoute = RouteGeometry.fromPolyline(pts);
-
-            double[] pMobile = offsetGeo(c0[0], c0[1], brg0, 560.0);
-            double[] pDecoyBase = offsetGeo(c0[0], c0[1], brg0, 340.0);
-            double[] pDecoy = offsetGeo(pDecoyBase[0], pDecoyBase[1], (brg0 + 90.0) % 360.0, 48.0);
-            double[] pTrailer = offsetGeo(c1[0], c1[1], (brg0 + 90.0) % 360.0, 430.0);
-            double[] pFixed = offsetGeo(c2[0], c2[1], (brg0 + 180.0) % 360.0, 460.0);
-            double[] pRedlight = offsetGeo(c3[0], c3[1], (brg0 + 270.0) % 360.0, 410.0);
-
-            MobileCamera mCam = new MobileCamera("debug:mobile", pMobile[0], pMobile[1],
-                    KIND_MOBILE_SPEED, "50 km/h", 50, "Test Hauptstra\u00DFe", 4,
-                    nowWall - 6 * 60_000L, nowWall - 2 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
-            MobileCamera dCam = new MobileCamera("debug:decoy", pDecoy[0], pDecoy[1],
-                    KIND_MOBILE_SPEED, "30 km/h", 30, I18n.tr("Off-route side street", "Nebenstra\u00DFe (abseits)"), 3,
-                    nowWall - 9 * 60_000L, nowWall - 3 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
-            MobileCamera tCam = new MobileCamera("debug:trailer", pTrailer[0], pTrailer[1],
-                    KIND_TRAILER, "70 km/h", 70, "Test Ringstra\u00DFe", 9,
-                    nowWall - 18 * 60_000L, nowWall - 4 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
-            MobileCamera fCam = new MobileCamera("debug:fixed", pFixed[0], pFixed[1],
-                    KIND_FIXED_SPEED, "100 km/h", 100, "Test A100", 12,
-                    nowWall - 60 * 60_000L, nowWall - 10 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
-            MobileCamera rCam = new MobileCamera("debug:redlight", pRedlight[0], pRedlight[1],
-                    KIND_MOBILE_REDLIGHT, "50 km/h", 50, "Test Kreuzung", 5,
-                    nowWall - 12 * 60_000L, nowWall - 3 * 60_000L, "Simulation", ORIGIN_BLITZER, nowWall);
-
-            List<MobileCamera> onRouteList = new ArrayList<>(4);
-            onRouteList.add(mCam);
-            onRouteList.add(tCam);
-            onRouteList.add(fCam);
-            onRouteList.add(rCam);
-            debugRouteTraps = onRouteList;
-
-            List<MobileCamera> allDemo = new ArrayList<>(5);
-            allDemo.add(mCam);
-            allDemo.add(dCam);
-            allDemo.add(tCam);
-            allDemo.add(fCam);
-            allDemo.add(rCam);
-            debugDemoCams = allDemo;
-            debugPrimaryCam = mCam;
-            debugSecondaryCam = tCam;
-        }
-
-        debugAlongM = 0.0;
-        debugNextJumpIdx = 1 % Math.max(1, debugRouteTraps.size());
-        debugInitialDistM = 1000.0;
-        if (debugRoute != null) {
-            candidateRoutes = Collections.singletonList(debugRoute);
-            candidateRoutesFromSession = true;
-        } else {
-            candidateRoutes = Collections.emptyList();
-        }
-        lockedRouteIdx = debugRoute != null ? 0 : -1;
-        lockedRouteAlongM = 0.0;
-        routeLostStreak = 0;
-        debugLastStepMs = SystemClock.elapsedRealtime();
-        debugLastEvalMs = 0L;
-        syncDebugCarFromRoute();
-        evaluateDebugStepNow();
-    }
-
-    private static void syncDebugCarFromRoute() {
-        RouteGeometry rg = debugRoute;
-        if (rg == null || rg.totalLengthM <= 1.0) {
-            debugUserLat = debugStartLat;
-            debugUserLng = debugStartLng;
-            return;
-        }
-        double clamped = Math.max(0.0, Math.min(rg.totalLengthM - 1.0, debugAlongM));
-        double[] pos = rg.pointAtAlong(clamped);
-        if (pos != null) {
-            debugUserLat = pos[0];
-            debugUserLng = pos[1];
-        }
-        double[] ahead = rg.pointAtAlong(Math.min(rg.totalLengthM, clamped + 18.0));
-        if (pos != null && ahead != null && distMeters(pos[0], pos[1], ahead[0], ahead[1]) >= 2.0) {
-            debugHeadingDeg = (float) bearingDeg(pos[0], pos[1], ahead[0], ahead[1]);
-        }
-    }
-
-    static void stepDebugNavSimulation() {
-        if (!debugNavActive) return;
-        long now = SystemClock.elapsedRealtime();
-        if (debugLastStepMs == 0L) debugLastStepMs = now;
-        long dtMs = Math.max(0L, Math.min(200L, now - debugLastStepMs));
-        debugLastStepMs = now;
-
-        if (!debugNavPaused && dtMs > 0L) {
-            double speedMs = debugSpeedKmh / 3.6;
-            double stepM = speedMs * (dtMs / 1000.0);
-            if (debugFreeSteer || debugRoute == null) {
-                double[] next = offsetGeo(debugUserLat, debugUserLng, debugHeadingDeg, stepM);
-                debugUserLat = next[0];
-                debugUserLng = next[1];
-            } else {
-                debugAlongM += stepM;
-                if (debugAlongM >= debugRoute.totalLengthM - 1.0) {
-                    debugAlongM = 0.0;
-                    approaches.clear();
-                    audioAlerted.clear();
-                    lockedRouteAlongM = 0.0;
-                    resetActiveNavAlert();
-                }
-                syncDebugCarFromRoute();
-            }
-        }
-
-        if (debugLastEvalMs == 0L || (now - debugLastEvalMs) >= 180L) {
-            debugLastEvalMs = now;
-            evaluateDebugStepNow();
-        }
-    }
-
-    private static void evaluateDebugStepNow() {
-        if (!debugNavActive || Double.isNaN(debugUserLat) || Double.isNaN(debugUserLng)) return;
-        float speedMs = debugNavPaused ? 0f : (debugSpeedKmh / 3.6f);
-        Location simLoc = new Location("debug-drive");
-        simLoc.setLatitude(debugUserLat);
-        simLoc.setLongitude(debugUserLng);
-        simLoc.setSpeed(speedMs);
-        simLoc.setBearing(debugHeadingDeg);
-        simLoc.setAccuracy(4.0f);
-        simLoc.setTime(System.currentTimeMillis());
-        simLoc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
-
-        lastLocation = simLoc;
-        currentHeading = debugHeadingDeg;
-        currentSpeedMs = speedMs;
-        evaluateNavigationWarning(simLoc, debugSpeedKmh / 3.6f, debugHeadingDeg);
-    }
-
-    static MapViewport readDebugNavViewport(int w, int h, float density) {
-        double uLat = Double.isNaN(debugUserLat) ? debugStartLat : debugUserLat;
-        double uLng = Double.isNaN(debugUserLng) ? debugStartLng : debugUserLng;
-        double[] camTarget = offsetGeo(uLat, uLng, debugHeadingDeg, 75.0);
-        return new MapViewport(camTarget[0], camTarget[1], 16.4f, debugHeadingDeg, 52.0f, w, h, density, true, "debugSim");
-    }
-
-    private static List<NavRoadMarker> debugNavUpcomingMarkers(int maxCount) {
-        if (!debugNavActive || maxCount <= 0) return Collections.emptyList();
-        double uLat = Double.isNaN(debugUserLat) ? debugStartLat : debugUserLat;
-        double uLng = Double.isNaN(debugUserLng) ? debugStartLng : debugUserLng;
-        List<MobileCamera> snap = getDebugEvaluationSnapshot(uLat, uLng);
-        if (snap.isEmpty()) return Collections.emptyList();
-        List<NavRoadMarker> out = new ArrayList<>(Math.min(maxCount, snap.size()));
-        MobileCamera active = activeWarnCam;
-        if (active != null && activeWarnPassedAtElapsed == 0L) {
-            out.add(new NavRoadMarker(active, Math.max(0.0, activeWarnLastDistM), true));
-        }
-        for (int i = 0; i < snap.size() && out.size() < maxCount; i++) {
-            MobileCamera c = snap.get(i);
-            if (active != null && active.id.equals(c.id)) continue;
-            double d = distMeters(uLat, uLng, c.lat, c.lng);
-            if (d > 2_200.0) continue;
-            boolean onRoute = !debugFreeSteer && !"debug:decoy".equals(c.id);
-            out.add(new NavRoadMarker(c, d, onRoute));
-        }
-        return out;
-    }
-
-    static String debugNavStatusLine() {
-        if (!debugNavActive) return "";
-        String src = debugUsingLiveTraps
-                ? I18n.tr("Live", "Echt")
-                : I18n.tr("Demo", "Demo");
-        String steer = debugFreeSteer
-                ? I18n.tr("FREE", "FREI")
-                : I18n.tr("AUTO", "AUTO");
-        MobileCamera active = activeWarnCam;
-        String alertPart;
-        if (active != null) {
-            if (activeWarnPassedAtElapsed > 0L) {
-                alertPart = I18n.tr("Passed", "Vorbei");
-            } else {
-                long m = Math.max(0L, Math.round(activeWarnLastDistM));
-                alertPart = shortKindTag(active) + " " + m + " m";
-            }
-        } else {
-            alertPart = I18n.tr("Scanning", "Aktiv");
-        }
-        return String.format(Locale.ROOT, "%s · %s · %s · %d km/h",
-                src, steer, alertPart, Math.round(debugSpeedKmh));
-    }
+    // ---- geo & developer projection diagnostics ----------------------------------------
 
     private static String shortKindTag(MobileCamera c) {
         if (c == null) return I18n.tr("Trap", "Blitzer");
@@ -5084,7 +4511,7 @@ public final class MobileSpeedCameras {
     }
 
     private static void prefetchCandidateRoutesForPreview() {
-        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive) {
+        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating) {
             return;
         }
         long nowElapsed = SystemClock.elapsedRealtime();
@@ -5170,7 +4597,7 @@ public final class MobileSpeedCameras {
         lastLocation = l;
         long nowElapsed = SystemClock.elapsedRealtime();
         float spd = l.hasSpeed() ? l.getSpeed() : 0f;
-        if (ON && WATCHER && !navigating && !debugNavActive) {
+        if (ON && WATCHER && !navigating) {
             updateWatcherMotionAndProximity(l, spd, nowElapsed);
         }
         if (!watcherSleeping && (wasNull || BlitzerApiClient.fetchedAtElapsed == 0L || (nowElapsed - lastLocationPollCheckElapsed) >= 15_000L)) {
@@ -5180,13 +4607,13 @@ public final class MobileSpeedCameras {
         if (wasNull && MAP && !BlitzerApiClient.cached.isEmpty()) {
             refreshMapIfNeeded(false);
         }
-        if (ON && WATCHER && !watcherSleeping && !navigating && !debugNavActive && (!l.hasAccuracy() || l.getAccuracy() <= 90f)) {
+        if (ON && WATCHER && !watcherSleeping && !navigating && (!l.hasAccuracy() || l.getAccuracy() <= 90f)) {
             float brg = (l.hasBearing() && spd >= 1.8f) ? l.getBearing() : currentHeading;
             evaluateWatcherProximity(l, spd > 0f ? spd : currentSpeedMs, brg);
         }
     }
 
-    private static void located(Location l) {
+    static void located(Location l) {
         if (l == null) return;
         lastLocation = l;
         lastLocatedElapsed = SystemClock.elapsedRealtime();
@@ -5246,7 +4673,7 @@ public final class MobileSpeedCameras {
                 evaluateNavigationWarning(l, speed, currentHeading);
             }
         } else {
-            if (WATCHER && !debugNavActive) {
+            if (WATCHER) {
                 updateWatcherMotionAndProximity(l, speed, nowElapsed);
                 if (!watcherSleeping) {
                     evaluateWatcherProximity(l, speed, currentHeading);
@@ -5281,7 +4708,7 @@ public final class MobileSpeedCameras {
     }
 
     private static void evaluateWatcherProximity(Location l, float speedMs, float headingDeg) {
-        if (!ON || !WATCHER || navigating || debugNavActive || l == null) return;
+        if (!ON || !WATCHER || navigating || l == null) return;
         Context c = Shapes.appContext();
         if (c == null) return;
 
@@ -5711,7 +5138,7 @@ public final class MobileSpeedCameras {
 
     private static final class DelayedNavRefreshRunnable implements Runnable {
         @Override public void run() {
-            if (isNavOrDebugActive() && ON && NAV) {
+            if (navigating && ON && NAV) {
                 invalidateAndRefreshMapPins();
             }
         }
@@ -5796,7 +5223,7 @@ public final class MobileSpeedCameras {
                 if (pendingForcePoll) {
                     pendingForcePoll = false;
                     schedulePoll(true);
-                } else if (!navigating && !debugNavActive && Steer.sessionOpen()
+                } else if (!navigating && Steer.sessionOpen()
                         && ON && (MAP || NAV || WATCHER)) {
                     MAIN.postDelayed(new PreviewPrefetchFollowupRunnable(), 2_600L);
                 }
@@ -5850,12 +5277,6 @@ public final class MobileSpeedCameras {
         }
         @Override public void onActivityPaused(Activity a) {
             resumed = Math.max(0, resumed - 1);
-            if (debugNavActive && a != null && "com.google.android.maps.MapsActivity".equals(a.getClass().getName())) {
-                long started = debugNavStartedElapsed;
-                if (started == 0L || (SystemClock.elapsedRealtime() - started) > 500L) {
-                    stopDebugNav();
-                }
-            }
             listen();
             MobileCameraOverlay.onActivityPaused(a);
         }

@@ -3,8 +3,8 @@
 import "./misc.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle,
-  NEG_WORD, clock } from "../core.js";
+import { esc, SECTIONS, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle, NEG_WORD,
+  clock } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, ENGINE, autoCrop, setScKey, cropOf, setScDrawing, fitDev,
   scSide, setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone,
@@ -13,6 +13,7 @@ import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage } from "../list-menu.js";
 import { sameVal } from "../list-controls.js";
+import { stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ section order with the new ones
 {
@@ -142,10 +143,14 @@ function playScenario(k, prevValue) {
   const canvas = $("canvas"); const stick = $("stick");
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
-  if (!scClose && (stick.hidden || stick.classList.contains("noscene"))) {
-    stick.hidden = false; stick.classList.remove("noscene"); $("stage").innerHTML = `<div style="height:320px"></div>`;
-    scClose = () => { if (!SCENES[section]) { stick.hidden = !grouped; stick.classList.add("noscene"); $("stage").innerHTML = ""; } };
+  // (it eases open and shut: stageEase, select.js)
+  const shutting = stick.classList.contains("stageshut"), opens = !scClose && (shutting || stick.hidden || stick.classList.contains("noscene"));
+  if (opens) {
+    stick.hidden = false; stick.classList.remove("noscene", "stageshut"); $("stage").innerHTML = `<div style="height:320px"></div>`;
+    scClose = () => { if (!SCENES[section]) stageShut(); };
   }
+  // (after the comparison is drawn: it is measured in the preview at its full height)
+  const easeOpen = () => { if (opens && scClose) stageEase(shutting ? document.querySelector(".stagebox").offsetHeight : 0); };
   // the comparison draws inside the preview as it is: the preview area never grows for it
   canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
   canvas.classList.add("show");
@@ -214,7 +219,7 @@ function playScenario(k, prevValue) {
     clock.after("scenario", (first ? SC_FADE : 0) + SC_TOTAL, () => round(false));
   };
   const start = () => { if (draw() !== false) round(true); };
-  if (!ask) return start();
+  if (!ask) { start(); easeOpen(); return; }
   // the default side is drawn as its first frame and held; the other side waits, empty, until a
   // choice is picked on the setting's pills in the list (which plays the comparison)
   // the default side plays its whole story and stays on its last frame (it used to freeze on its first
@@ -224,7 +229,7 @@ function playScenario(k, prevValue) {
     let drew; askOnly = true; try { drew = draw(); } finally { askOnly = false; }
     if (drew !== false) clock.after("scenario", slot, askRound);
   };
-  askRound();
+  askRound(); easeOpen();
   document.querySelectorAll(`#list [data-row="${k}"] .ctl .opt`).forEach(o => { o.classList.remove("nudge7"); void o.offsetWidth; o.classList.add("nudge7"); });
 }
 let scClose = null;

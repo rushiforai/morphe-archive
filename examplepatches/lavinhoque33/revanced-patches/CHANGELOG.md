@@ -1,5 +1,24 @@
 ## Unreleased
 
+## [1.76.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.75.0...v1.76.0) (2026-12-25)
+
+### Bug Fixes
+
+* **YouTube and YouTube Music – GmsCore support:** Explain which MicroG to install, and offer its download page,
+  instead of closing when the MicroG the app was patched for is not installed.
+* **YouTube – Theme:** Use the selected background color on every Home video card, not only the first one.
+* **YouTube – Home:** Keep the Add to queue button, the glass badges and "Tap & hold to open video menu" working
+  on the video cards that lost them while the feed was scrolled.
+* **YouTube – Home:** In the Classic feed card layout, show the Watch later button and the glass badges, and open
+  the video menu with tap and hold, also when the Add to queue button on thumbnails is turned off.
+* **YouTube – Feed:** "Tap & hold to open video menu" also opens the menu of a video whose title is below the
+  screen edge, such as in Subscriptions and Search, instead of playing the video.
+* **YouTube – Player menu:** Scroll the whole menu in fullscreen, so every item can be reached when RVX items
+  are in it.
+* **YouTube – Video quality:** In fullscreen, show the old quality menu as a panel instead of covering the player,
+  and keep the RVX quality dialog inside the screen.
+* **YouTube and YouTube Music – Settings:** Fade the row highlight after a tap on devices where it stayed lit.
+
 ## [1.75.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.74.0...v1.75.0) (2026-12-24)
 
 ### Features

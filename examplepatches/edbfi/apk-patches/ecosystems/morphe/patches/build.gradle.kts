@@ -48,11 +48,10 @@ dependencies {
     testImplementation(libs.junit)
     // CatalogExportTest needs reflection for the Kotlin type names of patch options.
     testRuntimeOnly(kotlin("reflect"))
-    testRuntimeOnly(libs.junit.vintage)
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnit()
     // Load the bundle the way Morphe Manager and the CLI do: from the built file.
     val bundle = tasks.jar.flatMap { it.archiveFile }
     inputs.file(bundle)

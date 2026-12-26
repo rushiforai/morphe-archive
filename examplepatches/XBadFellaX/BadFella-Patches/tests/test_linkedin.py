@@ -76,42 +76,14 @@ class LinkedInCatalogTests(unittest.TestCase):
         self.assertEqual(set(self.patches.keys()), EXPECTED_LINKEDIN_PATCHES)
         self.assertEqual(len(self.patches), 37)
 
-    def test_reviewed_targets_and_version_agnosticism(self):
+    def test_reviewed_rolling_targets(self):
+        expected = [("4.1.1284", 219200), ("4.1.1287", 219500), ("4.1.1288", 219600)]
         for name, patch in self.patches.items():
             targets = patch["compatiblePackages"][0]["targets"]
-            # The dev source can temporarily advertise the last clean stable bundle.
-            published_stable = self.catalog["version"] == "1.6.0" and len(targets) == 6
-            self.assertEqual(len(targets), 6 if published_stable else 11)
-            self.assertEqual(targets[0]["version"], "4.1.1267")
-            self.assertEqual(targets[1]["version"], "4.1.1271")
-            self.assertEqual(set(targets[1]["versionCodes"].values()), {217900})
-            self.assertFalse(targets[1]["isExperimental"])
-            self.assertEqual(targets[2]["version"], "4.1.1272")
-            self.assertEqual(set(targets[2]["versionCodes"].values()), {218000})
-            self.assertFalse(targets[2]["isExperimental"])
-            self.assertEqual(targets[3]["version"], "4.1.1275")
-            self.assertEqual(set(targets[3]["versionCodes"].values()), {218300})
-            self.assertFalse(targets[3]["isExperimental"])
-            self.assertEqual(targets[4]["version"], "4.1.1276")
-            self.assertEqual(set(targets[4]["versionCodes"].values()), {218400})
-            self.assertFalse(targets[4]["isExperimental"])
-            if not published_stable:
-                self.assertEqual(targets[5]["version"], "4.1.1278")
-                self.assertEqual(set(targets[5]["versionCodes"].values()), {218600})
-                self.assertFalse(targets[5]["isExperimental"])
-                self.assertEqual(targets[6]["version"], "4.1.1280")
-                self.assertEqual(set(targets[6]["versionCodes"].values()), {218800})
-                self.assertFalse(targets[6]["isExperimental"])
-                self.assertEqual(targets[7]["version"], "4.1.1281")
-                self.assertEqual(set(targets[7]["versionCodes"].values()), {218900})
-                self.assertFalse(targets[7]["isExperimental"])
-                for index, version, build in ((8, "4.1.1282.1", 219001), (9, "4.1.1284", 219200)):
-                    self.assertEqual(targets[index]["version"], version)
-                    self.assertEqual(set(targets[index]["versionCodes"].values()), {build})
-                    self.assertFalse(targets[index]["isExperimental"])
-            # The last target is the experimental wildcard for future version support.
-            self.assertIsNone(targets[-1]["version"])
-            self.assertTrue(targets[-1]["isExperimental"])
+            self.assertEqual([(t["version"], next(iter(t["versionCodes"].values()))) for t in targets], expected, name)
+            for target in targets:
+                self.assertEqual(len(set(target["versionCodes"].values())), 1, name)
+                self.assertFalse(target["isExperimental"], name)
 
     def test_default_patches(self):
         for name, patch in self.patches.items():
@@ -131,13 +103,8 @@ class LinkedInSourceTests(unittest.TestCase):
     def test_constants_and_compatibility(self):
         constants_kt = (PATCHES_DIR / "shared/Constants.kt").read_text(encoding="utf-8")
         self.assertIn('"com.linkedin.android"', constants_kt)
-        self.assertIn('"4.1.1271"', constants_kt)
-        self.assertIn('versionCode = 217900', constants_kt)
-        self.assertIn('"4.1.1272"', constants_kt)
-        self.assertIn('versionCode = 218000', constants_kt)
-        self.assertIn('"4.1.1275"', constants_kt)
-        self.assertIn('versionCode = 218300', constants_kt)
-        self.assertIn('isExperimental = true', constants_kt)
+        self.assertIn('"4.1.1288"', constants_kt)
+        self.assertIn('versionCode = 219600', constants_kt)
         self.assertIn('EXTENSION_PACKAGE = "Lapp/badfella/extension/linkedin"', constants_kt)
 
     def test_shared_sdui_component_filter_patch(self):

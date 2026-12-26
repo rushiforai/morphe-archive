@@ -35,8 +35,8 @@ public final class DjSettings {
 
     public enum Frequency {
         EVERY_TRACK("Cada canción (muy activo)", "Every track (very active)", 1, 8_000L, 45_000L),
-        VERY_FREQUENT("Cada 2 canciones (~1 min · recomendado)", "Every 2 tracks (~1 min · recommended)", 2, 45_000L, 70_000L),
-        FREQUENT("Cada 3 canciones (~2 min)", "Every 3 tracks (~2 min)", 3, 95_000L, 105_000L),
+        VERY_FREQUENT("Cada 2 canciones (~1 min)", "Every 2 tracks (~1 min)", 2, 45_000L, 70_000L),
+        FREQUENT("Cada 3 canciones (~2 min · recomendado)", "Every 3 tracks (~2 min · recommended)", 3, 95_000L, 105_000L),
         MODERATE("Cada 4 canciones (~4 min)", "Every 4 tracks (~4 min)", 4, 180_000L, 150_000L),
         SMART("Inteligente (3–5 canciones · ~5 min)", "Smart (3–5 tracks · ~5 min)", 3, 240_000L, 180_000L),
         OCCASIONAL("Ocasional (~6 canciones · ~10 min)", "Occasional (~6 tracks · ~10 min)", 6, 540_000L, 300_000L),
@@ -67,7 +67,102 @@ public final class DjSettings {
                     if (f.name().equalsIgnoreCase(name)) return f;
                 }
             }
-            return VERY_FREQUENT;
+            return FREQUENT;
+        }
+    }
+
+    /** Controls how rarely (if ever) the DJ speaks the listener's name. */
+    public enum NameFrequency {
+        OFF("Nunca (no decir mi nombre)", "Never (skip my name)", 999_999, Long.MAX_VALUE),
+        RARE("Muy raro (cada ~12 locuciones y 20 min · recomendado)", "Very rare (every ~12 remarks & 20 min · recommended)", 12, 20 * 60_000L),
+        OCCASIONAL("Ocasional (cada ~7 locuciones y 12 min)", "Occasional (every ~7 remarks & 12 min)", 7, 12 * 60_000L);
+
+        public final String labelEs;
+        public final String labelEn;
+        public final int minRemarksBetween;
+        public final long minIntervalMs;
+
+        NameFrequency(String labelEs, String labelEn, int minRemarksBetween, long minIntervalMs) {
+            this.labelEs = labelEs;
+            this.labelEn = labelEn;
+            this.minRemarksBetween = minRemarksBetween;
+            this.minIntervalMs = minIntervalMs;
+        }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
+        public String shortLabel() {
+            switch (this) {
+                case OFF: return DjI18n.t("Nunca", "Never");
+                case OCCASIONAL: return DjI18n.t("Ocasional", "Occasional");
+                case RARE:
+                default: return DjI18n.t("Muy raro", "Very rare");
+            }
+        }
+
+        public static NameFrequency fromName(String name) {
+            if (name != null) {
+                for (NameFrequency nf : values()) {
+                    if (nf.name().equalsIgnoreCase(name)) return nf;
+                }
+            }
+            return RARE;
+        }
+    }
+
+    /** Distinct DJ host personalities shaping both LLM Brain scripts, local script pool, and voice direction. */
+    public enum HostPersona {
+        NATURAL("Natural / Pana", "Natural / Friend",
+                "Natural, laid-back friend on the mic with genuine taste and zero radio clichés.",
+                "Pana cercano y auténtico con buen oído musical, conversacional y cero clichés de locutor radial."),
+        LATE_NIGHT("Cabina Nocturna", "Late-Night",
+                "Intimate, unhurried late-night FM storyteller with warm poetic restraint.",
+                "Locutor nocturno íntimo, sereno y reflexivo; frases suaves, sin afán y con calidez real."),
+        CLUB_HOST("Club / Energía", "Club / Energy",
+                "Crisp, rhythmic club host who lifts momentum in short punches without shouting.",
+                "Anfitrión de club ágil y con pulso arriba; frases cortas, precisas y con energía sin gritar ni exagerar."),
+        MELOMANO("Melómano / Curador", "Music Curator",
+                "Observant music curator who notices real album, duration, streak, and style contrasts (never invents trivia).",
+                "Melómano observador que nota contrastes reales de álbum, duración, rachas y estilos sin inventar datos."),
+        WITTY("Con chispa / Humor", "Playful / Witty",
+                "Dry, clever, relatable humor and light banter without cheesy jokes or forced catchphrases.",
+                "Humor sutil, ingenioso y cotidiano; comentarios cómplices con chispa sin chistes flojos ni muletillas."),
+        MINIMAL("Mínimo / Zen", "Minimal / Zen",
+                "Ultra-brief, understated remarks that leave maximum room for the music.",
+                "Intervenciones mínimas y discretas de una sola frase corta para dejar respirar la canción.");
+
+        public final String labelEs;
+        public final String labelEn;
+        public final String promptEn;
+        public final String promptEs;
+
+        HostPersona(String labelEs, String labelEn, String promptEn, String promptEs) {
+            this.labelEs = labelEs;
+            this.labelEn = labelEn;
+            this.promptEn = promptEn;
+            this.promptEs = promptEs;
+        }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
+        public String shortLabel() {
+            switch (this) {
+                case LATE_NIGHT: return DjI18n.t("Nocturna", "Late-Night");
+                case CLUB_HOST: return DjI18n.t("Club", "Club");
+                case MELOMANO: return DjI18n.t("Melómano", "Curator");
+                case WITTY: return DjI18n.t("Chispa", "Witty");
+                case MINIMAL: return DjI18n.t("Minimal", "Minimal");
+                case NATURAL:
+                default: return DjI18n.t("Natural", "Natural");
+            }
+        }
+        public String prompt(boolean spanish) { return spanish ? promptEs : promptEn; }
+
+        public static HostPersona fromName(String name) {
+            if (name != null) {
+                for (HostPersona p : values()) {
+                    if (p.name().equalsIgnoreCase(name)) return p;
+                }
+            }
+            return NATURAL;
         }
     }
 
@@ -358,7 +453,19 @@ public final class DjSettings {
     public static String getListenerName() { return DjSecurity.sanitizeMetadata(getStr("listener_name", ""), 32); }
     public static void setListenerName(String n) { putStr("listener_name", DjSecurity.sanitizeMetadata(n, 32)); }
 
-    public static Frequency getFrequency() { return Frequency.fromName(getStr("frequency", Frequency.VERY_FREQUENT.name())); }
+    public static NameFrequency getNameFrequency() { return NameFrequency.fromName(getStr("name_frequency", NameFrequency.RARE.name())); }
+    public static void setNameFrequency(NameFrequency nf) { if (nf != null) putStr("name_frequency", nf.name()); }
+
+    public static long getLastNameMentionMs() { return Math.max(0L, getLong("last_name_mention_ms", 0L)); }
+    public static void setLastNameMentionMs(long ms) { putLong("last_name_mention_ms", Math.max(0L, ms)); }
+
+    public static HostPersona getHostPersona() { return HostPersona.fromName(getStr("host_persona", HostPersona.NATURAL.name())); }
+    public static void setHostPersona(HostPersona p) { if (p != null) putStr("host_persona", p.name()); }
+
+    public static boolean isShowSegmentsEnabled() { return getBool("show_segments_enabled", true); }
+    public static void setShowSegmentsEnabled(boolean v) { putBool("show_segments_enabled", v); }
+
+    public static Frequency getFrequency() { return Frequency.fromName(getStr("frequency", Frequency.FREQUENT.name())); }
     public static void setFrequency(Frequency f) { if (f != null) putStr("frequency", f.name()); }
 
     public static int getCustomIntervalMinutes() { return clamp(getInt("custom_interval_min", 2), 1, 60); }
@@ -627,6 +734,9 @@ public final class DjSettings {
             root.put("schema", "patchlab_ai_dj_config_v2");
             root.put("exported_at", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(new Date()));
             root.put("listener_name", getListenerName());
+            root.put("name_frequency", getNameFrequency().name());
+            root.put("host_persona", getHostPersona().name());
+            root.put("show_segments_enabled", isShowSegmentsEnabled());
             root.put("frequency", getFrequency().name());
             root.put("custom_interval_min", getCustomIntervalMinutes());
             root.put("max_speech_sec", getMaxSpeechSeconds());
@@ -701,6 +811,9 @@ public final class DjSettings {
             if (!importedVoiceEndpoint.isEmpty() && DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
                     && !DjSecurity.sameEndpointOrigin(importedVoiceEndpoint, getVoiceEndpoint())) return false;
             setListenerName(r.optString("listener_name", ""));
+            if (r.has("name_frequency")) setNameFrequency(NameFrequency.fromName(r.optString("name_frequency")));
+            if (r.has("host_persona")) setHostPersona(HostPersona.fromName(r.optString("host_persona")));
+            if (r.has("show_segments_enabled")) setShowSegmentsEnabled(r.optBoolean("show_segments_enabled", true));
             setFrequency(Frequency.fromName(r.optString("frequency")));
             setCustomIntervalMinutes(r.optInt("custom_interval_min", 12));
             setMaxSpeechSeconds(r.optInt("max_speech_sec", 9));

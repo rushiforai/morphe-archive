@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 import app.noam.extension.chesscom.board.Board;
 
 /**
- * What Arcade draws under the pieces: the last move outlined in the mover's colour and the
+ * What Arcade draws under the pieces: the last move outlined in the mover's color and the
  * website's move hints. State is kept per painter, so per board.
  */
 final class Decor {
@@ -80,7 +80,7 @@ final class Decor {
         return result;
     }
 
-    /** The side that made the move: the colour of the piece now standing on one of its squares. */
+    /** The side that made the move: the color of the piece now standing on one of its squares. */
     private static boolean moverWhite(char[] position, int[] squares) {
         if (position != null) {
             for (int square : squares) if (position[square] != 0) return Character.isUpperCase(position[square]);

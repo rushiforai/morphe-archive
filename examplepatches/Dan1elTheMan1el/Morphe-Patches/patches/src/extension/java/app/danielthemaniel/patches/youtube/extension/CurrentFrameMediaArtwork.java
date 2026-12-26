@@ -1,11 +1,16 @@
 package app.danielthemaniel.patches.youtube.extension;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -20,10 +25,12 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
@@ -33,6 +40,7 @@ import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
@@ -41,9 +49,11 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
@@ -54,14 +64,19 @@ import java.util.function.Consumer;
  * <p>
  * Threading model:
  * <ul>
- * <li>Main thread: scheduling, view lookup, button and menu UI, and the final
- * setMetadata call
- * (so it is serialized with YouTube's own setMetadata calls).</li>
- * <li>Worker thread: PixelCopy callbacks and artwork composition.</li>
- * <li>GL thread: receives decoded frames from the player while the app is
- * hidden and reads
+ * <li>Main thread: scheduling, view lookup, button and menu UI. It never copies pixels or waits
+ * for the system, since either would freeze the app on a slow phone.</li>
+ * <li>Worker thread: starts PixelCopy, composes the artwork, and makes every setMetadata call
+ * of ours, so those are always in order.</li>
+ * <li>GL thread: receives decoded frames from the player while the app is hidden and reads
  * back a small downscaled copy.</li>
  * </ul>
+ *
+ * <p>
+ * The chosen frame rate is a maximum. PixelCopy runs on the app's render thread, which also
+ * draws the whole UI, and every update makes the system UI redraw its media controls. So frames
+ * slow down when nobody can see the controls or the phone can't keep up, see
+ * {@link #captureInterval}.
  *
  * <p>
  * This class must be compiled against the Android SDK (android.jar) but kept
@@ -106,10 +121,21 @@ public final class CurrentFrameMediaArtwork {
             MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION,
     };
 
-    /** Ticks without a usable video surface before the loop stops itself. */
+    /** Polls without a usable video surface before the loop stops itself. */
     private static final int MAX_SURFACE_MISSES = 5;
-    /** A PixelCopy that never calls back must not block capturing forever. */
-    private static final long PIXEL_COPY_TIMEOUT_MS = 3000L;
+    /** How often to look again while there is nothing to capture (paused, no surface yet). */
+    private static final long IDLE_POLL_MS = 500L;
+    /** A capture that never calls back must not block capturing forever. */
+    private static final long CAPTURE_TIMEOUT_MS = 3000L;
+    /** How long to leave the phone alone after a failed capture or a main thread stall. */
+    private static final long BACKOFF_MS = 1000L;
+    /** A tick this late means the main thread is struggling. */
+    private static final long MAIN_THREAD_LAG_MS = 250L;
+    /** Slowest rate the adaptive interval goes down to. */
+    private static final long MAX_INTERVAL_MS = 2000L;
+    private static final long MEMORY_CHECK_MS = 5000L;
+    /** Frame rate while the media controls can't be seen, or while memory is low. */
+    private static final int REDUCED_FPS = 1;
 
     // Settings (written on the main thread, read on worker threads).
     private static volatile boolean captureEnabled = true;
@@ -141,10 +167,10 @@ public final class CurrentFrameMediaArtwork {
      */
     private static volatile boolean backgroundSupported;
 
-    // The newest frame we published and the YouTube metadata it belongs to (main
-    // thread only).
+    // The newest frame we published and the YouTube metadata it belongs to (worker thread only).
     private static Bitmap lastArtwork;
     private static MediaMetadata lastArtworkBase;
+    private static Bitmap squareBuffer; // worker thread only
 
     /**
      * Read by the patched player code (smali sget-object) whenever the video view
@@ -156,13 +182,56 @@ public final class CurrentFrameMediaArtwork {
      */
     public static volatile Surface backgroundSurface;
 
-    // Latest session and metadata seen by the setMetadata hook (any thread writes).
-    private static volatile MediaSession session;
-    private static volatile MediaMetadata metadata;
+    /** What YouTube last published. One object, so session and metadata always belong together. */
+    private static final class Track {
+        final MediaSession session;
+        final MediaMetadata metadata;
 
-    // Capture bookkeeping (any thread).
-    private static volatile boolean captureInFlight;
-    private static volatile long captureStartedAt;
+        Track(MediaSession session, MediaMetadata metadata) {
+            this.session = session;
+            this.metadata = metadata;
+        }
+    }
+
+    /** One frame on its way from the video to the media controls. */
+    private static final class Capture {
+        final Track track;
+        /**
+         * PixelCopy might never call back. The off-screen path always finishes, so if that is
+         * slow, starting another capture would only add to the queue.
+         */
+        final boolean canTimeOut;
+        final long startedAt = SystemClock.uptimeMillis();
+
+        Capture(Track track, boolean canTimeOut) {
+            this.track = track;
+            this.canTimeOut = canTimeOut;
+        }
+    }
+
+    /** Written by the setMetadata hook (any thread). */
+    private static volatile Track track;
+
+    /**
+     * The running capture. It stays set until its frame is published or dropped, so at most one
+     * frame exists between capture and publish and frames can never pile up in memory.
+     */
+    private static final AtomicReference<Capture> inFlight = new AtomicReference<>();
+    /** The capture bitmap, reused between frames. Null while a capture is using it. */
+    private static final AtomicReference<Bitmap> spareFrame = new AtomicReference<>();
+
+    // Load control (written on the worker or main thread, read on the main thread).
+    private static volatile long captureCostMs; // smoothed time from capture to published
+    private static volatile long pausedUntil; // uptime
+    private static volatile boolean playing = true;
+    private static volatile boolean lowMemory;
+    private static volatile boolean screenOn = true;
+    private static long memoryCheckedAt; // worker thread only
+    private static long stateCheckedAt; // main thread only
+    private static long nextTickAt; // main thread only
+
+    private static volatile Context appContext;
+    private static int maxArtworkSize; // main thread only, 0 = not resolved yet
 
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static Handler workerHandler; // guarded by class lock
@@ -172,6 +241,7 @@ public final class CurrentFrameMediaArtwork {
     private static int surfaceMisses;
     private static boolean lifecycleRegistered;
     private static WeakReference<View> surfaceRef = new WeakReference<>(null);
+    private static long nextSurfaceSearchAt; // uptime
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static WeakReference<TextView> buttonRef = new WeakReference<>(null);
     private static Method addButtonMethod;
@@ -188,13 +258,10 @@ public final class CurrentFrameMediaArtwork {
      * app.
      */
     public static void onMetadata(MediaSession mediaSession, MediaMetadata mediaMetadata) {
-        session = mediaSession;
-        metadata = mediaMetadata;
-        if (mediaSession != null && mediaMetadata != null) {
-            // This hook runs just before YouTube's own setMetadata call. Republish right
-            // after it
-            // so a new title or thumbnail does not stay visible until the next frame is
-            // captured.
+        track = new Track(mediaSession, mediaMetadata);
+        if (captureEnabled && mediaSession != null && mediaMetadata != null) {
+            // This hook runs just before YouTube's own setMetadata call. Republish right after it
+            // so a new title or thumbnail does not stay visible until the next frame is captured.
             mainHandler.post(REPUBLISH);
             requestStart();
         }
@@ -211,7 +278,7 @@ public final class CurrentFrameMediaArtwork {
      */
     public static boolean engineForeground(boolean foreground) {
         markBackgroundSupported();
-        return foreground || (backgroundFrames && captureEnabled);
+        return foreground || wantsBackgroundSurface();
     }
 
     /**
@@ -225,7 +292,34 @@ public final class CurrentFrameMediaArtwork {
      */
     public static boolean hasVideoView(boolean hasView) {
         markBackgroundSupported();
-        return hasView || (backgroundFrames && captureEnabled);
+        if (DEBUG && hasView != debugSelectorView) {
+            debugSelectorView = hasView;
+            debug("track selector: view=" + hasView);
+        }
+        return hasView || wantsBackgroundSurface();
+    }
+
+    /**
+     * Injection point: the streaming code is told whether a video view exists. Without one it
+     * only downloads audio, so the decoder would run out of video.
+     */
+    public static boolean streamHasVideoView(boolean hasView) {
+        if (DEBUG && hasView != debugStreamView) {
+            debugStreamView = hasView;
+            debug("streaming: view=" + hasView);
+        }
+        return hasView || wantsBackgroundSurface();
+    }
+
+    /** Logs the steps of the background frames. Turn off for release. */
+    private static final boolean DEBUG = true;
+    private static volatile boolean debugSelectorView;
+    private static volatile boolean debugStreamView;
+    private static volatile boolean debugPublishedHidden;
+
+    private static void debug(String message) {
+        Log.i(TAG, message + " [art=" + captureEnabled + " background=" + backgroundFrames
+                + " surface=" + (backgroundSurface != null) + " screenOn=" + screenOn + "]");
     }
 
     /**
@@ -266,38 +360,53 @@ public final class CurrentFrameMediaArtwork {
     // Metadata
     // ---------------------------------------------------------------------------------------
 
+    /** Posted to the main thread from the hook, so it runs after the YouTube call it precedes. */
     private static final Runnable REPUBLISH = new Runnable() {
         @Override
         public void run() {
-            republishNow(false);
+            requestRepublish(false);
         }
     };
 
+    private static void requestRepublish(final boolean force) {
+        getWorkerHandler().post(new Runnable() {
+            @Override
+            public void run() {
+                republish(force);
+            }
+        });
+    }
+
     /**
-     * Publishes the current YouTube metadata with our changes (blank text, and the
-     * newest frame
-     * if it belongs to the same track). Without force, does nothing when there is
-     * nothing to
-     * change.
+     * Worker thread. Publishes the current YouTube metadata with our changes (blank text, and the
+     * newest frame if it belongs to the same track). Without force, does nothing when there is
+     * nothing to change. Force is for when what is showing may be stale, for example a blanked
+     * title that must be put back, even though the result equals YouTube's metadata.
      */
-    private static void republishNow(boolean force) {
-        final MediaSession currentSession = session;
-        final MediaMetadata current = metadata;
-        if (currentSession == null || current == null)
-            return;
-
-        final Bitmap artwork = captureEnabled && lastArtwork != null && lastArtworkBase != null
-                && sameTrack(current, lastArtworkBase) ? lastArtwork : null;
-        final MediaMetadata decorated = decorate(current, artwork);
-        // force: a setting just changed, so what is currently showing may be stale (for
-        // example a
-        // blanked title that must be put back) even though the result equals YouTube's
-        // metadata.
-        if (decorated == current && !force)
-            return;
-
+    private static void republish(boolean force) {
         try {
-            currentSession.setMetadata(decorated);
+            Track target;
+            do {
+                target = track;
+                if (target == null || target.session == null)
+                    return;
+
+                final MediaMetadata base = target.metadata;
+                if (base == null) {
+                    if (force)
+                        target.session.setMetadata(null);
+                } else {
+                    final Bitmap artwork = captureEnabled && lastArtwork != null
+                            && sameTrack(base, lastArtworkBase) ? lastArtwork : null;
+                    final MediaMetadata decorated = decorate(base, artwork);
+                    if (decorated == base && !force)
+                        return;
+                    target.session.setMetadata(decorated);
+                }
+                // YouTube may have published something newer in the meantime, and our call may
+                // have landed on top of it. Then what is showing is stale: publish again.
+                force = true;
+            } while (track != target);
         } catch (RuntimeException ex) {
             Log.w(TAG, "Could not republish metadata", ex);
         }
@@ -352,73 +461,151 @@ public final class CurrentFrameMediaArtwork {
             if (!captureEnabled || scheduled)
                 return;
             scheduled = true;
-            mainHandler.post(TICK);
+            tickNow();
         }
     };
+
+    /** Runs the next tick now, for when the wanted frame rate may just have gone up. */
+    private static final Runnable KICK = new Runnable() {
+        @Override
+        public void run() {
+            if (scheduled) {
+                tickNow();
+            } else {
+                START.run();
+            }
+        }
+    };
+
+    private static void tickNow() {
+        mainHandler.removeCallbacks(TICK);
+        nextTickAt = SystemClock.uptimeMillis();
+        mainHandler.post(TICK);
+    }
 
     private static final Runnable TICK = new Runnable() {
         @Override
         public void run() {
-            boolean again;
+            final long now = SystemClock.uptimeMillis();
+            if (now - nextTickAt > MAIN_THREAD_LAG_MS)
+                backOff("main thread is " + (now - nextTickAt) + " ms late");
+
+            long delay;
             try {
-                again = tick();
+                delay = tick(now);
             } catch (RuntimeException ex) {
                 Log.w(TAG, "Capture tick failed", ex);
-                again = false;
+                delay = -1;
             }
-            if (again && captureEnabled) {
-                mainHandler.postDelayed(this, 1000L / fps);
+            if (delay >= 0 && captureEnabled) {
+                nextTickAt = SystemClock.uptimeMillis() + delay;
+                mainHandler.postDelayed(this, delay);
             } else {
                 scheduled = false;
             }
         }
     };
 
-    /** @return true to keep the loop running. */
-    private static boolean tick() {
-        final MediaSession currentSession = session;
-        final MediaMetadata currentMetadata = metadata;
-        if (!captureEnabled || currentSession == null || currentMetadata == null) {
-            return false;
+    /** @return the delay until the next tick, or -1 to stop the loop. */
+    private static long tick(long now) {
+        final Track current = track;
+        if (!captureEnabled || current == null || current.session == null
+                || current.metadata == null) {
+            return -1;
         }
 
-        final View surface = findVideoSurface();
-        // No visible video view (screen off or app hidden): use the frames the player
-        // renders
+        final View surface = findVideoSurface(now);
+        // No visible video view (screen off or app hidden): use the frames the player renders
         // into our off-screen surface, if it is still producing any.
         final boolean useFallback = surface == null && backgroundFrames
                 && FallbackSurface.hasFrame();
         if (surface == null && !useFallback) {
-            // Layout not ready yet or nothing is rendering. Give it a few ticks, then stop.
-            // The
-            // loop restarts on activity resume, new metadata, controls inflation, or the
-            // next
+            // Layout not ready yet or nothing is rendering. Look a few more times, then stop. The
+            // loop restarts on activity resume, new metadata, controls inflation, or the next
             // fallback frame.
-            return ++surfaceMisses <= MAX_SURFACE_MISSES;
+            if (++surfaceMisses <= MAX_SURFACE_MISSES)
+                return IDLE_POLL_MS;
+            if (DEBUG)
+                debug("no video view and no off-screen frames, waiting");
+            return -1;
         }
         surfaceMisses = 0;
 
-        // The session can report PAUSED while audio plays in the background. On the
-        // fallback
-        // path, fresh frames already prove video is playing, so only gate the real
-        // surface.
-        if (!useFallback && !isPlaying(currentSession)) {
-            return true; // Keep a cheap poll alive so playback resuming is picked up.
+        if (now - stateCheckedAt >= IDLE_POLL_MS) {
+            stateCheckedAt = now;
+            requestStateCheck(current.session);
         }
+        // The session can report PAUSED while audio plays in the background. On the fallback
+        // path, fresh frames already prove video is playing, so only gate the real surface.
+        if (!useFallback && !playing)
+            return IDLE_POLL_MS; // Keep a cheap poll alive so playback resuming is picked up.
 
-        if (captureInFlight) {
-            if (SystemClock.elapsedRealtime() - captureStartedAt < PIXEL_COPY_TIMEOUT_MS) {
-                return true;
+        if (now < pausedUntil)
+            return pausedUntil - now;
+
+        final Capture running = inFlight.get();
+        if (running != null) {
+            if (running.canTimeOut && now - running.startedAt >= CAPTURE_TIMEOUT_MS
+                    && inFlight.compareAndSet(running, null)) {
+                backOff("capture timed out");
             }
-            captureInFlight = false;
+            return captureInterval();
         }
 
-        if (useFallback) {
-            captureFromFallback(currentSession, currentMetadata);
-        } else {
-            capture(surface, currentSession, currentMetadata);
+        final Capture capture = new Capture(current, !useFallback);
+        inFlight.set(capture);
+        try {
+            if (useFallback) {
+                captureFromFallback(capture);
+            } else {
+                captureFromView(capture, surface);
+            }
+        } catch (RuntimeException | OutOfMemoryError ex) {
+            captureFailed(capture, "could not start a capture: " + ex);
         }
-        return true;
+        return captureInterval();
+    }
+
+    /**
+     * Time between frames: the chosen frame rate, but
+     * <ul>
+     * <li>{@link #REDUCED_FPS} while the media controls can't be seen. Opening the notification
+     * shade takes the window focus away from the app, so while the app has it the shade is
+     * closed.</li>
+     * <li>at least twice as long as a capture takes, so on a slow phone the render thread and the
+     * system UI always get as much time as we do.</li>
+     * </ul>
+     */
+    private static long captureInterval() {
+        final Activity activity = activityRef.get();
+        final boolean appFocused = activity != null && activity.hasWindowFocus();
+        final int rate = appFocused || !screenOn || lowMemory ? Math.min(fps, REDUCED_FPS) : fps;
+        return Math.max(1000L / rate, Math.min(captureCostMs * 2, MAX_INTERVAL_MS));
+    }
+
+    /** Pauses capturing for a moment. Any thread. */
+    private static void backOff(String reason) {
+        pausedUntil = SystemClock.uptimeMillis() + BACKOFF_MS;
+        Log.w(TAG, "Slowing down: " + reason);
+    }
+
+    /** These are calls into the system, so they are made on the worker thread. */
+    private static void requestStateCheck(final MediaSession mediaSession) {
+        getWorkerHandler().post(new Runnable() {
+            @Override
+            public void run() {
+                final boolean wasPlaying = playing;
+                playing = isPlaying(mediaSession);
+                if (playing && !wasPlaying)
+                    mainHandler.post(KICK);
+
+                final long now = SystemClock.uptimeMillis();
+                if (now - memoryCheckedAt >= MEMORY_CHECK_MS) {
+                    memoryCheckedAt = now;
+                    lowMemory = isMemoryLow();
+                }
+            }
+        });
     }
 
     private static boolean isPlaying(MediaSession mediaSession) {
@@ -430,148 +617,224 @@ public final class CurrentFrameMediaArtwork {
         }
     }
 
+    private static boolean isMemoryLow() {
+        final Context context = appContext;
+        if (context == null)
+            return false;
+        try {
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            context.getSystemService(ActivityManager.class).getMemoryInfo(info);
+            return info.lowMemory;
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
     /** Captures a frame from the visible video view. */
-    private static void capture(View surface, MediaSession currentSession,
-            MediaMetadata baseMetadata) {
-        int width = surface.getWidth();
-        int height = surface.getHeight();
+    private static void captureFromView(final Capture capture, View view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
         FallbackSurface.aspect = (float) width / height;
         final int longest = Math.max(width, height);
-        final int target = quality;
+        final int target = artworkSize();
         if (longest > target) {
             width = Math.max(1, width * target / longest);
             height = Math.max(1, height * target / longest);
         }
 
-        final Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-
-        if (surface instanceof SurfaceView) {
-            captureInFlight = true;
-            captureStartedAt = SystemClock.elapsedRealtime();
-            try {
-                PixelCopy.request((SurfaceView) surface, frame,
-                        new FrameListener(frame, currentSession, baseMetadata),
-                        getWorkerHandler());
-            } catch (IllegalArgumentException ex) {
-                // Surface became invalid between the check and the request.
-                captureInFlight = false;
-                surfaceRef = new WeakReference<>(null);
-            }
-        } else if (surface instanceof TextureView) {
-            // Scaled readback into a small bitmap; cheap enough for the main thread.
-            if (((TextureView) surface).getBitmap(frame) != null) {
-                getWorkerHandler().post(new Runnable() {
-                    @Override
-                    public void run() {
-                        processFrame(frame, currentSession, baseMetadata);
-                    }
-                });
-            }
-        }
-    }
-
-    private static final class FrameListener implements PixelCopy.OnPixelCopyFinishedListener {
-        private final Bitmap frame;
-        private final MediaSession frameSession;
-        private final MediaMetadata baseMetadata;
-
-        FrameListener(Bitmap frame, MediaSession frameSession, MediaMetadata baseMetadata) {
-            this.frame = frame;
-            this.frameSession = frameSession;
-            this.baseMetadata = baseMetadata;
+        if (view instanceof TextureView) {
+            // The view can only be read on the main thread.
+            final Bitmap frame = takeFrame(width, height);
+            ((TextureView) view).getBitmap(frame);
+            publish(capture, frame);
+            return;
         }
 
-        @Override
-        public void onPixelCopyFinished(int result) {
-            try {
-                if (result == PixelCopy.SUCCESS) {
-                    processFrame(frame, frameSession, baseMetadata);
-                }
-            } catch (RuntimeException ex) {
-                Log.w(TAG, "Frame processing failed", ex);
-            } finally {
-                captureInFlight = false;
-            }
-        }
-    }
-
-    /**
-     * Captures a frame from the off-screen surface the player renders into while
-     * hidden.
-     */
-    private static void captureFromFallback(final MediaSession currentSession,
-            final MediaMetadata baseMetadata) {
-        captureInFlight = true;
-        captureStartedAt = SystemClock.elapsedRealtime();
-        FallbackSurface.requestBitmap(quality, new Consumer<Bitmap>() {
+        final Surface surface = ((SurfaceView) view).getHolder().getSurface();
+        final int frameWidth = width;
+        final int frameHeight = height;
+        getWorkerHandler().post(new Runnable() {
             @Override
-            public void accept(Bitmap frame) {
+            public void run() {
                 try {
-                    if (frame != null)
-                        processFrame(frame, currentSession, baseMetadata);
-                } catch (RuntimeException ex) {
-                    Log.w(TAG, "Fallback frame processing failed", ex);
-                } finally {
-                    captureInFlight = false;
+                    final Bitmap frame = takeFrame(frameWidth, frameHeight);
+                    // Before Android 14 this call blocks until the copy is done.
+                    PixelCopy.request(surface, frame, new PixelCopy.OnPixelCopyFinishedListener() {
+                        @Override
+                        public void onPixelCopyFinished(int result) {
+                            if (result == PixelCopy.SUCCESS) {
+                                publishFrame(capture, frame);
+                            } else {
+                                giveFrame(frame);
+                                captureFailed(capture, "PixelCopy error " + result);
+                            }
+                        }
+                    }, getWorkerHandler());
+                } catch (RuntimeException | OutOfMemoryError ex) {
+                    // Usually the surface was destroyed since the tick.
+                    captureFailed(capture, "could not copy the video: " + ex);
                 }
             }
         });
     }
 
-    /** Starts or disables the fallback surface according to the current setting. */
+    /** Captures a frame from the off-screen surface the player renders into while hidden. */
+    private static void captureFromFallback(final Capture capture) {
+        FallbackSurface.requestBitmap(artworkSize(), new Consumer<Bitmap>() {
+            @Override
+            public void accept(Bitmap frame) {
+                if (frame != null) {
+                    if (DEBUG && !debugPublishedHidden) {
+                        debugPublishedHidden = true;
+                        debug("publishing off-screen frames");
+                    }
+                    publish(capture, frame);
+                } else {
+                    inFlight.compareAndSet(capture, null); // no new frame yet
+                }
+            }
+        });
+    }
+
+    private static void captureFailed(Capture capture, String reason) {
+        inFlight.compareAndSet(capture, null);
+        backOff(reason);
+    }
+
+    /**
+     * Longest side of a captured frame: the chosen quality, but no larger than what the system
+     * keeps. MediaSession scales anything larger down again on every update.
+     */
+    private static int artworkSize() {
+        if (maxArtworkSize == 0) {
+            int size = 0;
+            try {
+                final Context context = appContext;
+                final Resources resources = context != null
+                        ? context.getResources() : Resources.getSystem();
+                final int id = resources.getIdentifier(
+                        "config_mediaMetadataBitmapMaxSize", "dimen", "android");
+                if (id != 0)
+                    size = resources.getDimensionPixelSize(id);
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "Could not read the system's artwork size", ex);
+            }
+            maxArtworkSize = size > 0 ? size : Integer.MAX_VALUE;
+        }
+        return Math.min(quality, maxArtworkSize);
+    }
+
+    /** @return a bitmap of this size to capture into, reusing the previous one if it fits. */
+    private static Bitmap takeFrame(int width, int height) {
+        final Bitmap spare = spareFrame.getAndSet(null);
+        if (spare != null) {
+            if (spare.getWidth() == width && spare.getHeight() == height)
+                return spare;
+            spare.recycle();
+        }
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+    }
+
+    /** Returns a bitmap from {@link #takeFrame} that nothing uses anymore. */
+    private static void giveFrame(Bitmap frame) {
+        final Bitmap previous = spareFrame.getAndSet(frame);
+        if (previous != null)
+            previous.recycle();
+    }
+
+    /** Starts or disables the fallback surface according to the current settings. */
     private static void updateBackgroundSurface() {
-        if (backgroundSupported && backgroundFrames) {
+        if (backgroundSupported && wantsBackgroundSurface()) {
             FallbackSurface.ensureStarted(); // async; publishes backgroundSurface when ready
         } else {
             backgroundSurface = null;
         }
     }
 
-    /** Runs on a worker thread. */
-    private static void processFrame(Bitmap frame, final MediaSession targetSession,
-            final MediaMetadata baseMetadata) {
-        final Bitmap artwork = squareArtwork ? toSquare(frame) : frame;
+    private static boolean wantsBackgroundSurface() {
+        return backgroundFrames && captureEnabled;
+    }
 
-        // Apply on the main thread so this is ordered against YouTube's own setMetadata
-        // calls.
-        // If YouTube published newer metadata for the same track while we were
-        // capturing
-        // (it may re-send it often in the background), put our frame on that newer
-        // metadata.
-        // If it is a different track, drop the frame rather than overwrite the new
-        // title.
-        mainHandler.post(new Runnable() {
+    /** Hands a captured frame to the worker thread. */
+    private static void publish(final Capture capture, final Bitmap frame) {
+        getWorkerHandler().post(new Runnable() {
             @Override
             public void run() {
-                if (!captureEnabled || session != targetSession)
-                    return;
-
-                final MediaMetadata current = metadata;
-                final MediaMetadata target;
-                if (current == baseMetadata) {
-                    target = baseMetadata;
-                } else if (current != null && sameTrack(current, baseMetadata)) {
-                    target = current;
-                } else {
-                    return;
-                }
-
-                try {
-                    targetSession.setMetadata(decorate(target, artwork));
-                    lastArtwork = artwork;
-                    lastArtworkBase = baseMetadata;
-                } catch (RuntimeException ex) {
-                    Log.w(TAG, "Could not publish artwork", ex);
-                }
+                publishFrame(capture, frame);
             }
         });
     }
 
-    private static Bitmap toSquare(Bitmap frame) {
+    /**
+     * Worker thread. Publishes the frame and ends the capture. If YouTube published newer
+     * metadata for the same video in the meantime (it may re-send it often in the background),
+     * the frame goes on that newer metadata. For a different video it is dropped rather than
+     * shown with the new title.
+     */
+    private static void publishFrame(Capture capture, Bitmap frame) {
+        final Track target = track;
+        if (!captureEnabled || inFlight.get() != capture // turned off, or timed out
+                || target == null || target.metadata == null
+                || target.session != capture.track.session
+                || !sameTrack(target.metadata, capture.track.metadata)) {
+            giveFrame(frame);
+            inFlight.compareAndSet(capture, null);
+            return;
+        }
+
+        try {
+            final Bitmap artwork = toArtwork(frame);
+            target.session.setMetadata(decorate(target.metadata, artwork));
+
+            // The system has its own reference by now, so free the old frame right away instead
+            // of leaving megabytes per frame to the garbage collector.
+            if (lastArtwork != null)
+                lastArtwork.recycle();
+            lastArtwork = artwork;
+            lastArtworkBase = target.metadata;
+
+            final long cost = SystemClock.uptimeMillis() - capture.startedAt;
+            captureCostMs = (captureCostMs * 3 + cost) / 4;
+            inFlight.compareAndSet(capture, null);
+        } catch (RuntimeException | OutOfMemoryError ex) {
+            captureFailed(capture, "could not publish a frame: " + ex);
+        }
+
+        if (track != target)
+            republish(true); // see the note there
+    }
+
+    /**
+     * Turns a captured frame into the bitmap to publish, and gives the frame back for reuse.
+     * On Android 12+ that is a shared memory copy, which the system passes on to the media
+     * controls without copying it again for each metadata key and each receiver.
+     */
+    private static Bitmap toArtwork(Bitmap frame) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            if (!squareArtwork)
+                return frame;
+            final Bitmap square = toSquare(frame, null);
+            giveFrame(frame);
+            return square;
+        }
+
+        try {
+            if (!squareArtwork)
+                return frame.asShared();
+            squareBuffer = toSquare(frame, squareBuffer);
+            return squareBuffer.asShared();
+        } finally {
+            giveFrame(frame);
+        }
+    }
+
+    /** Draws the frame on a black square, into the given bitmap if it has the right size. */
+    private static Bitmap toSquare(Bitmap frame, Bitmap reuse) {
         final int width = frame.getWidth();
         final int height = frame.getHeight();
         final int side = Math.max(width, height);
-        Bitmap square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        final Bitmap square = reuse != null && reuse.getWidth() == side ? reuse
+                : Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(square);
         canvas.drawColor(Color.BLACK);
         canvas.drawBitmap(frame, (side - width) / 2f, (side - height) / 2f, null);
@@ -667,7 +930,7 @@ public final class CurrentFrameMediaArtwork {
          */
         static synchronized void ensureStarted() {
             if (surface != null) {
-                if (backgroundFrames)
+                if (wantsBackgroundSurface())
                     backgroundSurface = surface;
                 return;
             }
@@ -720,7 +983,7 @@ public final class CurrentFrameMediaArtwork {
                     Bitmap bitmap = null;
                     try {
                         bitmap = renderFrame(maxSide);
-                    } catch (RuntimeException ex) {
+                    } catch (RuntimeException | OutOfMemoryError ex) {
                         Log.w(TAG, "Fallback render failed", ex);
                     }
                     callback.accept(bitmap);
@@ -808,9 +1071,11 @@ public final class CurrentFrameMediaArtwork {
             }, handler);
 
             glReady = true;
+            if (DEBUG)
+                debug("off-screen surface created");
             synchronized (FallbackSurface.class) {
                 surface = new Surface(surfaceTexture);
-                if (backgroundFrames)
+                if (wantsBackgroundSurface())
                     backgroundSurface = surface;
             }
         }
@@ -827,8 +1092,12 @@ public final class CurrentFrameMediaArtwork {
                 return;
             }
             frameSerial++;
+            if (DEBUG && !hasFrame()) {
+                debugPublishedHidden = false;
+                debug("off-screen frames started");
+            }
             lastFrameAt = SystemClock.elapsedRealtime();
-            if (!scheduled)
+            if (captureEnabled && !scheduled)
                 requestStart();
         }
 
@@ -885,7 +1154,7 @@ public final class CurrentFrameMediaArtwork {
             }
             renderedSerial = frameSerial;
 
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Bitmap bitmap = takeFrame(width, height);
             pixels.rewind();
             bitmap.copyPixelsFromBuffer(pixels);
             return bitmap;
@@ -959,10 +1228,14 @@ public final class CurrentFrameMediaArtwork {
     // when the cached surface is gone or no longer visible.
     // ---------------------------------------------------------------------------------------
 
-    private static View findVideoSurface() {
+    private static View findVideoSurface(long now) {
         View cached = surfaceRef.get();
         if (isCapturable(cached))
             return cached;
+
+        // Without a video view this would walk the whole view tree on every frame.
+        if (now < nextSurfaceSearchAt)
+            return null;
 
         Activity activity = activityRef.get();
         if (activity == null || activity.getWindow() == null)
@@ -970,7 +1243,13 @@ public final class CurrentFrameMediaArtwork {
 
         View best = findLargestSurface(activity.getWindow().getDecorView(), null);
         surfaceRef = new WeakReference<>(best);
+        nextSurfaceSearchAt = best == null ? now + IDLE_POLL_MS : 0;
         return best;
+    }
+
+    private static void resetVideoSurface() {
+        surfaceRef = new WeakReference<>(null);
+        nextSurfaceSearchAt = 0;
     }
 
     private static boolean isCapturable(View view) {
@@ -1015,16 +1294,25 @@ public final class CurrentFrameMediaArtwork {
             trackActivity(sourceButton.getContext());
             loadPrefs(sourceButton.getContext());
 
-            if (addButtonMethod == null) {
-                addButtonMethod = Class.forName(PLAYER_OVERLAY_BUTTON).getMethod(
-                        "addButtonWithTextOverlay",
-                        View.class, View.OnClickListener.class, View.OnLongClickListener.class);
+            if (addButtonMethod == null)
+                addButtonMethod = findAddButtonMethod();
+
+            final Class<?>[] types = addButtonMethod.getParameterTypes();
+            final Object[] arguments = new Object[types.length];
+            arguments[0] = sourceButton;
+            for (int i = 1; i < types.length; i++) {
+                if (types[i] == View.OnClickListener.class) {
+                    arguments[i] = CLICK_LISTENER;
+                } else if (types[i] == View.OnLongClickListener.class) {
+                    arguments[i] = LONG_CLICK_LISTENER;
+                } // Anything else is optional. Morphe documents a null button id for add-ons.
             }
 
-            Object created = addButtonMethod.invoke(
-                    null, sourceButton, CLICK_LISTENER, LONG_CLICK_LISTENER);
-            if (!(created instanceof TextView))
+            Object created = addButtonMethod.invoke(null, arguments);
+            if (!(created instanceof TextView)) {
+                Log.w(TAG, "Morphe did not add the player overlay button");
                 return;
+            }
 
             TextView button = (TextView) created;
             button.setContentDescription("Current frame media artwork");
@@ -1034,6 +1322,39 @@ public final class CurrentFrameMediaArtwork {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             Log.w(TAG, "Could not add player overlay button", ex);
         }
+    }
+
+    /**
+     * Finds Morphe's method that adds a text button to the player. It is matched by its shape,
+     * since Morphe renamed it and added a parameter before (addButtonWithTextOverlay until 2.5,
+     * addTextButton since 2.6).
+     */
+    private static Method findAddButtonMethod() throws ReflectiveOperationException {
+        Method best = null;
+        for (Method method : Class.forName(PLAYER_OVERLAY_BUTTON).getMethods()) {
+            final Class<?>[] types = method.getParameterTypes();
+            if (!Modifier.isStatic(method.getModifiers())
+                    || !TextView.class.isAssignableFrom(method.getReturnType())
+                    || types.length < 3 || types[0] != View.class) {
+                continue;
+            }
+
+            int clickListeners = 0;
+            int longClickListeners = 0;
+            boolean primitives = false; // these can't be left out with null
+            for (Class<?> type : types) {
+                if (type == View.OnClickListener.class) clickListeners++;
+                if (type == View.OnLongClickListener.class) longClickListeners++;
+                primitives |= type.isPrimitive();
+            }
+            if (clickListeners == 1 && longClickListeners == 1 && !primitives
+                    && (best == null || types.length < best.getParameterTypes().length)) {
+                best = method;
+            }
+        }
+        if (best == null)
+            throw new NoSuchMethodException("No text button method in " + PLAYER_OVERLAY_BUTTON);
+        return best;
     }
 
     private static final View.OnClickListener CLICK_LISTENER = new View.OnClickListener() {
@@ -1055,25 +1376,31 @@ public final class CurrentFrameMediaArtwork {
         captureEnabled = !captureEnabled;
         savePrefs();
         updateButtonText();
+        updateBackgroundSurface();
 
         if (captureEnabled) {
-            republishNow(false); // blank the title now instead of waiting for the next frame
+            requestRepublish(false); // blank the title now instead of waiting for the next frame
             requestStart();
             return;
         }
 
-        // Put YouTube's own artwork and title back instead of leaving the last captured
-        // frame
-        // and a blanked title (decorate no longer blanks now that the artwork is off).
-        MediaSession currentSession = session;
-        MediaMetadata original = metadata;
-        if (currentSession != null && original != null) {
-            try {
-                currentSession.setMetadata(decorate(original, null));
-            } catch (RuntimeException ex) {
-                Log.w(TAG, "Could not restore original metadata", ex);
+        getWorkerHandler().post(new Runnable() {
+            @Override
+            public void run() {
+                if (captureEnabled)
+                    return; // turned on again already
+                // Put YouTube's own artwork and title back instead of leaving the last captured
+                // frame and a blanked title (decorate changes nothing now that it is off).
+                republish(true);
+
+                if (lastArtwork != null)
+                    lastArtwork.recycle();
+                lastArtwork = null;
+                lastArtworkBase = null;
+                squareBuffer = null;
+                spareFrame.set(null);
             }
-        }
+        });
     }
 
     private static void updateButtonText() {
@@ -1107,7 +1434,7 @@ public final class CurrentFrameMediaArtwork {
             for (int i = 0; i < FPS_OPTIONS.length; i++) {
                 fpsLabels[i] = FPS_OPTIONS[i] + " fps";
             }
-            addDropdown(content, themed, "Frame rate", fpsLabels, indexOf(FPS_OPTIONS, fps),
+            addDropdown(content, themed, "Maximum frame rate", fpsLabels, indexOf(FPS_OPTIONS, fps),
                     new AdapterView.OnItemSelectedListener() {
                         @Override
                         public void onItemSelected(AdapterView<?> parent, View view,
@@ -1174,7 +1501,7 @@ public final class CurrentFrameMediaArtwork {
                             if (hide != hideText) {
                                 hideText = hide;
                                 savePrefs();
-                                republishNow(true);
+                                requestRepublish(true);
                             }
                         }
 
@@ -1274,6 +1601,7 @@ public final class CurrentFrameMediaArtwork {
                 return;
             try {
                 final Context app = context.getApplicationContext();
+                appContext = app != null ? app : context;
                 final SharedPreferences loaded = (app != null ? app : context)
                         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 captureEnabled = loaded.getBoolean(KEY_ENABLED, true);
@@ -1296,7 +1624,7 @@ public final class CurrentFrameMediaArtwork {
             @Override
             public void run() {
                 updateButtonText();
-                republishNow(false);
+                requestRepublish(false);
             }
         });
     }
@@ -1342,8 +1670,7 @@ public final class CurrentFrameMediaArtwork {
     private static void trackActivity(Context context) {
         Activity activity = unwrapActivity(context);
         if (activity != null) {
-            activityRef = new WeakReference<>(activity);
-            surfaceRef = new WeakReference<>(null);
+            setActivity(activity);
         }
 
         if (!lifecycleRegistered) {
@@ -1351,7 +1678,47 @@ public final class CurrentFrameMediaArtwork {
             if (applicationContext instanceof Application) {
                 ((Application) applicationContext).registerActivityLifecycleCallbacks(LIFECYCLE);
                 lifecycleRegistered = true;
+                trackScreen(applicationContext);
             }
+        }
+    }
+
+    private static void setActivity(Activity activity) {
+        activityRef = new WeakReference<>(activity);
+        resetVideoSurface();
+        if (activity.getWindow() != null) {
+            ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
+            observer.removeOnWindowFocusChangeListener(FOCUS_LISTENER); // it may be added already
+            observer.addOnWindowFocusChangeListener(FOCUS_LISTENER);
+        }
+    }
+
+    /** Speeds up the moment the notification shade is opened, see {@link #captureInterval}. */
+    private static final ViewTreeObserver.OnWindowFocusChangeListener FOCUS_LISTENER =
+            new ViewTreeObserver.OnWindowFocusChangeListener() {
+        @Override
+        public void onWindowFocusChanged(boolean hasFocus) {
+            if (!hasFocus)
+                KICK.run();
+        }
+    };
+
+    private static void trackScreen(Context context) {
+        try {
+            screenOn = context.getSystemService(PowerManager.class).isInteractive();
+            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+            filter.addAction(Intent.ACTION_SCREEN_OFF);
+            context.registerReceiver(new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context receiverContext, Intent intent) {
+                    screenOn = Intent.ACTION_SCREEN_ON.equals(intent.getAction());
+                    if (screenOn)
+                        KICK.run();
+                }
+            }, filter);
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "Could not track the screen", ex);
+            screenOn = true;
         }
     }
 
@@ -1368,8 +1735,7 @@ public final class CurrentFrameMediaArtwork {
         @Override
         public void onActivityResumed(Activity activity) {
             // Coming back to the foreground: the loop stopped itself while hidden.
-            activityRef = new WeakReference<>(activity);
-            surfaceRef = new WeakReference<>(null);
+            setActivity(activity);
             requestStart();
         }
 
@@ -1377,7 +1743,7 @@ public final class CurrentFrameMediaArtwork {
         public void onActivityDestroyed(Activity activity) {
             if (activityRef.get() == activity) {
                 activityRef = new WeakReference<>(null);
-                surfaceRef = new WeakReference<>(null);
+                resetVideoSurface();
             }
         }
 

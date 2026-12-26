@@ -7,34 +7,88 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val OBJ = "(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val RESULT = "move-result-object v0"
 
-internal val archiveHooks =
+// Slack renamed the public payload field and removed the four-argument factory in 26.12.30.
+private val persistedModels =
     bytecodePatch {
         dependsOn(modMenu)
         execute {
-            val handler = mutableClassDefBy("Lslack/services/messages/eventhandlers/MessageEventHandler;")
-            method(
-                "Lslack/intune/NoOpIntuneIntegration\$\$ExternalSyntheticLambda0;",
-                "invoke\$slack\$messages\$impl\$v2\$MessageRangeTransactionDaoImpl\$persistMessagesAndRanges\$2\$\$ExternalSyntheticLambda0",
-            ).run {
-                check(registers == 18)
-                val (i, x) =
-                    indexed { it.opcode == Opcode.CHECK_CAST && it.cast == "Lslack/persistence/messages/MessageHistoryChunk;" }
-                        .one()
-                check(x.reg == 2)
-                // Pinned transaction locals: owner v3, chunk v2, nullable thread v9, trace v11.
+            val type = "Lslack/model/PersistedModelObj;"
+            val payload =
+                classDefBy(type).fields.single {
+                    it.name in setOf("obj", "modelObj") && it.type == "Ljava/lang/Object;" && it.accessFlags and 1 != 0
+                }
+            method("Lslick/android/Host;", "persisted").run {
+                removeInstructions(0, code.size)
                 addInstructions(
-                    i + 1,
-                    "invoke-static {v3, v2, v9, v11}, Lslick/android/Archive;->history(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V",
+                    0,
+                    """
+                    if-eqz p0, :empty
+                    check-cast p0, $type
+                    iget-object p0, p0, $type->${payload.name}:Ljava/lang/Object;
+                    :empty
+                    return-object p0
+                """,
+                )
+            }
+        }
+    }
+
+internal val archiveHooks =
+    bytecodePatch {
+        dependsOn(persistedModels)
+        execute {
+            val handler = mutableClassDefBy("Lslack/services/messages/eventhandlers/MessageEventHandler;")
+            val transactions = mutableListOf<Pair<String, String>>()
+            classDefForEach { c ->
+                for (m in c.methods) {
+                    if (m.name != "invoke" && !m.name.startsWith("invoke\$")) continue
+                    if (m.parameterTypes != listOf("Ljava/lang/Object;")) continue
+                    val instructions = m.implementation?.instructions ?: continue
+                    if (instructions.any { it.opcode == Opcode.CHECK_CAST && it.cast == "Lslack/persistence/messages/MessageHistoryChunk;" }) {
+                        transactions += c.type to m.name
+                    }
+                }
+            }
+            val (owner, transaction) = transactions.single()
+            method(owner, transaction).run {
+                val (i, read) =
+                    indexed {
+                        it.opcode == Opcode.IGET_OBJECT &&
+                            it.field?.definingClass == "Lslack/persistence/messages/MessageHistoryChunk;" &&
+                            it.field?.name == "messages"
+                    }.one()
+
+                // The transaction loop is shared across builds, but R8 assigns different registers.
+                val casts = code.subList(i - 18, i).filter { it.opcode == Opcode.CHECK_CAST }
+
+                fun castRegister(type: String) = casts.single { it.cast == type }.reg
+                val fetcher = castRegister("Lslack/lists/fetching/Fetcher;")
+                val trace = castRegister("Lslack/telemetry/tracing/TraceContext;")
+                val chunk = castRegister("Lslack/persistence/messages/MessageHistoryChunk;")
+                check((code[i - 10].ref as? MethodReference)?.name == "getThreadTs")
+                check(code[i - 9].opcode == Opcode.MOVE_RESULT_OBJECT)
+                val thread = code[i - 9].reg
+                // The messages read overwrites its destination. Borrow it to pass high trace registers.
+                val scratch = read.reg
+                check((read as TwoRegisterInstruction).registerB == chunk)
+                check(scratch !in listOf(fetcher, chunk, thread))
+                val args = "v$fetcher, v$chunk, v$thread, v$scratch"
+                addInstructions(
+                    i,
+                    "move-object/from16 v$scratch, v$trace\n" +
+                        "invoke-static {$args}, Lslick/android/Archive;->history(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V",
                 )
             }
             for ((name, type, callback) in listOf(
@@ -167,9 +221,20 @@ val appearance =
         }
     }
 
-val pronouns =
-    slackPatch("Show pronouns", "Show pronouns beside message timestamps.", "pronouns") {
+private val messageHeader =
+    bytecodePatch {
+        dependsOn(modMenu)
         execute {
+            for ((type, fields) in mapOf(
+                "Lslack/model/User;" to setOf("tz", "id", "isBotOrSlackBot"),
+                "Lslack/model/account/Team;" to setOf("id"),
+                "Lslack/messagerendering/model/MessageMetadata;" to setOf("channelId", "userId", "messageText", "threadTs", "ts"),
+                "Lslack/messagerendering/impl/binders/HeaderBindingMetadata;" to setOf("loggedInTeam", "user"),
+            )) {
+                val exposed = classDefBy(type).fields.filter { it.accessFlags and 1 != 0 }.map { it.name }
+                check(exposed.containsAll(fields)) { "Missing message header fields on $type: ${fields - exposed.toSet()}" }
+            }
+
             // R8 merged the user-header renderer into this coroutine. Hook only its header branch.
             fun isBadge(x: Instruction) =
                 x.opcode == Opcode.IGET_OBJECT &&
@@ -196,8 +261,58 @@ val pronouns =
                     }
                 addInstructions(
                     metadata + 1,
-                    "invoke-static {v$views, v${code[metadata].reg}, v$binding}, Lslick/android/Features;->timestampPronouns(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
+                    "invoke-static {v$views, v${code[metadata].reg}, v$binding}, Lslick/android/Features;->header(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
                 )
+            }
+        }
+    }
+
+val pronouns = slackPatch("Show pronouns", "Show pronouns beside message timestamps.", "pronouns") { dependsOn(messageHeader) }
+val localTime = slackPatch("Local time", "Show the sender's local time beside timestamps.", "local_time") { dependsOn(messageHeader) }
+val nicknames =
+    slackPatch("Nicknames", "Set private workspace nicknames from profile menus.", "nicknames") {
+        dependsOn(messageHeader)
+        execute {
+            method("Lslack/features/userprofile/ui/UserProfileFragment;", "initializeToolbar").run {
+                val (inflate, call) = indexed { (it.ref as? MethodReference)?.name == "inflateMenu" }.one()
+                val toolbar = (call as FiveRegisterInstruction).registerC
+                val (index, account) = indexed { it.opcode == Opcode.IGET_OBJECT && it.field?.name == "loggedInUser" }.one()
+                val user = code.subList(inflate, index).single { it.opcode == Opcode.IGET_OBJECT && it.field?.name == "userId" }
+                check(indexed { (it.ref as? MethodReference)?.name == "setNavigationOnClickListener" }.any { (i, x) -> i > index && (x as FiveRegisterInstruction).registerC == toolbar })
+                addInstructions(index + 1, "invoke-static {v$toolbar, v${user.reg}, v${account.reg}}, Lslick/android/MessageActions;->profile(Landroid/view/View;Ljava/lang/String;Ljava/lang/Object;)V")
+            }
+        }
+    }
+val copyMessage = slackPatch("Copy message details", "Copy raw text and Slack IDs from timestamps.", "copy_message") { dependsOn(messageHeader) }
+
+private val composer =
+    bytecodePatch {
+        dependsOn(modMenu)
+        execute {
+            val bar = "Lslack/services/composer/messagesendbar/widget/MessageSendBarLegacy;"
+            val input = "Lslack/services/slacktextview/SlackTextView;"
+            val hook = "Composer;->install(Landroid/widget/EditText;)V"
+            method(bar, "<init>").run {
+                val (i, field) =
+                    indexed {
+                        it.opcode == Opcode.IPUT_OBJECT && it.field?.definingClass == bar && it.field?.name == "inputField" && it.field?.type == input
+                    }.one()
+                addInstructions(i + 1, call("v${field.reg}", hook))
+            }
+            method("Lslack/services/composer/widgets/v2/ComposerUiKt;", "applyStyle") {
+                it.accessFlags and 8 != 0 && it.parameterTypes.firstOrNull() == input
+            }.addInstructions(0, call("p0", hook))
+        }
+    }
+
+val characterCounter = slackPatch("Character counter", "Show the character count in the composer.", "counter") { dependsOn(composer) }
+val clearUrls =
+    slackPatch("Clear URLs", "Strip tracking parameters from pasted links.", "clear_urls") {
+        dependsOn(composer)
+        execute {
+            method("Lslack/services/slacktextview/SlackTextView;", "onTextContextMenuItem").run {
+                check(registers > 2 && parameterTypes == listOf("I") && returnType == "Z")
+                intercept("invoke-static/range {p0 .. p1}, Lslick/android/Composer;->paste(Ljava/lang/Object;I)Z\nmove-result v0", "return v0")
             }
         }
     }
@@ -215,10 +330,20 @@ val messageLogger =
                     }.parameterTypes
                     .map { it.toString() }
 
+            val base = "Lslack/model/PersistedModelObj;"
+            val persisted = "Lslack/model/PersistedMessageObj;"
+            val args = listOf("Lslack/model/Message;", "Ljava/lang/String;", "Lslack/model/MessageState;", "Ljava/lang/String;")
+            check(
+                classDefBy(base).methods.any { it.name == "from" && it.parameterTypes == args && it.returnType == persisted } ||
+                    classDefBy(persisted).methods.any { it.name == "<init>" && it.parameterTypes == args + listOf("Z", "Ljava/lang/Long;", "Ljava/lang/String;") },
+            ) {
+                "Deleted message construction changed"
+            }
             val message = copyParameters("Lslack/model/Message;")
             check(
-                message.size in 30..31 && message[1] == "Ljava/lang/String;" &&
-                    message[26] == "Ljava/lang/Boolean;" && message.drop(27).all { it == "I" },
+                message[1] == "Ljava/lang/String;" &&
+                    message.indexOfLast { it != "I" } in listOf(26, 29) &&
+                    message.takeLastWhile { it == "I" }.size in 3..4,
             ) { "Message timestamp copy layout changed" }
             val row = copyParameters("Lslack/messagerendering/model/MessageViewModel;")
             check(row.size == 12 && row[5] == "Z" && row.takeLast(3) == listOf("Z", "Z", "I")) {
@@ -296,17 +421,20 @@ val messageLogger =
                 "Lslack/features/messagedetails/messages/viewbinders/MessageDetailsViewBinder;" to
                     "Lslack/features/messagedetails/messages/viewholders/MessageDetailsViewHolder;",
             )) {
-                method(type, "bind") { it.parameterTypes.first() == holder }
-                    .addInstructions(
-                        0,
-                        "invoke-static/range {p1 .. p2}, Lslick/android/InlineEdits;->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
-                    )
+                for (name in listOf("bind", "bindSplit")) {
+                    method(type, name) { it.parameterTypes.first() == holder }
+                        .addInstructions(
+                            0,
+                            "invoke-static/range {p0 .. p2}, Lslick/android/InlineEdits;->bind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
+                        )
+                }
             }
         }
     }
 
-val whoReacted =
-    slackPatch("Who reacted", "Show reaction participants beside reaction counts.", "who_reacted") {
+private val reactionBinding =
+    bytecodePatch {
+        dependsOn(modMenu)
         execute {
             val reactionView = "Lslack/widgets/messages/reactions/ReactionView;"
             method(reactionView, "updateReaction").run {
@@ -318,6 +446,15 @@ val whoReacted =
                 check(code[i + 1].opcode == Opcode.RETURN_VOID)
                 addInstructions(i + 1, call("p0", "Reactors;->bind(Ljava/lang/Object;)V"))
             }
+        }
+    }
+
+val copyReacted = slackPatch("Copy reacted", "Long-press a reaction count to copy user IDs.", "copy_reacted") { dependsOn(reactionBinding) }
+
+val whoReacted =
+    slackPatch("Who reacted", "Show reaction participants beside reaction counts.", "who_reacted") {
+        dependsOn(reactionBinding, persistedModels)
+        execute {
             val dao = "Lslack/persistence/users/UserDao;"
             check(
                 classDefBy(dao).methods.any {

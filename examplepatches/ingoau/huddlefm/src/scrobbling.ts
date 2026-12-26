@@ -226,6 +226,15 @@ export class ScrobbleDispatcher {
       throw new Error("Last.fm login expired; start again");
     const result = await this.lastFm("auth.getSession", {
       token: pending.lastFmPendingToken,
+    }).catch((error) => {
+      // Last.fm's own wording for these names a token the user never sees.
+      if (error instanceof ScrobbleError && error.code === 14)
+        throw new Error(
+          "Authorize HuddleFM on Last.fm first, then press Continue again",
+        );
+      if (error instanceof ScrobbleError && [4, 15].includes(error.code))
+        throw new Error("Last.fm login expired; start again");
+      throw error;
     });
     const session = result.session as
       { key?: string; name?: string } | undefined;

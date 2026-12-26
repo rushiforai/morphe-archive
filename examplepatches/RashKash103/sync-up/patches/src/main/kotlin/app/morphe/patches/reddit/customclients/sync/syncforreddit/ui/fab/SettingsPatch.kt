@@ -15,8 +15,7 @@ private const val CHECK_BOX =
 private const val LIST =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference"
 
-/** How many actions can stand beside the button. Matches the extension. */
-private const val SLOTS = 3
+private const val ROW = "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
 
 /**
  * Where our actions begin in Sync's own setting for what its button is for. The three it
@@ -82,11 +81,6 @@ internal val extraFabActionsSettingsPatch = resourcePatch(
                 resources.appendChild(array)
             }
 
-            // Beside the button, the number stored is the action's own, since nothing but
-            // this reads it.
-            array("sync_up_fab_entries", listOf("None") + SYNC_ACTIONS.map { it.second })
-            array("sync_up_fab_values", listOf("-1") + SYNC_ACTIONS.map { it.first.toString() })
-
             // Sync's own lists for what its button is for, added to in place rather than
             // replaced. Sync looks the chosen number up in these by position, from code that
             // names them directly, so a list of our own beside them would not be the one read.
@@ -129,20 +123,31 @@ internal val extraFabActionsSettingsPatch = resourcePatch(
             // The one row in the group Sync gave an icon, so its words started further in than
             // every row around it, the extra actions included.
             its.removeAttribute("android:icon")
+            // Chosen as the first of the button's actions now, and whether there is a button
+            // at all as whether any is turned on. Both rows are hidden where they stand rather
+            // than taken out: Sync looks them up by name.
+            its.setAttribute("app:isPreferenceVisible", "false")
+            (0 until category.childNodes.length)
+                .map { category.childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .firstOrNull { it.getAttribute("android:key") == "main_fab_display" }
+                ?.setAttribute("app:isPreferenceVisible", "false")
+                ?: throw PatchException("Sync no longer has a switch for its floating button")
 
-            (1..SLOTS).forEach { slot ->
-                add(
-                    LIST,
-                    mapOf(
-                        "android:key" to "sync_up_fab_slot_$slot",
-                        "android:title" to "Extra action $slot",
-                        "android:entries" to "@array/sync_up_fab_entries",
-                        "android:entryValues" to "@array/sync_up_fab_values",
-                        "android:defaultValue" to "-1",
-                        // Shows what is chosen without having to open it.
-                        "android:summary" to "%s",
-                    ),
-                )
+            // One row, opening the editor, where the button's own action and each place beside
+            // it used to have a row of their own. Those settings are still where the actions
+            // are kept, so backups from either side of the change read the same. Put first in
+            // the category, where Show FAB was.
+            document.createElement(ROW).let { row ->
+                row.setAttribute("android:key", "sync_up_fab_buttons")
+                row.setAttribute("android:title", "Floating button actions")
+                row.setAttribute("android:summary",
+                    "What the button does, what stands beside it, and their order")
+                val display = (0 until category.childNodes.length)
+                    .map { category.childNodes.item(it) }
+                    .filterIsInstance<Element>()
+                    .first { it.getAttribute("android:key") == "main_fab_display" }
+                category.insertBefore(row, display)
             }
             add(
                 LIST,

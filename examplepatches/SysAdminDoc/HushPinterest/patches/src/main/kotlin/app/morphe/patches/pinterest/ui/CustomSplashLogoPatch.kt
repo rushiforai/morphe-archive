@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.imageOption
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -323,7 +324,9 @@ private val splashLogoResourcesPatch = patch {
  * showed Pinterest's logo (#66), so a picked picture goes in the manifest's launch theme itself and
  * Pinterest's logo stays as a theme to hand back. HushPinterest's own mark stays on Android 13 and
  * newer only. Pinterest 14.46.0 also plays a holiday animation over the launch screen once its code
- * starts; its check answers no through the extension while the switch is on.
+ * starts; its check answers no through the extension while the switch is on. A second switch, Hide
+ * holiday animation, answers no on its own for someone who keeps Pinterest's logo (#75). Its
+ * capability is recorded only once the check is hooked, and the logo works whole without it.
  */
 @Suppress("unused")
 val customSplashLogoPatch = patch(
@@ -332,7 +335,8 @@ val customSplashLogoPatch = patch(
         "logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked " +
         "picture is built into the launch screen, so Android 12 and older and the first start after a force stop " +
         "show it even with the switch off. Leave it empty for HushPinterest's logo, shown on Android 13 and newer. " +
-        "Starts off. Turn it on in HushPinterest settings > Interface.",
+        "A switch of its own, Hide holiday animation, skips only the seasonal animation and keeps Pinterest's logo. " +
+        "Both start off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, pinterestExtensionPatch, splashLogoResourcesPatch)
@@ -352,6 +356,7 @@ val customSplashLogoPatch = patch(
 
     execute {
         requireStatusMethod("customSplashLogo")
+        requireStatusMethod("holidayLaunch")
         optionalTarget(PATCH, "holiday launch animation") {
             val gate = holidayLaunchGate()
             val body = gate.instructions()
@@ -368,6 +373,7 @@ val customSplashLogoPatch = patch(
                     """,
                 )
             }
+            enableCapability("holidayLaunch")
         }
         enableStatus("customSplashLogo")
     }

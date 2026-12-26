@@ -60,8 +60,12 @@ public final class RamblerEnhancementsActivity extends Activity {
     private static final int REQ_CONTACTS_PERMISSION = 4103;
     private static final int REQ_EXPORT_BACKUP = 4104;
     private static final int REQ_IMPORT_BACKUP = 4105;
+    private static final int REQ_HOME_NETWORK_PERMISSION = 4106;
+    private static final String HOME_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final int ANDROID_17 = 37;
     private static final int PREVIEW_WORD_LIMIT = 8;
     private static final String EXPORT_FILE_NAME = "rambler-voice-dictionary.txt";
+    private Runnable afterHomeNetworkPermission;
 
     private static final String[] LISTENING_VALUES = {
             RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -126,6 +130,7 @@ public final class RamblerEnhancementsActivity extends Activity {
     public static final String SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions";
     public static final String SECTION_BEHAVIOR = "behavior";
     public static final String SECTION_PRODUCTIVITY = "productivity";
+    public static final String SECTION_POST_AI = "post_ai";
     public static final String SECTION_DICTIONARY = "dictionary";
     public static final String SECTION_CONTACTS = "contacts";
     public static final String SECTION_HISTORY = "history";
@@ -616,7 +621,23 @@ public final class RamblerEnhancementsActivity extends Activity {
                 showToast("Contacts permission not granted.");
                 refreshUi();
             }
+        } else if (requestCode == REQ_HOME_NETWORK_PERMISSION && afterHomeNetworkPermission != null) {
+            Runnable next = afterHomeNetworkPermission;
+            afterHomeNetworkPermission = null;
+            next.run();
         }
+    }
+
+    /** Runs {@code next} once Android has asked for access to an AI server on the home network. */
+    void askHomeNetworkPermission(String serverUrl, Runnable next) {
+        if (Build.VERSION.SDK_INT < ANDROID_17
+                || !RamblerWritingToolsByokClient.isHomeNetworkEndpoint(serverUrl)
+                || checkSelfPermission(HOME_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED) {
+            next.run();
+            return;
+        }
+        afterHomeNetworkPermission = next;
+        requestPermissions(new String[]{HOME_NETWORK_PERMISSION}, REQ_HOME_NETWORK_PERMISSION);
     }
 
     static String normalizeSection(String section) {
@@ -630,6 +651,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 || SECTION_CUSTOM_INSTRUCTIONS.equals(section)
                 || SECTION_BEHAVIOR.equals(section)
                 || SECTION_PRODUCTIVITY.equals(section)
+                || SECTION_POST_AI.equals(section)
                 || SECTION_DICTIONARY.equals(section)
                 || SECTION_HISTORY.equals(section)
                 || SECTION_HISTORY_LIST.equals(section)
@@ -654,6 +676,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
         if (SECTION_PRODUCTIVITY.equals(normalized)) {
             return "Voice actions, snippets & replace";
+        }
+        if (SECTION_POST_AI.equals(normalized)) {
+            return "Post-dictation AI";
         }
         if (SECTION_DICTIONARY.equals(normalized)) {
             return "Voice dictionary & contacts";

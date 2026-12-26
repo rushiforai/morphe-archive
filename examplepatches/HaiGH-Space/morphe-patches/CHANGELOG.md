@@ -1,3 +1,17 @@
+## [1.18.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-25)
+
+### ✨ New Features
+
+* **Bubble Screen Translate:** Unlock Pro+ ([179ff27](https://github.com/HaiGH-Space/morphe-patches/commit/179ff270c34046d336c268776fa6496d7b647c9b))
+* **Music Speed Changer:** Unlock Pro ([40496fc](https://github.com/HaiGH-Space/morphe-patches/commit/40496fc84a7351c039d7b5738ac846ddf836209d))
+* **Pairip:** Add download mirror support with Codeberg as primary domain ([6ddcb46](https://github.com/HaiGH-Space/morphe-patches/commit/6ddcb46e46b63f38aee6eb1bcbfda063e565758a))
+
+## [1.18.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.17.0...v1.18.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **Bubble Screen Translate:** Unlock Pro+ ([179ff27](https://github.com/HaiGH-Space/morphe-patches/commit/179ff270c34046d336c268776fa6496d7b647c9b))
+
 ## [1.17.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-24)
 
 ### ✨ New Features

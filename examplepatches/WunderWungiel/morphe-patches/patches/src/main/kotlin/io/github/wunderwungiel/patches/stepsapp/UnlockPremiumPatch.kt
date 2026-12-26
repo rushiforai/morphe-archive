@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.wunderwungiel.patches.shared.native.armOnly
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.function.Supplier
@@ -18,18 +19,18 @@ internal val removePairipPatch = bytecodePatch {
             asset = byteArrayOf()
             recoveredDex = byteArrayOf()
             val build = StepsAppBuild.forMetadata(packageMetadata)
-            build.inputHashes.forEach { (path, hash) ->
+            val libraries = StepsAppResources.entries(listApkEntries("lib/"), get("lib"), "lib")
+            val abis = StepsAppResources.supportedAbis(libraries)
+            val nativeHashes = abis.map { build.nativeHashes.getValue(it) }
+            (listOf(build.inputHashes) + nativeHashes).flatMap { it.entries }.forEach { (path, hash) ->
                 val input = get(path)
                 if (!input.isFile) throw PatchException("Missing StepsApp original entry: $path")
                 StepsAppBuild.requireHash(input.readBytes(), hash, path)
             }
-            val libraries = StepsAppResources.entries(listApkEntries("lib/"), get("lib"), "lib")
             StepsAppResources.otherArchitectureDirectories(libraries).forEach { delete(it) }
             asset = get(build.startupAsset).readBytes()
             recoveredDex = PairipStrings.recoverDex(asset)
-            val stock = StepsAppBuild::class.java.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")
-                ?.use { it.readBytes() } ?: throw PatchException("Missing the official Cloudy 0.7.1 native dependency.")
-            StepsAppBuild.requireHash(stock, StepsAppBuild.stockNativeSha256, "Cloudy replacement")
+            val stockToolkits = abis.associateWith { it.stockToolkit() }
             val magic = byteArrayOf(0, 73, 65, 80, 2)
             val programs = StepsAppResources.entries(listApkEntries("assets/"), get("assets"), "assets").filter { path ->
                 path.count { it == '/' } == 1 && get(path).inputStream().use { input ->
@@ -38,8 +39,10 @@ internal val removePairipPatch = bytecodePatch {
                 }
             }
             if (programs.size != 26) throw PatchException("StepsApp's protected program inventory differs from the analyzed build.")
-            get(StepsAppBuild.nativePath).writeBytes(stock)
-            delete("lib/arm64-v8a/libpairipcore.so")
+            stockToolkits.forEach { (abi, stock) ->
+                get(abi.toolkitPath).writeBytes(stock)
+                delete(abi.pairipPath)
+            }
             programs.forEach { delete(it) }
         }
     })
@@ -70,17 +73,21 @@ internal object StepsAppResources {
             "$prefix/${it.relativeTo(directory).invariantSeparatorsPath}"
         }.toList()).distinct()
 
-    fun otherArchitectureDirectories(entries: List<String>): List<String> {
-        val architectures = entries.filter { it.endsWith(".so") }.map { it.split('/')[1] }.toSet()
-        if ("arm64-v8a" !in architectures) {
-            throw PatchException("Only the analyzed ARM64 StepsApp split set is accepted. " +
-                "Found native architectures: ${architectures.sorted().joinToString().ifEmpty { "none" }}.")
+    /** Every analyzed ABI in the app. All of them are restored, so a universal input stays universal. */
+    fun supportedAbis(entries: List<String>): List<StepsAppAbi> {
+        val found = architectures(entries)
+        return StepsAppAbi.entries.filter { it.directory in found }.ifEmpty {
+            throw PatchException("Only the analyzed ARM64 and ARMv7 StepsApp split sets are accepted. " +
+                "Found native architectures: ${found.sorted().joinToString().ifEmpty { "none" }}.")
         }
-        // All original DEX and affected ARM64 libraries have already passed exact hash checks.
-        // A merged/universal input can retain other ABIs; remove them so the output only runs
-        // the analyzed ARM64 implementation and cannot load an unrestored PairIP variant.
-        return (architectures - "arm64-v8a").sorted().map { "lib/$it/" }
     }
+
+    // Remove the ABIs that were not analyzed, so the output cannot load an unrestored PairIP variant.
+    fun otherArchitectureDirectories(entries: List<String>): List<String> =
+        (architectures(entries) - StepsAppAbi.entries.map { it.directory }.toSet()).sorted().map { "lib/$it/" }
+
+    private fun architectures(entries: List<String>) =
+        entries.filter { it.endsWith(".so") }.map { it.split('/')[1] }.toSet()
 }
 
 @Suppress("unused")
@@ -90,6 +97,7 @@ val unlockPremiumPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(StepsAppBuild.compatibility)
+    availability(armOnly)
     dependsOn(removePairipPatch)
     execute {
         val build = StepsAppBuild.forMetadata(packageMetadata)

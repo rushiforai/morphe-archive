@@ -37,6 +37,8 @@ import me.toidicakhia.extension.locket.camera.LocketDraftOverlay;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.camera.LocketFlashlight;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
+import me.toidicakhia.extension.locket.camera.LocketLevelLine;
+import me.toidicakhia.extension.locket.camera.LocketPhotoEditor;
 import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
 import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
 import me.toidicakhia.extension.locket.camera.LocketMicrophone;
@@ -442,6 +444,15 @@ final class LocketExtraMediaSections {
                     LocketGridOverlay.apply(host);
                     LocketViewfinderDrawer.refresh();
                 });
+        self.search.addFeatureToggle(host, card, LocketSettings.DUAL_CAMERA, "ic_photo_camera", true,
+                LocketStrings.t("locket.dual_camera"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "front back both picture in picture pip bereal", enabled -> LocketViewfinderDrawer.refresh());
+        self.search.addFeatureToggle(host, card, LocketSettings.CROP_ROTATE, "ic_photo_camera", true,
+                LocketStrings.t("locket.crop_rotate_photos"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "edit straighten turn review", enabled -> LocketPhotoEditor.syncButton());
+        self.search.addFeatureToggle(host, card, LocketSettings.LEVEL_LINE, "ic_photo_camera", true,
+                LocketStrings.t("locket.level_line"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "horizon straight tilt gyro", enabled -> LocketLevelLine.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true, LocketStrings.t("locket.flashlight"), ToggleMode.LIVE,
                 LocketExtraDialog.FilterCategory.CAMERA, "led torch light", enabled -> LocketFlashlight.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.REMOVE_SHARE_WATERMARKS, "ic_locket_watermark", false,
@@ -514,6 +525,10 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_OVERLAYS, "ic_music_note", true,
                 LocketStrings.t("locket.unlock_all_caption_overlays"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "polls weather location review streak star sign", null);
+
+        self.search.addFeatureToggle(host, card, LocketSettings.BATTERY_TAG, "ic_text", true,
+                LocketStrings.t("locket.battery_tag"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "battery percentage charge level tag", enabled -> LocketCaptionPresets.pushLiveCustomCaptions());
 
         if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied()) {
             View capRow = self.ui.addToggleRow(
@@ -719,7 +734,7 @@ final class LocketExtraMediaSections {
         }
 
         self.search.addFeatureToggle(host, card, LocketSettings.MONTHLY_REWIND, "ic_videocam", true, LocketStrings.t("locket.monthly_rewind_24_7"),
-                ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history recap monthly", null);
+                ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history recap monthly yearly december", null);
         self.search.addFeatureToggle(host, card, LocketSettings.CATCH_UP_DECK, "ic_sparkle", false, LocketStrings.t("locket.unlock_catch_up_deck"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history missed swipe deck", null);
         self.search.addFeatureToggle(host, card, LocketSettings.HISTORY_CACHE_BOOST, "ic_flash_small", false,

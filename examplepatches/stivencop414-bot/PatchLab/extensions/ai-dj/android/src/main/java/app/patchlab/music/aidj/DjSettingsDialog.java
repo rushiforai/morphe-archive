@@ -175,6 +175,7 @@ public final class DjSettingsDialog {
                     .setSingleChoiceItems(labels, checked, (d, which) -> {
                         DjI18n.setUiLanguage(vals[which]);
                         DjUiController.refreshIndicator();
+                        DjConsoleSheet.onUiLanguageChanged(ctx);
                         d.dismiss();
                         dialog.dismiss();
                         show(ctx, activeIdx[0]);
@@ -337,6 +338,7 @@ public final class DjSettingsDialog {
             if (!chosen.equals(DjI18n.getUiLanguage())) {
                 DjI18n.setUiLanguage(chosen);
                 DjUiController.refreshIndicator();
+                DjConsoleSheet.onUiLanguageChanged(ctx);
                 if (reopenSelf != null) reopenSelf.run();
             }
         }));
@@ -366,13 +368,42 @@ public final class DjSettingsDialog {
         freqSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setFrequency(freqs[pos])));
         langCard.addView(freqSp);
 
+        langCard.addView(makeFieldLabel(ctx, t("Personalidad del DJ", "Host persona"), dp));
+        DjSettings.HostPersona[] personas = DjSettings.HostPersona.values();
+        String[] personaLabels = new String[personas.length];
+        int pSel = 0;
+        for (int i = 0; i < personas.length; i++) {
+            personaLabels[i] = personas[i].label();
+            if (personas[i] == DjSettings.getHostPersona()) pSel = i;
+        }
+        Spinner personaSp = makeCleanSpinner(ctx, personaLabels, pSel, dp);
+        personaSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setHostPersona(personas[pos])));
+        langCard.addView(personaSp);
+
+        Switch segSw = makeSimpleSwitch(ctx, t("Segmentos variados de radio (rachas, álbum, hora, chispa)",
+                "Rotating radio segments (streaks, album, time, wit)"), DjSettings.isShowSegmentsEnabled(), dp);
+        segSw.setOnCheckedChangeListener((b, c) -> DjSettings.setShowSegmentsEnabled(c));
+        langCard.addView(segSw);
+
+        langCard.addView(makeFieldLabel(ctx, t("Uso de tu nombre", "Listener name frequency"), dp));
+        DjSettings.NameFrequency[] nameFreqs = DjSettings.NameFrequency.values();
+        String[] nfLabels = new String[nameFreqs.length];
+        int nfSel = 0;
+        for (int i = 0; i < nameFreqs.length; i++) {
+            nfLabels[i] = nameFreqs[i].label();
+            if (nameFreqs[i] == DjSettings.getNameFrequency()) nfSel = i;
+        }
+        Spinner nameFreqSp = makeCleanSpinner(ctx, nfLabels, nfSel, dp);
+        nameFreqSp.setOnItemSelectedListener(onSelect(pos -> DjSettings.setNameFrequency(nameFreqs[pos])));
+        langCard.addView(nameFreqSp);
+
         langCard.addView(makeFieldLabel(ctx, t("Tu nombre (opcional)", "Your name (optional)"), dp));
         final EditText nameEt = makeInput(ctx, t("Cómo te puede llamar el DJ", "How the DJ should address you"), dp);
         nameEt.setText(DjSettings.getListenerName());
         langCard.addView(nameEt);
         langCard.addView(makeInfoHint(ctx, t(
-                "El DJ solo usará tu nombre de vez en cuando (bienvenida y cada ~5 intervenciones) para que no resulte repetitivo.",
-                "The DJ only uses your name occasionally (welcome and every ~5 remarks) so it stays natural."), dp));
+                "Por defecto se usa muy rara vez (cada ~12 locuciones y 20 min, nunca al arrancar). Cambia «Uso de tu nombre» a Nunca para desactivarlo por completo.",
+                "By default it's used very rarely (every ~12 remarks & 20 min, never on session start). Set \"Listener name frequency\" to Never to disable it completely."), dp));
 
         Button saveNameBtn = makeSecondaryBtn(ctx, t("Guardar nombre", "Save name"), dp);
         saveNameBtn.setOnClickListener(v -> {

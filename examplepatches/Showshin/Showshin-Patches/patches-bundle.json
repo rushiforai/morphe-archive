@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-25T17:09:00",
+  "description": "Showshin's Patches 1.20.0 — Chess Studio Bento UI redesign, inline Benchmark/Network cards, auto-log bug reports, clean Chessigma & archived boards, 100% 10-language parity, Lichess mid-analysis retry fix (#1), and IPv4 TLS/SNI fix (30 patches for Chess.com 4.10.40+).",
+  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.20.0/patches-1.20.0.mpp",
+  "signature_download_url": "",
+  "version": "1.20.0"
+}

@@ -25,19 +25,21 @@ final class SwipePages {
     private static final float OFF_SCREEN = 0.99f, AT_REST_PX = 1f;
 
     private static final class Page {
+        final View view;
         final Bitmap cover;
         /** From the screen's centre, px on our screen-wide pages. */
         final float offset;
 
-        Page(Bitmap cover, float offset) {
+        Page(View view, Bitmap cover, float offset) {
+            this.view = view;
             this.cover = cover;
             this.offset = offset;
         }
     }
 
     private static List<Page> pages = new ArrayList<>();
-    /** The cover the swipe began on. */
-    private static Bitmap home;
+    /** The page the swipe began on. */
+    private static Page home;
     private static final int[] loc = new int[2];
     private static final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private static final Rect src = new Rect();
@@ -90,7 +92,7 @@ final class SwipePages {
             if (b == null || b.isRecycled()) continue;
             if (Math.abs(off) > AT_REST_PX) moved = true;
             else if (alpha * v.getAlpha() >= 0.5f && Math.abs(b.getWidth() - b.getHeight()) <= 0.03f * b.getHeight()) centred = true;
-            out.add(new Page(b, off * screenW / pagerW));
+            out.add(new Page(v, b, off * screenW / pagerW));
         }
         return moved;
     }
@@ -106,7 +108,7 @@ final class SwipePages {
         for (Page p : pages) {
             if (Math.abs(p.offset) < best) {
                 best = Math.abs(p.offset);
-                home = p.cover;
+                home = p;
             }
         }
     }
@@ -122,8 +124,16 @@ final class SwipePages {
 
     /** Where the song the swipe began on is now, or NaN once it is off the screen. */
     static float homeOffset() {
-        for (Page p : pages) if (p.cover == home) return p.offset;
-        return Float.NaN;
+        Page p = homePage();
+        return p == null ? Float.NaN : p.offset;
+    }
+
+    /** That page in this frame: its view (two songs of an album can share one cover bitmap), else its cover (YT made its view anew). */
+    private static Page homePage() {
+        if (home == null) return null;
+        for (Page p : pages) if (p.view == home.view && p.cover == home.cover) return p;
+        for (Page p : pages) if (p.cover == home.cover) return p;
+        return null;
     }
 
     /**
@@ -133,8 +143,9 @@ final class SwipePages {
      */
     static void draw(Canvas c, float screenW, float x, float y, float side, float corner, float e, boolean withoutHome) {
         int layer = c.saveLayer(0, y, screenW, y + side, null);
+        Page first = withoutHome ? homePage() : null;
         for (Page p : pages) {
-            if (p.cover.isRecycled() || withoutHome && p.cover == home) continue;
+            if (p.cover.isRecycled() || p == first) continue;
             int save = c.save();
             c.clipRect(p.offset, y, p.offset + screenW, y + side);
             dst.set(p.offset + x, y, p.offset + x + side, y + side);

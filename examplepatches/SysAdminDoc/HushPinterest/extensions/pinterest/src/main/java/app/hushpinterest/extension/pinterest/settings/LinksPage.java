@@ -69,7 +69,7 @@ final class LinksPage {
         pinterest.addPreference(mark(info(context, L10n.t("Finding them"),
                 L10n.t("Open Pinterest's settings from the gear on your Saved tab. HushPinterest doesn't change any of "
                     + "these.")), SettingsIcons.ABOUT));
-        for (NativeControls.Control control : NativeControls.controls()) {
+        for (NativeControls.Control control : NativeControls.controls(context)) {
             pinterest.addPreference(mark(info(context, control.title, NativeControls.summary(context, control)),
                     SettingsIcons.SETTINGS));
         }

@@ -3,6 +3,7 @@ package app.edbfi.behaviour.xml.nodes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * An element of one of the app's XML files. Each edition wraps the element its patcher reads. Attribute names carry
@@ -31,24 +32,25 @@ public interface XmlNode {
 
     void remove();
 
-    /** This element and all below it, in the file's order. */
-    default List<XmlNode> all() {
-        List<XmlNode> all = new ArrayList<>();
-        all.add(this);
-        for (XmlNode child : children()) all.addAll(child.all());
-        return all;
+    /** The one matching element anywhere in this tree, including its root. */
+    default XmlNode only(String what, Predicate<XmlNode> matches) {
+        List<XmlNode> found = new ArrayList<>();
+        collect(matches, found);
+        if (found.size() != 1) throw new IllegalStateException("Expected one " + what + ", found " + found.size());
+        return found.get(0);
     }
 
-    /** The one element, of this and all below it, whose attribute has this value; it must have this tag. */
+    private void collect(Predicate<XmlNode> matches, List<XmlNode> found) {
+        if (matches.test(this)) found.add(this);
+        for (XmlNode child : children()) child.collect(matches, found);
+    }
+
+    /** The one element, of this and all below it, whose attribute has this value. It must have this tag. */
     default XmlNode only(String attribute, String value, String tag) {
-        List<XmlNode> found = new ArrayList<>();
-        for (XmlNode node : all()) {
-            if (value.equals(node.get(attribute))) found.add(node);
-        }
         String what = "element with " + attribute + "=" + value;
-        if (found.size() != 1) throw new IllegalStateException("Expected one " + what + ", found " + found.size());
-        String actual = found.get(0).tag();
+        XmlNode found = only(what, node -> value.equals(node.get(attribute)));
+        String actual = found.tag();
         if (!actual.equals(tag)) throw new IllegalStateException("Expected " + tag + " for the " + what + ", found " + actual);
-        return found.get(0);
+        return found;
     }
 }

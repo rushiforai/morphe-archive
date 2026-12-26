@@ -682,6 +682,13 @@ public final class TwitterJsonParser {
                 || entryId.startsWith("promoted-");
         if (promoted && hidePromoted) return;
 
+        if ("TimelineNotificationFragment".equals(icType)
+                || itemContent.has("rich_message")
+                || (itemContent.has("icon") && itemContent.has("template"))) {
+            parseNotificationEntry(itemContent, entryId, pinned, out, seenIds);
+            return;
+        }
+
         JSONObject tweetResults = itemContent.optJSONObject("tweet_results");
         if (tweetResults == null) tweetResults = itemContent.optJSONObject("post_results");
         if (tweetResults != null) {
@@ -701,6 +708,87 @@ public final class TwitterJsonParser {
                 }
             }
         }
+    }
+
+    private static void parseNotificationEntry(JSONObject itemContent, String entryId,
+                                               boolean pinned, List<TweetModel> out,
+                                               Set<Long> seenIds) {
+        if (itemContent == null) return;
+        String notifId = firstNonEmpty(optStringSafe(itemContent, "id"), entryId);
+        String message = "";
+        Object rich = itemContent.opt("rich_message");
+        if (rich instanceof JSONObject) {
+            message = optStringSafe((JSONObject) rich, "text");
+        } else if (rich instanceof String) {
+            message = (String) rich;
+        }
+        String context = "";
+        JSONObject social = itemContent.optJSONObject("social_context");
+        if (social != null) context = optStringSafe(social, "text");
+        String icon = optStringSafe(itemContent, "icon");
+        if (icon.isEmpty()) {
+            JSONObject iconObj = itemContent.optJSONObject("icon");
+            if (iconObj != null) {
+                icon = firstNonEmpty(optStringSafe(iconObj, "icon_type"),
+                        optStringSafe(iconObj, "__typename"));
+            }
+        }
+        String url = "";
+        Object urlObj = itemContent.opt("url");
+        if (urlObj instanceof JSONObject) {
+            JSONObject u = (JSONObject) urlObj;
+            url = firstNonEmpty(optStringSafe(u, "url"), optStringSafe(u, "expanded_url"));
+            if (url.isEmpty()) {
+                JSONObject opts = u.optJSONObject("urt_endpoint_options");
+                if (opts != null) url = optStringSafe(opts, "url");
+            }
+        } else if (urlObj instanceof String) {
+            url = (String) urlObj;
+        }
+        long ts = parseLongSafe(optStringSafe(itemContent, "timestamp_ms"));
+        if (ts <= 0L) {
+            Object rawTs = itemContent.opt("timestamp_ms");
+            if (rawTs instanceof Number) ts = ((Number) rawTs).longValue();
+        }
+        ts = normalizeEpochMs(ts);
+
+        TweetModel target = null;
+        JSONArray targetTweets = itemContent.optJSONArray("target_tweets_results");
+        if (targetTweets != null) {
+            for (int i = 0; i < targetTweets.length(); i++) {
+                TweetModel parsed = parseTweet(
+                        targetTweets.optJSONObject(i), entryId, false, pinned);
+                if (parsed != null) {
+                    target = parsed;
+                    break;
+                }
+            }
+        }
+        if (target == null) {
+            if (message.isEmpty() && context.isEmpty()) return;
+            for (TweetModel existing : out) {
+                if (existing != null && existing.isNotification
+                        && !notifId.isEmpty()
+                        && notifId.equals(existing.notificationId)) {
+                    return;
+                }
+            }
+            target = new TweetModel();
+            target.entryId = !entryId.isEmpty() ? entryId : ("notif-" + notifId);
+        } else if (target.tweetId > 0L && !seenIds.add(target.tweetId)) {
+            return;
+        }
+        target.isNotification = true;
+        target.notificationId = notifId;
+        target.notificationMessage = message;
+        target.notificationContext = context;
+        target.notificationIcon = icon;
+        target.notificationUrl = url;
+        target.notificationTimestampMs = ts > 0L ? ts : target.createdAtMs;
+        if (target.createdAtMs <= 0L && target.notificationTimestampMs > 0L) {
+            target.createdAtMs = target.notificationTimestampMs;
+        }
+        out.add(target);
     }
 
     public static BackendTypes.PageResult<UserModel> parseUserPage(JSONObject root) {

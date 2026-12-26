@@ -1,6 +1,7 @@
 package app.akkay.patches.adguard
 
 import app.akkay.patches.shared.Constants.COMPATIBILITY_ADGUARD
+import app.akkay.patches.shared.Constants.COMPATIBILITY_ADGUARD_TV
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 
@@ -11,6 +12,7 @@ val unlockLifetimePremiumPatch = patch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_ADGUARD)
+    compatibleWith(COMPATIBILITY_ADGUARD_TV)
 
     execute {
         // Resolve obfuscated PlusState.PaidLicense types dynamically from stable fingerprints.

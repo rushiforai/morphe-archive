@@ -56,9 +56,7 @@ private object VoiceMetadataJsonFingerprint : Fingerprint(
 )
 
 internal val highQualityVoiceMessagesPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
-
-    dependsOn(nativeSignaturePatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -67,7 +65,11 @@ internal val highQualityVoiceMessagesPatch = patch {
         check(VoiceRecorderMp4Fingerprint.matchAll(1..1).size == 1)
         check(VoiceMetadataJsonFingerprint.matchAll(1..1).size == 1)
 
-        fun patchVoiceKeys(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, keysToHelpers: List<Pair<String, String>>) {
+        fun patchVoiceKeys(
+            method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
+            keysToHelpers: List<Pair<String, String>>,
+            metadata: Boolean = false,
+        ) {
             val insns = method.implementation!!.instructions.toList()
             val sites = keysToHelpers.map { (key, helperName) ->
                 val keyIdx = insns.indices.single { idx ->
@@ -87,6 +89,26 @@ internal val highQualityVoiceMessagesPatch = patch {
                         insns[idx + 1].opcode == Opcode.MOVE_RESULT
                 }
                 val reg = (insns[invokeIdx + 1] as OneRegisterInstruction).registerA
+                val consumer = insns.getOrNull(invokeIdx + 2)
+                val consumerRef = (consumer as? ReferenceInstruction)?.reference as? MethodReference
+                val consumerName = when {
+                    metadata -> "put"
+                    key == BIT_RATE_VOICE_KEY -> "setAudioEncodingBitRate"
+                    else -> "setAudioSamplingRate"
+                }
+                val expectedOwner = if (metadata) "Lorg/json/JSONObject;" else "Landroid/media/MediaRecorder;"
+                val expectedParams = if (metadata) listOf("Ljava/lang/String;", "I") else listOf("I")
+                val valueRegister = when (consumer) {
+                    is FiveRegisterInstruction -> if (metadata) consumer.registerE else consumer.registerD
+                    is RegisterRangeInstruction -> consumer.startRegister + if (metadata) 2 else 1
+                    else -> -1
+                }
+                check(consumer?.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    consumerRef != null && consumerRef.definingClass == expectedOwner &&
+                    consumerRef.name == consumerName && consumerRef.parameterTypes.map(CharSequence::toString) == expectedParams &&
+                    valueRegister == reg) {
+                    "Voice config $key no longer feeds $consumerName directly"
+                }
                 Triple(invokeIdx + 2, reg, helperName)
             }.sortedByDescending { it.first }
 
@@ -122,6 +144,7 @@ internal val highQualityVoiceMessagesPatch = patch {
         patchVoiceKeys(
             metaMethod,
             listOf(SAMPLING_RATE_VOICE_KEY to "overrideVoiceSampleRate"),
+            metadata = true,
         )
 
         registerHooks(PatchId.HIGH_QUALITY_VOICE_MESSAGES, adtsMethod, mp4Method, metaMethod)

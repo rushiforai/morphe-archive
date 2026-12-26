@@ -531,6 +531,18 @@ internal fun messagesTab(bar: MutableClass, model: ClassDef, replace: Method) {
     enableCapability("messagesTab")
 }
 
+/**
+ * Search bar at the top answers the tests behind the bottom layout. One that Pinterest has finished with
+ * costs nothing, since no account can be in it. With all of them gone the switch has nothing to do.
+ */
+private fun searchBarTop() {
+    if (BOTTOM_SEARCH_EXPERIMENTS.none { pinterestReads(it) }) {
+        throw PatchException("Hide navigation buttons: Pinterest checks none of ${BOTTOM_SEARCH_EXPERIMENTS.joinToString()} any more")
+    }
+    askExtensionFirstForExperiments()
+    enableCapability("searchBarTop")
+}
+
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
 val hideNavigationButtonsPatch = patch(
@@ -540,7 +552,8 @@ val hideNavigationButtonsPatch = patch(
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
         "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
         "when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of " +
-        "conversations. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
+        "conversations. The last puts the search bar back at the top on accounts where Pinterest moved it to the " +
+        "bottom. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
         "Opening board row names the board tab Home opens on instead of All. " +
         "Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
@@ -552,6 +565,7 @@ val hideNavigationButtonsPatch = patch(
         requireStatusMethod("navigationButtons")
         requireStatusMethod("homeTabs")
         requireStatusMethod("searchKeyboard")
+        requireStatusMethod("searchBarTop")
         val modelDescription = methodsWithString("BottomNavTabModel(type=").filter { it.name == "toString" }
             .one("Bottom navigation tab model")
         val model = classDefBy(modelDescription.definingClass)
@@ -624,6 +638,7 @@ val hideNavigationButtonsPatch = patch(
         optionalTarget("Hide navigation buttons", "Hide Notifications dot") { navigationBadge() }
         optionalTarget("Hide navigation buttons", "Opening tab") { landingTab() }
         optionalTarget("Hide navigation buttons", "Messages tab") { messagesTab(navigation, model, replace) }
+        optionalTarget("Hide navigation buttons", "Search bar at the top") { searchBarTop() }
         enableCapability("navigationButtons")
         enableStatus("hideNavigationButtons")
     }

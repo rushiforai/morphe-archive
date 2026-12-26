@@ -4,7 +4,6 @@ package app.edbfi.behaviour.web.previews;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -12,50 +11,50 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import org.junit.Test;
 
 public class OpenGraphTest {
-    private static final String PAGE = "https://www.example.org/news/story.html";
-
     @Test
-    public void readsTheOpenGraphImage() {
+    public void readsTheOpenGraphImageFirst() {
         String html = "<html><head><title>x</title>"
                 + "<meta name=\"twitter:image\" content=\"https://cdn.example.org/twitter.jpg\">"
                 + "<meta property=\"og:image\" content=\"https://cdn.example.org/og.jpg\" />"
                 + "<meta property=\"og:image\" content=\"https://cdn.example.org/second.jpg\" />"
                 + "</head><body></body></html>";
-        assertEquals("https://cdn.example.org/og.jpg", OpenGraph.imageIn(html, PAGE));
+        assertEquals(List.of("https://cdn.example.org/og.jpg", "https://cdn.example.org/twitter.jpg"), OpenGraph.images(html));
     }
 
     @Test
     public void fallsBackToSecureUrlThenTwitter() {
-        assertEquals("https://cdn.example.org/s.jpg", OpenGraph.imageIn(
+        assertEquals(List.of("https://cdn.example.org/s.jpg", "https://cdn.example.org/t.jpg"), OpenGraph.images(
                 "<meta property='og:image:secure_url' content='https://cdn.example.org/s.jpg'>"
-                        + "<meta name=twitter:image content=https://cdn.example.org/t.jpg>", PAGE));
-        assertEquals("https://cdn.example.org/t.jpg", OpenGraph.imageIn(
-                "<META NAME=twitter:image CONTENT=https://cdn.example.org/t.jpg>", PAGE));
+                        + "<meta name=twitter:image content=https://cdn.example.org/t.jpg>"));
+        assertEquals(List.of("https://cdn.example.org/t.jpg"), OpenGraph.images(
+                "<META NAME=twitter:image CONTENT=https://cdn.example.org/t.jpg>"));
         // Empty tags don't count.
-        assertEquals("https://cdn.example.org/t.jpg", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"\"><meta name=\"twitter:image\" content=\"https://cdn.example.org/t.jpg\">", PAGE));
-        assertNull(OpenGraph.imageIn("<meta property=\"og:title\" content=\"x\">", PAGE));
+        assertEquals(List.of("https://cdn.example.org/t.jpg"), OpenGraph.images(
+                "<meta property=\"og:image\" content=\"\"><meta name=\"twitter:image\" content=\"https://cdn.example.org/t.jpg\">"));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<meta property=\"og:title\" content=\"x\">"));
     }
 
     @Test(timeout = 2000)
     public void readsAHostilePageInLinearTime() {
         String unclosed = "<meta ".repeat(43_690);
-        assertNull(OpenGraph.imageIn(unclosed, PAGE));
+        assertEquals(Collections.emptyList(), OpenGraph.images(unclosed));
         // One far '>' must not make each "<meta" read to it.
-        assertNull(OpenGraph.imageIn("<meta a=1 ".repeat(26_000) + ">", PAGE));
-        assertNull(OpenGraph.imageIn("<a ".repeat(80_000) + ">", PAGE));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<meta a=1 ".repeat(26_000) + ">"));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<a ".repeat(80_000) + ">"));
         // Nor may one tag's attributes: a long name, unclosed quotes.
-        assertNull(OpenGraph.imageIn("<meta " + "a".repeat(250_000) + ">", PAGE));
-        assertNull(OpenGraph.imageIn("<meta " + "a=\"".repeat(80_000) + ">", PAGE));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<meta " + "a".repeat(250_000) + ">"));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<meta " + "a=\"".repeat(80_000) + ">"));
         // Lowercasing "İ" makes two characters: indexes must come from the page itself.
-        assertEquals("https://x.org/a.png", OpenGraph.imageIn(
-                "<title>İİİİ</title><META property=\"og:image\" content=\"https://x.org/a.png\">", PAGE));
-        assertNull(OpenGraph.imageIn("<metadata property=\"og:image\" content=\"https://x.org/a.png\">", PAGE));
-        assertEquals("https://x.org/a.png", OpenGraph.imageIn(
-                "<meta>".repeat(40_000) + "<meta/property=\"og:image\" content=\"https://x.org/a.png\">", PAGE));
+        assertEquals(List.of("https://x.org/a.png"), OpenGraph.images(
+                "<title>İİİİ</title><META property=\"og:image\" content=\"https://x.org/a.png\">"));
+        assertEquals(Collections.emptyList(), OpenGraph.images("<metadata property=\"og:image\" content=\"https://x.org/a.png\">"));
+        assertEquals(List.of("https://x.org/a.png"), OpenGraph.images(
+                "<meta>".repeat(40_000) + "<meta/property=\"og:image\" content=\"https://x.org/a.png\">"));
     }
 
     @Test
@@ -70,55 +69,16 @@ public class OpenGraphTest {
 
     @Test
     public void readsAttributesInAnyOrder() {
-        assertEquals("https://cdn.example.org/a.png", OpenGraph.imageIn(
-                "<meta\n  content=\"https://cdn.example.org/a.png\"\n  property=\"og:image\"\n>", PAGE));
+        assertEquals(List.of("https://cdn.example.org/a.png"), OpenGraph.images(
+                "<meta\n  content=\"https://cdn.example.org/a.png\"\n  property=\"og:image\"\n>"));
     }
 
     @Test
-    public void unescapesAndResolvesAgainstThePage() {
-        assertEquals("https://cdn.example.org/i.jpg?w=1200&h=630", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"https://cdn.example.org/i.jpg?w=1200&amp;h=630\">", PAGE));
-        assertEquals("https://www.example.org/img/card.png", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"/img/card.png\">", PAGE));
-        assertEquals("https://www.example.org/news/card.png", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"card.png\">", PAGE));
-        assertEquals("https://cdn.example.org/card.png", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"//cdn.example.org/card.png\">", PAGE));
-        // "://" in a path names no host there.
-        assertEquals("https://www.example.org/cdn/w=1200/https://[2606:4700::1111]/card.jpg", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"/cdn/w=1200/https://[2606:4700::1111]/card.jpg\">", PAGE).replace("%5B", "[").replace("%5D", "]"));
-        assertEquals("https://[2606:4700::1111]/card.png", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"//[2606:4700::1111]/card.png\">", PAGE));
-        assertEquals("https://cdn.example.org/a%20b.png", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"https://cdn.example.org/a b.png\">", PAGE));
+    public void unescapesTheImage() {
+        assertEquals(List.of("https://cdn.example.org/i.jpg?w=1200&h=630"), OpenGraph.images(
+                "<meta property=\"og:image\" content=\"https://cdn.example.org/i.jpg?w=1200&amp;h=630\">"));
         assertEquals("https://cdn.example.org/&#x/", OpenGraph.unescape("https://cdn.example.org/&#x/"));
-        // Pages and images OkHttp loads though URI would refuse them: a '|' in a query, an underscore in a host.
-        assertEquals("https://cdn.example.org/card.jpg", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"https://cdn.example.org/card.jpg\">", "https://example.org/story?utm=a|b"));
-        assertEquals("https://sub_domain.example.org/card.jpg", OpenGraph.imageIn(
-                "<meta property=\"og:image\" content=\"/card.jpg\">", "https://sub_domain.example.org/story"));
         assertEquals("a/b'c", OpenGraph.unescape("a&#x2F;b&#39;c"));
-    }
-
-    @Test
-    public void makesHttpImagesHttpsAndRefusesOtherSchemes() {
-        assertEquals("https://cdn.example.org/a.png", OpenGraph.absolute("http://cdn.example.org/a.png", PAGE));
-        assertNull(OpenGraph.absolute("data:image/png;base64,AAAA", PAGE));
-        assertNull(OpenGraph.absolute("javascript:alert(1)", PAGE));
-        assertNull(OpenGraph.absolute("ftp://cdn.example.org/a.png", PAGE));
-        assertNull(OpenGraph.absolute("https://user:pass@cdn.example.org/a.png", PAGE));
-    }
-
-    @Test
-    public void handlesOnlyHttpsLinks() {
-        assertTrue(OpenGraph.handles("https://github.com/torvalds/linux"));
-        assertFalse(OpenGraph.handles("http://example.org/"));
-        assertFalse(OpenGraph.handles("imgur-album-x"));
-        assertFalse(OpenGraph.handles("https://user@example.org/"));
-        assertTrue(OpenGraph.handles("https://sub_domain.example.org/a?b=c|d"));
-        assertTrue(OpenGraph.handles("https://example.org/media/card[1].jpg?filter[id]=1"));
-        assertTrue(OpenGraph.handles("https://example.org/100%-real#s1#s2"));
-        assertTrue(OpenGraph.handles("https://[2606:4700::1111]/"));
     }
 
     @Test
@@ -169,27 +129,6 @@ public class OpenGraphTest {
             return;
         }
         throw new AssertionError("Expected a slow page to be an answer");
-    }
-
-    @Test
-    public void failsPagesWithoutAnImage() throws IOException {
-        OpenGraph.Pages json = link -> new OpenGraph.Page(link, "application/json", new byte[0]);
-        OpenGraph.Pages bare = link -> new OpenGraph.Page(link, "text/html", "<title>x</title>".getBytes(StandardCharsets.UTF_8));
-        for (OpenGraph.Pages pages : new OpenGraph.Pages[] {json, bare}) {
-            try {
-                OpenGraph.image("https://example.org/", pages);
-            } catch (IllegalStateException expected) {
-                continue;
-            }
-            throw new AssertionError("Expected no image");
-        }
-    }
-
-    @Test
-    public void resolvesAgainstThePageAfterRedirects() throws IOException {
-        OpenGraph.Pages redirected = link -> new OpenGraph.Page("https://www.example.org/final/",
-                "text/html", "<meta property=\"og:image\" content=\"card.png\">".getBytes(StandardCharsets.UTF_8));
-        assertEquals("https://www.example.org/final/card.png", OpenGraph.image("https://example.org/", redirected));
     }
 
     /** Gives at most a few bytes per read, as a network stream may. */

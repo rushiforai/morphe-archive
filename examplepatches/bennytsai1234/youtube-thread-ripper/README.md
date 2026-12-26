@@ -84,7 +84,7 @@ with a free WARP device registered on first use the way [wgcf](https://github.co
 The first time, Android asks for VPN permission. Android allows one VPN at a time: if another VPN
 (for example the 1.1.1.1 app) is already on when YouTube opens, YouTube leaves it alone.
 
-### Overrides for testing (adb)
+### Optional overrides for explicitly requested device diagnostics (adb)
 
 Android system properties override the settings screen. They are read at runtime and reset on
 reboot; an empty value falls back to the settings screen.
@@ -103,6 +103,42 @@ reboot; an empty value falls back to the settings screen.
 
 Example: `adb shell setprop debug.tr.preload_s 120`
 
+## Local tests
+
+Use Linux with Python 3.10+, JDK 21 and the Android SDK. Include Android Build Tools and set
+`ANDROID_HOME` to the SDK.
+On a fresh machine, first populate Gradle's dependency cache with
+`./gradlew --max-workers=2 :extensions:youtube:testDebugUnitTest buildAndroid`.
+The normal commands use Gradle offline and require no phone, emulator, account, video or APK.
+
+```sh
+scripts/test-local.sh
+scripts/test-local.sh --tests '*Playback*'
+scripts/test-local.sh --merge
+```
+
+The default checks synthetic APK metadata, rejects a temporary unsigned APK and runs all extension JVM tests. The second command filters
+the JVM tests. The merge check also builds the patch bundle and checks Android API compatibility.
+The replay drives the playback hooks with synthetic timestamps, buffer sizes and local requests.
+It checks the first start, both preload limits, drain and refill, delayed loads, seek cancellation
+and settings changes. The timings describe the input to the player. They do not measure visible
+freezes, launch speed, device RAM, network throughput or how the third-party app renders its UI.
+
+### Optional APK preflight
+
+```sh
+scripts/test-local.sh --apk candidate.apk --api 36
+scripts/test-local.sh --apk candidate.apk --previous installed-copy.apk
+```
+
+Supply local files only. Before tests run, Android Build Tools verify the signature and read the
+manifest. The check accepts the original or Morphe YouTube package at 21.35.448, checks the requested
+API level (default 36) against the patch minimum of 29 and APK limits, and rejects declared splits.
+An optional previous APK must match the package and signer set and have no higher version code.
+This conservative check rejects changed signers, including key rotation. A valid signature alone
+does not identify a trusted publisher or prove hooks are present. No signing, installation, device
+access or manufacturer-specific confirmation is part of this check.
+
 ## Build
 
 ```sh
@@ -111,8 +147,8 @@ JAVA_HOME=<JDK 21> ./gradlew buildAndroid
 
 Morphe's Gradle plugin (Gradle Plugin Portal) pulls the patcher from public repositories; no token needed.
 Output: `patches/build/libs/patches-<version>.mpp`. See [docs/](docs/) for the hook details and
-[docs/measurements.md](docs/measurements.md) for the measurements; the on-device test scripts are
-in `scripts/device/`.
+[docs/measurements.md](docs/measurements.md) for historical measurements.
+Use `scripts/device/` only for an explicitly requested installation or device measurement.
 
 ## Credits and license
 

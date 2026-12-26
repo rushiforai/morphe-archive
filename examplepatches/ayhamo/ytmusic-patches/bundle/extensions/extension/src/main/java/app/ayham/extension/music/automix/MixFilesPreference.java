@@ -319,7 +319,7 @@ public class MixFilesPreference extends Preference {
 
     /** This app's tempo for A (its end grid, editorGrid), NaN when A isn't analysed. */
     private static double bpmOf(Context c, String id) {
-        double[] g = Automix.editorGrid(Analyzer.get(c.getApplicationContext(), id), true);
+        double[] g = Automix.editorGrid(Analyzer.getAny(c.getApplicationContext(), id), true);
         return g != null ? g[2] : Double.NaN;
     }
 

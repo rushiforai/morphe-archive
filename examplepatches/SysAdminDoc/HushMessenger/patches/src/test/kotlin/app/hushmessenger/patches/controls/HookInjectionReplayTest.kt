@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -24,7 +25,7 @@ class HookInjectionReplayTest {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val classes = StockFixtureCache.classes(apk)
-            val discovered = findControls(classes)
+            val discovered = stockControls(classes)
             // Two controls sharing a method edit the same copy, as they do in the patcher.
             val mutable = HashMap<String, MutableMethod>()
             // The community inbox goes in through its own contract, which CommunityInboxTest replays on these builds.

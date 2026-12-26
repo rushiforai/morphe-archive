@@ -22,7 +22,11 @@ internal object FlameBuild {
         name = "Habit Tracker - Flame",
         targets = listOf(AppTarget(
             version = version,
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
+            // The base APK's edited files are byte-identical in the ARM64 and ARMv7 downloads.
+            versionCodes = mapOf(
+                SupportedAbi.ARM64_V8A to versionCode,
+                SupportedAbi.ARMEABI_V7A to versionCode,
+            ),
             minSdk = 32,
             isExperimental = false,
         )),

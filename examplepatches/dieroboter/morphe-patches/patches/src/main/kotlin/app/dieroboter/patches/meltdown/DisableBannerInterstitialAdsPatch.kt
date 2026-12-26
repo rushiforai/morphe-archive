@@ -1,6 +1,7 @@
 package app.dieroboter.patches.meltdown
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_MELTDOWN
 
@@ -29,7 +30,13 @@ val disableBannerInterstitialAdsPatch = bytecodePatch(
     execute {
         EnableBannerFingerprint.method.addInstructions(0, "return-void")
         ShowInterstitialFingerprint.method.addInstructions(0, "return-void")
-        HasCachedInterstitialFingerprint.method.addInstructions(
+        val hasCached = HasCachedInterstitialFingerprint.method
+        if ((hasCached.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "_hasCachedInterstitial has no register to write v0 in"
+            )
+        }
+        hasCached.addInstructions(
             0,
             """
                 const/4 v0, 0x0

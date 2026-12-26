@@ -1022,8 +1022,8 @@ class HardenedPayloadWorkspaceTest {
             ),
         )
 
-        val is7Class = ImmutableClassDef(
-            "Lo/is7;",
+        val ms7Class = ImmutableClassDef(
+            "Lo/ms7;",
             AccessFlags.PUBLIC.value,
             "Ljava/lang/Object;",
             emptyList(),
@@ -1033,19 +1033,19 @@ class HardenedPayloadWorkspaceTest {
             emptyList(),
         )
         val listType = "Ljava/util/ArrayList;"
-        val me7Class = ImmutableClassDef(
-            "Lo/me7;",
+        val qe7Class = ImmutableClassDef(
+            "Lo/qe7;",
             AccessFlags.PUBLIC.value,
             "Ljava/lang/Object;",
             emptyList(),
             null,
             emptySet(),
-            listOf(ImmutableField("Lo/me7;", "d0", listType, AccessFlags.PUBLIC.value, null, emptySet(), null)),
+            listOf(ImmutableField("Lo/qe7;", "d0", listType, AccessFlags.PUBLIC.value, null, emptySet(), null)),
             listOf(
                 ImmutableMethod(
-                    "Lo/me7;",
+                    "Lo/qe7;",
                     "D0",
-                    listOf(ImmutableMethodParameter("Lo/is7;", emptySet(), null)),
+                    listOf(ImmutableMethodParameter("Lo/ms7;", emptySet(), null)),
                     "V",
                     AccessFlags.PUBLIC.value,
                     emptySet(),
@@ -1069,7 +1069,7 @@ class HardenedPayloadWorkspaceTest {
                                 Opcode.IPUT_OBJECT,
                                 0,
                                 1,
-                                ImmutableFieldReference("Lo/me7;", "d0", listType),
+                                ImmutableFieldReference("Lo/qe7;", "d0", listType),
                             ),
                             ImmutableInstruction10x(Opcode.RETURN_VOID),
                         ),
@@ -1089,7 +1089,7 @@ class HardenedPayloadWorkspaceTest {
                 ImmutableDexFile(
                     inputOpcodes,
                     listOf(jw1Class, adMobClass, depClass, themeClass, tierClass, entitlementClass,
-                        vipConfigClass, aiSourceClass, is7Class, me7Class),
+                        vipConfigClass, aiSourceClass, ms7Class, qe7Class),
                 ),
             )
             val options = PayloadOptions(enableExtraPanel = true)
@@ -1163,7 +1163,7 @@ class HardenedPayloadWorkspaceTest {
             assertEquals(Opcode.RETURN_OBJECT, aiInstrs[7].opcode)
             assertEquals(Opcode.NEW_INSTANCE, aiInstrs[8].opcode)
 
-            val d0Instrs = instructions("Lo/me7;", "D0")
+            val d0Instrs = instructions("Lo/qe7;", "D0")
             assertEquals(Opcode.IPUT_OBJECT, d0Instrs[2].opcode)
             assertEquals("d0", fieldName(d0Instrs[2]).name)
             assertEquals(Opcode.INVOKE_STATIC, d0Instrs[3].opcode)

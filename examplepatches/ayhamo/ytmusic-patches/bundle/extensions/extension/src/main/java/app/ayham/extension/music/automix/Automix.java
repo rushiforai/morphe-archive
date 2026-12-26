@@ -69,15 +69,9 @@ public final class Automix {
         return app != null && prefs(app).getBoolean(KEY_APPLE, true);
     }
 
-    /** The engine every feature plans with: Automix v2 (Planner version 3). Best Mix reads it too. */
-    static final int ENGINE = 3;
-
     static Planner.Settings settings() {
         SharedPreferences p = prefs(app);
         Planner.Settings s = new Planner.Settings();
-        // Automix v2 only (the user, 2026-12-22), whatever was saved. It checks keys itself, so Classic's
-        // key-clash option is off. Versions 1 and 2 stay in the planner: the spec's cases plan with them.
-        s.version = ENGINE;
         String bars = p.getString(KEY_BARS, "auto");
         try {
             s.bars = "auto".equals(bars) ? 0 : Integer.parseInt(bars);
@@ -97,7 +91,7 @@ public final class Automix {
         started = true;
         main.postDelayed(Automix::tick, 2000);
         AddonDirect.start(app);
-        SungLyrics.defaultToPcOrder(app);
+        SungLyrics.setDefaultOrder(app);
         Log.i(TAG, "automix ready (" + (enabled() ? "on" : "off") + ")");
     }
 
@@ -130,7 +124,7 @@ public final class Automix {
         // our own "next" pauses too, 10-50 ms before the stop, and the next song's load can: a pause
         // between our Next and the new song isn't the listener's (spec playback.md, the queue during
         // a mix, rule 3). The listener's stops the mix at once in every phase (rule 5): a tap on the
-        // play button to pause, or YT's session reading paused (never over our Next: it buffers) for
+        // play button to pause, or YT's session reading paused (but for a slow load's own: loadsPause) for
         // PAUSED_READS checks in a row. Watched past the grace, plus YT's ~1 s lag after a tap.
         final long since = SystemClock.elapsedRealtime() - askedAt, from = SystemClock.elapsedRealtime();
         main.post(new Runnable() {
@@ -139,26 +133,100 @@ public final class Automix {
             @Override
             public void run() {
                 if (engine != e || !e.running()) return;
-                reads = Features.ytSessionPaused() ? reads + 1 : 0;
-                if (listenersPause(since, Features.ytTapPaused(), reads)) {
+                boolean loads = e.nextLoads();
+                reads = Features.ytSessionPaused() && !loadsPause(since, loads) ? reads + 1 : 0;
+                if (listenersPause(since, loads, Features.ytTapPaused(), reads)) {
                     e.stopNow("paused");
                     return;
                 }
-                if (SystemClock.elapsedRealtime() - from < NEXT_GRACE_MS - since + 1500) main.postDelayed(this, PAUSE_CHECK_MS);
+                if (SystemClock.elapsedRealtime() - from < Math.max(0, NEXT_GRACE_MS - since) + 1500) main.postDelayed(this, PAUSE_CHECK_MS);
             }
         });
     }
+
+    /** Injection point: the system hands YT a pause (or stop) from the notification, a headset or the car. */
+    public static void onSessionPause() {
+        pausedWhileLoading(false);
+    }
+
+    /** Injection point: a media key on its way to YT's session. */
+    public static void onSessionKey(android.content.Intent i) {
+        try {
+            android.view.KeyEvent k = i == null ? null : i.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT);
+            if (k == null || k.getAction() != android.view.KeyEvent.ACTION_DOWN || k.getRepeatCount() > 0) return;
+            owed.pressed();
+            int c = k.getKeyCode();
+            if (pauseKey(c)) pausedWhileLoading(c == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == android.view.KeyEvent.KEYCODE_HEADSETHOOK);
+        } catch (Throwable t) {
+            Log.w(TAG, "media key not read", t);
+        }
+    }
+
+    /** The keys that pause a song that is heard. */
+    static boolean pauseKey(int code) {
+        return code == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE || code == android.view.KeyEvent.KEYCODE_MEDIA_STOP
+                || code == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == android.view.KeyEvent.KEYCODE_HEADSETHOOK;
+    }
+
+    /**
+     * The listener's pause while the next song loads and our copy of it is heard (rule 3): YT takes it (the
+     * song stays paused once loaded) but shows it nowhere. [toggle]: a tap on the play button or a play/pause
+     * key, which YT, paused in its own eyes, takes as play: it is told to pause.
+     */
+    static void pausedWhileLoading(boolean toggle) {
+        Engine e = engine;
+        if (e == null || !e.running() || !e.nextLoads()) return;
+        main.post(() -> {
+            if (engine != e || !e.running()) return;
+            e.stopNow("paused while the next song loads");
+            Context c = context();
+            // (after YT's own handling of the key, which waits for a double press: that one is Next)
+            if (toggle && c != null) {
+                int mine = owed.owe();
+                main.postDelayed(() -> {
+                    if (owed.due(mine)) ytControls(c, t -> t.pause());
+                }, 500);
+            }
+        });
+    }
+
+    /** The pause YT is told after a play/pause key; another key before it (a double press, Next) takes it back. */
+    static final class PauseOwed {
+        private int last, open;
+
+        synchronized int owe() {
+            return open = ++last;
+        }
+
+        synchronized void pressed() {
+            open = 0;
+        }
+
+        synchronized boolean due(int id) {
+            boolean d = open == id;
+            if (d) open = 0;
+            return d;
+        }
+    }
+
+    private static final PauseOwed owed = new PauseOwed();
 
     /** Our Next's grace (rule 3), how often a pause in it is checked, and how many paused reads hold. */
     static final long NEXT_GRACE_MS = 3000, PAUSE_CHECK_MS = 120;
     static final int PAUSED_READS = 2;
 
+    /** Our Next's own pause, which YT's session keeps saying while the next song loads slowly: no sign of the listener's. */
+    static boolean loadsPause(long sinceNextMs, boolean loads) {
+        return loads && sinceNextMs < NEXT_GRACE_MS;
+    }
+
     /**
-     * A YT pause [sinceNextMs] after our Next is the listener's: away from our Next, a tap on the play
-     * button to pause, or YT's session paused [pausedReads] checks in a row.
+     * A YT pause [sinceNextMs] after our Next is the listener's: away from our Next with the next song
+     * loaded ([loads]: it still loads, which can pause YT by itself), a tap on the play button to pause,
+     * or YT's session paused [pausedReads] checks in a row.
      */
-    static boolean listenersPause(long sinceNextMs, boolean tapPaused, int pausedReads) {
-        return sinceNextMs >= NEXT_GRACE_MS || tapPaused || pausedReads >= PAUSED_READS;
+    static boolean listenersPause(long sinceNextMs, boolean loads, boolean tapPaused, int pausedReads) {
+        return sinceNextMs >= NEXT_GRACE_MS && !loads || tapPaused || pausedReads >= PAUSED_READS;
     }
 
     /** Morphe's crossfade length while a mix plays: short, out of the way (our gate holds both players). */
@@ -675,7 +743,7 @@ public final class Automix {
         String state = "idle"; // idle | building | armed | mixing | done | off
         Planner.Plan plan;
         String shown;
-        /** Automix v2: why the loop mix or the blend plays (loopOrBlend), or null. */
+        /** Why the loop mix or the blend plays (choiceWhy), or null. */
         String choice;
         double takeover;
         /** The song's length when planned (a skip changes it before the queue is read again). */
@@ -687,6 +755,8 @@ public final class Automix {
         Planner.LoopPlan loop;
         /** A mix that couldn't be built: not tried again before this (elapsedRealtime ms). */
         long buildRetryAt;
+        /** The last build begun: an older one still running is let go when it is ready. */
+        int build;
         /** The queue plays this song again next (rule 6): said once. */
         boolean self;
 
@@ -742,6 +812,65 @@ public final class Automix {
         main.postDelayed(Automix::tick, TICK_MS);
     }
 
+    /** What called the running mix off at the last tick (queueCallsOff), or null. */
+    private static String callOff;
+
+    /** Why a mix into [inId] is called off with [next] next in the queue (null: not known), or null. */
+    static String queueCallsOff(String inId, String next, boolean repeatOne) {
+        if (repeatOne) return "repeat one was turned on before the mix handed over";
+        return next != null && !next.equals(inId) ? "the queue changed before the mix handed over" : null;
+    }
+
+    private static volatile GoOn goOn;
+    /** The player of the song before it: YT may play the next one in the same player. */
+    private static volatile java.lang.ref.WeakReference<Object> goOnOld;
+
+    /** The mix ended before YT had a player for the next song: that song goes on from [ms], where the mix was, once it has one. */
+    static void goOnAt(String id, long ms, Object old) {
+        goOnOld = new java.lang.ref.WeakReference<>(old);
+        goOn = new GoOn(id, ms, SystemClock.elapsedRealtime());
+        Log.i(TAG, "the next song has no player yet: it goes on from " + ms + " ms once it has");
+    }
+
+    /** A place kept for a song still to come. */
+    static final class GoOn {
+        static final long KEPT_MS = 300_000, STARTS_MS = 10_000;
+        static final int WAIT = 0, SEEK = 1, DROP = 2;
+        final String id;
+        final long ms, since;
+        private String last;
+
+        GoOn(String id, long ms, long since) {
+            this.id = id;
+            this.ms = ms;
+            this.since = since;
+        }
+
+        /**
+         * What to do with the song [playing] at [pos] ms. WAIT: the queue names the old song a while longer, or
+         * the [old] player is still far into it. DROP: another song came after it, or the listener chose a place.
+         */
+        int read(String playing, long pos, boolean old, long now) {
+            if (now - since > KEPT_MS) return DROP;
+            if (playing == null || pos < 0) return WAIT;
+            if (playing.equals(id)) return pos < STARTS_MS && pos < ms ? SEEK : old && pos >= STARTS_MS ? WAIT : DROP;
+            if (last != null && !last.equals(playing)) return DROP;
+            last = playing;
+            return WAIT;
+        }
+    }
+
+    private static void goOnStep(Object player, String id) {
+        GoOn g = goOn;
+        if (g == null) return;
+        int r = g.read(id, position(player), goOnOld.get() == player, SystemClock.elapsedRealtime());
+        if (r == GoOn.WAIT) return;
+        goOn = null;
+        if (r == GoOn.DROP || !(player instanceof app.ayham.extension.music.features.SeekAccess)) return;
+        ((app.ayham.extension.music.features.SeekAccess) player).ayham_seekTo(g.ms);
+        Log.i(TAG, "the next song has its player: on from " + g.ms + " ms, where the mix was");
+    }
+
     private static void step() {
         if (!enabled()) {
             normalSpeed();
@@ -753,7 +882,12 @@ public final class Automix {
         } catch (Throwable t) {
             player = null;
         }
-        if (player == null) return;
+        if (player == null) {
+            // no player has sound while the next song of a mix loads: the listener's skip shows in the queue only
+            Engine e = engine;
+            if (e != null && e.running() && e.askedNext()) pollQueue();
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         double pos0 = position(player) / 1000.0, dur0 = duration(player) / 1000.0;
         // a skip: the length changes or the position jumps back, so the queue is read now
@@ -786,12 +920,30 @@ public final class Automix {
             amx.shown = null;
             e = engine;
         }
+        // the queue changed, or repeat one came on, before our Next: the listener's (playback.md "The queue
+        // during a mix" rule 2). The queue is read once more first, so one odd read calls nothing off.
+        if (e != null && e.running() && !e.askedNext() && id.equals(e.m.outId)) {
+            String off = queueCallsOff(e.m.inId, next, repeatOne());
+            if (off == null) callOff = null;
+            else if (off.equals(callOff)) {
+                callOff = null;
+                e.callOff(off);
+                return;
+            } else {
+                callOff = off;
+                queueAt = 0;
+            }
+        } else callOff = null;
         previewStep(id, e);
         if (e != null && e.running()) return;
+        goOnStep(player, id);
         playSpeed(player, id, next);
         double pos = position(player) / 1000.0, dur = duration(player) / 1000.0;
         if (pos < 0 || !(dur > 0)) return;
-        if (!id.equals(amx.id)) amx = new Song(id);
+        if (!id.equals(amx.id)) {
+            amx = new Song(id);
+            noTransition = false;   // the last pair's; this one's is read below, when it is planned
+        }
         // a song whose mix began and ended (or was cut short by going back) is played again from well
         // before its mix: planned again, or it stayed "done" and the overview said "Planning the mix…"
         // (phone, 2026-11-21: back three times during Vaina Loca > Si No Es Contigo). Its length too,
@@ -847,32 +999,29 @@ public final class Automix {
         MixOverride pick = ov != null && !ov.loop() ? ov : null;
         // a talking or silent end (SponsorBlock) is no part of the song: the mix comes before it
         double ends = songEnd(id, dur, ov);
-        Planner.Plan usual = Planner.plan(s, id, next, from, to, ends, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn);
+        long planning = SystemClock.elapsedRealtime();
+        Planner.Plan p = Planner.plan(s, id, next, from, to, ends, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn);
+        planning = SystemClock.elapsedRealtime() - planning;
         // a pair is looked at again when its lyrics arrive
         String pair = id + ">" + next + "|" + (sung.out != null ? "L" : "m") + (sung.in != null ? "L" : "m");
         if (!noLoop && next != null && from != null && to != null && !lyricsWait && (!pair.equals(loopKey)
-                || (loopState.equals("missing") && SystemClock.elapsedRealtime() >= loopRetryAt))) prepareLoop(s.version, id, next, from, to, pos, loopSung(id, next, from, to), pair);
+                || (loopState.equals("missing") && SystemClock.elapsedRealtime() >= loopRetryAt))) prepareLoop(id, next, from, to, pos, loopSung(id, next, from, to), pair);
         boolean loopPending = !noLoop && (lyricsWait || pair.equals(loopKey) && (loopState.equals("loading") || loopState.equals("missing")));
         Planner.LoopPlan lp = !noLoop && pair.equals(loopKey) && loopState.equals("ready") ? loopPlan : null;
         amx.loopPending = loopPending;
         amx.noLoopWhy = noLoopWhy(noLoop, pair.equals(loopKey) ? loopState : null);
-        // Automix v2: the loop mix plays only when it scores over the blend (automix.js loopOrBlend)
-        Planner.Choice choice = lp != null && ov != null && ov.loop() ? Planner.Choice.picked(lp.none == null) : Planner.loopOrBlend(s.version, usual, lp);
-        // Automix v2, Auto's blend and not the loop mix (decided on the usual blend's numbers): the curator
-        // blend (analysis-cases.md "The curator blend"; the planner falls back to the usual blend where it doesn't fit)
-        Planner.Plan curator = s.version == 3 && "blend".equals(usual.style) && usual.shape == null && !loopPending && !(lp != null && choice.loop)
-                ? Planner.plan(s, id, next, from, to, ends, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn, true) : null;
-        Planner.Plan p = curator != null && curator.curator ? curator : usual;
+        // the loop mix plays whenever it found its bars
+        boolean loopFound = lp != null && lp.none == null;
         morphesFade(p, dur, morpheFadeSec());
-        boolean loop = lp != null && choice.loop && lp.out.loopStart > pos + EARLIEST_LEAD;
-        amx.choice = lp != null ? choiceWhy(choice, loop, lp.out.loopStart) : null;
+        boolean loop = loopFound && lp.out.loopStart > pos + EARLIEST_LEAD;
+        amx.choice = loopFound ? choiceWhy(ov != null && ov.loop(), loop, lp.out.loopStart) : null;
         double takeover = loop ? lp.out.loopStart : p.mixOutTrackTime - Mix.HAND_LEAD * Mix.leadRate(p) - (p.style.equals("blend") ? p.rampSongSec : 0);
         String shown = (loop ? lp.toString() : p.toString()) + (amx.choice != null ? " [" + amx.choice + "]" : "");
         if (!shown.equals(amx.shown)) {
             amx.shown = shown;
             String waiting = from == null && Analyzer.busy(id) ? " (analysing this song)" : next != null && to == null && Analyzer.busy(next) ? " (analysing the next song)" : "";
-            Log.i(TAG, String.format(Locale.US, "plan at %.1f s of %s (v%d, bars %s): %s%s", pos, id, s.version,
-                    s.bars == 0 ? "auto" : String.valueOf(s.bars), shown, waiting));
+            Log.i(TAG, String.format(Locale.US, "plan at %.1f s of %s (bars %s, %d ms): %s%s", pos, id,
+                    s.bars == 0 ? "auto" : String.valueOf(s.bars), planning, shown, waiting));
         }
         amx.plan = p;
         amx.loop = loop ? lp : null;
@@ -888,19 +1037,20 @@ public final class Automix {
         amx.state = "building";
         building++;
         Song me = amx;
+        int build = ++me.build;
         Object outPlayer = player;
         String inId = next;
         new Thread(() -> {
             Mix mix;
             Engine built;
             try {
-                mix = loop ? Mix.loop(lp, id, inId, dur) : Mix.blend(s.version == 3 ? kickLocked(p, id, inId) : p, id, inId, dur);
+                mix = loop ? Mix.loop(lp, id, inId, dur) : Mix.blend(kickLocked(p, id, inId), id, inId, dur);
                 built = Engine.build(app, mix, listener);
             } catch (Throwable t) {
                 Log.w(TAG, "mix build failed", t);
                 main.post(() -> {
                     building--;
-                    if (amx == me && me.state.equals("building")) {
+                    if (amx == me && me.build == build && me.state.equals("building")) {
                         me.state = "idle";
                         me.buildRetryAt = SystemClock.elapsedRealtime() + 5000;
                         previewLate(me.id, "the mix build failed");
@@ -910,7 +1060,9 @@ public final class Automix {
             }
             main.post(() -> {
                 building--;
-                if (amx != me || !me.state.equals("building")) {
+                if (amx != me || me.build != build || !me.state.equals("building") || !inId.equals(nextId)) {
+                    // (the queue changed while it was built: planned again for the new pair)
+                    if (amx == me && me.build == build && me.state.equals("building")) me.state = "idle";
                     if (built != null) built.abort("stale", false);
                     return;
                 }
@@ -1117,15 +1269,12 @@ public final class Automix {
     }
 
     /**
-     * Why the loop mix or the blend plays, as the overview's note shows it. The loop mix chosen but its
-     * loop already too close (or passed) from where the song stands plays the blend: its note says so,
-     * not the loop-vs-blend scores that chose the loop (after ■ in Vaina Loca's loop mix, phone,
-     * 2026-11-29: "Blend: loop 0.2403 vs blend 0.1705 (the blend needs 0.02 more)").
+     * Why the loop mix or the blend plays, as the overview's note shows it: the loop mix picked for
+     * these two, or found but its loop too close (or passed) from where the song stands; else null.
      */
-    static String choiceWhy(Planner.Choice choice, boolean loopPlays, double loopStart) {
-        if (choice.loop && !loopPlays)
-            return String.format(Locale.US, "the loop mix starts at %.1f s, too soon from here", loopStart);
-        return choice.why;
+    static String choiceWhy(boolean picked, boolean loopPlays, double loopStart) {
+        if (!loopPlays) return String.format(Locale.US, "the loop mix starts at %.1f s, too soon from here", loopStart);
+        return picked ? "Loop picked for these two" : null;
     }
 
     /** The longest the overview's ■ waits for YT's session to read paused before it stops the mix. */
@@ -1199,6 +1348,10 @@ public final class Automix {
         }
     }
 
+    /** The saved mixes couldn't be read: nothing is written over them (playback.md "With other features" rule 8). */
+    private static boolean overridesUnreadable;
+    private static final String UNREADABLE = "Your saved mixes can't be read, so nothing was changed.";
+
     private static synchronized java.util.LinkedHashMap<String, MixOverride> overrides() {
         if (overrides != null) return overrides;
         overrides = new java.util.LinkedHashMap<>();
@@ -1213,6 +1366,7 @@ public final class Automix {
             }
         } catch (Throwable t) {
             Log.w(TAG, "pair overrides unreadable", t);
+            overridesUnreadable = true;
         }
         return overrides;
     }
@@ -1243,6 +1397,7 @@ public final class Automix {
     public static String setOverride(String pairKey, MixOverride ov) {
         synchronized (Automix.class) {
             java.util.LinkedHashMap<String, MixOverride> m = overrides();
+            if (overridesUnreadable) return UNREADABLE;
             String refused = MixOverride.saveInto(m, pairKey, ov, System.currentTimeMillis());
             if (refused != null) return refused;
             ov = m.get(pairKey);
@@ -1268,6 +1423,7 @@ public final class Automix {
         int saved = 0;
         synchronized (Automix.class) {
             java.util.LinkedHashMap<String, MixOverride> m = overrides();
+            if (overridesUnreadable) return new java.util.ArrayList<>(java.util.Collections.nCopies(pairKeys.size(), UNREADABLE));
             MixOverride was = pairKeys.contains(playing) ? m.get(playing) : null;
             MixOverride before = was == null ? null : was.copy();
             why = MixOverride.saveAllInto(m, pairKeys, ovs, System.currentTimeMillis());
@@ -1605,6 +1761,7 @@ public final class Automix {
             if (m.plan != null) return "Automix v2 · " + describePlan(m.plan, 0, null);
             return "Automix v2 · mixing now";
         }
+        if (repeatOne()) return "Automix v2 · no mix while this song repeats";
         Song s = amx;
         Object player;
         try {
@@ -1687,11 +1844,11 @@ public final class Automix {
         @Override
         public void onFinished(Engine e, boolean ok, String why) {
             if (engine == e) engine = null;
-            if (e.m.inId.equals(cameId)) cameTo = Math.max(cameAt, positionMs() / 1000.0);
+            if (e.m.inId.equals(cameId) && !e.askedNext()) cameId = cameFrom = "";   // it never came in
+            else if (e.m.inId.equals(cameId)) cameTo = Math.max(cameAt, positionMs() / 1000.0);
             if (why != null && !why.equals("stale") && !why.equals("built too late")) Log.i(TAG, "mix ended" + (ok ? "" : ": " + why));
             // the moves heard, for "no effect three times running": only a mix that played to its end counts
-            Planner.ended(e.m.loopPlan != null ? "loop" : Planner.moveOf(e.m.plan),
-                    e.m.loopPlan == null && e.m.plan != null && e.m.plan.tools != null ? e.m.plan.tools.moves : null, ok, e.handedOver());
+            Planner.ended(e.m.plan, e.m.loopPlan != null, ok, e.handedOver());
             if (amx.id.equals(e.m.outId)) {
                 amx.state = stateAfterMix(e.tookOverOnce(), ok, e.calledOffByListener(), e.askedNext());
                 if (amx.state.equals("idle") && e.tookOverOnce()) Log.i(TAG, "the listener called the mix off on " + amx.id + ": planned again from where it is");
@@ -1786,7 +1943,7 @@ public final class Automix {
         }
     }
 
-    private static void prepareLoop(int version, String id, String next, Analysis from, Analysis to, double pos, Planner.Sung sung, String key) {
+    private static void prepareLoop(String id, String next, Analysis from, Analysis to, double pos, Planner.Sung sung, String key) {
         loopKey = key;
         loopState = "loading";
         loopPlan = null;
@@ -1810,7 +1967,7 @@ public final class Automix {
                     } else {
                         Log.i(TAG, "sung parts from " + (sung.out != null ? "synced lyrics" : "the vocal mask") + " (playing song) and "
                                 + (sung.in != null ? "synced lyrics" : "the vocal mask") + " (next song)");
-                        plan = Planner.planLoopMix(version, cur, outAudio, to, inAudio, pos + Planner.LOOP_SETUP_SEC, sung);
+                        plan = Planner.planLoopMix(cur, outAudio, to, inAudio, pos + Planner.LOOP_SETUP_SEC, sung);
                         if (plan == null || plan.none != null) {
                             Log.i(TAG, "no loop mix for this pair: " + (plan == null ? "no beat grid to loop on" : plan.none));
                             if (plan != null && plan.none.contains("opening of the next song")) Log.i(TAG, Planner.openingWhy(to, inAudio, sung.in));
@@ -1866,7 +2023,7 @@ public final class Automix {
     // ---------------------------------------------------------------------------------------------
     // YT's player and the screen
 
-    private static volatile Method posMethod, durMethod;
+    private static volatile Method posMethod, durMethod, stateMethod;
 
     /** The length of the song YT's player has now, or -1 (no player yet). */
     public static long durationMs() {
@@ -1896,6 +2053,17 @@ public final class Automix {
             return (long) m.invoke(player);
         } catch (Throwable t) {
             return -1;
+        }
+    }
+
+    /** The player has the song's data to play from here (its own state: READY). True when it can't be read. */
+    static boolean hasData(Object player) {
+        try {
+            Method m = stateMethod;
+            if (m == null || m.getDeclaringClass() != player.getClass()) stateMethod = m = player.getClass().getMethod("patch_getPlaybackState");
+            return (int) m.invoke(player) == 3;
+        } catch (Throwable t) {
+            return true;
         }
     }
 

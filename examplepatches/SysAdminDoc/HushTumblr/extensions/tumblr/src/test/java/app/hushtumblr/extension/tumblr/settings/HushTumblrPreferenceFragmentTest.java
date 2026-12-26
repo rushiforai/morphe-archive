@@ -92,6 +92,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.DISABLE_ANALYTICS, "Disable analytics");
         ROW_TITLES.put(PatchFamily.HIDE_ADVERTISING_ID, "Hide advertising ID");
         ROW_TITLES.put(PatchFamily.SANITIZE_SHARING_LINKS, "Sanitize sharing links");
+        ROW_TITLES.put(PatchFamily.STRIP_PHOTO_LOCATION, "Strip photo location");
         ROW_TITLES.put(PatchFamily.REMOVE_AD_TRACKING_PERMISSIONS, "Remove ad tracking permissions");
         ROW_TITLES.put(PatchFamily.SPOOF_SIGNATURE, "Spoof signature for Google sign-in");
         ROW_TITLES.put(PatchFamily.HIDE_AD_FREE_BANNER, "Hide the ad-free banner");
@@ -103,13 +104,19 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_GIFT_MESSAGE_POPUPS, "Hide gift purchase popups");
         ROW_TITLES.put(PatchFamily.LINE_BETWEEN_POSTS, "Line between posts");
         ROW_TITLES.put(PatchFamily.PAUSE_ANIMATED_AVATARS, "Pause animated avatars");
+        ROW_TITLES.put(PatchFamily.HIDE_NAME_BADGES, "Hide badges beside names");
         ROW_TITLES.put(PatchFamily.APP_FONT, "App font");
         ROW_TITLES.put(PatchFamily.TEXT_SIZE, "Text size");
         ROW_TITLES.put(PatchFamily.MORE_IMAGES_PER_POST, "More images per post");
         ROW_TITLES.put(PatchFamily.UNFOLD_LONG_TEXT, "Unfold long text");
+        ROW_TITLES.put(PatchFamily.SELECT_POST_TEXT, "Select post text");
         ROW_TITLES.put(PatchFamily.NO_REPLY_KEYBOARD, "Open replies without the keyboard");
+        ROW_TITLES.put(PatchFamily.REMEMBER_COMMENT_SORT, "Remember the comment sort");
+        ROW_TITLES.put(PatchFamily.OPEN_EXACT_REBLOG, "Open the exact reblog");
+        ROW_TITLES.put(PatchFamily.RESTORE_DASHBOARD_PLACE, "Restore the dashboard position");
         ROW_TITLES.put(PatchFamily.FIX_HARD_TO_READ_TEXT, "Fix hard-to-read text");
         ROW_TITLES.put(PatchFamily.PLAIN_POST_TEXT, "Plain post text");
+        ROW_TITLES.put(PatchFamily.FILL_READER_NAME, "Fill in Y/N");
         ROW_TITLES.put(PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, "Dark search bar");
         ROW_TITLES.put(PatchFamily.TURN_OFF_SCREENSHOT_SHARING, "Turn off screenshot sharing");
         ROW_TITLES.put(PatchFamily.DISABLE_UPDATE_PROMPTS, "Disable update prompts");
@@ -137,6 +144,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_REBLOGS_OF_YOURS, "Hide reblogs of your posts");
         ROW_TITLES.put(PatchFamily.HIDE_REPEATED_REBLOGS, "Hide repeated reblogs");
         ROW_TITLES.put(PatchFamily.DIM_SEEN_POSTS, "Dim seen posts");
+        ROW_TITLES.put(PatchFamily.MARK_REBLOGGED_POSTS, "Mark posts you already reblogged");
         ROW_TITLES.put(PatchFamily.HIDE_LIKED_POSTS, "Hide liked posts");
         ROW_TITLES.put(PatchFamily.HIDE_FOLLOWED_IN_FOR_YOU, "Hide followed blogs in For you");
         ROW_TITLES.put(PatchFamily.HIDE_VIDEO_POSTS, "Hide video posts");
@@ -144,6 +152,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_TEXT_POSTS, "Hide text posts");
         ROW_TITLES.put(PatchFamily.HIDE_POSTS_WITH_WORDS, "Hide posts with these words");
         ROW_TITLES.put(PatchFamily.HIDE_FILTERED_POSTS, "Hide filtered posts");
+        ROW_TITLES.put(PatchFamily.SHOW_FILTERED_POST_TAGS, "Show tags on filtered posts");
         ROW_TITLES.put(PatchFamily.DARK_BACKGROUND, "Dark background color");
         ROW_TITLES.put(PatchFamily.HIDE_EXPLORE_TAB, "Hide the Explore tab");
         ROW_TITLES.put(PatchFamily.HIDE_NOTIFICATIONS_TAB, "Hide the Notifications tab");
@@ -251,6 +260,7 @@ public class HushTumblrPreferenceFragmentTest {
         editors.put(HushTumblrPreferenceFragment.ALLOWED_WORDS_ROW, PatchFamily.HIDE_POSTS_WITH_WORDS);
         editors.put(HushTumblrPreferenceFragment.REBLOG_ALLOWED_BLOGS_ROW, PatchFamily.HIDE_REBLOGS);
         editors.put(HushTumblrPreferenceFragment.TAG_SETS_ROW, PatchFamily.QUICK_TAGS);
+        editors.put(HushTumblrPreferenceFragment.READER_NAME_ROW, PatchFamily.FILL_READER_NAME);
         editors.put(HushTumblrPreferenceFragment.TAB_ORDER_ROW, PatchFamily.REORDER_TABS);
         editors.put(HushTumblrPreferenceFragment.FONT_FILE_ROW, PatchFamily.APP_FONT);
         editors.put(HushTumblrPreferenceFragment.PHONE_FONT_ROW, PatchFamily.APP_FONT);
@@ -258,6 +268,7 @@ public class HushTumblrPreferenceFragmentTest {
         editors.put(HushTumblrPreferenceFragment.TEXT_SIZE_ROW, PatchFamily.TEXT_SIZE);
         editors.put(HushTumblrPreferenceFragment.START_TAB_ROW, PatchFamily.START_TAB);
         editors.put(HushTumblrPreferenceFragment.CLEAR_SEEN_POSTS, PatchFamily.DIM_SEEN_POSTS);
+        editors.put(HushTumblrPreferenceFragment.CLEAR_REBLOGGED_POSTS, PatchFamily.MARK_REBLOGGED_POSTS);
         editors.put(HushTumblrPreferenceFragment.SAVE_FOLDER_ROW, PatchFamily.SAVE_ALL_PHOTOS);
         editors.put("hushtumblr_manage_root_mutes", PatchFamily.MUTE_ROOT_POSTS);
 

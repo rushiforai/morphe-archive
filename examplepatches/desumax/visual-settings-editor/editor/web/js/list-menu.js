@@ -4,6 +4,7 @@ import "./list.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, paint } from "./dom.js";
+import { motion } from "./motion.js";
 import { I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, PREF, mode, selected, ghosts, store, V,
   tapFeel } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
@@ -13,7 +14,8 @@ import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
 import { pickDirty, paintPicker, screenMark } from "./list.js";
 import { hugComponents } from "./list-words.js";
-import { gRect, glideNow, settledPaint, glideStop, settled, settledBg, settledRim, glideRun } from "./list-glide.js";
+import { GLIDE_REDUCED, gRect, glideNow, settledPaint, glideStop, settled, settledBg, settledRim,
+  glideRun } from "./list-glide.js";
 import { forgetResults } from "./list-search.js";
 import { cardTap, setCardTap, popFrom } from "./list-popups.js";
 import { placeSeg3, flushWarning } from "./list-changes.js";
@@ -292,6 +294,27 @@ window.addEventListener("load", () => { fitMenu(); setTimeout(fitMenu, 700); set
 if (window.ResizeObserver) new ResizeObserver(() => fitMenu()).observe($("picker"));
 if (document.fonts) { document.fonts.addEventListener("loadingdone", () => fitMenu()); document.fonts.ready.then(() => fitMenu()); } // words measured in the final font
 
+// The menu's screens change as a whole (grouped into tabs or not, Morphe's order back): the old cards fade out where
+// they stood (sooner, so the two are not read over each other) while the new ones fade in, and a row under them that
+// moved glides to its new place. They changed in one frame. change: draws the menu anew.
+function menuSwap(change) {
+  const grid = $("pickGrid"), pk = $("picker"), old = grid.querySelector(".pg"), rows = () => [...grid.querySelectorAll(".themerow")];
+  if (!old || !pk.classList.contains("open") || GLIDE_REDUCED.matches) return change();
+  // (a copy of the grid without its cards: its id and the sizes fitMenu gave it style the old cards)
+  const ghost = grid.cloneNode(false), at = old.getBoundingClientRect(), o = getComputedStyle(old).opacity, tops = rows().map(r => r.getBoundingClientRect().top);
+  const back = pk.querySelector(".pgout"), from = back ? getComputedStyle(back).opacity : 0; // (tapped again mid-change: the cards coming back carry on from there)
+  change();
+  const now = grid.querySelector(".pg"); if (now === old) return;
+  back?.remove();
+  const t = { duration: 280, easing: "cubic-bezier(.2,0,0,1)" }, box = pk.getBoundingClientRect();
+  ghost.classList.add("pgout"); ghost.inert = true; ghost.append(old);
+  ghost.style.left = at.left - box.left - pk.clientLeft + "px"; ghost.style.top = at.top - box.top - pk.clientTop + pk.scrollTop + "px"; ghost.style.width = at.width + "px"; ghost.style.height = at.height + "px";
+  grid.after(ghost);
+  ghost.animate([{ opacity: o }, { opacity: 0 }], { ...t, duration: 130, fill: "forwards" }).onfinish = () => ghost.remove();
+  now.animate([{ opacity: from }, { opacity: 1 }], t);
+  rows().forEach((r, i) => { const d = tops[i] - r.getBoundingClientRect().top; if (Math.abs(d) > 1) motion.play(r, "swap", [{ transform: `translateY(${d}px)` }, { transform: "none" }], t); });
+}
+
 let stageHold = 0;
 function setStageHold(v) { return (stageHold = v); } // set from another file
 let renderCount = 0;
@@ -302,7 +325,7 @@ function setStageStale(v) { return (stageStale = v); } // set from another file
 // (a full phone screen) keep their own; every other preview is SCENE_H tall, the tallest of them before.
 const SCENE_H = 350;
 const ownHeight = root => root.matches(".video") || root.id === "shortsStage";
-const stickFor = scene => { $("stick").hidden = !scene && !grouped; $("stick").classList.toggle("noscene", !scene); };
+const stickFor = scene => { $("stick").hidden = !scene && !grouped; $("stick").classList.toggle("noscene", !scene); $("stick").classList.remove("stageshut"); };
 // a preview drawn ahead (ready.js) takes the place of the last screen's
 function stageTake(from) {
   if (!SCENES[section]) return renderStage();
@@ -319,7 +342,7 @@ function renderStage() {
   // a tab without a preview (Ghost mode) shows its stage only while a comparison plays in it: a value picked then
   // (a list setting's option) must not fold the stage away under the comparison (Dec 3: the comparison of Videos opened
   // from other apps went to 0 px on picking Ask every time); the redraw waits for the comparison to close
-  if (!scene && $("canvas").classList.contains("show")) { stageStale = true; return; }
+  if (!scene && ($("canvas").classList.contains("show") || $("stick").classList.contains("stageshut"))) { stageStale = true; return; }
   stickFor(scene);
   if (!scene) { st.innerHTML = ""; return; }
   const same = st.dataset.sec === section; st.dataset.sec = section; renderCount++;
@@ -421,8 +444,8 @@ function markFixed(st) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { renderTabs, markTab, customOrder, morpheOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder,
-  orderedGroups, pickSuppress, setPicker, fitMenuSoon, stageHold, setStageHold, renderCount, stageStale, setStageStale,
-  stageTake, renderStage };
+  orderedGroups, pickSuppress, setPicker, fitMenuSoon, menuSwap, stageHold, setStageHold, renderCount, stageStale,
+  setStageStale, stageTake, renderStage };
 expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
   morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
   applyOrder: () => applyOrder, groupOrder: () => groupOrder, setGroupOrder: () => setGroupOrder,
@@ -431,12 +454,12 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX,
   GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, MENU_ONE_LINE: () => MENU_ONE_LINE,
   fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
-  stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
-  stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
-  stickFor: () => stickFor, stageTake: () => stageTake, renderStage: () => renderStage, SLOT_MS: () => SLOT_MS,
-  slotParts: () => slotParts, slotSwap: () => slotSwap, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS,
-  flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers,
-  markFixed: () => markFixed },
+  menuSwap: () => menuSwap, stageHold: () => stageHold, setStageHold: () => setStageHold,
+  renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
+  SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, stickFor: () => stickFor, stageTake: () => stageTake,
+  renderStage: () => renderStage, SLOT_MS: () => SLOT_MS, slotParts: () => slotParts, slotSwap: () => slotSwap,
+  FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL,
+  fillFingers: () => fillFingers, markFixed: () => markFixed },
   { renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
   morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
   computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v),
@@ -444,7 +467,7 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   pickSuppress: v => (pickSuppress = v), pickMove: v => (pickMove = v), pickFrame: v => (pickFrame = v),
   endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
   fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
-  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
-  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), stageTake: v => (stageTake = v),
-  renderStage: v => (renderStage = v), slotParts: v => (slotParts = v), slotSwap: v => (slotSwap = v),
-  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });
+  menuSwap: v => (menuSwap = v), stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v),
+  renderCount: v => (renderCount = v), stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v),
+  stageTake: v => (stageTake = v), renderStage: v => (renderStage = v), slotParts: v => (slotParts = v),
+  slotSwap: v => (slotSwap = v), flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });

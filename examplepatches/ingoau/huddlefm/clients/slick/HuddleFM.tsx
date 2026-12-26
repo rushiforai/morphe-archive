@@ -8,29 +8,26 @@ import { Store } from "../core/store.ts";
 const settings = {
   collapsePlayer: {
     type: "boolean",
-    label: "Shrink HuddleFM's message",
-    description:
-      "Shrink HuddleFM's message in the huddle thread while it's in the huddle bar",
+    label: "Shrink HuddleFM’s message",
+    description: "Shrink the thread player while HuddleFM is in the huddle bar",
     default: true,
   },
   hideTile: {
     type: "boolean",
-    label: "Hide HuddleFM's tile",
-    description:
-      "Leave HuddleFM out of the huddle's grid. Its screen share in video mode still shows.",
+    label: "Hide HuddleFM’s tile",
+    description: "Hide the tile but keep the screen share in video mode",
     default: false,
   },
   hideCaptions: {
     type: "boolean",
-    label: "Hide captions of HuddleFM's music",
+    label: "Hide HuddleFM’s music captions",
     description: "Over the huddle and in its Captions tab",
     default: true,
   },
   mediaKeys: {
     type: "boolean",
     label: "Media keys",
-    description:
-      "Control HuddleFM with your keyboard's media keys, and show its song in your system's media controls",
+    description: "Use media keys and show the song in system media controls",
     default: true,
   },
 } as const satisfies SettingsSchema;
@@ -38,8 +35,7 @@ const settings = {
 export default class HuddleFM extends SlickPlugin<typeof settings> {
   static readonly id = "HuddleFM";
   static readonly pluginName = "HuddleFM";
-  static readonly description =
-    "HuddleFM in the huddle bar: the song playing, and a popover with the rest";
+  static readonly description = "Control HuddleFM from the huddle bar";
   static readonly settings = settings;
   static readonly requiredAPIs = ["redux", "members", "messages"] as const;
 

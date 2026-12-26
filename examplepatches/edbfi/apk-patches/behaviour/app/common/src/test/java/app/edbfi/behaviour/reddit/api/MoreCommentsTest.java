@@ -139,6 +139,10 @@ public class MoreCommentsTest {
         return rows;
     }
 
+    private static JSONArray things(List<String> ids, Pages pages, ExecutorService pool, long timeoutMs) throws Exception {
+        return MoreComments.things(LINK, ids, pages, null, pool, timeoutMs);
+    }
+
     private static List<String> ids(int count) {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < count; i++) ids.add("c" + i);
@@ -152,12 +156,12 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("p", LINK,
                 comment("shown", "t1_p"),
                 comment("a", "t1_p", comment("a1", "t1_a", comment("a2", "t1_a1"))),
-                comment("b", "t1_p", more)));
+                comment("b", "t1_p", comment("y", "t1_b"), more)));
 
-        JSONArray things = MoreComments.things(LINK, Arrays.asList("a", "b"), pages, POOL, TIMEOUT);
+        JSONArray things = things(Arrays.asList("a", "b", "y"), pages, POOL, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a", "a2 under t1_a1", "b under t1_p",
-                "more x under t1_b"), rows(things));
+                "y under t1_b", "more x under t1_b"), rows(things));
         assertEquals(Arrays.asList("a", "p (parent)"), pages.requested);
     }
 
@@ -166,7 +170,7 @@ public class MoreCommentsTest {
         Pages pages = new Pages();
         for (String id : ids(25)) pages.with(comment(id, LINK, comment(id + "r", "t1_" + id)));
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(25), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids(25), pages, POOL, TIMEOUT));
 
         assertEquals(MoreComments.BATCH, pages.requested.size());
         assertEquals(2 * MoreComments.BATCH + 1, rows.size());
@@ -177,20 +181,31 @@ public class MoreCommentsTest {
 
     @Test
     public void goneCommentsAreLeftOutAndFailedOnesComeBackAsMore() throws Exception {
-        Pages pages = new Pages().with(comment("c1", LINK), comment("c3", LINK));
+        JSONObject nested = MoreComments.more(Arrays.asList("c0", "z"), "t1_c1");
+        Pages pages = new Pages().with(comment("c1", LINK, nested), comment("c3", LINK));
         pages.failing.add("c2");
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(4), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids(4), pages, POOL, TIMEOUT));
 
-        assertEquals(Arrays.asList("c1 under t3_post", "c3 under t3_post", "more c2 under t3_post"), rows);
+        assertEquals(Arrays.asList("c1 under t3_post", "more z under t1_c1", "c3 under t3_post", "more c2 under t3_post"), rows);
         assertEquals(1, Collections.frequency(pages.requested, "c2"));
+    }
+
+    @Test
+    public void aCommentMissingFromTheAppsPageIsNotOfferedAgain() throws Exception {
+        Pages pages = new Pages().with(comment("c1", LINK));
+
+        JSONArray things = MoreComments.things(LINK, ids(2), pages, page(comment("other", LINK)), POOL, TIMEOUT);
+
+        assertEquals(Arrays.asList("c1 under t3_post"), rows(things));
+        assertEquals(Arrays.asList("c1"), pages.requested);
     }
 
     @Test
     public void repliesMissingFromTheParentsPageAreFetchedOneByOne() throws Exception {
         Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p")), comment("b", "t1_p"));
 
-        List<String> rows = rows(MoreComments.things(LINK, Arrays.asList("a", "b"), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(Arrays.asList("a", "b"), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p"), rows);
         assertEquals(Arrays.asList("a", "p (parent)", "b"), pages.requested);
@@ -202,7 +217,7 @@ public class MoreCommentsTest {
         for (String id : ids(5)) pages.with(comment(id, LINK));
         pages.budget = 2;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(5), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids(5), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("c0 under t3_post", "c1 under t3_post", "more c2,c3,c4 under t3_post"), rows);
     }
@@ -213,7 +228,7 @@ public class MoreCommentsTest {
         for (String id : ids(5)) pages.with(comment(id, LINK));
         pages.budgetAfterFirst = 1;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(5), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids(5), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("c0 under t3_post", "c1 under t3_post", "more c2,c3,c4 under t3_post"), rows);
     }
@@ -224,10 +239,9 @@ public class MoreCommentsTest {
         for (String id : ids(3)) pages.with(comment(id, LINK));
         pages.budget = 0;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(3), pages, true, POOL, TIMEOUT));
+        List<String> rows = rows(MoreComments.things(LINK, ids(3), pages, page(comment("c0", LINK)), POOL, TIMEOUT));
 
-        // c0's page is the app's own reply; nothing else is sent.
-        assertEquals(Arrays.asList("c0"), pages.requested);
+        assertTrue(pages.requested.isEmpty());
         assertEquals(Arrays.asList("c0 under t3_post", "more c1,c2 under t3_post"), rows);
     }
 
@@ -236,7 +250,7 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("c0", LINK));
         pages.budget = 0;
         try {
-            MoreComments.things(LINK, ids(1), pages, false, POOL, TIMEOUT);
+            things(ids(1), pages, POOL, TIMEOUT);
             fail();
         } catch (IOException expected) {
             assertTrue(pages.requested.isEmpty());
@@ -248,7 +262,7 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("c0", LINK));
         pages.canceled = true;
         try {
-            MoreComments.things(LINK, ids(1), pages, POOL, TIMEOUT);
+            things(ids(1), pages, POOL, TIMEOUT);
             fail();
         } catch (CancellationException expected) {
             assertTrue(pages.requested.isEmpty());
@@ -272,7 +286,7 @@ public class MoreCommentsTest {
                 }
             };
             try {
-                MoreComments.things(LINK, Arrays.asList("a", "b"), pages, pool, TIMEOUT);
+                things(Arrays.asList("a", "b"), pages, pool, TIMEOUT);
                 fail();
             } catch (CancellationException expected) {
                 assertEquals(last == 1 ? Collections.emptyList() : Arrays.asList("a"), pages.requested);
@@ -292,7 +306,7 @@ public class MoreCommentsTest {
             ExecutorService pool = Executors.newFixedThreadPool(1);
             long start = System.nanoTime();
             try {
-                MoreComments.things(LINK, ids(4), pages, pool, TIMEOUT);
+                things(ids(4), pages, pool, TIMEOUT);
                 fail();
             } catch (CancellationException expected) {
                 // Runs only once the hanging page is interrupted and the queued ones are passed over.
@@ -309,7 +323,7 @@ public class MoreCommentsTest {
     public void theParentsPageIsSkippedWhenEveryCommentIsFound() throws Exception {
         Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p")));
 
-        assertEquals(Arrays.asList("a under t1_p"), rows(MoreComments.things(LINK, Arrays.asList("a"), pages, POOL, TIMEOUT)));
+        assertEquals(Arrays.asList("a under t1_p"), rows(things(Arrays.asList("a"), pages, POOL, TIMEOUT)));
         assertEquals(Arrays.asList("a"), pages.requested);
     }
 
@@ -318,7 +332,7 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p"), comment("b", "t1_p")));
         pages.failing.add("p");
 
-        List<String> rows = rows(MoreComments.things(LINK, Arrays.asList("a", "b"), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(Arrays.asList("a", "b"), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p"), rows);
         assertEquals(Arrays.asList("a", "p (parent)", "b"), pages.requested);
@@ -331,7 +345,7 @@ public class MoreCommentsTest {
         // Enough for these and the parent's page, but not for four at once.
         pages.budget = 5;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids, pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids, pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("a under t1_p", "b under t1_p", "c under t1_p"), rows);
         assertEquals("gone", pages.requested.get(0));
@@ -340,12 +354,13 @@ public class MoreCommentsTest {
     }
 
     @Test
-    public void aCommentAlreadyInAnotherSubtreeIsAddedOnce() throws Exception {
-        Pages pages = new Pages().with(comment("x", LINK, comment("y", "t1_x")));
+    public void aReplyAlreadyOnTheFirstPageNeedsNeitherItsOwnPageNorItsParents() throws Exception {
+        Pages pages = new Pages().with(comment("x", "t1_p", comment("y", "t1_x")));
 
-        List<String> rows = rows(MoreComments.things(LINK, Arrays.asList("x", "y"), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(Arrays.asList("x", "y"), pages, POOL, TIMEOUT));
 
-        assertEquals(Arrays.asList("x under t3_post", "y under t1_x"), rows);
+        assertEquals(Arrays.asList("x under t1_p", "y under t1_x"), rows);
+        assertEquals(Arrays.asList("x"), pages.requested);
     }
 
     @Test
@@ -354,7 +369,7 @@ public class MoreCommentsTest {
                 comment("x2", "t1_x", continueThread("t1_x2"))));
 
         assertEquals(Arrays.asList("x under t3_post", "x1 under t1_x", "more  under t1_x1", "x2 under t1_x",
-                "more  under t1_x2"), rows(MoreComments.things(LINK, Arrays.asList("x"), pages, POOL, TIMEOUT)));
+                "more  under t1_x2"), rows(things(Arrays.asList("x"), pages, POOL, TIMEOUT)));
     }
 
     @Test
@@ -362,10 +377,20 @@ public class MoreCommentsTest {
         Pages pages = new Pages();
         pages.budgetAfterFirst = 0;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(5), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(ids(5), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("c0"), pages.requested);
         assertEquals(Arrays.asList("more c1,c2,c3,c4 under t3_post"), rows);
+    }
+
+    @Test
+    public void aReplyAlreadyOnTheFirstPageLeavesRoomForAnotherComment() throws Exception {
+        Pages pages = new Pages().with(comment("x", LINK, comment("y", "t1_x")), comment("z", LINK));
+        pages.budget = 2;
+
+        assertEquals(Arrays.asList("x under t3_post", "y under t1_x", "z under t3_post"),
+                rows(things(Arrays.asList("x", "y", "z"), pages, POOL, TIMEOUT)));
+        assertEquals(Arrays.asList("x", "z"), pages.requested);
     }
 
     @Test
@@ -374,7 +399,7 @@ public class MoreCommentsTest {
         pages.budget = 1;
 
         assertEquals(Arrays.asList("x under t3_post", "y under t1_x"),
-                rows(MoreComments.things(LINK, Arrays.asList("x", "y"), pages, POOL, TIMEOUT)));
+                rows(things(Arrays.asList("x", "y"), pages, POOL, TIMEOUT)));
     }
 
     @Test
@@ -383,7 +408,7 @@ public class MoreCommentsTest {
                 comment("c", "t1_p"));
         pages.budgetAfterParent = 0;
 
-        List<String> rows = rows(MoreComments.things(LINK, Arrays.asList("a", "b", "c"), pages, POOL, TIMEOUT));
+        List<String> rows = rows(things(Arrays.asList("a", "b", "c"), pages, POOL, TIMEOUT));
 
         assertEquals(Arrays.asList("a", "p (parent)"), pages.requested);
         assertEquals(Arrays.asList("a under t1_p", "more b,c under t1_p"), rows);
@@ -395,7 +420,7 @@ public class MoreCommentsTest {
         for (String id : ids(3)) pages.with(comment(id, LINK));
         pages.delayMs = 300;
 
-        List<String> rows = rows(MoreComments.things(LINK, ids(3), pages, POOL, 450));
+        List<String> rows = rows(things(ids(3), pages, POOL, 450));
 
         assertEquals(Arrays.asList("c0 under t3_post", "more c1,c2 under t3_post"), rows);
     }
@@ -406,7 +431,7 @@ public class MoreCommentsTest {
         pages.delayMs = 2_000;
         long start = System.currentTimeMillis();
         try {
-            MoreComments.things(LINK, ids(1), pages, POOL, 200);
+            things(ids(1), pages, POOL, 200);
         } finally {
             assertTrue(System.currentTimeMillis() - start < 1_000);
         }
@@ -418,7 +443,7 @@ public class MoreCommentsTest {
         final AtomicReference<Throwable> thrown = new AtomicReference<>();
         Thread caller = new Thread(() -> {
             try {
-                MoreComments.things(LINK, Arrays.asList("a", "b"), pages, POOL, TIMEOUT);
+                things(Arrays.asList("a", "b"), pages, POOL, TIMEOUT);
             } catch (Throwable error) {
                 thrown.set(error);
             }
@@ -441,7 +466,7 @@ public class MoreCommentsTest {
         pages.failing.add("y");
 
         assertEquals(Arrays.asList("a under t3_post", "x under t3_post", "y under t1_x"),
-                rows(MoreComments.things(LINK, Arrays.asList("a", "y", "x"), pages, POOL, TIMEOUT)));
+                rows(things(Arrays.asList("a", "y", "x"), pages, POOL, TIMEOUT)));
     }
 
     @Test
@@ -458,7 +483,7 @@ public class MoreCommentsTest {
                     Arrays.asList("x under t3_post", "more y,z under t1_x"),
                     Arrays.asList("x under t3_post", "more z under t1_x", "y under t1_x"),
                     Arrays.asList("x under t3_post", "y under t1_x", "z under t1_x"));
-            JSONArray things = MoreComments.things(LINK, Arrays.asList("x", "y", "z"), pages, POOL, TIMEOUT);
+            JSONArray things = things(Arrays.asList("x", "y", "z"), pages, POOL, TIMEOUT);
             assertEquals(expected.get(budget - 1), rows(things));
             if (budget != 2) continue;
             // The apps know the row by its first comment's ID, which can't be y's any more.
@@ -474,7 +499,7 @@ public class MoreCommentsTest {
         pages.budget = 2;
 
         assertEquals(Arrays.asList("x under t3_post", "y under t1_x", "more z under t1_y"),
-                rows(MoreComments.things(LINK, Arrays.asList("x", "y"), pages, POOL, TIMEOUT)));
+                rows(things(Arrays.asList("x", "y"), pages, POOL, TIMEOUT)));
     }
 
     @Test
@@ -483,19 +508,19 @@ public class MoreCommentsTest {
         Pages pages = new Pages().with(comment("x", LINK, comment("y", "t1_x"), other));
 
         assertEquals(Arrays.asList("x under t3_post", "y under t1_x"),
-                rows(MoreComments.things(LINK, Arrays.asList("x"), pages, POOL, TIMEOUT)));
+                rows(things(Arrays.asList("x"), pages, POOL, TIMEOUT)));
     }
 
     @Test
     public void allCommentsGoneGivesNoThings() throws Exception {
-        assertEquals(0, MoreComments.things(LINK, ids(3), new Pages(), POOL, TIMEOUT).length());
+        assertEquals(0, things(ids(3), new Pages(), POOL, TIMEOUT).length());
     }
 
     @Test(expected = IOException.class)
     public void theFirstFailureFailsTheAnswer() throws Exception {
         Pages pages = new Pages().with(comment("c1", LINK));
         pages.failing.add("c0");
-        MoreComments.things(LINK, ids(2), pages, POOL, TIMEOUT);
+        things(ids(2), pages, POOL, TIMEOUT);
     }
 
     @Test
@@ -576,11 +601,6 @@ public class MoreCommentsTest {
         assertEquals("1xsg0uh", wanted.post);
         assertEquals(Arrays.asList("19sfzx2qaf8ww", "19sgymk4pl9ls"), wanted.ids);
         assertEquals("confidence", wanted.sort);
-        Map<String, String> form = MoreComments.form(
-                "link_id=t3_1xqnf50&children=abc%2Cdef&api_type=json&sort=top".getBytes(StandardCharsets.UTF_8));
-        assertEquals("t3_1xqnf50", form.get("link_id"));
-        assertEquals(Arrays.asList("abc", "def"), MoreComments.ids(form.get("children")));
-        assertEquals("top", MoreComments.sort(form.get("sort")));
         assertEquals(Arrays.asList("abc", "def", "ghi"), MoreComments.ids("abc,,def,abc,../x,DEF,Ghi"));
         assertNull(MoreComments.sort("suggested"));
         assertNull(MoreComments.sort("top&limit=1"));
@@ -675,9 +695,12 @@ public class MoreCommentsTest {
     public void answersOneCommentFromThePageInHandAlone() throws Exception {
         Pages pages = new Pages();
         List<String> urls = Collections.synchronizedList(new ArrayList<>());
+        // A pool that accepts no work: the app already fetched every page needed.
+        ExecutorService unavailable = Executors.newSingleThreadExecutor();
+        unavailable.shutdown();
         JSONObject answer = MoreComments.answer(MoreComments.wanted(appForm("a")), "https://oauth.reddit.com", null,
                 page(comment("a", "t1_p", comment("a1", "t1_a"))), transport(pages, urls), ACCOUNT, () -> 0,
-                () -> false, POOL, TIMEOUT);
+                () -> false, unavailable, TIMEOUT);
 
         assertEquals(Arrays.asList("a under t1_p", "a1 under t1_a"),
                 rows(answer.getJSONObject("json").getJSONObject("data").getJSONArray("things")));

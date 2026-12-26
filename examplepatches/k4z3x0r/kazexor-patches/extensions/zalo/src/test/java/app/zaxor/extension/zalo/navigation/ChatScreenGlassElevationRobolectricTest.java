@@ -2,6 +2,7 @@ package app.zaxor.extension.zalo.navigation;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -10,13 +11,18 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -91,6 +97,44 @@ public class ChatScreenGlassElevationRobolectricTest {
     private float zaloHeaderElevation;
 
     @Test
+    public void switchingDockStylePreservesIndependentPreferences() {
+        SharedPreferences prefs = ZaxorPrefs.of(activity);
+        prefs.edit()
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, false)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_DROP, false)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_DRAG, false)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_PRESS, false)
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_HIDE_TAB_LABELS, true)
+            .apply();
+
+        LiquidGlassNav.applyDesignStyle(activity, LiquidGlassNav.DESIGN_STYLE_ANDROID18_M3);
+        assertTrue(LiquidGlassNav.isAndroid18M3Style(activity));
+        assertEquals(LiquidGlassNav.GlassConfig.PRESET_ANDROID18_M3,
+            LiquidGlassNav.GlassConfig.fromPrefs(activity).preset());
+
+        LiquidGlassNav.applyDesignStyle(activity, LiquidGlassNav.DESIGN_STYLE_IOS27_GLASS);
+        assertFalse(LiquidGlassNav.isAndroid18M3Style(activity));
+        assertEquals(LiquidGlassNav.GlassConfig.PRESET_IOS27_RC,
+            LiquidGlassNav.GlassConfig.fromPrefs(activity).preset());
+        assertFalse(LiquidGlassNav.isEnabled(activity));
+        assertFalse(prefs.getBoolean(ZaxorPrefs.LIQUID_GLASS_DROP, true));
+        assertFalse(prefs.getBoolean(ZaxorPrefs.LIQUID_GLASS_DRAG, true));
+        assertFalse(prefs.getBoolean(ZaxorPrefs.LIQUID_GLASS_PRESS, true));
+        assertTrue(prefs.getBoolean(ZaxorPrefs.LIQUID_GLASS_HIDE_TAB_LABELS, false));
+    }
+
+    @Test
+    public void malformedDockStyleFallsBackToLiquidGlassWithoutWriting() {
+        SharedPreferences prefs = ZaxorPrefs.of(activity);
+        prefs.edit().putString(ZaxorPrefs.UI_DESIGN_STYLE, "legacy").apply();
+        assertEquals(LiquidGlassNav.DESIGN_STYLE_IOS27_GLASS, LiquidGlassNav.designStyle(activity));
+        assertEquals("legacy", prefs.getString(ZaxorPrefs.UI_DESIGN_STYLE, ""));
+        prefs.edit().putInt(ZaxorPrefs.UI_DESIGN_STYLE, 99).apply();
+        assertEquals(LiquidGlassNav.DESIGN_STYLE_IOS27_GLASS, LiquidGlassNav.designStyle(activity));
+        assertEquals(99, prefs.getInt(ZaxorPrefs.UI_DESIGN_STYLE, 0));
+    }
+
+    @Test
     public void classicSearchKeepsNativeTabsWhenScrollFieldIsMissing() {
         ClassicTabs tabs = new ClassicTabs(activity);
         ColorDrawable tabsBackground = new ColorDrawable(0xFF112233);
@@ -134,6 +178,8 @@ public class ChatScreenGlassElevationRobolectricTest {
         tabs.setLayoutParams(new FrameLayout.LayoutParams(320, 92));
 
         SearchScreenGlass.TabStyle style = SearchScreenGlass.installTabs(tabs, pager);
+        assertNotNull(style);
+        assertEquals(92, tabs.getLayoutParams().height);
         tabs.e.setBackground(updated);
         style.restore();
         style.restore();
@@ -146,6 +192,7 @@ public class ChatScreenGlassElevationRobolectricTest {
         assertEquals(0, tabs.getChildCount());
         SearchScreenGlass.installTabs(tabs, pager);
         assertEquals(1, tabs.getChildCount());
+        assertEquals(92, tabs.getLayoutParams().height);
     }
 
     @Test
@@ -175,6 +222,201 @@ public class ChatScreenGlassElevationRobolectricTest {
         assertTrue(headerView.isPaddingRelative());
         assertEquals(5, headerView.getPaddingStart());
         assertEquals(7, headerView.getPaddingEnd());
+    }
+
+    @Test
+    public void composerEditorRestoresStockGeometryWithoutAccumulatingPadding() {
+        TextView editor = new TextView(activity);
+        editor.setPadding(5, 6, 7, 8);
+        editor.setCursorVisible(false);
+        View scroller = new View(activity);
+        scroller.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+        ChatScreenGlass.ComposerEditorStyle style = new ChatScreenGlass.ComposerEditorStyle(editor, scroller);
+
+        style.apply();
+        int glassStart = editor.getPaddingStart();
+        assertTrue(glassStart > 5);
+        assertFalse(editor.isCursorVisible());
+        assertEquals(View.OVER_SCROLL_NEVER, scroller.getOverScrollMode());
+        style.apply();
+        assertEquals(glassStart, editor.getPaddingStart());
+        style.restore();
+        style.restore();
+
+        assertFalse(editor.isPaddingRelative());
+        assertFalse(editor.isCursorVisible());
+        assertEquals(5, editor.getPaddingLeft());
+        assertEquals(7, editor.getPaddingRight());
+        assertEquals(View.OVER_SCROLL_ALWAYS, scroller.getOverScrollMode());
+        style.apply();
+        assertEquals(glassStart, editor.getPaddingStart());
+        style.restore();
+    }
+
+    @Test
+    public void composerEditorRetainsNewHostPaddingAndOverscroll() {
+        TextView editor = new TextView(activity);
+        editor.setPaddingRelative(4, 5, 6, 7);
+        View scroller = new View(activity);
+        scroller.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+        ChatScreenGlass.ComposerEditorStyle style = new ChatScreenGlass.ComposerEditorStyle(editor, scroller);
+
+        style.apply();
+        editor.setPaddingRelative(editor.getPaddingStart(), 13, 47, 17);
+        scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        style.restore();
+        assertTrue(editor.isPaddingRelative());
+        assertEquals(4, editor.getPaddingStart());
+        assertEquals(13, editor.getPaddingTop());
+        assertEquals(47, editor.getPaddingEnd());
+        assertEquals(17, editor.getPaddingBottom());
+        assertEquals(View.OVER_SCROLL_IF_CONTENT_SCROLLS, scroller.getOverScrollMode());
+    }
+
+    @Test
+    public void composerActionsRestoreOriginalWidthAndTranslation() {
+        View voice = new View(activity);
+        LinearLayout.LayoutParams nativeParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 72);
+        nativeParams.setMarginStart(9);
+        voice.setLayoutParams(nativeParams);
+        voice.setTranslationX(2.5f);
+        View send = new View(activity);
+        send.setTranslationX(-3f);
+        ChatScreenGlass.ComposerActionStyle style = new ChatScreenGlass.ComposerActionStyle();
+
+        style.compact(voice, send);
+        assertTrue(nativeParams.width > 0);
+        assertEquals(9, nativeParams.getMarginStart());
+        style.shift(voice, 8);
+        style.shift(voice, 8);
+        assertEquals(10.5f, voice.getTranslationX(), 0f);
+        style.shift(send, 6);
+        assertEquals(2.5f, voice.getTranslationX(), 0f);
+        assertEquals(3f, send.getTranslationX(), 0f);
+        style.compact(send);
+        assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, nativeParams.width);
+        style.restore();
+        assertEquals(-3f, send.getTranslationX(), 0f);
+    }
+
+    /** A padded mic narrowed to 40dp would have almost no room left for its icon. */
+    @Test
+    public void composerActionsKeepRoomForPaddedIcons() {
+        ImageView voice = new ImageView(activity);
+        ColorDrawable icon = new ColorDrawable(0xFFFFFFFF) {
+            @Override public int getIntrinsicWidth() { return 72; }
+        };
+        voice.setImageDrawable(icon);
+        voice.setPadding(51, 0, 51, 0);
+        voice.setLayoutParams(new LinearLayout.LayoutParams(400, 60));
+
+        new ChatScreenGlass.ComposerActionStyle().compact(voice);
+
+        int room = voice.getLayoutParams().width - voice.getPaddingLeft() - voice.getPaddingRight();
+        assertTrue("icon squeezed to " + room + "px", room >= 72);
+    }
+
+    @Test
+    public void composerActionsDoNotUndoHostRebinding() {
+        View button = new View(activity);
+        button.setLayoutParams(new LinearLayout.LayoutParams(120, 60));
+        ChatScreenGlass.ComposerActionStyle style = new ChatScreenGlass.ComposerActionStyle();
+        style.compact(button);
+        style.shift(button, 10);
+        LinearLayout.LayoutParams newParams = new LinearLayout.LayoutParams(96, 53);
+        button.setLayoutParams(newParams);
+        button.setTranslationX(21f);
+
+        style.restore();
+        assertSame(newParams, button.getLayoutParams());
+        assertEquals(96, newParams.width);
+        assertEquals(21f, button.getTranslationX(), 0f);
+    }
+
+    @Test
+    public void chatHeaderRestoresOwnedTextAndLeavesNewHostStylingAlone() {
+        TextView title = new TextView(activity);
+        ColorStateList stockTitle = ColorStateList.valueOf(0xff784626);
+        title.setTextColor(stockTitle);
+        title.setShadowLayer(3f, 1f, 2f, 0xFF224466);
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(new ColorDrawable(0xFFFFFFFF));
+        ColorFilter stockFilter = new PorterDuffColorFilter(0xFF135790, PorterDuff.Mode.SRC_IN);
+        ColorFilter hostUpdate = new PorterDuffColorFilter(0xFF246801, PorterDuff.Mode.SRC_IN);
+        icon.setColorFilter(stockFilter);
+        ChatScreenGlass.HeaderGlassStyle style = new ChatScreenGlass.HeaderGlassStyle();
+
+        style.title(title, 2f, false);
+        style.tint(icon, 0xff121314);
+        assertNotSame(stockTitle, title.getTextColors());
+        assertNotSame(stockFilter, icon.getColorFilter());
+        assertEquals(1.5f, title.getShadowRadius(), 0f);
+        style.restore();
+        assertSame(stockTitle, title.getTextColors());
+        assertSame(stockFilter, icon.getColorFilter());
+        assertEquals(3f, title.getShadowRadius(), 0f);
+        assertEquals(1f, title.getShadowDx(), 0f);
+        assertEquals(2f, title.getShadowDy(), 0f);
+
+        style.title(title, 2f, false);
+        style.tint(icon, 0xff121314);
+        title.setShadowLayer(6f, 4f, 2f, 0xFFAACCEE);
+        icon.setColorFilter(hostUpdate);
+        style.restore();
+        assertEquals(6f, title.getShadowRadius(), 0f);
+        assertSame(hostUpdate, icon.getColorFilter());
+    }
+
+    @Test
+    public void v3SearchGlassTracksAllTabsWithoutReplacingHostActions() {
+        FrameLayout host = new FrameLayout(activity);
+        LinearLayout row = new LinearLayout(activity);
+        host.addView(row);
+        for (int i = 0; i < 4; i++) row.addView(new View(activity));
+        SearchScreenGlass.SearchTabPieces pieces = new SearchScreenGlass.SearchTabPieces(row, host);
+        host.addView(pieces, 0);
+        assertEquals(4, pieces.getChildCount());
+
+        View contacts = new View(activity);
+        row.addView(contacts);
+        int[] clicks = {0};
+        contacts.setOnClickListener(view -> clicks[0]++);
+        contacts.setSelected(true);
+        pieces.layout(0, 0, 400, 64);
+        pieces.onPreDraw();
+        assertEquals(5, pieces.getChildCount());
+        assertSame(row, contacts.getParent());
+        assertTrue(contacts.isSelected());
+        assertTrue(contacts.performClick());
+        assertEquals(1, clicks[0]);
+
+        row.removeViewAt(0);
+        pieces.onPreDraw();
+        assertEquals(4, pieces.getChildCount());
+        assertEquals(4, row.getChildCount());
+    }
+
+    @Test
+    public void searchTextRestoresStatefulColorsWithoutOverwritingHostTheme() {
+        TextView editor = new TextView(activity);
+        ColorStateList stockText = new ColorStateList(
+            new int[][] { new int[] { android.R.attr.state_focused }, new int[0] },
+            new int[] { 0xFF112233, 0xFF445566 });
+        ColorStateList stockHint = ColorStateList.valueOf(0xFF778899);
+        ColorStateList themeHint = ColorStateList.valueOf(0xFF123456);
+        editor.setTextColor(stockText);
+        editor.setHintTextColor(stockHint);
+        SearchScreenGlass.SearchTextColors colors = new SearchScreenGlass.SearchTextColors();
+
+        colors.setText(editor, 0xFF010203);
+        colors.setText(editor, 0xFF030201);
+        colors.setHint(editor, 0xFF112233);
+        editor.setHintTextColor(themeHint);
+        colors.restore();
+        colors.restore();
+
+        assertSame(stockText, editor.getTextColors());
+        assertSame(themeHint, editor.getHintTextColors());
     }
 
     @Before
@@ -435,6 +677,13 @@ public class ChatScreenGlassElevationRobolectricTest {
 
         // Turn Bubble Glass ON live and refreshAll -> must frost immediately without rotation.
         ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, true).commit();
+        refreshAll();
+        assertTrue(ChatTextColor.isBubbleGlassCachedEnabled());
+        assertTrue(bubble.getBackground() instanceof ChatBubbleGlass.GlassBubbleDrawable);
+        // The independent bubble setting must survive an actual dock ON -> OFF transition.
+        ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true).commit();
+        refreshAll();
+        ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, false).commit();
         refreshAll();
         assertTrue(ChatTextColor.isBubbleGlassCachedEnabled());
         assertTrue(bubble.getBackground() instanceof ChatBubbleGlass.GlassBubbleDrawable);

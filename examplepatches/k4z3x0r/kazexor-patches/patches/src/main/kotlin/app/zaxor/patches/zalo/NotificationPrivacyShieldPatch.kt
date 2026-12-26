@@ -37,14 +37,14 @@ private object NotificationPrivacyPostFingerprint : Fingerprint(
     ),
 )
 
-/** Resolve the field passed as the value of Bundle.putString("EXTRA_KEY_SUB_TYPE", ...). */
-internal fun notificationSubtypeGetter(model: ClassDef): String {
+/** Resolve the field passed as the value of Bundle.putString for a notification model key. */
+internal fun notificationModelStringGetter(model: ClassDef, extraKey: String): String {
     val field = model.methods.flatMap { method ->
         val body = method.implementation?.instructions?.toList().orEmpty()
         body.windowed(3).mapNotNull { (key, read, put) ->
             if (key.opcode != Opcode.CONST_STRING && key.opcode != Opcode.CONST_STRING_JUMBO) return@mapNotNull null
             if (((key as ReferenceInstruction).reference as? StringReference)?.string !=
-                "EXTRA_KEY_SUB_TYPE" || read.opcode != Opcode.IGET_OBJECT ||
+                extraKey || read.opcode != Opcode.IGET_OBJECT ||
                 put.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
             val methodRef = (put as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
             if (methodRef.definingClass !in setOf("Landroid/os/BaseBundle;", "Landroid/os/Bundle;") ||
@@ -73,6 +73,9 @@ internal fun notificationSubtypeGetter(model: ClassDef): String {
             read.registerA == (body[1] as OneRegisterInstruction).registerA
     }.name
 }
+
+internal fun notificationSubtypeGetter(model: ClassDef): String =
+    notificationModelStringGetter(model, "EXTRA_KEY_SUB_TYPE")
 
 internal val notificationPrivacyShieldPatch = patch {
     compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
@@ -147,7 +150,14 @@ internal val notificationPrivacyShieldPatch = patch {
                 dispatchIdx + 1,
                 """
                     move-result-object v$notifReg
+                    if-nez v$notifReg, :aurora_notify
+                    invoke-static {}, $NOTIFICATION_PRIVACY->takeSuppressedOriginal()Landroid/app/Notification;
+                    move-result-object v$notifReg
+                    goto :aurora_after_notify
+                    :aurora_notify
                     $originalInvoke
+                    :aurora_after_notify
+                    nop
                 """.trimIndent(),
             )
         }

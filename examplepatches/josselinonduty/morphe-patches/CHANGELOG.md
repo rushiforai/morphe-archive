@@ -1,3 +1,34 @@
+## [1.6.0](https://github.com/josselinonduty/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### ✨ New Features
+
+* **snapchat:** add a developer mode that logs screens, taps and requests ([c655a1b](https://github.com/josselinonduty/morphe-patches/commit/c655a1b31f44624f0c04f6b6f5cc48bf585069fc))
+* **snapchat:** hide My AI and Games from the chat shortcut bar ([0fd672c](https://github.com/josselinonduty/morphe-patches/commit/0fd672cd790751a810cb114e9470bb685309663d))
+* **snapchat:** unlock Snapchat+ features locally without contacting the server ([af213a8](https://github.com/josselinonduty/morphe-patches/commit/af213a8032c16cd6c4bd8431ee4fcdca55b5314e))
+
+### 🐛 Bug Fixes
+
+* **snapchat:**  hide my ai and team snapchat from contacts completely when enabled ([163def7](https://github.com/josselinonduty/morphe-patches/commit/163def7c2a1342d8c55089c1bfeac3110e03c95d))
+* **snapchat:** remove My AI and Team Snapchat from contacts and chat list at the source ([b5d8e69](https://github.com/josselinonduty/morphe-patches/commit/b5d8e69acf32435e18924c11d90930c3fcd34326))
+
+## [1.6.0-dev.2](https://github.com/josselinonduty/morphe-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-21)
+
+### ✨ New Features
+
+* **snapchat:** add a developer mode that logs screens, taps and requests ([c655a1b](https://github.com/josselinonduty/morphe-patches/commit/c655a1b31f44624f0c04f6b6f5cc48bf585069fc))
+* **snapchat:** unlock Snapchat+ features locally without contacting the server ([af213a8](https://github.com/josselinonduty/morphe-patches/commit/af213a8032c16cd6c4bd8431ee4fcdca55b5314e))
+
+## [1.6.0-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **snapchat:** hide My AI and Games from the chat shortcut bar ([0fd672c](https://github.com/josselinonduty/morphe-patches/commit/0fd672cd790751a810cb114e9470bb685309663d))
+
+### 🐛 Bug Fixes
+
+* **snapchat:**  hide my ai and team snapchat from contacts completely when enabled ([163def7](https://github.com/josselinonduty/morphe-patches/commit/163def7c2a1342d8c55089c1bfeac3110e03c95d))
+* **snapchat:** remove My AI and Team Snapchat from contacts and chat list at the source ([b5d8e69](https://github.com/josselinonduty/morphe-patches/commit/b5d8e69acf32435e18924c11d90930c3fcd34326))
+
 ## [1.5.0](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-21)
 
 ### ✨ New Features

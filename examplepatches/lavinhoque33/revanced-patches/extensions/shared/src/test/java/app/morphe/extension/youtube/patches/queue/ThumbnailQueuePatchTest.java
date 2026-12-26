@@ -68,6 +68,21 @@ public class ThumbnailQueuePatchTest {
     }
 
     @Test
+    public void classicConversionWithoutAQueueButtonStillNamesTheVideoOfTheNativeCard() {
+        String marked = ThumbnailQueuePatch.markVideoLabel(lockup(LABEL, 1), LABEL);
+        byte[] converted = element(CLASSIC, classicModel(classic(WRAPPED_WATCH, "").setAccessibilityText(marked)
+                .build()));
+
+        assertTrue(marked.endsWith(LABEL));
+        assertEquals(VIDEO_ID, ThumbnailQueuePatch.nativeModel(converted).id());
+        assertNull(ThumbnailQueuePatch.binding(marked));
+        assertSame(converted, ThumbnailQueuePatch.markCard(converted, true, false));
+        assertNull(ThumbnailQueuePatch.nativeModel(element(CLASSIC, classicModel(classic(WRAPPED_WATCH, "")
+                .build()))));
+        assertSame(LABEL, ThumbnailQueuePatch.markVideoLabel(lockup(LABEL, 2), LABEL));
+    }
+
+    @Test
     public void nativeCardsWithIdenticalTitlesKeepTheirOwnVideoAndRejectNonVideoRows() {
         byte[] first = element(CLASSIC, classicModel(classic(watch(VIDEO_ID), "").build()));
         byte[] second = element(CLASSIC, classicModel(classic(watch(OTHER_ID), "").build()));

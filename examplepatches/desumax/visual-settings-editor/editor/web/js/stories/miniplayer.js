@@ -2,10 +2,10 @@
 // Stories: the miniplayer, one design per type.
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
+import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, mine, C } from "../core.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
-import { glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
-import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
+import { barPaint, glassNavOn, glassPaint, glassAlpha, liquid, liquidPaint } from "../scenes/nav.js";
+import { navBarStatic, navBarGlassStatic, navRoom } from "../scenes/miniplayer.js";
 import { inVersion, VE } from "./version.js";
 
 // ------------------------------------------------------------------ miniplayer, one design per type
@@ -29,12 +29,12 @@ SCENES.miniplayer = () => {
   const ttl = (extra = "") => C("miniplayer_hide_title", `<div style="min-width:0;${extra}"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:11px">${VIDEOS[0].c}</div></div>`, { style: "flex:1;min-width:0" });
   const ic = (n, s = 20) => I(n, "ico", `style="width:${s}px;height:${s}px"`);
   // the glass of the glass navigation bar (its Glass opacity too), with 16 dp corners (none docked)
-  const surface = glass ? glassPaint(glassAlpha()) + ";box-sizing:border-box" : "background:#212121";
+  const surface = glass ? (liquid("miniplayer") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha())) + ";box-sizing:border-box" : "background:#212121";
   const radius = glass ? 16 : round ? 14 : 0;
   const prog = `<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.25)"><div style="width:30%;height:2px;background:#ff0033"></div></div>`;
-  const pos = docked ? "right:0;bottom:52px" : "right:10px;bottom:62px";
+  const room = navRoom(), pos = docked ? `right:0;bottom:${room}px` : `right:10px;bottom:${room + 10}px`;
   let mini = "";
-  if (type === "DISABLED") mini = `<div class="demo-label" style="top:auto;bottom:66px;left:12px">Miniplayer disabled: closing the player stops the video</div>`;
+  if (type === "DISABLED") mini = `<div class="demo-label" style="top:auto;bottom:${room + 14}px;left:12px">Miniplayer disabled: closing the player stops the video</div>`;
   else if (type === "DEFAULT" || type === "MINIMAL" || type === "MINIMAL_BAR" || type === "MINIMAL_BAR_2") {
     // Bar miniplayers: a strip above the navigation bar. Morphe's minimal bars (MinimalMiniplayerPatch BAR_MARGIN)
     // float 8 dp off the navigation bar and the sides with their rounded corners, glass or not; docked, they sit
@@ -50,7 +50,7 @@ SCENES.miniplayer = () => {
       ${prog}</div>`;
     // the miniplayer is the element of Miniplayer type and of every look setting (MINI_LOOKS): selecting
     // any of them rings and flashes it
-    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked ? 0 : side}px;right:${docked ? 0 : side}px;bottom:${(docked ? 52 : 60) + (navGlass ? 10 : 0)}px;height:${bar2 ? 44 : 54}px;z-index:1;border-radius:${docked ? 0 : radius}px` });
+    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked ? 0 : side}px;right:${docked ? 0 : side}px;bottom:${room + (docked ? 0 : 8)}px;height:${bar2 ? 44 : 54}px;z-index:1;border-radius:${docked ? 0 : radius}px` });
   } else {
     // Floating miniplayers (Modern 1 to 4). Each type draws its controls differently.
     const ov = {
@@ -70,7 +70,7 @@ SCENES.miniplayer = () => {
   }
   const resume = C("miniplayer_disable_resuming", `<div style="${surface};border-radius:14px;padding:8px;display:flex;gap:8px;align-items:center"><div style="width:72px;flex:none;border-radius:8px;overflow:hidden">${thumb(1, "border-radius:0")}</div><div style="min-width:0;flex:1"><div class="t2" style="font-size:10.5px">Continue watching</div><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[1].t)}</div></div>${ic("close", 18)}</div>`, { also: "miniplayer_disable_resuming", style: "position:absolute;left:10px;right:10px;top:60px;z-index:2" });
   const notAvail = "";
-  return `<div style="background:#0f0f0f;height:350px;position:relative;overflow:hidden" id="miniStage">
+  return `<div style="background:#0f0f0f;height:${350 + Math.max(0, mine(navRoom) - 62)}px;position:relative;overflow:hidden" id="miniStage">
     <div style="margin:8px 10px;background:#2b2b2b;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center">
       <div style="width:40px;height:40px;border-radius:8px;background:${ART[0]};flex:none"></div>
       <div style="flex:1;min-width:0"><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2">YouTube · media notification</div>
@@ -79,7 +79,7 @@ SCENES.miniplayer = () => {
     </div>
     <div style="padding:0 12px">${thumb(navGlass ? 6 : 3)}<div style="display:flex;gap:10px;padding:10px 0">${av(3, 34)}<div><div class="t1">${esc(VIDEOS[3].t)}</div><div class="t2">${VIDEOS[3].c} · ${VIDEOS[3].v}</div></div></div></div>
     ${resume}${mini}${notAvail}
-    <div style="position:absolute;left:0;right:0;bottom:0">${navGlass ? navBarGlassStatic() : navBarStatic()}</div>
+    <div style="position:absolute;left:0;right:0;bottom:0">${navGlass ? navBarGlassStatic() : navBarStatic(barPaint())}</div>
     <div class="finger" id="finger"></div>
   </div>`;
 };

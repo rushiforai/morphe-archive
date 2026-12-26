@@ -282,11 +282,16 @@ final class AmoledSheets {
         }
     };
 
-    /** Whether a black sheet other than [except], on show, shares the window. */
+    /**
+     * Whether a black sheet other than [except], on show, shares the window. A sheet already taken
+     * out of the window doesn't count: while a screen holding several sheets leaves, each still has
+     * its parents and its visibility, and every one of them looked open to the next one leaving (#56).
+     */
     static boolean blackShown(View root, View except) {
         for (Map.Entry<View, Sheet> open : sheets.entrySet()) {
             View sheet = open.getKey();
-            if (sheet == null || sheet == except || sheet.getRootView() != root || !AmoledPaint.visible(sheet)) continue;
+            if (sheet == null || sheet == except || !sheet.isAttachedToWindow() || sheet.getRootView() != root
+                    || !AmoledPaint.visible(sheet)) continue;
             if (Utils.settingsReady() && switchOf(sheet, open.getValue()).get() && AmoledPaint.night(sheet)) return true;
         }
         return false;

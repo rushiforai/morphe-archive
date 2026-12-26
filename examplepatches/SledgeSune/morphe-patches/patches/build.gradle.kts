@@ -36,3 +36,26 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// Developer tool, never part of the bundle.
+val tools = sourceSets.create("tools")
+
+dependencies {
+    "toolsImplementation"(libs.morphe.patcher)
+    "toolsImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+}
+
+tasks.register<JavaExec>("tryPatches") {
+    description = "Applies the patches to a real APK (-Papk, -Ppkg) and lists the ones that fail"
+
+    dependsOn("buildAndroid")
+
+    classpath = tools.runtimeClasspath
+    mainClass.set("TryPatchesKt")
+    maxHeapSize = "6g"
+    args(
+        providers.gradleProperty("apk").getOrElse(""),
+        providers.gradleProperty("pkg").getOrElse(""),
+        providers.gradleProperty("out").getOrElse(layout.buildDirectory.dir("try-patches").get().asFile.path),
+    )
+}

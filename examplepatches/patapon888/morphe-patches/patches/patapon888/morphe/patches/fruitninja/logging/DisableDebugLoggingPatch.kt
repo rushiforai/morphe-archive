@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.logging
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.RET
@@ -12,7 +12,7 @@ import patapon888.morphe.patches.fruitninja.native.patchGameLibrary
  * with a stack trace and writes it to logcat, which costs frame time for nothing.
  */
 @Suppress("unused")
-val disableDebugLoggingPatch = resourcePatch(
+val disableDebugLoggingPatch = patch(
     name = "Disable debug logging",
     description = "Stops the game writing its debug log, which saves CPU time, mostly when offline. " +
         "Only the arm64-v8a library is kept."

@@ -19,8 +19,6 @@ import app.morphe.extension.shared.patches.PhenotypeFlagManager
 import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger.SessionState
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
-import app.morphe.extension.shared.patches.toolkit.source.FilterText
-import app.morphe.extension.shared.patches.toolkit.source.ItemFilter
 import app.morphe.extension.shared.patches.toolkit.source.PhoneFolder
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme
 import app.morphe.extension.shared.ui.Dialogs
@@ -52,15 +50,13 @@ internal class ExportLauncher(
     private val engine: MediaExportEngine
         get() = MediaExportEngine.getInstance(activity)
 
-    /** [filter] is the one [items] went through, to name it. */
-    fun confirmSafeOffload(items: List<MediaItem>, filter: ItemFilter = ItemFilter.NONE) {
+    fun confirmSafeOffload(items: List<MediaItem>) {
         val message =
             SafeOffloadText.confirmation(
                 items.size,
                 ExportText.formatBytes(ExportPreflight.totalBytes(items)),
                 items.count { it.quotaBytes > 0 },
                 localPlan(),
-                FilterText.describe(filter),
             )
         ToolkitDialogs.confirm(
             activity,
@@ -82,10 +78,10 @@ internal class ExportLauncher(
     }
 
     /**
-     * Finds the items behind [folder]'s files that [filter] allows, then asks to free them up;
-     * [progress] gets each step.
+     * Finds the items behind [folder]'s files, then asks to free them up; [progress] gets each
+     * step.
      */
-    fun offloadFolder(folder: PhoneFolder, filter: ItemFilter, progress: (String) -> Unit) {
+    fun offloadFolder(folder: PhoneFolder, progress: (String) -> Unit) {
         val needsAccess =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 !Environment.isExternalStorageManager()
@@ -100,14 +96,12 @@ internal class ExportLauncher(
         readingFolder = true
         io.execute {
             val outcome = runCatching {
-                FolderOffload.find(account, folder.dir, filter) { step ->
-                    main.post { progress(step) }
-                }
+                FolderOffload.find(account, folder.dir) { step -> main.post { progress(step) } }
             }
             main.post {
                 readingFolder = false
                 outcome
-                    .onSuccess { showFolder(folder, filter, it, progress) }
+                    .onSuccess { showFolder(folder, it, progress) }
                     .onFailure {
                         Logger.printException({ "Could not read ${folder.dir}" }, it)
                         progress("Could not read ${folder.name}: ${it.message}")
@@ -118,20 +112,15 @@ internal class ExportLauncher(
 
     private fun showFolder(
         folder: PhoneFolder,
-        filter: ItemFilter,
         found: FolderOffload.Result,
         progress: (String) -> Unit,
     ) {
         if (found.items.isEmpty()) {
             progress(
-                when {
-                    found.filteredOutCount > 0 ->
-                        "None of the ${found.filteredOutCount} file(s) in ${folder.name} that " +
-                            "use storage pass your filters"
-                    found.alreadyFreeCount > 0 ->
-                        "${found.alreadyFreeCount} file(s) in ${folder.name} are already " +
-                            "uploaded free"
-                    else -> "No file in ${folder.name} has a cloud original using storage"
+                if (found.alreadyFreeCount > 0) {
+                    "${found.alreadyFreeCount} file(s) in ${folder.name} are already uploaded free"
+                } else {
+                    "No file in ${folder.name} has a cloud original using storage"
                 }
             )
             return
@@ -146,7 +135,6 @@ internal class ExportLauncher(
                 ExportText.formatBytes(ExportPreflight.totalBytes(found.items)),
                 localPlan(),
                 found.alreadyFreeCount,
-                FilterText.describe(filter),
             ),
             "Start",
             { export(Run(found.items, ExportMode.SAFE_OFFLOAD, found.leftoverKeys)) },
@@ -227,9 +215,9 @@ internal class ExportLauncher(
             .setTitle("Not enough space on this phone")
             .setMessage(
                 "These items need about ${ExportText.formatBytes(plan.neededBytes)}; this phone " +
-                    "has ${ExportText.formatBytes(plan.freeBytes)} free. Queue as many items as fit, " +
-                    "keeping this much free, or queue everything and let the queue wait for " +
-                    "space."
+                    "has ${ExportText.formatBytes(plan.freeBytes)} free. Queue the largest items " +
+                    "that fit, keeping this much free, or queue everything and let the queue " +
+                    "wait for space."
             )
             .setView(content)
             .setPositiveButton("Fit free space") { _, _ ->
@@ -269,12 +257,13 @@ internal class ExportLauncher(
 
     private fun checkConnection(run: Run) {
         val warning =
-            ExportPreflight.network(
-                ExportPreflight.needsNetwork(run.items),
-                MediaExportEngine.isNetworkConnected(activity),
-                MediaExportEngine.isMeteredConnection(activity),
-                ExportPreflight.totalBytes(run.items),
-            )
+            ExportPreflight.wifi(OffloadPrefs(activity).wifiOnly(), WifiGuard.link(activity))
+                ?: ExportPreflight.network(
+                    ExportPreflight.needsNetwork(run.items),
+                    MediaExportEngine.isNetworkConnected(activity),
+                    MediaExportEngine.isMeteredConnection(activity),
+                    ExportPreflight.totalBytes(run.items),
+                )
         if (warning == null) {
             checkBatteryThenStart(run)
         } else {

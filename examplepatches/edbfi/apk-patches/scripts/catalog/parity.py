@@ -14,9 +14,12 @@ import tomllib
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from catalog import LABELS, OPTION_FIELDS, ROOT, CatalogError, Option, apps, require
+from catalog import LABELS, ROOT, CatalogError, apps, require
 
-MORPHE_TYPES = {"kotlin.String": "string", "kotlin.Boolean": "boolean", "kotlin.Int": "int"}
+
+def bundle_option(title, description, default, kind="string", required=True):
+    """An option's facts. The catalog's options are all required strings."""
+    return {"title": title, "description": description, "default": default, "type": kind, "required": required}
 
 
 def bundle_patch(name, description, default, options, versions, codes=frozenset(), app=None):
@@ -29,8 +32,9 @@ def morphe(export: Path) -> dict[str, dict[str, dict]]:
     by_package: dict[str, dict[str, dict]] = {}
     for patch in json.loads(export.read_text())["patches"]:
         options = {
-            option["key"]: Option("", option["key"], option["title"] or option["key"], option["description"],
-                                  MORPHE_TYPES.get(option["type"], option["type"]), option["default"], option["required"])
+            option["key"]: bundle_option(option["title"] or option["key"], option["description"], option["default"],
+                                         "string" if option["type"] == "kotlin.String" else option["type"],
+                                         option["required"])
             for option in patch["options"]
         }
         require(bool(patch["compatibility"]), f'Morphe patch {patch["name"]!r} names no app; the catalog lists patches per app')
@@ -55,8 +59,9 @@ def reseam(bundle: Path) -> dict[str, dict[str, dict]]:
         options = {}
         for option in patch["options"]:
             default = option.get("default_value")
-            options[option["key"]] = Option("", option["key"], option["title"], option["description"], option["option_type"],
-                                            None if default is None else default["value"], option["required"])
+            options[option["key"]] = bundle_option(option["title"], option["description"],
+                                                   None if default is None else default["value"],
+                                                   option["option_type"], option["required"])
         for target in compatibility["packages"]:
             by_package.setdefault(target["package"], {})[patch["id"]] = bundle_patch(
                 patch["name"], patch["description"], patch["enabled_by_default"], options, set(target["versions"]),
@@ -95,10 +100,9 @@ def compare(ecosystem: str, bundle: dict[str, dict[str, dict]]) -> dict[str, int
                     f"{where}: options {sorted(actual['options'])}, catalog {sorted(options)}")
             for option_key, option in options.items():
                 got = actual["options"][option_key]
-                for field in OPTION_FIELDS:
-                    require(getattr(got, field) == getattr(option, field),
-                            f"{where}: option {option_key!r} {field} is {getattr(got, field)!r} in the bundle, "
-                            f"{getattr(option, field)!r} in the catalog")
+                for field, value in bundle_option(option.title, option.description, option.default).items():
+                    require(got[field] == value,
+                            f"{where}: option {option_key!r} {field} is {got[field]!r} in the bundle, {value!r} in the catalog")
         counts[app.package] = len(expected)
     return counts
 

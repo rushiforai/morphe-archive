@@ -206,7 +206,7 @@ val swipeFullscreenPatch = patch(
 val ambientModePatch = patch(
     name = "Ambient mode",
     description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
-    default = true
+    default = false
 ) {
     category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
@@ -407,7 +407,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
     description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
-    default = true
+    default = false
 ) {
     category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
@@ -751,7 +751,7 @@ private object FeatureSwitchPeekBooleanFingerprint : Fingerprint(
 val swipeVideoToDismissPatch = patch(
     name = "Swipe video to dismiss",
     description = "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
-    default = true
+    default = false
 ) {
     category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
@@ -850,7 +850,7 @@ private const val SPACE_ORDER_CLASS = "Lapp/template/extension/xswipe/SpaceOrder
 val speakerOrderPatch = patch(
     name = "Open mics first",
     description = "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
-    default = false
+    default = true
 ) {
     category("Spaces")
     compatibleWith(COMPATIBILITY_X)
@@ -966,8 +966,7 @@ private object BlurLevelFingerprint : Fingerprint(
     ),
 )
 
-/* Stable 1.11.0: Spaces host row, speaker avatar pulse and smooth seek bar.
-   Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
+/* Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
 @Suppress("unused")
 val forceProgressiveBlurPatch = patch(
     name = "Force progressive blur",

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.9.0) (2026-12-25)
+
+* Needs Morphe Manager 2.11.0 or Morphe Desktop 2.7.0, or newer
+
+### Fruit Ninja Classic
+* Offline mode hides the "Manage profile" button in the settings: it only led to the Play Games sign-in and the account deletion, which are online only
+
+### Best Fiends
+* New: Offline mode for Best Fiends 12.0.1. The game never uses the network, and the account buttons are hidden
+* The gold shop is free, and VIP works offline
+* The fortune wheel needs no video ads: one free spin per day, or two every 10 minutes with VIP
+* Six solo events run from a local schedule: a new one every 3 days, and after the last one they start over
+
 ## [1.8.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.8.0) (2026-12-23)
 
 ### Fruit Ninja Classic

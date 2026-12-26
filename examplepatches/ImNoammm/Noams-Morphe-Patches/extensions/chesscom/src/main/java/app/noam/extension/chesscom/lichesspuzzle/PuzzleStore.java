@@ -15,14 +15,17 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 import app.noam.extension.chesscom.Utils;
 
 /**
  * Lichess's puzzles on the phone: a pack from Lichess's open puzzle database (CC0), downloaded
- * once. Each puzzle is new, handed to chess.com's puzzle screen, or solved.
+ * once. Each puzzle is new, handed to chess.com's puzzle screen, or answered; the ones answered
+ * wrong are kept to try again.
  */
 final class PuzzleStore extends SQLiteOpenHelper {
     private static final String PACK_URL =
@@ -37,7 +40,7 @@ final class PuzzleStore extends SQLiteOpenHelper {
         void onProgress(int percent);
     }
 
-    private static final int NEW = 0, GIVEN = 1, SOLVED = 2;
+    private static final int NEW = 0, GIVEN = 1, ANSWERED = 2;
     private static PuzzleStore instance;
 
     /** A puzzle as stored: its number here, Lichess's FEN and UCI moves, and its rating. */
@@ -61,18 +64,39 @@ final class PuzzleStore extends SQLiteOpenHelper {
     }
 
     private PuzzleStore(Context context) {
-        super(context, "morphe_lichess_puzzles.db", null, 1);
+        super(context, "morphe_lichess_puzzles.db", null, 3);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE puzzles (number INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, fen TEXT, "
             + "moves TEXT, rating INTEGER, state INTEGER DEFAULT 0)");
-        db.execSQL("CREATE INDEX puzzles_pick ON puzzles (state, rating)");
+        onUpgrade(db, 1, 3);
+        indexThemes(db);
     }
 
+    /**
+     * Puzzles got their themes in version 2: the ones already here get them when downloaded again. Version 3 keeps how
+     * each rated puzzle went at the first try, with its themes, so that stays when the puzzles are deleted.
+     */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE puzzles ADD COLUMN themes INTEGER DEFAULT 0");
+            db.execSQL("CREATE TABLE missed (number INTEGER PRIMARY KEY)");
+        }
+        db.execSQL("CREATE TABLE tries (number INTEGER PRIMARY KEY, themes INTEGER, solved INTEGER)");
+    }
+
+    /** Slow with millions of puzzles, so an older database gets it with its next download, not when it opens. */
+    private static void indexThemes(SQLiteDatabase db) {
+        db.execSQL("DROP INDEX IF EXISTS puzzles_pick");
+        db.execSQL("CREATE INDEX IF NOT EXISTS puzzles_themed ON puzzles (state, rating, themes)");
+    }
+
+    /** Whether the puzzles here came with their themes. */
+    boolean themed() {
+        return number("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'puzzles_themed')") == 1;
     }
 
     int count() {
@@ -85,7 +109,11 @@ final class PuzzleStore extends SQLiteOpenHelper {
     }
 
     int solvedCount() {
-        return number("SELECT COUNT(*) FROM puzzles WHERE state = " + SOLVED);
+        return number("SELECT COUNT(*) FROM puzzles WHERE state = " + ANSWERED + " AND number NOT IN (SELECT number FROM missed)");
+    }
+
+    int missedCount() {
+        return number("SELECT COUNT(*) FROM missed");
     }
 
     private int number(String query) {
@@ -96,7 +124,9 @@ final class PuzzleStore extends SQLiteOpenHelper {
 
     /** Removes every puzzle from the phone. */
     void clear() {
-        getWritableDatabase().execSQL("DELETE FROM puzzles");
+        SQLiteDatabase db = getWritableDatabase();
+        db.execSQL("DELETE FROM puzzles");
+        db.execSQL("DELETE FROM missed");
     }
 
     /** Puzzles stored per transaction, so nothing else waits on the database for longer than one. */
@@ -118,6 +148,7 @@ final class PuzzleStore extends SQLiteOpenHelper {
                 Utils.log("Lichess puzzle pack answered " + connection.getResponseCode());
                 return OFFLINE;
             }
+            indexThemes(db);
             long total = connection.getContentLength();
             try (CountingStream in = new CountingStream(connection.getInputStream(), total, progress);
                  BufferedReader reader = new BufferedReader(new InputStreamReader(new GZIPInputStream(in)))) {
@@ -134,7 +165,10 @@ final class PuzzleStore extends SQLiteOpenHelper {
                     values.put("fen", f[1]);
                     values.put("moves", f[2]);
                     values.put("rating", Integer.parseInt(f[3]));
-                    db.insertWithOnConflict("puzzles", null, values, SQLiteDatabase.CONFLICT_IGNORE);
+                    values.put("themes", f.length > 4 ? Themes.bits(f[4]) : 0);
+                    if (db.insertWithOnConflict("puzzles", null, values, SQLiteDatabase.CONFLICT_IGNORE) < 0) {
+                        db.update("puzzles", values, "id = ?", new String[]{f[0]});
+                    }
                     if (++batch == BATCH) {
                         db.setTransactionSuccessful();
                         db.endTransaction();
@@ -203,23 +237,38 @@ final class PuzzleStore extends SQLiteOpenHelper {
         }
     }
 
-    /** New puzzles nearest the rating, now marked as given. */
-    List<Puzzle> take(int rating, int count) {
+    /**
+     * New puzzles within a distance of the rating, now marked as given; of these themes' bits only, unless there are
+     * none. Too few puzzles there make it look further away.
+     */
+    List<Puzzle> take(int rating, int distance, int count, long themes) {
         List<Puzzle> puzzles = new ArrayList<>();
-        SQLiteDatabase db = getWritableDatabase();
-        for (int window = 100; window <= 3200 && puzzles.size() < count; window *= 2) {
-            try (Cursor cursor = db.rawQuery("SELECT number, fen, moves, rating FROM puzzles WHERE state = " + NEW
-                    + " AND rating BETWEEN ? AND ? ORDER BY RANDOM() LIMIT ?", new String[]{
-                    String.valueOf(rating - window), String.valueOf(rating + window),
-                    String.valueOf(count - puzzles.size())})) {
-                while (cursor.moveToNext()) {
-                    Puzzle puzzle = new Puzzle(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getInt(3));
-                    puzzles.add(puzzle);
-                    db.execSQL("UPDATE puzzles SET state = " + GIVEN + " WHERE number = " + puzzle.number);
-                }
-            }
+        String themed = themes == 0 ? "" : " AND (themes & " + themes + ") <> 0";
+        for (int window = distance; window <= 3200 && puzzles.size() < count; window *= 2) {
+            take("state = " + NEW + " AND rating BETWEEN " + (rating - window) + " AND " + (rating + window) + themed,
+                count, puzzles);
         }
         return puzzles;
+    }
+
+    /** Puzzles answered wrong in an earlier session, now marked as given. */
+    List<Puzzle> takeMissed(int count) {
+        List<Puzzle> puzzles = new ArrayList<>();
+        take("state <> " + GIVEN + " AND number IN (SELECT number FROM missed)", count, puzzles);
+        return puzzles;
+    }
+
+    private void take(String which, int count, List<Puzzle> puzzles) {
+        SQLiteDatabase db = getWritableDatabase();
+        // Choosing needs the index only, however many there are to choose from.
+        try (Cursor cursor = db.rawQuery("SELECT number, fen, moves, rating FROM puzzles WHERE number IN (SELECT number "
+                + "FROM puzzles WHERE " + which + " ORDER BY RANDOM() LIMIT " + (count - puzzles.size()) + ")", null)) {
+            while (cursor.moveToNext()) {
+                Puzzle puzzle = new Puzzle(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getInt(3));
+                puzzles.add(puzzle);
+                db.execSQL("UPDATE puzzles SET state = " + GIVEN + " WHERE number = " + puzzle.number);
+            }
+        }
     }
 
     int rating(long number) {
@@ -228,12 +277,53 @@ final class PuzzleStore extends SQLiteOpenHelper {
         }
     }
 
-    void solved(long number) {
-        getWritableDatabase().execSQL("UPDATE puzzles SET state = " + SOLVED + " WHERE number = " + number);
+    /** Solved before, or missed in a streak that's over. */
+    boolean done(long number) {
+        return number("SELECT EXISTS (SELECT 1 FROM puzzles WHERE number = " + number + " AND state = " + ANSWERED + ")") == 1;
     }
 
-    /** The given puzzles, once chess.com's queue no longer has them: new again. */
+    boolean missed(long number) {
+        return number("SELECT EXISTS (SELECT 1 FROM missed WHERE number = " + number + ")") == 1;
+    }
+
+    /** A rated puzzle's first try. */
+    void tried(long number, boolean solved) {
+        getWritableDatabase().execSQL("INSERT OR IGNORE INTO tries SELECT number, themes, " + (solved ? 1 : 0)
+            + " FROM puzzles WHERE number = " + number);
+    }
+
+    /** For each theme's bit, how many rated puzzles with it were tried and how many of them solved at the first try. */
+    Map<Long, int[]> tries() {
+        Map<Long, int[]> tries = new HashMap<>();
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT themes, COUNT(*), SUM(solved) FROM tries GROUP BY themes", null)) {
+            while (cursor.moveToNext()) {
+                for (long bits = cursor.getLong(0); bits != 0; bits &= bits - 1) {
+                    long bit = Long.lowestOneBit(bits);
+                    int[] theme = tries.get(bit);
+                    if (theme == null) tries.put(bit, theme = new int[2]);
+                    theme[0] += cursor.getInt(1);
+                    theme[1] += cursor.getInt(2);
+                }
+            }
+        }
+        return tries;
+    }
+
+    /** A given puzzle was answered. A missed one stays given, so it doesn't come back in the same session. */
+    void answered(long number, boolean correct) {
+        SQLiteDatabase db = getWritableDatabase();
+        if (correct) {
+            db.execSQL("UPDATE puzzles SET state = " + ANSWERED + " WHERE number = " + number);
+            db.execSQL("DELETE FROM missed WHERE number = " + number);
+        } else {
+            db.execSQL("INSERT OR IGNORE INTO missed VALUES (" + number + ")");
+        }
+    }
+
+    /** The given puzzles, once chess.com's queue no longer has them: as they were before. */
     void ungive() {
-        getWritableDatabase().execSQL("UPDATE puzzles SET state = " + NEW + " WHERE state = " + GIVEN);
+        getWritableDatabase().execSQL("UPDATE puzzles SET state = CASE WHEN number IN (SELECT number FROM missed) THEN "
+            + ANSWERED + " ELSE " + NEW + " END WHERE state = " + GIVEN);
     }
 }

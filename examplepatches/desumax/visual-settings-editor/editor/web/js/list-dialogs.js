@@ -3,8 +3,8 @@
 import "./list-needs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, setPrefs, rowless, store, defaults, V, shownTitle,
-  ROW_TOGGLES, tapFeel } from "./core.js";
+import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, setPrefs, rowless, store, defaults, shownTitle, ROW_TOGGLES,
+  tapFeel } from "./core.js";
 import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
 import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
@@ -94,7 +94,7 @@ function importText(text) {
 }
 const SEL_ENTS = {}; // a long list's choices, as its button was drawn with them
 function choiceDialog(k) {
-  const ents = SEL_ENTS[k] || PREF[k].entries || [], v = V(k);
+  const ents = SEL_ENTS[k] || PREF[k].entries || [], v = state[k];
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="chlist" role="listbox" aria-labelledby="dlgTitle">${ents.map(e => `<button class="chopt" role="option" data-chv="${esc(e.value)}" aria-selected="${sameVal(e.value, v)}"><i class="rad"></i><span>${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>
     <div class="acts"><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const box = $("dlgBox"), on = box.querySelector('.chopt[aria-selected="true"]'), list = box.querySelector(".chlist");
@@ -207,13 +207,13 @@ function textDialog(k) {
   const d = defaults[k];
   // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
-  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(state[k] ?? "")}</textarea>
     <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
-  const lines = /\n/.test(String(V(k) ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
+  const lines = /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
-  const before = state[k], was = V(k); let moved = false;
+  const before = state[k], was = before; let moved = false;
   const live = () => { const v = coerce(k, f.value); if (!moved && sameVal(v, was)) return; moved = true; colorLive(k, v, before); };
   fit(); f.addEventListener("input", () => { if (!lines && /\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); live(); });
   setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
@@ -289,7 +289,7 @@ function orderDialog(k) {
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
     <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
-  const before = state[k], was = String(V(k) ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
+  const before = state[k], was = String(before ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
   let moved = false;
   const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
   const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === defaultOrderList(k).map(b => b.id).join(","));
@@ -341,7 +341,7 @@ function rgb2hsv(r, g, b) {
 const hex2 = n => n.toString(16).padStart(2, "0").toUpperCase();
 function colorPop(k) {
   // (a value that is no colour code, from a pasted backup or the app: the picker opens on the default instead of throwing)
-  const before = state[k], alpha = String(PREF[k].default).length === 9, RE = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i, m = RE.exec(String(V(k))) || RE.exec(String(PREF[k].default)) || RE.exec("#000000");
+  const before = state[k], alpha = String(PREF[k].default).length === 9, RE = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i, m = RE.exec(String(state[k])) || RE.exec(String(PREF[k].default)) || RE.exec("#000000");
   const n = parseInt(m[2], 16), c = { a: m[1] ? parseInt(m[1], 16) : 255 }; [c.h, c.s, c.v] = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255);
   const hex = () => "#" + (alpha ? hex2(c.a) : "") + hsv2rgb(c.h, c.s, c.v).map(hex2).join("");
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="cpk">

@@ -67,6 +67,11 @@ final class KeyEvents {
         return entry == null ? 0 : binding(event).code.getInt(entry);
     }
 
+    /** The SoftKeyDef of the key, or null. */
+    static Object key(Object event) throws ReflectiveOperationException {
+        return binding(event).metadata.get(event);
+    }
+
     static Object payload(Object event) throws ReflectiveOperationException {
         Object entry = entry(event);
         return entry == null ? null : binding(event).payload.get(entry);

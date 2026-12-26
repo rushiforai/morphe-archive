@@ -10,8 +10,8 @@ internal object PremiumEdits {
         NativeEdit(
             name = "EvPremiumCapabilityCheck.isSatisfied",
             pattern = NativePattern(hex(
-                "fd79bfa9fd030faa502740f9ff0110eb89030054413041b821801c8b20f05ff8" +
-                    "007c4cd364a741f9516d93d21e00118bbe7a7ef8c0033fd6e10300aa62334091",
+                "fd79bfa9fd030faa502740f9ff0110eb69030054413041b821801c8b20f05ff8" +
+                    "007c4cd364a741f91e1c0a91be7a7ef8c0033fd6e10300aa62334091428c42f9",
             )),
             before = hex("fd79bfa9fd030faa"),
             replacement = NativeReplacement.Bytes(hex("c0820091c0035fd6")),
@@ -20,8 +20,8 @@ internal object PremiumEdits {
         NativeEdit(
             name = "EvPremiumOverrideCapabilityCheck.isSatisfied",
             pattern = NativePattern(hex(
-                "fd79bfa9fd030faaef2100d1502740f9ff0110eb69030054413041b821801c8b" +
-                    "20f05ff8007c4cd364a741f9516d93d21e00118bbe7a7ef8c0033fd6e10300aa",
+                "fd79bfa9fd030faaef2100d1502740f9ff0110eb49030054413041b821801c8b" +
+                    "20f05ff8007c4cd364a741f91e1c0a91be7a7ef8c0033fd6e10300aa620f4191",
             )),
             before = hex("fd79bfa9fd030faa"),
             replacement = NativeReplacement.Bytes(hex("c0c20091c0035fd6")),
@@ -30,8 +30,8 @@ internal object PremiumEdits {
         NativeEdit(
             name = "BillingLockVisibilityCheck.isSatisfied",
             pattern = NativePattern(hex(
-                "fd79bfa9fd030faaef2100d1502740f9ff0110ebc9040054413041b821801c8b" +
-                    "20f05ff8007c4cd364a741f9516d93d21e00118bbe7a7ef8c0033fd6e10300aa",
+                "fd79bfa9fd030faaef2100d1502740f9ff0110eba9040054413041b821801c8b" +
+                    "20f05ff8007c4cd364a741f91e1c0a91be7a7ef8c0033fd6e10300aa620f4191",
             )),
             before = hex("fd79bfa9fd030faa"),
             replacement = NativeReplacement.Bytes(hex("c0c20091c0035fd6")),
@@ -40,10 +40,10 @@ internal object PremiumEdits {
         NativeEdit(
             name = "HebeAccount.getCapabilities: Set.remove -> Set.add",
             pattern = NativePattern(hex(
-                "0253e197e10300aa60c34cf920b001b83fb000b860c74cf920f000b83f3001b8" +
-                    "3f7001b8e00301aae10300aaa0831ff862334091428c42f9d7ea0694a1835ef8",
+                "5768db97e10300aa60c34cf920b001b83fb000b860c74cf920f000b83f3001b8" +
+                    "3f7001b8e00301aae10300aaa0831ff862334091428c42f998b40094a1835ef8",
             )),
-            before = hex("d7ea0694"),
+            before = hex("98b40094"),
             replacement = NativeReplacement.BranchLink(NativePattern(hex(
                 "fd79bfa9fd030faaef6100d1e40301aae30302aaa1831ff8a2031ff8502740f9" +
                     "ff0110eb09040054827040b842801c8be00303aae10316aa5f00166be0000054",
@@ -56,7 +56,7 @@ internal object PremiumEdits {
             name = "BillingVisibilityCapabilityCheck.isSatisfied",
             pattern = NativePattern(hex(
                 "fd79bfa9fd030faaefa100d1b6831ff8a1031ff8f00302aae20301aae10310aa" +
-                    "a1831ef8502740f9ff0110eb690c005460ef4ff983c40a94a2835ef8413041b8",
+                    "a1831ef8502740f9ff0110eb690c005460ef4ff92ced0a94a2835ef8413041b8",
             )),
             before = hex("a2835ef8"),
             replacement = NativeReplacement.Bytes(hex("5e000014")),

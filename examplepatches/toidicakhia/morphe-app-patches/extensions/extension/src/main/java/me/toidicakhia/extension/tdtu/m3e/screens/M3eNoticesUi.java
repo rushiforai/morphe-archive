@@ -8,7 +8,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.Locale;
+import me.toidicakhia.extension.tdtu.TdtuTodayScheduleEngine;
 import me.toidicakhia.extension.tdtu.m3e.M3eColorScheme;
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
 import me.toidicakhia.extension.tdtu.m3e.M3eIcons;
@@ -113,7 +113,7 @@ final class M3eNoticesUi {
         });
     }
 
-    static boolean matches(String text, String queryLower) {
-        return text != null && text.toLowerCase(Locale.ROOT).contains(queryLower);
+    static boolean matches(String text, String normalizedQuery) {
+        return TdtuTodayScheduleEngine.normalizeVietnamese(text).contains(normalizedQuery);
     }
 }

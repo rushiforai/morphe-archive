@@ -15,11 +15,31 @@ while read -r digest file; do
 	gzip -dc "$fixtures/$file.gz" >"$tmp/base.apk"
 	sha256sum -c - <<<"$digest  $tmp/base.apk"
 	java -Xmx4g -jar work/morphe.jar patch --unsigned -p "$bundle" \
-		-o "$tmp/$file" -r "$tmp/$file.json" "$tmp/base.apk" </dev/null
+		-o "$tmp/patched.apk" -r "$tmp/patched.json" "$tmp/base.apk" </dev/null
 	jq -e --arg version "${file%%-*}" '
 		.success and .packageName == "com.Slack" and .packageVersion == $version
 		and .appliedPatches == ["Slick Android"] and .failedPatches == []
 		and all(.stepResults[]; .success)
-	' "$tmp/$file.json"
-	unzip -tq "$tmp/$file"
+	' "$tmp/patched.json"
+	unzip -tq "$tmp/patched.apk"
 done <scripts/slack.sha256
+
+# Exercise selection rules once, using the last clean fixture and its patched output.
+expect_selection_error() {
+	if java -Xmx4g -jar work/morphe.jar patch --unsigned -p "$bundle" -o "$tmp/conflict.apk" "$@" >"$tmp/conflict.log" 2>&1; then
+		echo "Unexpected patch success: $*" >&2
+		exit 1
+	fi
+	grep -E 'Slick cannot be applied twice|Slick Android already includes' "$tmp/conflict.log" || {
+		cat "$tmp/conflict.log" >&2
+		exit 1
+	}
+}
+
+cp "$bundle" "$tmp/second.mpp"
+expect_selection_error -p "$tmp/second.mpp" "$tmp/base.apk"
+expect_selection_error -e 'Silent typing' "$tmp/base.apk"
+expect_selection_error "$tmp/patched.apk"
+java -Xmx4g -jar work/morphe.jar patch --unsigned --exclusive -p "$bundle" \
+	-e 'Silent typing' -e 'Nicknames' -o "$tmp/custom.apk" -r "$tmp/custom.json" "$tmp/base.apk"
+jq -e '.success and (.appliedPatches | sort) == ["Nicknames", "Silent typing"]' "$tmp/custom.json"

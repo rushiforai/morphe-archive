@@ -19,6 +19,21 @@ public class DownloadCanvasTest {
     }
 
     @Test
+    public void morphesSearchForMissingLyricsSkipsTheSongsSavedWithout() {
+        java.util.List<String> all = java.util.Arrays.asList("a", "b", "c");
+        assertEquals(java.util.Arrays.asList("a", "c"), DownloadChoice.wanted(all, java.util.Collections.singleton("b")));
+        assertEquals(all, DownloadChoice.wanted(all, java.util.Collections.emptySet()));
+    }
+
+    @Test
+    public void onlyYouTubesApiRequestsCarryTheAccount() {
+        assertTrue(AudioStream.innertube("https://youtubei.googleapis.com/youtubei/v1/next?key=x"));
+        assertFalse(AudioStream.innertube("https://www.youtube.com/generate_204"));
+        assertFalse(AudioStream.innertube("not a url"));
+        assertFalse(AudioStream.innertube(null));
+    }
+
+    @Test
     public void lyricsWithNoIdAreOnlyThePlayingSongs() {
         assertTrue(LyricTiming.isFor("playing", "", "playing"));
         assertFalse(LyricTiming.isFor("ahead", "", "playing"));

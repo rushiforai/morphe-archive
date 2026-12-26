@@ -450,6 +450,37 @@ private fun patchBuildInfoTap() {
     registerTouched(PatchId.HIDDEN_ZALO_FEATURES, method)
 }
 
+private const val ACCOUNT_LIMIT_KEY = "MAX_SWITCH_ACCOUNT"
+private const val ACCOUNT_LIMIT = 10
+
+private object AccountLimitFingerprint : Fingerprint(strings = listOf(ACCOUNT_LIMIT_KEY))
+
+/** The host stores the server's account-switch cap and reads it where it blocks and where it explains. */
+private fun raiseAccountLimit() {
+    var raised = 0
+    AccountLimitFingerprint.matchAll(1..8).forEach { match ->
+        val method = match.method
+        val code = checkNotNull(method.implementation).instructions.toList()
+        val results = code.indices.filter { key ->
+            ((code[key] as? ReferenceInstruction)?.reference as? StringReference)?.string == ACCOUNT_LIMIT_KEY
+        }.mapNotNull { key ->
+            val call = (key + 1 until minOf(key + 4, code.size - 1)).firstOrNull { index ->
+                val ref = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.returnType == "I" &&
+                    ref.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;", "Z")
+            }
+            call?.let { it + 1 }?.takeIf { code[it].opcode == Opcode.MOVE_RESULT }
+        }
+        results.sortedDescending().forEach { index ->
+            val register = (code[index] as OneRegisterInstruction).registerA
+            method.addInstructions(index + 1, "const/16 v$register, $ACCOUNT_LIMIT")
+            registerTouched(PatchId.HIDDEN_ZALO_FEATURES, method)
+            raised++
+        }
+    }
+    check(raised == 2) { "Expected 2 account limit reads, found $raised" }
+}
+
 internal val hiddenZaloFeaturesPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
@@ -460,6 +491,7 @@ internal val hiddenZaloFeaturesPatch = patch {
         registerApplied(PatchId.HIDDEN_ZALO_FEATURES, selfReportedHook = true)
         patchBuildInfoTap()
         installViewerSpeed()
+        raiseAccountLimit()
         registerRemoteConfigCapability(RemoteConfigCap.HIDDEN_LAB)
         attachZaxorSettings("attachHiddenZaloFeatures")
     }

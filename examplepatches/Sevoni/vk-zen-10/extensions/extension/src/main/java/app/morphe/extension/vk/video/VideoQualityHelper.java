@@ -9,6 +9,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -86,7 +87,8 @@ public class VideoQualityHelper {
     }
 
     /**
-     * Intercepts player quality selection in xsna.ilg0.c(OneVideoPlayer, int).
+     * Intercepts player quality selection in OneVideoPlayerQualityExt.c(OneVideoPlayer, int)
+     * (xsna.o7k0 in VK 10.4, xsna.bvj0 in 10.0).
      * If originalQuality <= 0 (i.e. -2 or -4 representing auto / initial startup),
      * it resolves and applies the best matching track resolution according to user preference.
      * If user explicitly selected a positive resolution in UI, it is preserved.
@@ -186,14 +188,19 @@ public class VideoQualityHelper {
             }
 
             if (player != null) {
-                // If player already has an explicitly selected track, let original logic read its height
-                try {
-                    Method hMethod = player.getClass().getMethod("H");
-                    Object track = hMethod.invoke(player);
-                    if (track != null) {
-                        return null;
-                    }
-                } catch (Throwable ignored) {}
+                // If the player already has a selected video track, let the original logic read
+                // its height. The video track type is one.video.player.tracks.c in both VK 10.0
+                // and 10.4; only the getter name changed (H() -> E()).
+                for (String getterName : new String[]{"E", "H"}) {
+                    try {
+                        Method getter = player.getClass().getMethod(getterName);
+                        if (getter.getParameterTypes().length == 0
+                                && "one.video.player.tracks.c".equals(getter.getReturnType().getName())
+                                && getter.invoke(player) != null) {
+                            return null;
+                        }
+                    } catch (Throwable ignored) {}
+                }
             }
 
             // In Auto mode or initial startup: report user's target quality
@@ -205,22 +212,17 @@ public class VideoQualityHelper {
 
     private static List<?> getPlayerTracks(Object player) {
         if (player == null) return null;
-        try {
-            Method i0 = player.getClass().getMethod("i0");
-            Object res = i0.invoke(player);
-            if (res instanceof List) {
-                return (List<?>) res;
-            }
-        } catch (Throwable ignored) {}
-
-        try {
-            Method e0 = player.getClass().getMethod("e0");
-            Object res = e0.invoke(player);
-            if (res instanceof List) {
-                return (List<?>) res;
-            }
-        } catch (Throwable ignored) {}
-
+        // f0() in VK 10.4, i0() in VK 10.0; older builds exposed e0().
+        for (String name : new String[]{"f0", "i0", "e0"}) {
+            try {
+                Method m = player.getClass().getMethod(name);
+                if (m.getParameterTypes().length != 0) continue;
+                Object res = m.invoke(player);
+                if (res instanceof List) {
+                    return (List<?>) res;
+                }
+            } catch (Throwable ignored) {}
+        }
         return null;
     }
 
@@ -230,6 +232,7 @@ public class VideoQualityHelper {
             final ClassLoader cl = player.getClass().getClassLoader();
             final Class<?> listenerClass = Class.forName("one.video.player.OneVideoPlayer$c", false, cl);
             final Object[] proxyRef = new Object[1];
+            final Method[] removeRef = new Method[1];
 
             InvocationHandler handler = new InvocationHandler() {
                 private boolean applied = false;
@@ -242,16 +245,12 @@ public class VideoQualityHelper {
                             if (tracks != null && !tracks.isEmpty()) {
                                 applied = true;
                                 // Unregister proxy listener
-                                try {
-                                    Method b0 = player.getClass().getMethod("b0", listenerClass);
-                                    b0.invoke(player, proxyRef[0]);
-                                } catch (Throwable ignored) {}
-
-                                // Invoke OneVideoPlayerQualityExt.c(player, targetHeight)
-                                Class<?> extClass = Class.forName("xsna.ilg0", false, cl);
-                                Method cMethod = extClass.getMethod("c", player.getClass(), int.class);
-                                cMethod.invoke(null, player, targetHeight);
-                                Log.d(TAG, "Applied preferred quality on track load: " + targetHeight);
+                                if (removeRef[0] != null) {
+                                    try {
+                                        removeRef[0].invoke(player, proxyRef[0]);
+                                    } catch (Throwable ignored) {}
+                                }
+                                applyPreferredTrack(player, targetHeight);
                             }
                         } catch (Throwable t) {
                             Log.e(TAG, "Error applying preferred quality in listener", t);
@@ -272,11 +271,145 @@ public class VideoQualityHelper {
             Object proxy = Proxy.newProxyInstance(cl, new Class<?>[] { listenerClass }, handler);
             proxyRef[0] = proxy;
 
-            Method a0 = player.getClass().getMethod("a0", listenerClass);
-            a0.invoke(player, proxy);
-            Log.d(TAG, "Registered track-ready listener for preferred quality " + targetHeight);
+            // Listener add/remove methods take exactly one OneVideoPlayer$c argument and return void.
+            // VK 10.4: Y = addListener, X = removeListener. VK 10.0: a0 = add, b0 = remove.
+            // Probe each candidate and check the player's listener collection to find the add method.
+            List<Method> candidates = new ArrayList<>();
+            for (Method m : player.getClass().getMethods()) {
+                if (m.getReturnType() == void.class
+                        && m.getParameterTypes().length == 1
+                        && m.getParameterTypes()[0] == listenerClass) {
+                    candidates.add(m);
+                }
+            }
+            Method addMethod = null;
+            for (Method m : candidates) {
+                try {
+                    m.invoke(player, proxy);
+                } catch (Throwable t) {
+                    continue;
+                }
+                if (isProxyRegistered(player, proxy)) {
+                    addMethod = m;
+                    break;
+                }
+            }
+            if (addMethod == null) {
+                Log.e(TAG, "Failed to attach track ready listener: no listener add method worked");
+                return;
+            }
+            for (Method m : candidates) {
+                if (m != addMethod) {
+                    removeRef[0] = m;
+                    break;
+                }
+            }
+            // Tracks may have loaded between the caller's check and listener registration.
+            List<?> currentTracks = getPlayerTracks(player);
+            if (currentTracks != null && !currentTracks.isEmpty()) {
+                try {
+                    if (removeRef[0] != null) {
+                        removeRef[0].invoke(player, proxy);
+                    }
+                } catch (Throwable ignored) {}
+                applyPreferredTrack(player, targetHeight);
+                return;
+            }
+            Log.d(TAG, "Registered track-ready listener for preferred quality " + targetHeight
+                    + " via " + addMethod.getName());
         } catch (Throwable t) {
             Log.e(TAG, "Failed to attach track ready listener", t);
+        }
+    }
+
+    private static boolean isProxyRegistered(Object player, Object proxy) {
+        Class<?> clazz = player.getClass();
+        while (clazz != null && clazz != Object.class) {
+            for (Field f : clazz.getDeclaredFields()) {
+                try {
+                    f.setAccessible(true);
+                    Object val = f.get(player);
+                    if (containsProxy(val, proxy)) {
+                        return true;
+                    }
+                    if (val == null || val instanceof String) continue;
+                    String valClassName = val.getClass().getName();
+                    if (valClassName.startsWith("android.") || valClassName.startsWith("java.")
+                            || valClassName.startsWith("kotlin.")) {
+                        continue;
+                    }
+                    // The listener list lives in a helper object reachable from a player field
+                    // (BaseVideoPlayer.k.b in VK 10.4).
+                    Class<?> valClass = val.getClass();
+                    int depth = 0;
+                    while (valClass != null && valClass != Object.class && depth < 2) {
+                        for (Field inner : valClass.getDeclaredFields()) {
+                            try {
+                                inner.setAccessible(true);
+                                if (containsProxy(inner.get(val), proxy)) {
+                                    return true;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                        valClass = valClass.getSuperclass();
+                        depth++;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            clazz = clazz.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean containsProxy(Object value, Object proxy) {
+        return value instanceof Collection && ((Collection<?>) value).contains(proxy);
+    }
+
+    /**
+     * Applies the preferred video track height directly to the player. Used by the track-ready
+     * listener when quality selection ran before VK populated the track list.
+     */
+    public static boolean applyPreferredTrack(Object player, int targetHeight) {
+        if (player == null) return false;
+        try {
+            List<?> tracks = getPlayerTracks(player);
+            if (tracks == null || tracks.isEmpty()) return false;
+            List<Integer> heights = new ArrayList<>();
+            for (Object track : tracks) {
+                int h = extractTrackHeight(track);
+                if (h > 0 && !heights.contains(h)) {
+                    heights.add(h);
+                }
+            }
+            if (heights.isEmpty()) return false;
+            int chosenHeight;
+            if (heights.contains(targetHeight)) {
+                chosenHeight = targetHeight;
+            } else {
+                int best = -1;
+                for (int h : heights) {
+                    if (h <= targetHeight && h > best) best = h;
+                }
+                if (best == -1) best = Collections.min(heights);
+                chosenHeight = best;
+            }
+            Object chosenTrack = null;
+            for (Object track : tracks) {
+                if (extractTrackHeight(track) == chosenHeight) {
+                    chosenTrack = track;
+                    break;
+                }
+            }
+            if (chosenTrack == null) return false;
+            ClassLoader cl = player.getClass().getClassLoader();
+            Class<?> videoTrackClass = Class.forName("one.video.player.tracks.c", false, cl);
+            Method setter = player.getClass().getMethod("N", videoTrackClass);
+            setter.invoke(player, chosenTrack);
+            Log.d(TAG, "Applied preferred quality on track ready: " + chosenHeight);
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to apply preferred track", t);
+            return false;
         }
     }
 

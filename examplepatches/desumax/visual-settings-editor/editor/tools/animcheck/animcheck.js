@@ -141,6 +141,7 @@ if (require.main === module) (async () => {
     await Promise.all(workers.map(P => P.browser.close().catch(() => {})));
     srv.close();
   }
+  if (!all.length) { console.error("nothing played: no animation matches --keys, --grep and --values"); process.exit(2); }
   // options of one live-preview animation that all look the same
   const byKey = {};
   for (const r of all) if (r.kind === "demo" && r.trace !== undefined) (byKey[r.target + " " + r.key] = byKey[r.target + " " + r.key] || []).push(r);

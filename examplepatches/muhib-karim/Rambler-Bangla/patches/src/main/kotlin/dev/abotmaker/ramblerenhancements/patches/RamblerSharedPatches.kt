@@ -57,6 +57,7 @@ internal const val TOOLBAR_ACCESS_POINT_TYPE = "$EXT_PKG/RamblerToolbarAccessPoi
 internal const val SPACEBAR_TRIGGER_TYPE = "$EXT_PKG/RamblerSpacebarTrigger;"
 internal const val AT_MENTION_STRIP_RUNTIME_TYPE = "$EXT_PKG/RamblerAtMentionStripRuntime;"
 internal const val VOICE_ORB_RUNTIME_TYPE = "$EXT_PKG/RamblerVoiceOrbRuntime;"
+internal const val VOICE_ORB_LANGUAGE_BRIDGE_TYPE = "$EXT_PKG/RamblerVoiceOrbLanguageBridge;"
 internal const val VOICE_TOOLBAR_RUNTIME_TYPE = "$EXT_PKG/RamblerVoiceToolbarRuntime;"
 internal const val ROW_SWIPE_UNDO_RUNTIME_TYPE = "$EXT_PKG/RamblerRowSwipeRuntime;"
 internal const val BLUETOOTH_AUDIO_RUNTIME_TYPE = "$EXT_PKG/RamblerBluetoothAudioRuntime;"
@@ -272,6 +273,13 @@ internal fun installInputViewLifecycleHooksOnClass(imeClass: MutableClass) {
     imeClass.methods.firstOrNull { it.matchesSig("onUpdateSelection", listOf("I", "I", "I", "I", "I", "I"), "V") }?.let { imeClass.installDirectImeHelperHook(it, "ramblerBanglaVoiceOrbSelection", listOf("I", "I"), 3, "{p0, p3, p4}", "invoke-static {p0, p1, p2}, $VOICE_ORB_RUNTIME_TYPE->onSelectionUpdated(Ljava/lang/Object;II)V\nreturn-void") }
     imeClass.methods.firstOrNull { it.matchesSig("onViewClicked", listOf("Z"), "V") }?.let { imeClass.installDirectImeHelperHook(it, "ramblerBanglaVoiceOrbViewClicked", listOf("Z"), 2, "{p0, p1}", "invoke-static {p0, p1}, $VOICE_ORB_RUNTIME_TYPE->onEditorViewClicked(Ljava/lang/Object;Z)V\nreturn-void") }
     imeClass.methods.firstOrNull { it.matchesSig("onShowInputRequested", listOf("I", "Z"), "Z") }?.let { imeClass.installDirectImeHelperHook(it, "ramblerBanglaVoiceOrbShowRequested", listOf("Z"), 2, "{p0, p2}", "invoke-static {p0, p1}, $VOICE_ORB_RUNTIME_TYPE->onShowInputRequested(Ljava/lang/Object;Z)V\nreturn-void") }
+    imeClass.methods.firstOrNull { it.matchesSig("onCurrentInputMethodSubtypeChanged", listOf("Landroid/view/inputmethod/InputMethodSubtype;"), "V") }?.let { m ->
+        val ins = m.implementation?.instructions ?: return@let
+        if (!m.hasMethodRefContaining("RamblerVoiceOrbLanguageBridge;->onGboardSubtypeChanged")) {
+            val idx = findLeadingInvokeInsertIndex(ins, skipStatic = true, skipDirect = true)
+            m.addInstructions(idx, "invoke-static/range {p0 .. p1}, $VOICE_ORB_LANGUAGE_BRIDGE_TYPE->onGboardSubtypeChanged(Ljava/lang/Object;Landroid/view/inputmethod/InputMethodSubtype;)V")
+        }
+    }
 }
 internal fun installAtMentionLifecycleHooksOnClass(imeClass: MutableClass, inputViewFieldRef: String) {
     installInputViewLifecycleHooksOnClass(imeClass); val onUpdate = imeClass.methods.single { it.matchesSig("onUpdateSelection", listOf("I", "I", "I", "I", "I", "I"), "V") }.also { it.requireImpl("onUpdateSelection") }
@@ -702,6 +710,8 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
             Triple("rambler_custom_instructions_entry_title", "Custom instructions", "自訂指示"),
             Triple("rambler_custom_instructions_entry_summary", "Default prompt, quick presets, per-app rules & per-language rules for Rambler", "Rambler 預設提示詞、快捷範本、依應用程式與依語言規則"),
             Triple("rambler_voice_offline_title", "Offline (Beta)", "離線 (Beta)"),
+            Triple("rambler_voice_routing_title", "Per-language voice mode", "各語言的語音模式"),
+            Triple("rambler_voice_routing_summary", "Choose Standard, Rambler+ or Offline for বাংলা, BN • EN and English (US)", "為孟加拉文、混合輸入和英文分別選擇標準、Rambler+ 或離線模式"),
             Triple("rambler_voice_offline_summary", "Beta — 100% on-device voice typing (may contain errors)", "Beta — 100% 裝置端離線語音輸入（可能有誤）"),
             Triple("rambler_bangla_ai_notif_service_label", "Rambler Bangla Smart Reply Context", "Rambler 孟加拉語智慧回覆內容"),
             Triple("rambler_bangla_ai_a11y_service_label", "Rambler Bangla Screen Context", "Rambler 孟加拉語螢幕內容"),
@@ -713,7 +723,13 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
         var injectedCount = 0; var hasRamblerVoiceXml = false
         for (xmlPath in listOf(JETSON_VOICE_SETTINGS_XML, RAMBLER_VOICE_TYPING_SETTINGS_XML)) if (get(xmlPath).isFile) { document(xmlPath).use { injectExhaustiveJetsonVoicePreferences(it, selected) }; hasRamblerVoiceXml = true; injectedCount++ }
         val unifiedVoiceXml = "res/xml/setting_voice_unified.xml"
-        if (get(unifiedVoiceXml).isFile) { document(unifiedVoiceXml).use(::injectOfflineVoiceSelectorPreference); injectedCount++ }
+        if (get(unifiedVoiceXml).isFile) {
+            document(unifiedVoiceXml).use { doc ->
+                injectOfflineVoiceSelectorPreference(doc)
+                if (BANGLA_LITE_SCRIPT in selected || BANGLA_PHONETIC in selected) injectVoiceRoutingPreference(doc)
+            }
+            injectedCount++
+        }
         val voiceXmls = listOf(unifiedVoiceXml, "res/xml/setting_voice.xml")
         if (shouldInjectParentVoiceTypingFallback(hasRamblerVoiceXml)) for (xmlPath in voiceXmls) if (get(xmlPath).isFile) { document(xmlPath).use(::injectSettingsEntryPreference); injectedCount++ }
         if (injectedCount == 0) failPatch("Could not locate any Gboard Voice typing settings XML ($JETSON_VOICE_SETTINGS_XML, ${voiceXmls.joinToString()})")
@@ -849,6 +865,10 @@ internal fun injectOfflineVoiceSelectorPreference(screenDoc: Document) {
     } ?: selectors.lastOrNull() ?: return
     val offlineEl = screenDoc.element(selectorTag, "icon" to "@drawable/ic_voice_offline_hex", "persistent" to "false", "title" to "@string/rambler_voice_offline_title", "key" to "dictation_type_offline", "summary" to "@string/rambler_voice_offline_summary")
     val parent = traditionalEl.parentNode ?: return; traditionalEl.nextSibling?.let { parent.insertBefore(offlineEl, it) } ?: parent.appendChild(offlineEl)
+}
+internal fun injectVoiceRoutingPreference(screenDoc: Document) {
+    if (screenDoc.hasPreferenceKey("rambler_voice_routing")) return
+    screenDoc.documentElement.appendSettingsPreference("rambler_voice_routing", "@string/rambler_voice_routing_title", "@string/rambler_voice_routing_summary", "voice_routing")
 }
 internal fun injectSettingsEntryPreference(screenDoc: Document) {
     if (screenDoc.hasPreferenceKey("rambler_enhancements_entry")) return

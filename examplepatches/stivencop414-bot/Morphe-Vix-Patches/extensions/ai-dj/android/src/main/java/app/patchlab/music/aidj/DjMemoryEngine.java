@@ -27,12 +27,30 @@ public final class DjMemoryEngine {
     private static final String TAG = "PatchLabAIDJ.Mem";
     private static final String FILE_NAME = "patchlab_aidj_memory_v2.json";
 
-    private static final int MAX_SESSION_SCRIPTS = 24;
+    private static final int MAX_SESSION_SCRIPTS = 28;
     private static final int MAX_SESSION_TRACKS = 35;
     private static final int MAX_SESSION_FEEDBACK = 20;
-    private static final int MAX_LONG_TERM_SCRIPTS = 40;
+    private static final int MAX_LONG_TERM_SCRIPTS = 48;
     private static final int MAX_LONG_TERM_TOPICS = 25;
     private static final int MAX_LONG_TERM_MOODS = 16;
+    private static final int MAX_RECENT_SEGMENTS = 12;
+    private static final int MAX_DISLIKED_SCRIPTS = 24;
+    private static final int MAX_SCRIPT_HISTORY = 12;
+
+    /** Entry shown in the DJ Console recent remarks history (with optional thumbs up/down). */
+    public static final class ScriptHistoryEntry {
+        public final String script;
+        public final String segmentName;
+        public final long timestampMs;
+        public int rating; // 1 = liked, -1 = disliked, 0 = neutral
+
+        public ScriptHistoryEntry(String script, String segmentName, long timestampMs, int rating) {
+            this.script = script == null ? "" : script;
+            this.segmentName = segmentName == null ? "" : segmentName;
+            this.timestampMs = timestampMs;
+            this.rating = rating;
+        }
+    }
 
     private final File storeFile;
 
@@ -40,20 +58,23 @@ public final class DjMemoryEngine {
     private long sessionStartMs = System.currentTimeMillis();
     private int sessionGreetings = 0;
     private int sessionInterventions = 0;
-    private int lastNameMentionIntervention = -10;
+    private int lastNameMentionGlobalIntervention = -20;
     private long lastNameMentionMs = 0L;
     private final Deque<String> sessionTracks = new ArrayDeque<>();
     private final Deque<String> sessionDiscoveries = new ArrayDeque<>();
     private final Deque<String> sessionScripts = new ArrayDeque<>();
+    private final Deque<String> sessionSegments = new ArrayDeque<>();
     private final Deque<String> sessionTopics = new ArrayDeque<>();
     private final Deque<String> sessionArtistsMentioned = new ArrayDeque<>();
     private final Deque<String> sessionMoodShifts = new ArrayDeque<>();
     private final Deque<String> sessionFeedback = new ArrayDeque<>();
+    private final Deque<ScriptHistoryEntry> recentHistoryEntries = new ArrayDeque<>();
 
     // Long-term persistent memory (compact, privacy-controlled)
     private final Deque<String> recentGlobalScripts = new ArrayDeque<>();
     private final Deque<String> recentGlobalTopics = new ArrayDeque<>();
     private final Deque<String> favoriteMoods = new ArrayDeque<>();
+    private final Deque<String> dislikedScripts = new ArrayDeque<>();
     private int totalSessions = 1;
     private int totalInterventionsEver = 0;
 
@@ -77,20 +98,35 @@ public final class DjMemoryEngine {
     }
 
     public synchronized void recordIntervention(String script, String topic, String artistMentioned, boolean isGreeting) {
+        recordIntervention(script, topic, artistMentioned, isGreeting, "");
+    }
+
+    public synchronized void recordIntervention(
+            String script, String topic, String artistMentioned, boolean isGreeting, String segmentName
+    ) {
         if (script == null || script.trim().isEmpty()) return;
         String cleanScript = script.trim();
+        String cleanSeg = segmentName == null ? "" : segmentName.trim();
         sessionInterventions++;
         totalInterventionsEver++;
         if (isGreeting) sessionGreetings++;
 
         String listener = DjSettings.getListenerName();
-        if (!listener.isEmpty() && cleanScript.toLowerCase(java.util.Locale.ROOT)
-                .contains(listener.toLowerCase(java.util.Locale.ROOT))) {
-            lastNameMentionIntervention = sessionInterventions;
-            lastNameMentionMs = System.currentTimeMillis();
+        if (!listener.isEmpty() && containsWholeWord(cleanScript, listener)) {
+            long now = System.currentTimeMillis();
+            lastNameMentionGlobalIntervention = totalInterventionsEver;
+            lastNameMentionMs = now;
+            DjSettings.setLastNameMentionMs(now);
         }
 
         pushBounded(sessionScripts, cleanScript, MAX_SESSION_SCRIPTS);
+        if (!cleanSeg.isEmpty()) {
+            pushBounded(sessionSegments, cleanSeg, MAX_RECENT_SEGMENTS);
+        }
+        recentHistoryEntries.addLast(new ScriptHistoryEntry(cleanScript, cleanSeg, System.currentTimeMillis(), 0));
+        while (recentHistoryEntries.size() > MAX_SCRIPT_HISTORY) {
+            recentHistoryEntries.removeFirst();
+        }
         if (topic != null && !topic.trim().isEmpty()) {
             pushBounded(sessionTopics, topic.trim(), 20);
         }
@@ -105,6 +141,41 @@ public final class DjMemoryEngine {
             }
             save();
         }
+    }
+
+    public synchronized void recordScriptFeedback(String script, boolean liked) {
+        if (script == null || script.trim().isEmpty()) return;
+        String clean = script.trim();
+        for (ScriptHistoryEntry e : recentHistoryEntries) {
+            if (e.script.equals(clean)) {
+                e.rating = liked ? 1 : -1;
+            }
+        }
+        if (liked) {
+            dislikedScripts.remove(clean);
+            recordSessionFeedback("liked_line");
+        } else {
+            if (!dislikedScripts.contains(clean)) {
+                pushBounded(dislikedScripts, clean, MAX_DISLIKED_SCRIPTS);
+            }
+            recordSessionFeedback("disliked_line");
+        }
+        if (DjSettings.isMemoryEnabled()) save();
+    }
+
+    public synchronized List<ScriptHistoryEntry> getRecentScriptEntries(int limit) {
+        List<ScriptHistoryEntry> all = new ArrayList<>(recentHistoryEntries);
+        java.util.Collections.reverse(all); // newest first for UI
+        if (all.size() <= limit) return all;
+        return new ArrayList<>(all.subList(0, limit));
+    }
+
+    public synchronized List<String> getRecentSegments(int limit) {
+        return tailList(sessionSegments, limit);
+    }
+
+    public synchronized List<String> getDislikedScripts(int limit) {
+        return tailList(dislikedScripts, limit);
     }
 
     public synchronized void recordMoodShift(String mood) {
@@ -131,17 +202,29 @@ public final class DjMemoryEngine {
     }
 
     /**
-     * Prevents the DJ from overusing the listener's name on every intervention.
-     * Allows mentioning it once at session welcome, then at most once every 5 interventions
-     * AND at least 8 minutes apart.
+     * Strictly prevents the DJ from overusing the listener's name across sessions and restarts.
+     * Respects DjSettings.NameFrequency (OFF / RARE / OCCASIONAL) and never forces it on session start.
      */
     public synchronized boolean shouldMentionListenerNameNow() {
         String listener = DjSettings.getListenerName();
         if (listener == null || listener.trim().isEmpty()) return false;
-        if (sessionInterventions == 0 && lastNameMentionMs == 0L) return true;
-        int sinceCount = sessionInterventions - lastNameMentionIntervention;
-        long sinceMs = lastNameMentionMs == 0L ? Long.MAX_VALUE : (System.currentTimeMillis() - lastNameMentionMs);
-        return sinceCount >= 5 && sinceMs >= 8 * 60_000L;
+        DjSettings.NameFrequency nf = DjSettings.getNameFrequency();
+        if (nf == DjSettings.NameFrequency.OFF) return false;
+        // Never shout the listener's name on the very first remark of a session!
+        if (sessionInterventions < 2) return false;
+        long effectiveLastMs = Math.max(lastNameMentionMs, DjSettings.getLastNameMentionMs());
+        long sinceMs = effectiveLastMs == 0L ? Long.MAX_VALUE : Math.max(0L, System.currentTimeMillis() - effectiveLastMs);
+        int sinceGlobal = totalInterventionsEver - lastNameMentionGlobalIntervention;
+        if (effectiveLastMs == 0L && lastNameMentionGlobalIntervention < 0) {
+            return sessionInterventions >= Math.min(3, nf.minRemarksBetween);
+        }
+        return sinceGlobal >= nf.minRemarksBetween && sinceMs >= nf.minIntervalMs;
+    }
+
+    private static boolean containsWholeWord(String text, String word) {
+        if (text == null || word == null || word.trim().isEmpty()) return false;
+        String pattern = "(?i)(^|[^\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(word.trim()) + "($|[^\\p{L}\\p{N}])";
+        return java.util.regex.Pattern.compile(pattern).matcher(text).find();
     }
 
     public synchronized long getSessionAgeMs() {
@@ -171,11 +254,11 @@ public final class DjMemoryEngine {
         sessionStartMs = System.currentTimeMillis();
         sessionGreetings = 0;
         sessionInterventions = 0;
-        lastNameMentionIntervention = -10;
-        lastNameMentionMs = 0L;
+        // Preserve lastNameMentionMs & lastNameMentionGlobalIntervention so resetting doesn't spam the listener's name!
         sessionTracks.clear();
         sessionDiscoveries.clear();
         sessionScripts.clear();
+        sessionSegments.clear();
         sessionTopics.clear();
         sessionArtistsMentioned.clear();
         sessionMoodShifts.clear();
@@ -189,6 +272,11 @@ public final class DjMemoryEngine {
         recentGlobalScripts.clear();
         recentGlobalTopics.clear();
         favoriteMoods.clear();
+        dislikedScripts.clear();
+        recentHistoryEntries.clear();
+        lastNameMentionGlobalIntervention = -20;
+        lastNameMentionMs = 0L;
+        DjSettings.setLastNameMentionMs(0L);
         totalSessions = 1;
         totalInterventionsEver = 0;
         if (storeFile != null && storeFile.exists()) {
@@ -216,6 +304,12 @@ public final class DjMemoryEngine {
                 recentForLlm = scrubbed;
             }
             out.put("recent_scripts_do_not_repeat", new JSONArray(recentForLlm));
+            if (!sessionSegments.isEmpty()) {
+                out.put("recent_segments_avoid_repeating", new JSONArray(tailList(sessionSegments, 4)));
+            }
+            if (!dislikedScripts.isEmpty()) {
+                out.put("disliked_lines_never_imitate", new JSONArray(tailList(dislikedScripts, 6)));
+            }
             out.put("recent_topics_avoid_repeating", new JSONArray(tailList(sessionTopics, 6)));
             out.put("recent_artists_mentioned", new JSONArray(tailList(sessionArtistsMentioned, 6)));
             out.put("session_feedback_signals", new JSONArray(tailList(sessionFeedback, 6)));
@@ -260,9 +354,24 @@ public final class DjMemoryEngine {
             JSONObject root = new JSONObject(new String(buf, 0, n, StandardCharsets.UTF_8));
             totalSessions = Math.max(1, root.optInt("total_sessions", 1));
             totalInterventionsEver = Math.max(0, root.optInt("total_interventions", 0));
+            lastNameMentionMs = Math.max(lastNameMentionMs, root.optLong("last_name_mention_ms", 0L));
+            lastNameMentionGlobalIntervention = root.optInt("last_name_mention_global", -20);
             loadArray(root.optJSONArray("scripts"), recentGlobalScripts, MAX_LONG_TERM_SCRIPTS);
             loadArray(root.optJSONArray("topics"), recentGlobalTopics, MAX_LONG_TERM_TOPICS);
             loadArray(root.optJSONArray("moods"), favoriteMoods, MAX_LONG_TERM_MOODS);
+            loadArray(root.optJSONArray("disliked"), dislikedScripts, MAX_DISLIKED_SCRIPTS);
+            JSONArray histArr = root.optJSONArray("history_entries");
+            if (histArr != null) {
+                for (int i = 0; i < histArr.length(); i++) {
+                    JSONObject o = histArr.optJSONObject(i);
+                    if (o == null) continue;
+                    String sc = o.optString("s", "").trim();
+                    if (sc.isEmpty()) continue;
+                    recentHistoryEntries.addLast(new ScriptHistoryEntry(
+                            sc, o.optString("seg", ""), o.optLong("t", 0L), o.optInt("r", 0)));
+                    while (recentHistoryEntries.size() > MAX_SCRIPT_HISTORY) recentHistoryEntries.removeFirst();
+                }
+            }
         } catch (Throwable t) {
             Log.w(TAG, "load failed: " + t.getClass().getSimpleName());
         }
@@ -272,12 +381,25 @@ public final class DjMemoryEngine {
         if (storeFile == null) return;
         try {
             JSONObject root = new JSONObject();
-            root.put("version", 2);
+            root.put("version", 3);
             root.put("total_sessions", totalSessions);
             root.put("total_interventions", totalInterventionsEver);
+            root.put("last_name_mention_ms", Math.max(lastNameMentionMs, DjSettings.getLastNameMentionMs()));
+            root.put("last_name_mention_global", lastNameMentionGlobalIntervention);
             root.put("scripts", new JSONArray(recentGlobalScripts));
             root.put("topics", new JSONArray(recentGlobalTopics));
             root.put("moods", new JSONArray(favoriteMoods));
+            root.put("disliked", new JSONArray(dislikedScripts));
+            JSONArray histArr = new JSONArray();
+            for (ScriptHistoryEntry e : recentHistoryEntries) {
+                JSONObject o = new JSONObject();
+                o.put("s", e.script);
+                o.put("seg", e.segmentName);
+                o.put("t", e.timestampMs);
+                o.put("r", e.rating);
+                histArr.put(o);
+            }
+            root.put("history_entries", histArr);
             File tmp = new File(storeFile.getParentFile(), FILE_NAME + ".tmp");
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(root.toString().getBytes(StandardCharsets.UTF_8));

@@ -11,7 +11,6 @@ public class ImportedBeatMatchTest {
     /** A at 120 BPM, B at 136: 13% apart, past Automix v2's 12% (8% until 2026-12-01, when B was at 131). */
     private static Planner.Plan plan(String override) {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 136, 200, 0.9);
         return Planner.plan(s, "a", "b", a, b, a.durationSec, 20, 24.5, null, MixOverride.fromJson(Json.parse(override)));
     }

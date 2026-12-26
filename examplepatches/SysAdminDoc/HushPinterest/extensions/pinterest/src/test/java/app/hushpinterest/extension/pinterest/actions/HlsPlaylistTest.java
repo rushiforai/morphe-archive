@@ -87,6 +87,16 @@ public class HlsPlaylistTest {
         }
     }
 
+    @Test public void aPlaylistCutFromTwoSourcesSaysItsClockRestarts() {
+        URI variant = URI.create(FOLDER + "v.m3u8");
+        String joined = "#EXTM3U\n#EXT-X-DISCONTINUITY-SEQUENCE:0\n#EXTINF:2,\na.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2,\nb.ts\n#EXT-X-ENDLIST\n";
+        assertTrue(HlsPlaylist.restarts(joined));
+        // It still reads down to its files, which StreamMux puts on one clock.
+        assertEquals(2, HlsPlaylist.parts(variant, joined).size());
+        assertFalse(HlsPlaylist.restarts(joined.replace("#EXT-X-DISCONTINUITY\n", "")));
+        assertFalse(HlsPlaylist.restarts(VARIANT_TEXT));
+    }
+
     @Test public void aSeparateInitializationFileGoesFirst() {
         URI variant = URI.create(FOLDER + "v.m3u8");
         String text = "#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:2,\nseg1.m4s\n#EXTINF:2,\nseg2.m4s\n#EXT-X-ENDLIST\n";

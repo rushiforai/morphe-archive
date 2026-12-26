@@ -20,9 +20,9 @@ class WebMessagesPatchTest {
         assertEquals("pl.edu.vulcan.hebe.ce", compatibility.packageName)
         assertEquals("eduVULCAN", compatibility.name)
         val target = compatibility.targets.single()
-        assertEquals("26.09.01 (G)", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1037), target.versionCodes)
-        assertEquals(32, target.minSdk)
+        assertEquals("26.09.02 (G)", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1042), target.versionCodes)
+        assertEquals(29, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)
     }
@@ -33,11 +33,11 @@ class WebMessagesPatchTest {
             PackageMetadata::class.java.declaredConstructors.single()
                 .newInstance(packageName, version, code, null) as PackageMetadata
 
-        EduVulcanBuild.validate(metadata("pl.edu.vulcan.hebe.ce", "26.09.01 (G)", "1037"))
+        EduVulcanBuild.validate(metadata("pl.edu.vulcan.hebe.ce", "26.09.02 (G)", "1042"))
         for ((packageName, version, code) in listOf(
-            Triple("pl.edu.vulcan.hebe.ce.test", "26.09.01 (G)", "1037"),
-            Triple("pl.edu.vulcan.hebe.ce", "26.09.02", "1037"),
-            Triple("pl.edu.vulcan.hebe.ce", "26.09.01 (G)", "1038"),
+            Triple("pl.edu.vulcan.hebe.ce.test", "26.09.02 (G)", "1042"),
+            Triple("pl.edu.vulcan.hebe.ce", "26.09.02", "1042"),
+            Triple("pl.edu.vulcan.hebe.ce", "26.09.02 (G)", "1043"),
         )) {
             assertFailsWith<PatchException> { EduVulcanBuild.validate(metadata(packageName, version, code)) }
         }

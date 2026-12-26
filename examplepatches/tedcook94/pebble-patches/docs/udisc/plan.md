@@ -18,7 +18,7 @@ its ABI and density splits. Patch the full bundle (APKM/XAPK), not the base APK 
 | 7 | Hide the Wear OS prompt, prompt to install the watchapp | Done |
 | 8 | Releases: signed patches on GitHub, watchapp built and published by `watchapp.yml` | Done; v1.0.0 patches, watchapp 1.0.1 |
 
-On a real phone, GmsCore support needs MicroG-RE's location permission ("Allow all the time") and its
+On a real phone, GmsCore support needs Morphe MicroG's location permission ("Allow all the time") and its
 Wi-Fi/cell/online location turned on; without them UDisc gets no location and the map opens on UDisc's
 default position (Minnesota).
 
@@ -28,7 +28,8 @@ default position (Minnesota).
 2. Patched UDisc. The Play Store copy must be uninstalled first because the signatures differ.
 3. Core "Pebble" app (1.0.7.7 or later) or microPebble. The old Pebble/Rebble app doesn't support PebbleKit 2.
 4. The UDisc watchapp (`.pbw`), sideloaded or published to the Rebble/Core app store.
-5. GmsCore (Morphe's MicroG-RE, `app.revanced.android.gms`), needed for maps. See "Re-signing" below.
+5. GmsCore (Morphe MicroG 8.0.0 or later, `app.morphe.android.gms`), needed for maps. MicroG 7 and older
+   (`app.revanced.android.gms`) only works with patches v1.0.x. See "Re-signing" below.
 
 ## Re-signing (step 1 results, emulator, 24.3.10)
 
@@ -39,13 +40,13 @@ UDisc's original certificate: `CN=Matthew Krueger, OU=Rega Software LLC`, SHA-1 
 |---|---|---|
 | Email login | Works | Works |
 | UDisc Pro | Recognized | Recognized |
-| Maps | Blank: Play services rejects the Maps API key ("Authorization failure") | Works: MicroG-RE's MapLibre renderer, Esri satellite imagery |
+| Maps | Blank: Play services rejects the Maps API key ("Authorization failure") | Works: Morphe MicroG's MapLibre renderer, Esri satellite imagery |
 | Firebase Installations (push) | `403 PERMISSION_DENIED` | No error; a real push notification not yet confirmed |
 | Google sign-in | Expected to fail (untested) | Expected to work through GmsCore (untested) |
 | Wear OS sync | Works | Broken: Wearable calls go to GmsCore |
 
 **`GmsCore support` patch** (`patches/shared/gms/`, adapted from Morphe Patches, GPLv3):
-- Rewrites `com.google.android.gms` and the GmsCore permissions, actions and authorities to `app.revanced.*`
+- Rewrites `com.google.android.gms` and the GmsCore permissions, actions and authorities to `app.morphe.*`
   in code and manifest. The package name stays `com.regasoftware.udisc`.
 - Adds MicroG's `SPOOFED_PACKAGE_NAME` / `SPOOFED_PACKAGE_SIGNATURE` metadata and package `<queries>`.
 - Makes the Play services availability check return success.
@@ -305,11 +306,11 @@ While the Core app is connected, `pebble screenshot` and `emu-button` can't reac
    a real push notification arrives, and Google sign-in for users with Google-linked accounts.
    - Fixed: UDisc binds `GoogleLocationManagerService.START`, which Morphe's list lacked; location
      crashed with `LocationServices.API is not available` until it was added.
-   - Open: opening a course crashes in MicroG-RE's `libmapbox-gl.so` on the x86_64 emulator, where UDisc
-     (arm64-only XAPK) runs under ARM translation. Likely emulator-only; check on a real arm64 phone,
-     or on the emulator with an x86_64 UDisc build. Pebble testing on the emulator uses a build without
-     GmsCore support meanwhile.
-   - MicroG-RE answers UDisc's balanced-accuracy location requests with network (Wi-Fi/cell) location,
+   - Fixed in Morphe MicroG 8.0.0: opening a course could crash in `libmapbox-gl.so`
+     (MorpheApp/MicroG-RE#440), and solid map lines were missing (MorpheApp/MicroG-RE#452).
+   - MicroG's map renderer stores its MicroG package in UDisc's preferences and never checks it again.
+     `GmsCoreConnection` clears an outdated one at app start; otherwise maps don't show the user's position.
+   - MicroG answers UDisc's balanced-accuracy location requests with network (Wi-Fi/cell) location,
      so "Nearby" courses never resolve on the emulator. Check on a real phone.
 2. **Companion routing:** the Core app delivers watch → phone messages only to the first installed
    companion app listed in the watchapp (coredevices/mobileapp#255). We list only UDisc, so this only

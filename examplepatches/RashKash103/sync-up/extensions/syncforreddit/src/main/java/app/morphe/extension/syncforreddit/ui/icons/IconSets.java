@@ -140,6 +140,53 @@ public final class IconSets {
         }
     }
 
+    private static final String POST_MENU =
+            "com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.PostMoreBottomSheetFragment";
+
+    /**
+     * Called as any of Sync's sheets starts. Sync's post menu says a saved post's row is
+     * "Unsave" and draws the same outline it draws for Save, and draws the vote rows alike
+     * whether voted or not, so each of the three is drawn filled where it is set, as the
+     * buttons on the post are. The dropdown drawn in the sheet's place copies the rows' icons,
+     * so it follows.
+     */
+    public static void sheetStarting(Object sheet) {
+        if (sheet == null || !POST_MENU.equals(sheet.getClass().getName())) return;
+        try {
+            xa.d post = null;
+            for (Class<?> type = sheet.getClass(); type != null && post == null;
+                 type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    if (xa.d.class.isAssignableFrom(field.getType())) {
+                        field.setAccessible(true);
+                        post = (xa.d) field.get(sheet);
+                        if (post != null) break;
+                    }
+                }
+            }
+            if (post == null) return;
+            fill(sheet, "mSave", post.K0(), "outline_bookmark_24");
+            fill(sheet, "mUpvote", post.Z(), "sync_up_icon_on_ic_arrow_upward_white_24dp");
+            fill(sheet, "mDownvote", post.W(), "sync_up_icon_on_ic_arrow_downward_white_24dp");
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "icons: could not fill the post menu: " + ex);
+        }
+    }
+
+    private static void fill(Object sheet, String field, boolean set, String drawable)
+            throws ReflectiveOperationException {
+        if (!set) return;
+        java.lang.reflect.Field held = sheet.getClass().getDeclaredField(field);
+        held.setAccessible(true);
+        Object row = held.get(sheet);
+        if (!(row instanceof com.laurencedawson.reddit_sync.ui.views.core.MaterialRow)) return;
+        com.laurencedawson.reddit_sync.ui.views.core.MaterialRow material =
+                (com.laurencedawson.reddit_sync.ui.views.core.MaterialRow) row;
+        int id = material.getResources().getIdentifier(drawable, "drawable",
+                material.getContext().getPackageName());
+        if (id != 0) material.d(id);
+    }
+
     /** Called as each settings screen finishes loading its rows. */
     public static void settle(pa.d screen) {
         try {

@@ -37,16 +37,15 @@ public final class PasscodeTimeout {
     /** The grace value stored for the "When app closes or screen turns off" option. */
     static final int LOCK_ON_SCREEN_OFF = Integer.MAX_VALUE;
 
-    private static boolean installed;
+    // Owned by the main looper; set only after the registration succeeds.
+    private static boolean registered;
 
     private PasscodeTimeout() { }
 
     /** Called from {@code MainApplication.attachBaseContext}, in every process; does nothing outside the main one. */
     public static void install(Context context) {
         try {
-            if (installed || !(context instanceof Application)) return;
-            installed = true;
-            if (!isMainProcess(context)) return;
+            if (!(context instanceof Application) || !isMainProcess(context)) return;
             final Application application = (Application) context;
             // Registered once the application has finished attaching, from the main thread.
             new Handler(Looper.getMainLooper()).post(() -> register(application));
@@ -56,6 +55,7 @@ public final class PasscodeTimeout {
     }
 
     private static void register(Application application) {
+        if (registered) return;
         try {
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
             BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -66,12 +66,19 @@ public final class PasscodeTimeout {
             };
             // SCREEN_OFF is a system broadcast; not-exported receivers still get it.
             if (Build.VERSION.SDK_INT >= 33) {
-                application.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                Receiver33.register(application, receiver, filter);
             } else {
                 application.registerReceiver(receiver, filter);
             }
+            registered = true;
         } catch (Throwable failure) {
             ZaxorLog.swallowed(Patch.PASSCODE_RELOCK_GRACE, TAG, "screen-off receiver not registered", failure);
+        }
+    }
+
+    private static final class Receiver33 {
+        static void register(Application application, BroadcastReceiver receiver, IntentFilter filter) {
+            application.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         }
     }
 
@@ -91,18 +98,28 @@ public final class PasscodeTimeout {
     private static boolean isMainProcess(Context context) {
         String process = null;
         if (Build.VERSION.SDK_INT >= 28) {
-            process = Application.getProcessName();
+            process = ProcessName28.current();
         } else {
             try (FileInputStream in = new FileInputStream("/proc/self/cmdline")) {
                 byte[] buffer = new byte[256];
                 int length = in.read(buffer);
                 int end = 0;
                 while (end < length && buffer[end] != 0) end++;
-                if (end > 0) process = new String(buffer, 0, end, StandardCharsets.UTF_8);
+                if (end > 0 && end < length) {
+                    process = new String(buffer, 0, end, StandardCharsets.UTF_8);
+                }
             } catch (IOException | RuntimeException failure) {
                 ZaxorLog.swallowedOnce(Patch.PASSCODE_RELOCK_GRACE, TAG, "process name unavailable", failure);
             }
         }
-        return process == null || process.equals(context.getPackageName());
+        return matchesMainProcess(context.getPackageName(), process);
+    }
+
+    static boolean matchesMainProcess(String packageName, String processName) {
+        return packageName != null && !packageName.isEmpty() && packageName.equals(processName);
+    }
+
+    private static final class ProcessName28 {
+        static String current() { return Application.getProcessName(); }
     }
 }

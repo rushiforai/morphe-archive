@@ -40,6 +40,8 @@ export interface RoomView extends SearchIndex {
   chatId: string;
   /** In the order the entries were first written. */
   entries: ReadonlyArray<Entry>;
+  /** Every row the room may show, whether or not it is an entry: the rules of its collections, and `known`. */
+  rows: ReadonlyArray<Known>;
   /** What the room learned from its chat and may show, whether or not it is an entry. */
   known: ReadonlyArray<Known>;
   /**
@@ -123,9 +125,8 @@ export function prepareView(
     }
     return entry;
   });
-  const known = visible
-    .filter((candidate) => candidate.origin !== 'authored')
-    .map((candidate): Known => ({ ...candidate, roles: rolesOf(candidate) }));
+  const everyRow = visible.map((candidate): Known => ({ ...candidate, roles: rolesOf(candidate) }));
+  const known = everyRow.filter((row) => row.origin !== 'authored');
   const byNode = new Map(entries.map((entry) => [entry.nodeId, entry]));
   const links: Array<Link> = [];
   const near = new Map<Entry, Set<Entry>>(entries.map((entry) => [entry, new Set()]));
@@ -145,5 +146,5 @@ export function prepareView(
     }
   }
   const linked = (entry: Entry) => entries.filter((other) => near.get(entry)?.has(other));
-  return { chatId, entries, known, links, linked, ...indexEntries(entries) };
+  return { chatId, entries, rows: everyRow, known, links, linked, ...indexEntries(entries) };
 }

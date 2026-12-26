@@ -81,6 +81,7 @@ import app.hushtumblr.extension.tumblr.mutual.HushMutualSource;
 import app.hushtumblr.extension.tumblr.mutual.HushPrimaryBlog;
 import app.hushtumblr.extension.tumblr.mutual.MutualMarkers;
 import app.hushtumblr.extension.tumblr.privacy.AdvertisingId;
+import app.hushtumblr.extension.tumblr.privacy.PhotoMetadata;
 import app.hushtumblr.extension.tumblr.privacy.ShareLinks;
 import app.hushtumblr.extension.tumblr.rootmute.HushAccountIdentity;
 import app.hushtumblr.extension.tumblr.rootmute.MatureAccountsForTests;
@@ -124,7 +125,11 @@ import app.hushtumblr.extension.tumblr.ui.DashboardTabs;
 import app.hushtumblr.extension.tumblr.ui.QuickTagsForTests;
 import app.hushtumblr.extension.tumblr.ui.ReadableText;
 import app.hushtumblr.extension.tumblr.ui.ReadableTextTest;
+import app.hushtumblr.extension.tumblr.ui.ReaderName;
 import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
+import app.hushtumblr.extension.tumblr.ui.NameBadges;
+import app.hushtumblr.extension.tumblr.ui.FilteredCoverTags;
+import app.hushtumblr.extension.tumblr.ui.SelectableTextForTests;
 import app.hushtumblr.extension.tumblr.ui.TagPress;
 import app.hushtumblr.extension.tumblr.ui.TextSizeForTests;
 import app.hushtumblr.extension.tumblr.ui.VideoFit;
@@ -255,6 +260,8 @@ public class PausedHooksTest {
                 () -> AdvertisingId.limitTracking(false)));
         // A shared or copied link leaves out Tumblr's share tag.
         probes.put(Settings.SANITIZE_SHARING_LINKS, Collections.singletonList(ShareLinks::dropShareTag));
+        // A post's JPEG goes up with its location and serial numbers blanked.
+        probes.put(Settings.STRIP_PHOTO_LOCATION, Collections.singletonList(PhotoMetadata::on));
         // Tumblr's own tracking flags answer off.
         probes.put(Settings.DISABLE_ANALYTICS, Collections.singletonList(
                 () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("LIVERAMP_ATS"), true)));
@@ -289,6 +296,8 @@ public class PausedHooksTest {
         probes.put(Settings.LINE_BETWEEN_POSTS, Collections.singletonList(() -> PostLines.paintsGaps(0) == 1));
         probes.put(Settings.PAUSE_ANIMATED_AVATARS, Collections.singletonList(
                 () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("ANIMATED_AVATARS"), true)));
+        // Tumblr's badge helper hears that a name has no badges.
+        probes.put(Settings.HIDE_NAME_BADGES, Collections.singletonList(NameBadges::hidden));
         probes.put(Settings.APP_FONT, Collections.singletonList(AppFontForTests::swapsAFont));
         // Tumblr's screenshot watcher answers off.
         probes.put(Settings.TURN_OFF_SCREENSHOT_SHARING, Collections.singletonList(
@@ -374,6 +383,8 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_REPEATS_WITH_COMMENTS, Collections.singletonList(TimelineItems::aDashboardLosesARepeatWithAComment));
         probes.put(Settings.DIM_SEEN_POSTS, Collections.singletonList(TimelineItems::aDashboardRowIsDimmed));
         probes.put(Settings.HIDE_SEEN_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesASeenPost));
+        probes.put(Settings.MARK_REBLOGGED_POSTS, Collections.singletonList(TimelineItems::aRebloggedPostLightsUp));
+        probes.put(Settings.HIDE_REBLOGGED_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesARebloggedPost));
         // A dashboard page with a post you'd already liked comes back without it.
         probes.put(Settings.HIDE_LIKED_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsLikedPost));
         // A For you page with a post from a blog you follow comes back without it.
@@ -404,6 +415,10 @@ public class PausedHooksTest {
                 }))));
         // A page with a post Tumblr covers for a filtered tag comes back without it.
         probes.put(Settings.HIDE_FILTERED_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsFilteredPost));
+        // The cover over a filtered post gets a list of the post's tags, while Hide filtered posts
+        // leaves those posts in the feed.
+        probes.put(Settings.SHOW_FILTERED_POST_TAGS, Collections.singletonList(() -> withoutSwitch(Settings.HIDE_FILTERED_POSTS,
+                () -> FilteredCoverTags.line(Collections.singletonList("art"), "art, cats") != null)));
         // A theme on the Dark palette gets the patch's background style, and the design system's
         // page gray comes back as the style's color.
         probes.put(Settings.DARK_BACKGROUND, Arrays.asList(
@@ -443,6 +458,8 @@ public class PausedHooksTest {
         probes.put(Settings.SAVE_ALL_PHOTOS, Collections.singletonList(PhotoPressForTests::theMenuOffersThemAll));
         probes.put(Settings.SAVE_NAMES_BY_POST, Collections.singletonList(PhotoPressForTests::namesPhotosAfterThePost));
         probes.put(Settings.QUICK_TAGS, Collections.singletonList(QuickTagsForTests::theSetsAreOffered));
+        // Answering a named blog's ask, its name joins the row.
+        probes.put(Settings.QUICK_TAGS_ASKER, Collections.singletonList(() -> withSwitch(Settings.QUICK_TAGS, QuickTagsForTests::theAskerIsOffered)));
         // A tall video opened full screen is fitted whole instead of filling the screen's height.
         probes.put(Settings.FIT_FULL_SCREEN_VIDEOS, Collections.singletonList(() -> !VideoFit.fillsHeight(true)));
         // A post opened full screen from a blog's posts goes on into that blog's page.
@@ -453,8 +470,17 @@ public class PausedHooksTest {
         probes.put(Settings.MORE_IMAGES_PER_POST, Collections.singletonList(() -> MoreImages.imageBlocks(10) != 10));
         // An author's Keep reading cut and Tumblr's height cut both come off.
         probes.put(Settings.UNFOLD_LONG_TEXT, Arrays.asList(() -> !LongText.authorCut(true), () -> LongText.opened(false)));
+        // A long press on a word in a post's paragraph selects it.
+        probes.put(Settings.SELECT_POST_TEXT, Collections.singletonList(SelectableTextForTests::aLongPressSelects));
         // A post's notes are told not to focus their reply box.
         probes.put(Settings.NO_REPLY_KEYBOARD, Collections.singletonList(() -> !ReplyKeyboard.focus(1)));
+        // Tumblr's flag that opens every post's replies on its default sort answers off.
+        probes.put(Settings.REMEMBER_COMMENT_SORT, Collections.singletonList(
+                () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("NON_STICKY_COMMENT_SORT"), true)));
+        // A tap on the name a post was reblogged from opens that reblog, not the blog.
+        probes.put(Settings.OPEN_EXACT_REBLOG, Collections.singletonList(TimelineItems::aReblogNameOpensTheReblog));
+        // A new Following list goes looking for the post that was at its top.
+        probes.put(Settings.RESTORE_DASHBOARD_PLACE, Collections.singletonList(TimelineItems::aFollowingListSeeksItsPlace));
         // For you is left out of the dashboard's row of tabs.
         probes.put(Settings.HIDE_FOR_YOU_TAB, Collections.singletonList(() -> DashboardTabs.hidden(new Object() {
             @Override public String toString() {
@@ -481,6 +507,8 @@ public class PausedHooksTest {
                 () -> ReadableTextTest.tabRowGrows(context)));
         // A paragraph in a font its author picked is drawn in Tumblr's own.
         probes.put(Settings.PLAIN_POST_TEXT, Collections.singletonList(PausedHooksTest::postTextIsPlain));
+        // A Y/N in a paragraph shows as the name set.
+        probes.put(Settings.FILL_READER_NAME, Collections.singletonList(PausedHooksTest::readerNameFilled));
         // Explore's search bar turns dark and loses its label, and a blog's Follow button turns dark.
         probes.put(Settings.DARK_SEARCH_BAR, Collections.singletonList(() -> searchBar(context, false)));
         probes.put(Settings.HIDE_SEARCH_BAR_LABEL, Collections.singletonList(() -> searchBar(context, true)));
@@ -574,6 +602,17 @@ public class PausedHooksTest {
 
     private static boolean postTextIsPlain() {
         return PlainPostText.font(PostFont.FAIRWATER, PostFont.FAIRWATER) == PostFont.FAVORIT;
+    }
+
+    private static boolean readerNameFilled() {
+        TextSettings.READER_NAME.save("Sam");
+        try {
+            android.text.Spannable.Factory made = ReaderName.factory(android.text.Spannable.Factory.getInstance(),
+                    new TextBlock("Y/N waved."));
+            return made != null && made.newSpannable("Y/N waved.").toString().startsWith("Sam");
+        } finally {
+            TextSettings.READER_NAME.resetToDefault();
+        }
     }
 
     private static boolean sharperPick() {

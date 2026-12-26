@@ -887,6 +887,8 @@ public final class ZaloUi {
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             binding.syncState(isChecked);
             if (listener != null) listener.onCheckedChanged(buttonView, isChecked);
+            // A revert made by the listener fires no callback of its own.
+            if (buttonView.isChecked() != isChecked) binding.syncState(buttonView.isChecked());
         });
 
         LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(

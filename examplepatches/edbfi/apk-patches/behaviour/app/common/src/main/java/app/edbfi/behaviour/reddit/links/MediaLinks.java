@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.reddit.links;
 
+import app.edbfi.behaviour.net.http.WebLinks;
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,17 +45,17 @@ public final class MediaLinks {
     public static String unwrap(String url) {
         // Called for every link. Both supported raw paths contain one of these literal segments.
         if (url == null || (!url.contains("/media") && !url.contains("/link/"))) return url;
-        URI uri = parse(url);
-        if (uri == null || !isReddit(uri)) return url;
+        URI uri = RedditHost.parse(url);
+        if (uri == null) return url;
         String path = uri.getRawPath();
         if (path == null) return url;
         Matcher player = PLAYER_PATH.matcher(path);
         if (player.matches()) return video(player.group(1));
         if (!"/media".equals(path) && !"/media/".equals(path)) return url;
         String wrapped = parameter(uri.getRawQuery(), "url");
-        URI media = parse(wrapped);
-        if (media == null || !"https".equalsIgnoreCase(media.getScheme()) || media.getHost() == null) return url;
-        String host = media.getHost().toLowerCase(Locale.ROOT);
+        URI media = WebLinks.https(wrapped);
+        if (media == null) return url;
+        String host = WebLinks.host(media);
         if (MEDIA_HOSTS.contains(host)) return wrapped;
         if (VIDEO_HOST.equals(host) && media.getRawPath() != null) {
             Matcher video = VIDEO_PATH.matcher(media.getRawPath());
@@ -84,21 +83,5 @@ public final class MediaLinks {
             }
         }
         return null;
-    }
-
-    /** Whether the URI is http(s) on reddit.com or one of its subdomains. */
-    private static boolean isReddit(URI uri) {
-        String scheme = uri.getScheme();
-        return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
-                && RedditHost.matches(uri.getHost());
-    }
-
-    private static URI parse(String url) {
-        if (url == null) return null;
-        try {
-            return new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
-        }
     }
 }

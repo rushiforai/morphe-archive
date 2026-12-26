@@ -63,7 +63,7 @@ Test a fresh install. Also update from a build without the patch after saving a 
 - No **Restore comment** on any comment. Open AMP and Rickroll links and check both dialogs.
 - No Firebase Functions or `*.syncforreddit.com` requests except Developer options' `ap.syncforreddit.com/stats.json`.
 
-### Website previews · Sync · `OpenGraph` · proxy
+### Website previews · Sync · `OpenGraph` or `WebsitePreviews` · proxy
 
 - Fresh install, transparent proxy. Inject comment links to pages with public `og:image` or only `twitter:image`.
   Add one as `https://tenor.com/amp/s/<page>`.
@@ -97,19 +97,17 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
 
-- `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
+- `reddit/api` (`CommentPages`): `MoreComments`.
 - `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
   Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
-- `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
+- `rifisfun/api` (`CommentRequest`): `MoreComments` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
-- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoCache` in rif.
-  **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
-  twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
-  without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
-  set up at once, and the log says “Too many Reddit videos at once”.
+- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoLookup` in rif.
+  **Proxy** — answer a video's `DASHPlaylist.mpd` with 404: the video still opens. Hold it and leave the player, then
+  rotate: no crash, and nothing opens late.
 - `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
@@ -127,22 +125,24 @@ Changes under `runtime/` or `facades/` run the checks of what uses them, in both
 
 ## Shared behaviour checks
 
-### `Http` or `Redirects` · both apps
+### `Http` · both apps
 
 Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
 
-### `RedditHost` · both apps
+### `RedditHost` or `WebLinks` · both apps
 
-Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks.
+Run the `AppToken`, `PostPage`, `ShareLinks` and `MediaLinks` checks. For `WebLinks`, also
+the `GalleryRepair`, Redgifs, Imgur and Tenor ones.
 
 ### `AppToken` · rif
 
 Load the front page logged out on a fresh install.
 
-### `OAuthRedirect` or `AppTokenNote` · both apps · proxy
+### `OAuthRedirect`, `AppTokenKeys` or `LoginUrls` · both apps · proxy
 
 - Fresh install. Front page loads with one POST to `www.reddit.com/api/v1/access_token`.
-  Basic uses the configured client ID. User-Agent matches the option. Updating rif with another ID fetches a new token.
+  Basic uses the configured client ID. User-Agent matches the option. A restart within the hour fetches none, and
+  updating with an ID not used before does.
 - Open Login without typing. Verify the authorize host, `client_id` and `redirect_uri`. Navigate the WebView
   to the redirect URI. Forged state with `error=` and malformed replies each leave Login open silently.
   Forged state with `code=` shows the app's login error.

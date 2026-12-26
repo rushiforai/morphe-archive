@@ -160,9 +160,9 @@ val customAppIconPatch = patch(
     description = "[15+ Presets] • 11 Adaptive Icons (incl. Black Classic & Black Inverted) + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    category("04 · Appearance")
-    dependsOn(nativeSignaturePatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    category("04 · Appearance & Layout")
+    // Launcher aliases and notification appearance do not require a signing dependency.
     extendWith(ZALO_EXTENSION_FILE)
     customForegroundOption()
     customMonochromeOption()
@@ -221,7 +221,7 @@ val customAppIconPatch = patch(
             "Notification color field not found before setColor"
         }
         val buildImplementation = build.implementation!!
-        check(buildImplementation.registerCount - 1 >= 2) { "Notification build has no two free registers" }
+        check(buildImplementation.registerCount in 3..16) { "Notification build register frame changed" }
         build.addInstructions(0, """
             iget-object v0, p0, $builderType->${template.name}:Landroid/app/Notification;
             iget v1, p0, $builderType->${colorField.name}:I

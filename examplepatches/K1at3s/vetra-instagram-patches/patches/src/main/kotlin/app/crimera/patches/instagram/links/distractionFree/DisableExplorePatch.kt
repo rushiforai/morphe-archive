@@ -56,18 +56,23 @@ val disableExplorePatch =
                 Triple(request, write.index, path)
             }
             // The regular grid factory also builds reshare suggestions. Test the actual path.
-            // 459 writes the endpoint field directly instead of going through its setter.
+            val setter = Fingerprint(
+                definingClass = pathField.definingClass,
+                isStatic = false,
+                parameters = listOf("Ljava/lang/String;"),
+                returnType = "V",
+                filters = listOf(fieldAccess(reference = pathField, opcode = Opcode.IPUT_OBJECT)),
+            ).originalMethod
             val grid = Fingerprint(
                 returnType = requestType,
                 filters = listOf(
-                    fieldAccess(reference = pathField, opcode = Opcode.IPUT_OBJECT),
+                    methodCall(reference = setter),
                     string("is_nonpersonalized_explore"),
                     string("ExploreTopicalFeedNetworkHelper"),
                 ),
             ).match()
-            val gridWrite = grid.instructionMatches.first().let {
-                Triple(grid, it.index, it.instruction.registersUsed.first())
-            }
+            val call = grid.instructionMatches.first()
+            val gridWrite = Triple(grid, call.index, call.instruction.registersUsed.last())
             for ((request, index, path) in directWrites + gridWrite) {
                 request.method.returnOfflineRequestIf(
                     index,

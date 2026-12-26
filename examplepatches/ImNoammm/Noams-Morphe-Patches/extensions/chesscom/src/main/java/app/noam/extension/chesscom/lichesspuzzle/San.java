@@ -155,7 +155,7 @@ public final class San {
         }
         // A lone knight, against an opponent with no pawns, knights, bishops or rooks to self-mate with.
         if (knights > 0) return own <= 2 && !opponentOthers;
-        // Bishops only on one colour, with no knights or pawns on the board.
+        // Bishops only on one color, with no knights or pawns on the board.
         if (bishops > 0) return (dark == 0 || light == 0) && anyKnights == 0 && anyPawns == 0;
         return true;
     }

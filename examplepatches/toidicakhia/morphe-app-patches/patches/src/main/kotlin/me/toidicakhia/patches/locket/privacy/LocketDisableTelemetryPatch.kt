@@ -127,9 +127,9 @@ internal fun MutableMethod.prependTelemetryGuard(mutableClass: MutableClass,
 @Suppress("unused")
 val locketDisableTelemetryPatch = patch(
     name = "Disable all telemetry",
-    description = "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, " +
-        "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
-        "telemetry back on; the third-party SDKs stay off while this patch is applied.",
+    description = "Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch " +
+        "can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch " +
+        "is applied.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

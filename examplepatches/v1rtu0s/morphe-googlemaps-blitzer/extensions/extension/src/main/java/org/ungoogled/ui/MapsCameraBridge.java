@@ -559,7 +559,7 @@ final class MapsCameraBridge {
     }
 
     static float navPivotYFrac() {
-        return (MobileSpeedCameras.isNavigatingSnapshot() || MobileSpeedCameras.debugNavActive) ? navPivotYFrac : 0.50f;
+        return MobileSpeedCameras.isNavigatingSnapshot() ? navPivotYFrac : 0.50f;
     }
 
     private static boolean camMatchesViewport(Object cam, MobileSpeedCameras.MapViewport vp, int maxScreenW) {
@@ -1889,10 +1889,6 @@ final class MapsCameraBridge {
             }
         }
 
-        if (MobileSpeedCameras.debugNavActive) {
-            return MobileSpeedCameras.readDebugNavViewport(w, h, density);
-        }
-
         boolean nav = MobileSpeedCameras.isNavigatingSnapshot();
         if (nav) {
             Object verifiedPos = readPosFromCameraReader(resolveCameraReader());
@@ -2060,7 +2056,11 @@ final class MapsCameraBridge {
         double baseLng = l != null ? l.getLongitude() : MobileSpeedCameras.fetchedLngSnapshot();
         if (!Double.isNaN(baseLat) && !Double.isNaN(baseLng)) {
             float fallbackZoom = computeAdaptiveFallbackZoom(baseLat, baseLng, w, h, density);
-            return new MobileSpeedCameras.MapViewport(baseLat, baseLng, fallbackZoom, 0f, 0f, w, h, density, false);
+            float fallbackBearing = MobileSpeedCameras.isNavigatingSnapshot()
+                    ? MobileSpeedCameras.currentHeadingSnapshot()
+                    : lastLiveCamBearing;
+            float fallbackTilt = lastLiveCamTilt > 0f ? lastLiveCamTilt : 0f;
+            return new MobileSpeedCameras.MapViewport(baseLat, baseLng, fallbackZoom, fallbackBearing, fallbackTilt, w, h, density, false);
         }
         return null;
     }

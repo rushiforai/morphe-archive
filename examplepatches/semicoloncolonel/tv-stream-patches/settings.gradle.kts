@@ -1,4 +1,4 @@
-rootProject.name = "tv-morphe-patches"
+rootProject.name = "tv-stream-patches"
 
 pluginManagement {
     repositories {

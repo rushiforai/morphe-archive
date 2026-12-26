@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-23T23:24:14",
-  "description": "## [1.4.2](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.1...v1.4.2) (2026-12-23)\n\n\n### Bug Fixes\n\n* Support both Apple TV 3.2.0 builds, and leave its closing credits alone ([2c1a19a](https://github.com/semicoloncolonel/mobile-enhancement-patches/commit/2c1a19af3d336d9904f931bde1f285a7665fb3a0))",
-  "download_url": "https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/download/v1.4.2/patches-1.4.2.mpp",
+  "created_at": "2026-12-26T01:30:25",
+  "description": "## [1.4.3](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.2...v1.4.3) (2026-12-26)\n\n### The Athletic\n\n- **Skip ads** now removes the ads in articles and live blogs, on 13.160.0 through 13.163.0.\n- **Skip ads** removes the ads in the feeds on 13.163.0 again, and no longer leaves empty boxes where the ads were.\n\n### The New York Times\n\n- **Skip ads** now removes the ads in the Home feed and in articles.\n- **Hide upsell pop-ups** now also removes the offer link next to the days left in a free trial.\n\nTo get these changes, patch the app again with 1.4.3.",
+  "download_url": "https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/download/v1.4.3/patches-1.4.3.mpp",
   "signature_download_url": "",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "public_key": "6sNE7CnUmEbvfVcaYklfOzJuN60m4+HH2LKlqlxhSN0="
 }

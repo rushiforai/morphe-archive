@@ -14,6 +14,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -38,6 +39,10 @@ import app.patchlab.youtube.audio.AudioEngine;
 import app.patchlab.youtube.downloads.DownloadManagerPanel;
 import app.patchlab.youtube.downloads.DownloadsEngine;
 import app.patchlab.youtube.diag.PatchLabDiagnostics;
+import app.patchlab.youtube.dubbing.AiDubbingEngine;
+import app.patchlab.youtube.dubbing.DeepgramVoiceCatalog;
+import app.patchlab.youtube.dubbing.DubbingSecurity;
+import app.patchlab.youtube.dubbing.GeminiDubDirector;
 import app.patchlab.youtube.feed.SmartFeedEngine;
 import app.patchlab.youtube.perf.PerformanceEngine;
 import app.patchlab.youtube.player.AdvancedPlayerController;
@@ -375,6 +380,10 @@ public final class PatchLabMenu {
                         tr("Oculta mensajes y banners en transmisiones en vivo",
                                 "Hides messages and banners on live streams"),
                         "hide_live_chat", true)
+                .toggle("hide_playables", "layers", tr("Ocultar Playables y minijuegos", "Hide Playables & games"),
+                        tr("Oculta estantes, tarjetas y paneles de YouTube Playables",
+                                "Hides YouTube Playables shelves, cards, and panels"),
+                        "hide_playables", true)
         );
 
         // 2. Reproductor
@@ -399,6 +408,30 @@ public final class PatchLabMenu {
                         tr("Evita la cuenta regresiva hacia el siguiente video",
                                 "Prevents the countdown to the next video"),
                         "disable_autoplay", false)
+                .toggle("player_enhancements", "layers", tr("Ocultar acciones sugeridas", "Hide suggested actions"),
+                        tr("Oculta chips de acciones flotantes sobre el reproductor",
+                                "Hides floating suggested action chips over the player"),
+                        "hide_suggested_actions", false)
+                .toggle("player_enhancements", "info", tr("Ocultar tarjetas de información (i)", "Hide info cards (i)"),
+                        tr("Oculta avisos y panel de tarjetas informativas durante la reproducción",
+                                "Hides info card teasers and drawer during playback"),
+                        "hide_info_cards", false)
+                .toggle("player_enhancements", "ai", tr("Ocultar reacciones flotantes", "Hide timed reactions"),
+                        tr("Oculta animaciones de reacciones en videos y directos",
+                                "Hides floating reaction animations on videos and live streams"),
+                        "hide_timed_reactions", false)
+                .toggle("player_enhancements", "info", tr("Ocultar ayudas de búsqueda y velocidad", "Hide seek & speed tooltips"),
+                        tr("Oculta carteles educativos de búsqueda y pulsación larga (2x)",
+                                "Hides seek and speedmaster education overlays"),
+                        "hide_player_edu", false)
+                .toggle("player_enhancements", "sponsor", tr("Ocultar avisos de contenido pagado", "Hide paid promo overlay"),
+                        tr("Oculta la etiqueta de promoción pagada en el reproductor y PiP",
+                                "Hides paid promotion overlays inside the player and PiP"),
+                        "hide_paid_promo_overlay", false)
+                .toggle("player_enhancements", "filter", tr("Ocultar vista previa de comentarios", "Hide comment teaser"),
+                        tr("Oculta el adelanto flotante de comentarios sobre el video",
+                                "Hides the floating comment teaser overlay on the player"),
+                        "hide_comment_teaser", false)
                 .action("advanced_player", "play", tr("Velocidad personalizada", "Custom playback speed"),
                         String.format(Locale.US, tr("Actual: %.2fx (0.25x - 4.0x)", "Current: %.2fx (0.25x - 4.0x)"),
                                 AdvancedPlayerController.getPreferredPlaybackSpeed()),
@@ -541,6 +574,84 @@ public final class PatchLabMenu {
                         } })
         );
 
+        // 4b. Doblaje de voz IA (Gemini Casting opcional + Deepgram Aura-2)
+        groups.add(new SettingGroup(tr("Doblaje de voz IA (Español)", "AI Voice Dubbing (Spanish)"), "audio")
+                .toggle("ai_dubbing", "audio", tr("Activar doblaje IA", "Enable AI dubbing"),
+                        AiDubbingEngine.getStatusLine()
+                                + (AiDubbingEngine.getLastCastSummary().isEmpty() ? "" : "\n" + AiDubbingEngine.getLastCastSummary()),
+                        AiDubbingEngine.PREF_ENABLED, false, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                if (!c) {
+                                    AiDubbingEngine.stopAndRestore();
+                                } else {
+                                    String dg = DubbingSecurity.getSecret(ctx, DubbingSecurity.SLOT_DEEPGRAM_KEY);
+                                    String vid = AdvancedPlayerController.getActiveVideoId();
+                                    if (dg == null || dg.trim().isEmpty()) {
+                                        Toast.makeText(ctx, tr(
+                                                "Configura primero la API key de Deepgram",
+                                                "Set your Deepgram API key first"), Toast.LENGTH_SHORT).show();
+                                    } else if (vid != null && !vid.isEmpty()) {
+                                        AiDubbingEngine.startForCurrentVideo(ctx, vid);
+                                    } else {
+                                        Toast.makeText(ctx, tr(
+                                                "Doblaje activado — abre un video",
+                                                "Dubbing enabled — open a video"), Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                                b.post(refresh);
+                            }
+                        })
+                .action("ai_dubbing", "play", tr("Doblar video actual ahora", "Dub current video now"),
+                        tr("Extrae subtítulos, elige la mejor voz y arranca el doblaje",
+                                "Extracts captions, casts the best voice, and starts dubbing"),
+                        new Runnable() { @Override public void run() {
+                            String vid = AdvancedPlayerController.getActiveVideoId();
+                            AiDubbingEngine.startForCurrentVideo(ctx, vid);
+                            refresh.run();
+                        } })
+                .toggle("ai_dubbing", "audio", tr("Casting automático de voz", "Auto voice casting"),
+                        tr("Usa Gemini si hay clave; si no, casting heurístico EN/ES + traductor gratuito",
+                                "Uses Gemini when set; otherwise EN/ES heuristic casting + free translator"),
+                        AiDubbingEngine.PREF_AUTO_CAST, true, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                AiDubbingEngine.onVoicePrefChanged();
+                                b.post(refresh);
+                            }
+                        })
+                .action("ai_dubbing", "audio", tr("Claves API (Gemini y Deepgram)", "API keys (Gemini & Deepgram)"),
+                        tr("Deepgram: ", "Deepgram: ") + (DubbingSecurity.hasSecret(ctx, DubbingSecurity.SLOT_DEEPGRAM_KEY) ? "OK" : tr("requerida", "required"))
+                                + " · Gemini: " + (DubbingSecurity.hasSecret(ctx, DubbingSecurity.SLOT_GEMINI_KEY) ? "OK" : tr("opcional", "optional"))
+                                + tr(" (Keystore)", " (Keystore)"),
+                        new Runnable() { @Override public void run() { showDubbingKeysDialog(ctx, refresh); } })
+                .action("ai_dubbing", "audio", tr("Acento y voz Deepgram", "Accent & Deepgram voice"),
+                        tr("Acento: ", "Accent: ") + dubbingAccentLabel(PatchLabPrefs.getString(AiDubbingEngine.PREF_ACCENT, "auto"))
+                                + " · " + DeepgramVoiceCatalog.resolveOrDefault(AiDubbingEngine.currentVoiceId()).displayName,
+                        new Runnable() { @Override public void run() { showDubbingVoiceDialog(ctx, refresh); } })
+                .action("ai_dubbing", "audio", tr("Mezcla, velocidad y modelo", "Mix, speed & model"),
+                        tr("Audio original: ", "Original audio: ") + PatchLabPrefs.getInt(AiDubbingEngine.PREF_DUCK_PCT, 12) + "% · "
+                                + tr("Ajuste máx: ", "Max fit: ") + (PatchLabPrefs.getInt(AiDubbingEngine.PREF_MAX_FIT_SPEED_PCT, 125) / 100f) + "x",
+                        new Runnable() { @Override public void run() { showDubbingTuningDialog(ctx, refresh); } })
+                .toggle("ai_dubbing", "audio", tr("Transcripción STT si no hay subtítulos", "STT fallback if no captions"),
+                        tr("Usa Deepgram Nova-3 si el video no tiene subtítulos (consume créditos STT, máx. 8 MB)",
+                                "Uses Deepgram Nova-3 when a video has no captions (uses STT credits, max 8 MB)"),
+                        AiDubbingEngine.PREF_STT_FALLBACK, false)
+                .action("ai_dubbing", "play", tr("Probar voz actual", "Preview current voice"),
+                        tr("Reproduce una muestra en español con Deepgram Aura-2",
+                                "Plays a Spanish sample clip with Deepgram Aura-2"),
+                        new Runnable() { @Override public void run() {
+                            AiDubbingEngine.previewVoiceAsync(ctx, refresh);
+                        } })
+                .action("ai_dubbing", "refresh", tr("Limpiar caché de doblaje", "Clear dubbing cache"),
+                        tr("Borra audios WAV y selecciones de voz guardadas en caché",
+                                "Deletes cached WAV clips and voice cast results"),
+                        new Runnable() { @Override public void run() {
+                            AiDubbingEngine.clearCache(ctx);
+                            Toast.makeText(ctx, tr("Caché de doblaje limpiada", "Dubbing cache cleared"),
+                                    Toast.LENGTH_SHORT).show();
+                            refresh.run();
+                        } })
+        );
+
         // 5. Rendimiento
         groups.add(new SettingGroup(PatchLabPrefs.tr("Rendimiento"), "perf")
                 .action("perf_engine", "perf", tr("Perfil de rendimiento", "Performance profile"),
@@ -639,6 +750,18 @@ public final class PatchLabMenu {
                         tr("Reduce ruido en la pantalla de inicio",
                                 "Reduces clutter on the home screen"),
                         "smart_feed_hide_mixes", false)
+                .toggle("smart_feed", "layers", tr("Ocultar Playables en Smart Feed", "Hide Playables in Smart Feed"),
+                        tr("Oculta tarjetas y estantes de minijuegos en el feed",
+                                "Hides Playables mini-game shelves and cards in the feed"),
+                        "smart_feed_hide_playables", false)
+                .toggle("smart_feed", "info", tr("Ocultar estantes de noticias", "Hide news shelves"),
+                        tr("Oculta bloques de noticias y última hora en el feed",
+                                "Hides news and breaking-news shelves from the feed"),
+                        "smart_feed_hide_news", false)
+                .toggle("smart_feed", "sponsor", tr("Ocultar videos solo para miembros", "Hide members-only cards"),
+                        tr("Oculta tarjetas exclusivas para miembros del canal",
+                                "Hides channel members-only video cards from the feed"),
+                        "smart_feed_hide_members_only", false)
                 .action("custom_filter", "filter", tr("Filtros personalizados Litho", "Custom Litho filters"),
                         tr("Oculta componentes cuya ruta contiene el texto que elijas",
                                 "Hides components whose path contains the text you enter"),
@@ -1286,6 +1409,176 @@ public final class PatchLabMenu {
                 .setView(box)
                 .setPositiveButton(tr("Listo", "Done"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { refresh.run(); }
+                }).show();
+    }
+
+    private static String dubbingAccentLabel(String code) {
+        if ("latam".equals(code)) return "LatAm";
+        if ("mx".equals(code)) return tr("México", "Mexico");
+        if ("es".equals(code)) return tr("España", "Spain");
+        return tr("Automático", "Automatic");
+    }
+
+    private static void showDubbingKeysDialog(final Context ctx, final Runnable refresh) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
+
+        TextView note = new TextView(ctx);
+        note.setText(tr(
+                "Las claves se cifran con Android Keystore (AES-256-GCM) y nunca se respaldan. Gemini es opcional: sin Gemini se usa casting heurístico + traductor gratuito.",
+                "Keys are encrypted with Android Keystore (AES-256-GCM) and excluded from backups. Gemini is optional: without it, heuristic casting + free translation are used."));
+        note.setTextSize(12f);
+        note.setPadding(0, 0, 0, dp(ctx, 10));
+        box.addView(note);
+
+        TextView gLbl = new TextView(ctx);
+        String gMask = DubbingSecurity.getMasked(ctx, DubbingSecurity.SLOT_GEMINI_KEY);
+        gLbl.setText(tr("Gemini API Key (opcional)", "Gemini API Key (optional)")
+                + (gMask.isEmpty() ? "" : " (" + gMask + ")"));
+        box.addView(gLbl);
+        final EditText gInput = new EditText(ctx);
+        gInput.setHint(tr("Dejar vacío para conservar / pegar nueva", "Leave blank to keep / paste new"));
+        gInput.setSingleLine(true);
+        gInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(gInput);
+
+        TextView dLbl = new TextView(ctx);
+        String dMask = DubbingSecurity.getMasked(ctx, DubbingSecurity.SLOT_DEEPGRAM_KEY);
+        dLbl.setText(tr("Deepgram API Key (requerida)", "Deepgram API Key (required)")
+                + (dMask.isEmpty() ? "" : " (" + dMask + ")"));
+        dLbl.setPadding(0, dp(ctx, 10), 0, 0);
+        box.addView(dLbl);
+        final EditText dInput = new EditText(ctx);
+        dInput.setHint(tr("Dejar vacío para conservar / pegar nueva", "Leave blank to keep / paste new"));
+        dInput.setSingleLine(true);
+        dInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(dInput);
+
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Claves API de Doblaje IA", "AI Dubbing API Keys"))
+                .setView(box)
+                .setPositiveButton(tr("Guardar", "Save"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        String g = gInput.getText().toString().trim();
+                        String dg = dInput.getText().toString().trim();
+                        if (!g.isEmpty()) DubbingSecurity.saveSecret(ctx, DubbingSecurity.SLOT_GEMINI_KEY, g);
+                        if (!dg.isEmpty()) DubbingSecurity.saveSecret(ctx, DubbingSecurity.SLOT_DEEPGRAM_KEY, dg);
+                        AiDubbingEngine.onKeysUpdated(ctx);
+                        Toast.makeText(ctx, tr("Claves guardadas de forma segura", "Keys saved securely"),
+                                Toast.LENGTH_SHORT).show();
+                        refresh.run();
+                    }
+                })
+                .setNeutralButton(tr("Borrar claves", "Clear keys"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        DubbingSecurity.deleteSecret(ctx, DubbingSecurity.SLOT_GEMINI_KEY);
+                        DubbingSecurity.deleteSecret(ctx, DubbingSecurity.SLOT_DEEPGRAM_KEY);
+                        AiDubbingEngine.onKeysUpdated(ctx);
+                        Toast.makeText(ctx, tr("Claves eliminadas", "Keys removed"), Toast.LENGTH_SHORT).show();
+                        refresh.run();
+                    }
+                })
+                .setNegativeButton(tr("Cancelar", "Cancel"), null)
+                .show();
+    }
+
+    private static void showDubbingVoiceDialog(final Context ctx, final Runnable refresh) {
+        final String[] accentLabels = new String[]{
+                tr("Acento: Automático (todas las voces)", "Accent: Auto (all voices)"),
+                tr("Acento: Latinoamérica / México", "Accent: Latin America / Mexico"),
+                tr("Acento: Solo México", "Accent: Mexico only"),
+                tr("Acento: Solo España", "Accent: Spain only"),
+                tr("Elegir voz manual (13 voces Aura-2)", "Pick manual voice (13 Aura-2 voices)")
+        };
+        final String[] accentVals = new String[]{"auto", "latam", "mx", "es"};
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Acento y voz Deepgram", "Accent & Deepgram voice"))
+                .setItems(accentLabels, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        if (w < accentVals.length) {
+                            PatchLabPrefs.setString(AiDubbingEngine.PREF_ACCENT, accentVals[w]);
+                            AiDubbingEngine.onVoicePrefChanged();
+                            refresh.run();
+                        } else {
+                            List<DeepgramVoiceCatalog.VoiceProfile> all = DeepgramVoiceCatalog.all();
+                            String[] labels = new String[all.size()];
+                            for (int i = 0; i < all.size(); i++) labels[i] = all.get(i).uiLabel();
+                            new AlertDialog.Builder(ctx)
+                                    .setTitle(tr("Voz manual Deepgram Aura-2", "Manual Deepgram Aura-2 voice"))
+                                    .setItems(labels, new DialogInterface.OnClickListener() {
+                                        @Override public void onClick(DialogInterface d2, int idx) {
+                                            PatchLabPrefs.setString(AiDubbingEngine.PREF_MANUAL_VOICE, all.get(idx).modelId);
+                                            PatchLabPrefs.setEnabled(AiDubbingEngine.PREF_AUTO_CAST, false);
+                                            AiDubbingEngine.onVoicePrefChanged();
+                                            refresh.run();
+                                        }
+                                    }).show();
+                        }
+                    }
+                }).show();
+    }
+
+    private static void showDubbingTuningDialog(final Context ctx, final Runnable refresh) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 8));
+
+        final TextView duckLbl = new TextView(ctx);
+        final String duckPrefix = tr("Volumen del audio original durante voz ES: ", "Original audio volume while ES speaks: ");
+        duckLbl.setText(duckPrefix + PatchLabPrefs.getInt(AiDubbingEngine.PREF_DUCK_PCT, 12) + "%");
+        box.addView(duckLbl);
+        SeekBar duckSb = new SeekBar(ctx);
+        duckSb.setMax(40);
+        duckSb.setProgress(PatchLabPrefs.getInt(AiDubbingEngine.PREF_DUCK_PCT, 12));
+        duckSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
+                duckLbl.setText(duckPrefix + p + "%");
+                if (u) PatchLabPrefs.setInt(AiDubbingEngine.PREF_DUCK_PCT, p);
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        box.addView(duckSb);
+
+        final TextView spdLbl = new TextView(ctx);
+        final String spdPrefix = tr("Velocidad máxima de ajuste automático: ", "Max auto-fit speech speed: ");
+        int curSpd = PatchLabPrefs.getInt(AiDubbingEngine.PREF_MAX_FIT_SPEED_PCT, 125);
+        spdLbl.setText(spdPrefix + (curSpd / 100f) + "x");
+        spdLbl.setPadding(0, dp(ctx, 10), 0, 0);
+        box.addView(spdLbl);
+        SeekBar spdSb = new SeekBar(ctx);
+        spdSb.setMax(35);
+        spdSb.setProgress(Math.max(0, Math.min(35, curSpd - 100)));
+        spdSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
+                int pct = 100 + p;
+                spdLbl.setText(spdPrefix + (pct / 100f) + "x");
+                if (u) PatchLabPrefs.setInt(AiDubbingEngine.PREF_MAX_FIT_SPEED_PCT, pct);
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        box.addView(spdSb);
+
+        TextView mLbl = new TextView(ctx);
+        mLbl.setText(tr("Modelo Gemini (casting y traducción)", "Gemini model (casting & translation)"));
+        mLbl.setPadding(0, dp(ctx, 10), 0, 0);
+        box.addView(mLbl);
+        final EditText mInput = new EditText(ctx);
+        mInput.setSingleLine(true);
+        mInput.setText(PatchLabPrefs.getString(AiDubbingEngine.PREF_GEMINI_MODEL, GeminiDubDirector.DEFAULT_MODEL));
+        box.addView(mInput);
+
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Mezcla, velocidad y modelo", "Mix, speed & model"))
+                .setView(box)
+                .setPositiveButton(tr("Guardar", "Save"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        String mdl = mInput.getText().toString().trim();
+                        if (!mdl.isEmpty()) PatchLabPrefs.setString(AiDubbingEngine.PREF_GEMINI_MODEL, mdl);
+                        refresh.run();
+                    }
                 }).show();
     }
 

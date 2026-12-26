@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * Media3 (R8-obfuscated in X) members shared by the video loop / screen timeout patches.
@@ -20,7 +21,10 @@ internal class Media3Player(
     /** ExoPlayerImpl.updatePlaybackInfo(PlaybackInfo, int, boolean, int, long, int, boolean). */
     val updatePlaybackInfo: MutableMethod,
     val playbackInfoType: String,
-    val playbackStateField: FieldReference,
+    /** PlaybackInfo.isPlaying(), as an invoke-virtual target. */
+    val isPlaying: String,
+    /** ExoPlayerImpl.release(). */
+    val release: MutableMethod,
     val playWhenReadyField: FieldReference,
     val playWhenReadyChangeReasonField: FieldReference,
     /** BasePlayer.getCurrentMediaItem(), as an invoke-virtual target. */
@@ -92,7 +96,7 @@ internal fun resolveMedia3Player(): Media3Player {
     val playbackInfoClass = mutableClassDefBy(playbackInfoType)
 
     // PlaybackInfo.isPlaying(): playbackState == READY && playWhenReady && suppressionReason == NONE.
-    val isPlaying =
+    val isPlayingMethod =
         playbackInfoClass.methods.filter { method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@filter false
             method.returnType == "Z" &&
@@ -101,8 +105,8 @@ internal fun resolveMedia3Player(): Media3Player {
                 instructions.take(PLAYBACK_INFO_IS_PLAYING_OPCODES.size).map { it.opcode } ==
                 PLAYBACK_INFO_IS_PLAYING_OPCODES &&
                 (instructions[1] as NarrowLiteralInstruction).narrowLiteral == 3
-        }.singleOrNull()?.implementation?.instructions?.toList()
-            ?: throw PatchException("X PlaybackInfo.isPlaying not found")
+        }.singleOrNull() ?: throw PatchException("X PlaybackInfo.isPlaying not found")
+    val isPlaying = isPlayingMethod.instructions.toList()
     val stateField = isPlaying[0].getReference<FieldReference>()!!
     val playWhenReadyField = isPlaying[3].getReference<FieldReference>()!!
     val suppressionField = isPlaying[5].getReference<FieldReference>()!!
@@ -134,10 +138,21 @@ internal fun resolveMedia3Player(): Media3Player {
                 instructions[12].getReference<FieldReference>()?.type == method.returnType
         }.singleOrNull() ?: throw PatchException("X BasePlayer.getCurrentMediaItem not found")
 
+    // ExoPlayerImpl.release() logs "Release <hash> [AndroidXMedia3/<version>] ...".
+    val release =
+        playerClass.methods.filter { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any {
+                    it.getReference<StringReference>()?.string == "Release "
+                } == true
+        }.singleOrNull() ?: throw PatchException("X ExoPlayerImpl.release not found")
+
     return Media3Player(
         updatePlaybackInfo = updateMethod,
         playbackInfoType = playbackInfoType,
-        playbackStateField = stateField,
+        isPlaying = "$playbackInfoType->${isPlayingMethod.name}()Z",
+        release = release,
         playWhenReadyField = playWhenReadyField,
         playWhenReadyChangeReasonField = reasonField,
         getCurrentMediaItem =

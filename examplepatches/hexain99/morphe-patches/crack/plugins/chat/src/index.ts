@@ -18,6 +18,7 @@ import { installSettingsUi } from './ui.tsx';
 import { showToast } from '../../lib/crack.ts';
 import { createCrackChat, nativeCrackRequest, nativeShowMessage } from '../../lib/crack-chat.ts';
 import { openDatabase } from '../../lib/database.ts';
+import { watchCrackCall } from '../../lib/modules.ts';
 import { isRecord } from '../../lib/util.ts';
 
 /** Socket.IO's client module, as far as the hook needs it. */
@@ -90,6 +91,14 @@ palace.plugin({
       warn,
     });
     onCleanup(messages.onChange((room) => coordinator.invalidate(room)));
+    // Only a story chat can be branched (modules 8144, 8155, and 8306).
+    onCleanup(
+      watchCrackCall('postChatByBranch', warn, ({ chatId }, answer) => {
+        if (typeof chatId === 'string' && isRecord(answer) && typeof answer._id === 'string') {
+          messages.branched({ chatId, kind: 'episode' }, answer._id);
+        }
+      }),
+    );
 
     onCleanup(installSettingsUi({ coordinator, rooms, warn }));
     onCleanup(installComposerUi({ coordinator, warn }));

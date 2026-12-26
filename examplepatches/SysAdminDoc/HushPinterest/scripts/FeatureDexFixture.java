@@ -718,6 +718,7 @@ public final class FeatureDexFixture {
         }
         // A Play services name, which GmsCore support renames inside this hooked method too.
         save.add(literal(variant.startsWith("gmscore-other") ? "app.revanced.android.gsf"
+                : variant.equals("gmscore-eight") ? "app.morphe.android.gms"
                 : variant.startsWith("gmscore-") ? "app.revanced.android.gms" : "com.google.android.gms", 0));
         save.addAll(record("StoreBytesData;"));
         if (variant.equals("changed-original")) save.set(save.size() - 2, new ImmutableInstruction21c(Opcode.CHECK_CAST, 0, new ImmutableTypeReference(OBJECT)));
@@ -985,10 +986,10 @@ public final class FeatureDexFixture {
         browserId(browserClean, "clean");
         write(root, "feature-browser-id-clean", browserClean, false);
         for (String variant : List.of("good", "missing", "misrouted", "bad-fallback", "save-missing", "save-bad-fallback",
-                "changed-original", "false-capability", "bad-stub", "gmscore-renamed", "gmscore-unselected", "gmscore-other-package")) {
+                "changed-original", "false-capability", "bad-stub", "gmscore-renamed", "gmscore-eight", "gmscore-unselected", "gmscore-other-package")) {
             reset(); enable("hideAdvertisingId");
             if (variant.equals("false-capability")) FLAGS.put("browserId", false);
-            boolean gmsCore = variant.equals("gmscore-renamed") || variant.equals("gmscore-other-package");
+            boolean gmsCore = List.of("gmscore-renamed", "gmscore-eight", "gmscore-other-package").contains(variant);
             // This fixture has no sign-in listener, so that capability has nothing to claim here.
             if (gmsCore) { enable("gmsCoreSupport"); FLAGS.put("signInFailure", false); }
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
@@ -1013,8 +1014,7 @@ public final class FeatureDexFixture {
             // With no bytecode of its own, a manifest-only family installed and selected is complete,
             // and the same flag installed without the patch selected is the failure to catch. A whole
             // family with code of its own (Change package name's reCAPTCHA report, Custom font's
-            // loader, Custom splash logo's holiday check) needs that code, so on these bare builds
-            // it's missing, like any other.
+            // loader) needs that code, so on these bare builds it's missing, like any other.
             boolean manifestOnly = capabilities(family).isEmpty() && !MUTATED.contains(family);
             write(root, (manifestOnly ? "feature-installed-only-" : "feature-installed-missing-") + family,
                     new LinkedHashMap<>(settings), true, family);
@@ -1077,6 +1077,7 @@ public final class FeatureDexFixture {
             FLAGS.put("blurFilteredPins", false);
             FLAGS.put("boardsOpenOnSaves", false);
             FLAGS.put("closeupShopping", false);
+            FLAGS.put("dealBoardTab", false);
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             feed(classes, variant);
             write(root, "feature-feed-" + variant, classes, true, selected);

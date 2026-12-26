@@ -243,20 +243,11 @@ public final class LocketCaptionPresets {
                 return false;
             }
 
-            Object newCustomSection = null;
-            if (!LocketSettings.isPaused() && LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
-                String effective = resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
-                List<CustomCard> cards = parseCustomCards(effective);
-                if (!cards.isEmpty()) {
-                    newCustomSection = buildNativeCustomSection(cards);
-                    if (newCustomSection == null) {
-                        return false;
-                    }
-                }
+            List<Object> updatedSections = mergeCustomSection(existingSections,
+                    LocketCaptionPresets::buildNativeCustomSection, LocketCaptionPresets::readNativeSectionTitle);
+            if (updatedSections == null) {
+                return false;
             }
-
-            List<Object> updatedSections = replaceCustomSectionInList(existingSections,
-                    LocketCaptionPresets::readNativeSectionTitle, newCustomSection);
 
             Object selectedObj = readField(currentState, "r");
             String currentSelected = selectedObj instanceof String ? (String) selectedObj : null;
@@ -270,6 +261,68 @@ public final class LocketCaptionPresets {
         } catch (Throwable error) {
             LocketLogger.w(LOG_TAG, "Failed to push live custom captions to SendViewModel", error);
             return false;
+        }
+    }
+
+    /**
+     * Hooked where Locket stores each caption section list it emits, so the list always carries
+     * the currently saved cards. Returns {@code sections} unchanged when they cannot be merged.
+     */
+    public static List<?> mergeCustomSection(List<?> sections) {
+        if (sections == null || sections.isEmpty()) {
+            return sections;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object> existing = (List<Object>) sections;
+            List<Object> merged = mergeCustomSection(existing,
+                    LocketCaptionPresets::buildNativeCustomSection, LocketCaptionPresets::readNativeSectionTitle);
+            return merged == null ? sections : merged;
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to merge custom captions into emitted sections", error);
+            return sections;
+        }
+    }
+
+    /**
+     * Returns {@code existing} with its custom section rebuilt from current settings, or
+     * {@code null} when saved cards exist but the section could not be built.
+     */
+    static List<Object> mergeCustomSection(List<Object> existing,
+            Function<List<CustomCard>, Object> sectionBuilder, Function<Object, String> titleFn) {
+        Object newCustomSection = null;
+        List<CustomCard> cards = shownCards();
+        if (!cards.isEmpty()) {
+            newCustomSection = sectionBuilder.apply(cards);
+            if (newCustomSection == null) {
+                return null;
+            }
+        }
+        return replaceCustomSectionInList(existing, titleFn, newCustomSection);
+    }
+
+    /** Studio cards, then the ready-made battery card when it is on. */
+    private static List<CustomCard> shownCards() {
+        List<CustomCard> cards = new ArrayList<>();
+        if (LocketSettings.isPaused()) {
+            return cards;
+        }
+        if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
+            cards.addAll(parseCustomCards(resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get())));
+        }
+        if (LocketSettings.BATTERY_TAG.isActive()) {
+            cards.add(new CustomCard("\uD83D\uDD0B", LocketBatteryTag.PLACEHOLDER, "#1D976C", "#43B581"));
+        }
+        return cards;
+    }
+
+    /** Updates the review screen's captions if any of them shows the battery level. */
+    static void refreshBattery() {
+        for (CustomCard card : shownCards()) {
+            if (card.text.contains(LocketBatteryTag.PLACEHOLDER)) {
+                pushLiveCustomCaptions();
+                return;
+            }
         }
     }
 
@@ -312,12 +365,12 @@ public final class LocketCaptionPresets {
                 && cachedCaptionItemCtor != null
                 && cachedStyleCtor != null
                 && cachedDecorativeKind != null) {
-            Object style = cachedStyleCtor.newInstance(card.text, card.textColorHex, 1.0d, colors, null, null, null);
+            Object style = cachedStyleCtor.newInstance(LocketBatteryTag.fill(card.text), card.textColorHex, 1.0d, colors, null, null, null);
             return cachedCaptionItemCtor.newInstance("caption:" + idSuffix, cachedDecorativeKind, style, null);
         }
         // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
         //        String textColorHex) prefixes "caption:" onto idSuffix.
-        return captionFactory.invoke(null, idSuffix, card.text, card.emoji, colors, card.textColorHex);
+        return captionFactory.invoke(null, idSuffix, LocketBatteryTag.fill(card.text), card.emoji, colors, card.textColorHex);
     }
 
     private static String resolveSelectedCaptionId(List<Object> sections, String currentSelected) {
@@ -696,7 +749,15 @@ public final class LocketCaptionPresets {
      * returns {@code null} when {@code customSpec} yields 0 valid cards.
      */
     public static JSONObject buildCustomSection(String customSpec) {
-        List<CustomCard> customCards = parseCustomCards(customSpec);
+        return buildSection(parseCustomCards(customSpec));
+    }
+
+    /** The section for every custom card that is switched on right now, or {@code null}. */
+    public static JSONObject buildShownSection() {
+        return buildSection(shownCards());
+    }
+
+    private static JSONObject buildSection(List<CustomCard> customCards) {
         if (customCards.isEmpty()) {
             return null;
         }
@@ -723,7 +784,7 @@ public final class LocketCaptionPresets {
                     caption.put("icon", icon);
                 }
                 caption.put("max_lines", 1);
-                caption.put("text", c.text);
+                caption.put("text", LocketBatteryTag.fill(c.text));
                 caption.put("text_color", c.textColorHex);
                 caption.put("type", "static_content");
 

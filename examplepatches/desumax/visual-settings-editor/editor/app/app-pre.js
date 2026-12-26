@@ -209,7 +209,8 @@ if (INAPP) {
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
-    cat.preferences = catalogueRows.filter(p => exists(p.key));
+    // (a setting out of a row's pop-up, "via", that dresses a part this build lacks the patch for has nothing to act on)
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(p.via && (p.availabilityParents || []).some(k => !exists(k))));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);
@@ -282,7 +283,7 @@ if (INAPP) {
     const since = cat.newSince ||= {};
     since.keys ||= [];
     since.values ||= {};
-    const known = new Set(cat.preferences.map(p => p.key));
+    const known = new Set([...cat.preferences, ...catalogueRows.filter(p => p.via)].map(p => p.key));
     const TYPE_WIDGET = { action: "Preference", boolean: "SwitchPreference", enum: "ListPreference", string: "TextPreference", integer: "TextPreference", long: "TextPreference", float: "TextPreference" };
     const liveType = m => m.type === "action" ? null : m.type;
     const FAMILY = { boolean: "switch", enum: "text", string: "text", integer: "number", long: "number", float: "number" };

@@ -68,6 +68,11 @@ public final class StreamLimits {
         return 0;
     }
 
+    /** The counted call was never sent (the addon's own wait still runs): it doesn't count. */
+    public synchronized void notSent(String base) {
+        budget(base).calls.pollLast();
+    }
+
     /** The answer to a counted call: an uncached one counts against the hour. */
     public synchronized void answered(String base, boolean cached) {
         if (!cached) budget(base).uncached.addLast(clock.nowMs());

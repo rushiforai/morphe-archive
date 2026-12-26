@@ -248,22 +248,6 @@ public final class RamblerBackupManager {
                     RamblerWritingToolsByokClient.readBackupModel(context));
             root.put("writingTools", writingTools);
 
-            // 5b. AI Write (Writing Tools V2) settings & saved prompts
-            JSONObject writingTools = new JSONObject();
-            writingTools.put("promptFixEnabled",
-                    RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(context));
-            writingTools.put("savedPromptsBarEnabled",
-                    RamblerEnhancementsSettings.readWritingToolsSavedPromptsBarEnabled(context));
-            writingTools.put("savedPrompts", new JSONArray(
-                    RamblerWritingToolsPrompts.serializePromptsJson(
-                            RamblerWritingToolsPrompts.readPrompts(context))));
-            writingTools.put("hiddenBuiltInStyles", new JSONArray(
-                    RamblerWritingToolsPrompts.serializeHiddenBuiltInStylesJson(
-                            RamblerWritingToolsPrompts.readHiddenBuiltInStyles(context))));
-            writingTools.put("mainPanelPlacement",
-                    RamblerWritingToolsPrompts.readMainPanelPlacement(context));
-            root.put("writingTools", writingTools);
-
             // 6. Voice dictionary (MUSE_STATS) words if store is ready
             List<String> dictWords = RamblerMuseStatsBridge.readWords(context);
             if (dictWords != null) {
@@ -783,47 +767,6 @@ public final class RamblerBackupManager {
                                     writingToolsObj.optString("byokModel", existingByok.model),
                                     writingToolsObj.optBoolean(
                                             "byokFallbackToGboard", existingByok.fallbackToGboard)));
-                }
-                restoredSections++;
-            }
-
-            // 5b. AI Write (Writing Tools V2) settings & saved prompts
-            JSONObject writingToolsObj = root.optJSONObject("writingTools");
-            if (writingToolsObj != null) {
-                if (writingToolsObj.has("promptFixEnabled")) {
-                    RamblerEnhancementsSettings.writeWritingToolsPromptFixEnabled(
-                            context,
-                            writingToolsObj.optBoolean(
-                                    "promptFixEnabled",
-                                    RamblerEnhancementsSettings.DEFAULT_WRITING_TOOLS_PROMPT_FIX));
-                }
-                if (writingToolsObj.has("savedPromptsBarEnabled")) {
-                    RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(
-                            context,
-                            writingToolsObj.optBoolean(
-                                    "savedPromptsBarEnabled",
-                                    RamblerEnhancementsSettings.DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR));
-                }
-                JSONArray savedPromptsArr = writingToolsObj.optJSONArray("savedPrompts");
-                if (savedPromptsArr != null) {
-                    RamblerWritingToolsPrompts.writePrompts(
-                            context,
-                            RamblerWritingToolsPrompts.parsePromptsJson(
-                                    savedPromptsArr.toString()));
-                }
-                JSONArray hiddenStylesArr = writingToolsObj.optJSONArray("hiddenBuiltInStyles");
-                if (hiddenStylesArr != null) {
-                    RamblerWritingToolsPrompts.writeHiddenBuiltInStyles(
-                            context,
-                            RamblerWritingToolsPrompts.parseHiddenBuiltInStylesJson(
-                                    hiddenStylesArr.toString()));
-                }
-                if (writingToolsObj.has("mainPanelPlacement")) {
-                    RamblerWritingToolsPrompts.writeMainPanelPlacement(
-                            context,
-                            writingToolsObj.optString(
-                                    "mainPanelPlacement",
-                                    RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST));
                 }
                 restoredSections++;
             }

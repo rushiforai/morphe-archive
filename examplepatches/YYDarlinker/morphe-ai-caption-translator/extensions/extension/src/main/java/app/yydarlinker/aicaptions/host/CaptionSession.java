@@ -364,7 +364,8 @@ public final class CaptionSession {
                 appliedRevision = selected.revision;
                 appliedSelection = selected;
                 if (authorTrack != null) authorTrack.revision = selected.revision;
-                CaptionSecondLine.activate(video, epoch, selected.revision, selected.target, sourceOnly, true);
+                CaptionSecondLine.activate(video, epoch, selected.revision,
+                        sourceOnly ? appliedSource.language() : selected.target, sourceOnly, true);
                 return;
             }
         }
@@ -408,7 +409,9 @@ public final class CaptionSession {
             return;
         }
         // A reused generation can deliver source units synchronously during activation.
-        CaptionSecondLine.activate(video, epoch, selected.revision, selected.target, sourceOnly, false);
+        var actual = NativeCaptionBridge.TrackRequest.from(url);
+        CaptionSecondLine.activate(video, epoch, selected.revision,
+                sourceOnly && actual != null ? actual.language() : selected.target, sourceOnly, false);
         long generation = CaptionRuntimePorts.activate(url, sourceOnly, settings, appliedGeneration);
         if (generation < 0) return;
         if (epoch != visitId || selected != NativeCaptionBridge.selection()
@@ -419,7 +422,7 @@ public final class CaptionSession {
         appliedGeneration = generation;
         appliedRevision = selected.revision;
         appliedSelection = selected;
-        appliedSource = NativeCaptionBridge.TrackRequest.from(url);
+        appliedSource = actual;
         appliedSourceOnly = sourceOnly;
         CaptionDiagnostics.mark(context, "INTENT_APPLY", "video=" + video + ";epoch=" + epoch
                 + ";target=" + selected.target + ";translate=" + !sourceOnly

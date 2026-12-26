@@ -118,7 +118,7 @@ public class CommentRequestTest {
         };
         try {
             IOException error = assertThrows(IOException.class, () ->
-                    request("a").answer(page(), "rif", interruptFromWorker));
+                    request("a,b").answer(page(), "rif", interruptFromWorker));
             assertTrue(error.getCause() instanceof InterruptedException);
             assertTrue(caller.isInterrupted());
         } finally {

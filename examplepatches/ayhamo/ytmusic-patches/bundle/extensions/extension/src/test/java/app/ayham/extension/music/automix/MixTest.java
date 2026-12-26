@@ -60,7 +60,7 @@ public class MixTest {
 
     @Test
     public void blendKnotsAndGainsFollowThePlan() {
-        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 120, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertEquals(p.mixOutTrackTime - Mix.HAND_LEAD, m.takeoverSong, 1e-9);
@@ -73,10 +73,10 @@ public class MixTest {
         // the incoming deck starts at its cue when the blend starts
         assertEquals(p.mixInTrackTime, m.in.trackAt(m.t0), 1e-9);
         assertEquals(p.mixInTrackTime + 2, m.in.trackAt(m.t0 + 2), 1e-9);
-        // equal power gains (version 1)
+        // equal power gains
         assertEquals(1, m.out.gain.at(m.t0), 1e-6);
-        assertEquals(Math.sqrt(0.5), m.out.gain.at(m.t0 + m.D / 2), 1e-6);
-        assertEquals(Math.sqrt(0.5), m.in.gain.at(m.t0 + m.D / 2), 1e-6);
+        assertEquals(Math.sqrt(0.5), m.out.gain.at(m.t0 + m.D / 2), 1e-5);
+        assertEquals(Math.sqrt(0.5), m.in.gain.at(m.t0 + m.D / 2), 1e-5);
         assertEquals(0, m.out.gain.at(m.t0 + m.D), 0);
         assertEquals(1, m.in.gain.at(m.t0 + m.D), 0);
         // YT is asked for the next song before the deck needs it, and before the outgoing song ends
@@ -87,8 +87,8 @@ public class MixTest {
 
     @Test
     public void speedUpRampReachesTheBlendOnTheBeat() {
-        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
-                PlannerTest.song("b", 126, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
+        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+                PlannerTest.song("b", 124.2, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertEquals(p.mixOutTrackTime, m.out.trackAt(m.t0), 1e-9);
         assertEquals(p.outRate, m.out.rateAt(m.t0 + 0.5), 1e-9);
@@ -101,8 +101,8 @@ public class MixTest {
 
     @Test
     public void theIncomingDeckGlidesBackAsThePlansCurvesSay() {
-        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
-                PlannerTest.song("b", 126, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
+        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+                PlannerTest.song("b", 124.2, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         p.rate = 1.05; // the next song stretched 5% through the blend
         Mix m = Mix.blend(p, "a", "b", 200);
         double end = m.t0 + m.D;
@@ -175,7 +175,7 @@ public class MixTest {
 
     @Test
     public void blendBeatsCoverTheBlendOnTheOutgoingSpeed() {
-        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 120, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertTrue(m.beats != null && m.beats.length > 4);

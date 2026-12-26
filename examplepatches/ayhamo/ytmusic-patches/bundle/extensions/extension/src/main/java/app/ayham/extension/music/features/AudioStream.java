@@ -21,7 +21,7 @@ public final class AudioStream {
     /** One range is the whole file: googlevideo serves it whole (2026-12-11, playback TV_SIMPLY and visionOS links). */
     private static final long RANGE = Long.MAX_VALUE / 4;
     private static final String USER_AGENT = "com.google.android.youtube/19.47.53 (Linux; U; Android 14) gzip";
-    /** Morphe 2.7.0's DOWNLOAD_CLIENTS (BaseInAppDownloadsPatch); visionOS left it: its streams stop after about a minute. */
+    /** Morphe 2.8.0's DOWNLOAD_CLIENTS (BaseInAppDownloadsPatch); visionOS left it: its streams stop after about a minute. */
     static final String[] CLIENTS = {
             "TV_DASH", "ANDROID_VR_DASH", "ANDROID_CREATOR", "TV_SIMPLY"
     };
@@ -50,26 +50,31 @@ public final class AudioStream {
     static final class Source {
         final byte[] response;
         final String userAgent, from;
-        /** Morphe's ClientType that got it; signed out when it came from the download clients. */
+        /** Morphe's ClientType that got it. */
         final Object client;
         final boolean downloadClient;
+        /** Whether Morphe fetched it signed in: its visitor ids are kept apart by that. */
+        final boolean signedIn;
 
-        Source(byte[] response, String userAgent, String from, Object client, boolean downloadClient) {
+        Source(byte[] response, String userAgent, String from, Object client, boolean downloadClient, boolean signedIn) {
             this.response = response;
             this.userAgent = userAgent;
             this.from = from;
             this.client = client;
             this.downloadClient = downloadClient;
+            this.signedIn = signedIn;
         }
     }
 
     /**
      * The song's playback streams from Morphe (the ones it already got, or fetched now as playback
      * fetches them), when they have urls; else Morphe's download clients. The playback ones are the
-     * signed-in client's: the download clients ask signed out, which YouTube can refuse with its
-     * bot check while playback still plays (2026-12-11).
+     * signed-in client's: a download client that asks signed out can be refused with YouTube's
+     * bot check while playback still plays (2026-12-11). With "Spoof video streams" off (Morphe MicroG's
+     * tokens, Morphe 2.8.0's default) playback fetches none: the download clients at once.
      */
     static Source source(String videoId) throws Exception {
+        if (!spoofsStreams()) return downloadClients(videoId);
         Class<?> request = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest");
         try {
             // the playback fetch: kept in Morphe's cache, or started now with the app's headers and
@@ -84,6 +89,48 @@ public final class AudioStream {
         return downloadClients(videoId);
     }
 
+    /** Whether Morphe's "Spoof video streams" runs (a change waits for a restart); true when it can't be read, as before 2.8.0. */
+    private static boolean spoofsStreams() {
+        try {
+            return !Boolean.FALSE.equals(Class.forName("app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch")
+                    .getMethod("isSpoofingEnabled").invoke(null));
+        } catch (Throwable t) {
+            Log.w(TAG, "Spoof video streams not read: " + t);
+            return true;
+        }
+    }
+
+    private static volatile java.lang.reflect.Method setAppHeaders;
+
+    /**
+     * Injection point: start of Morphe's SpoofVideoStreamsPatch.fetchStreams, which every request of the
+     * app passes. With spoofing off Morphe returns there at once; the app's own headers are kept for its
+     * download clients as with it on, so they ask signed in (uploads, age-restricted songs).
+     */
+    public static void onAppRequest(String url, java.util.Map<String, String> headers) {
+        try {
+            if (headers == null || !innertube(url) || spoofsStreams()) return;
+            java.lang.reflect.Method m = setAppHeaders;
+            if (m == null) {
+                setAppHeaders = m = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest")
+                        .getMethod("setAppHeaders", java.util.Map.class);
+            }
+            m.invoke(null, headers);
+        } catch (Throwable t) {
+            Log.w(TAG, "the app's headers not kept: " + t.getClass().getSimpleName());
+        }
+    }
+
+    /** YouTube's own API, the requests that carry the account (Morphe's INNERTUBE_PATH). */
+    static boolean innertube(String url) {
+        try {
+            String path = url == null ? null : new URL(url).getPath();
+            return path != null && path.startsWith("/youtubei/");
+        } catch (java.net.MalformedURLException e) {
+            return false;
+        }
+    }
+
     private static Source sourceOf(Object req, String from) throws Exception {
         Object stream = req.getClass().getMethod("getStream").invoke(req);
         if (stream == null) return null;
@@ -94,7 +141,12 @@ public final class AudioStream {
             ua = (String) client.getClass().getField("userAgent").get(client);
         } catch (Throwable ignored) {
         }
-        return response == null ? null : new Source(response, ua == null || ua.isEmpty() ? USER_AGENT : ua, from + " " + client, client, "download".equals(from));
+        boolean signedIn = false;
+        try {
+            signedIn = (boolean) stream.getClass().getMethod("signedIn").invoke(stream);
+        } catch (Throwable ignored) {
+        }
+        return response == null ? null : new Source(response, ua == null || ua.isEmpty() ? USER_AGENT : ua, from + " " + client, client, "download".equals(from), signedIn);
     }
 
     /** The player response of a song from Morphe's download clients, or null. */
@@ -141,7 +193,7 @@ public final class AudioStream {
         File f = new File(c.getCacheDir(), "automix/loudness/" + videoId);
         try {
             if (f.exists()) {
-                String[] t = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim().split(" ");
+                String[] t = f.length() == 0 ? new String[]{"NaN"} : new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim().split(" ");
                 out[0] = Double.parseDouble(t[0]);
                 if (t.length > 1) out[1] = Double.parseDouble(t[1]);
                 if (t.length > 1) return out;
@@ -164,8 +216,12 @@ public final class AudioStream {
         File d = new File(dlDir.getParentFile(), "loudness");
         //noinspection ResultOfMethodCallIgnored
         d.mkdirs();
-        try (FileOutputStream os = new FileOutputStream(new File(d, videoId))) {
-            os.write((db + " " + p.kbps).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        File tmp = new File(d, videoId + ".part");
+        try {
+            try (FileOutputStream os = new FileOutputStream(tmp)) {
+                os.write((db + " " + p.kbps).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (!tmp.renameTo(new File(d, videoId))) throw new IOException("not renamed");
         } catch (IOException e) {
             Log.w(TAG, videoId + ": loudnessDb not kept: " + e);
         }
@@ -227,7 +283,7 @@ public final class AudioStream {
         } catch (Refused e) {
             // a playback stream refused (its address gone stale): the download clients' (audit B1-3);
             // a download client's: again with a new visitor id
-            if (source.downloadClient && !discardVisitorId(source.client)) throw e;
+            if (source.downloadClient && !discardVisitorId(source.client, source.signedIn)) throw e;
             Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from
                     + (source.downloadClient ? ", asking again with a new visitor id" : ", asking the download clients"));
             source = downloadClients(videoId);
@@ -236,12 +292,12 @@ public final class AudioStream {
         }
     }
 
-    /** Morphe's signed-out visitor id of the client is dropped: the next request gets a new one. */
-    private static boolean discardVisitorId(Object client) {
+    /** Morphe's visitor id of the client (signed in or out) is dropped: the next request gets a new one. */
+    private static boolean discardVisitorId(Object client, boolean signedIn) {
         try {
             Class<?> clientType = Class.forName("app.morphe.extension.shared.spoof.ClientType");
             Class.forName("app.morphe.extension.shared.spoof.requests.VisitorIdRequester")
-                    .getMethod("discardVisitorId", clientType, boolean.class).invoke(null, client, false);
+                    .getMethod("discardVisitorId", clientType, boolean.class).invoke(null, client, signedIn);
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "visitor id not discarded: " + t);

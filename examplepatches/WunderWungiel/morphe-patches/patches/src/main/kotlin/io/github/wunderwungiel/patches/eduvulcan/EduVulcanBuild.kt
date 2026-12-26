@@ -15,24 +15,24 @@ import java.io.File
 
 internal object EduVulcanBuild {
     const val packageName = "pl.edu.vulcan.hebe.ce"
-    const val version = "26.09.01 (G)"
-    const val versionCode = 1037
-    private const val minSdk = 32
+    const val version = "26.09.02 (G)"
+    const val versionCode = 1042
+    private const val minSdk = 29
     const val nativePath = "lib/arm64-v8a/libapp.so"
-    const val nativeSha256 = "c64f7c56544fc1f908e21924c6db69b673315a0aeabdaf74892832e05d8bf364"
-    const val premiumSha256 = "b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1"
-    const val messagesSha256 = "7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae"
-    const val premiumMessagesSha256 = "6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f"
-    const val refreshSha256 = "c3f2fef410bac446a9760d8593e39240835bc1bba7121aa6dc6e1b50f69a47fd"
-    const val premiumRefreshSha256 = "abc39c95fda6c854cc530ba39c5f1587a15f08f04b158de320e23d421a1ac784"
-    const val messagesRefreshSha256 = "121294d87e5b43994dbca969badea8537980e33b7c2fd02cce831218cf6d203d"
-    const val allPatchesSha256 = "19d217dd1d03a42350dfad0f696b04bbcae06330ef6e944d78ebfdeb1df41b46"
-    private const val originalSize = 0xb3e3a0
-    private const val messagesSize = 0xb3e3c4
-    private const val refreshSize = 0xb3f98c
+    const val nativeSha256 = "e0214f31826c94f0c34fa4be94066d2503aa811cbde9c567e45b5e2867ff13e7"
+    const val premiumSha256 = "18be9ffdd6d0d1d2e78611405b7198c500ad429d2ac983466ecc52c8fe3dd666"
+    const val messagesSha256 = "99825e0ef13b431bb128d9d6901ab953d949ad29a7ea85672ddace72d5747d2f"
+    const val premiumMessagesSha256 = "14cdcaf57c5b807dc2406e0f3dd5c4c9ff18b57d9692c4c0d35ba4c754e1bae3"
+    const val refreshSha256 = "92056c9a26c566e4a4d1fa135825ea43419f5f1b1d8a8f0fcf5cd6571aeb058e"
+    const val premiumRefreshSha256 = "aaa0aec5b05a8188d4ea9987e2c1dff16cc41b60a3adcf35672826b83ce6d717"
+    const val messagesRefreshSha256 = "b6a48efd9314c7f091a902e389a5f8d2cc21f5866df365365fcdd09d03954b81"
+    const val allPatchesSha256 = "8b66af0f0432a27a4c4776744c057bc6c241692083ed3ed99e3346474df48591"
+    private const val originalSize = 0xb3e930
+    private const val messagesSize = 0xb3e954
+    private const val refreshSize = 0xb3ff1c
 
     val dexSha256 = mapOf(
-        "classes.dex" to "6c47630a8656be6f5e2a1b17fdc1f1fe3e28632bb3c7bf59759f3d9d00b3dd60",
+        "classes.dex" to "4eb612ae2bd0a7a8a16b150dc4fa695eb230022ef355d20397d47f2a5329e909",
         "classes2.dex" to "9075412a8d65396d0e28556affcb21a34fa45289c87ebc9490da62d21b5f499a",
     )
 
@@ -139,7 +139,7 @@ internal object EduVulcanBuild {
 
     fun patchNative(library: File, apply: (ByteArray) -> ByteArray) {
         if (!library.isFile) {
-            throw PatchException("ARM64 libapp.so is missing. Select the complete XAPK or a merged APK, not the base split.")
+            throw PatchException("ARM64 libapp.so is missing. Select the complete APKS/XAPK or a merged APK, not the base split.")
         }
         library.writeBytes(apply(library.readBytes()))
     }

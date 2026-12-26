@@ -55,7 +55,7 @@ public final class ArrowsButton extends FrameLayout {
         refresh();
     }
 
-    /** The draw button takes the app's accent colour while drawing; Clear is dimmed when there is nothing to clear. */
+    /** The draw button takes the app's accent color while drawing; Clear is dimmed when there is nothing to clear. */
     void refresh() {
         if (button == null) return;
         if (clear) {

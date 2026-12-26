@@ -24,15 +24,23 @@ public final class PostNote {
     @Nullable final String root;
     /** The blog the post was reblogged from and the blog that made it first, or null for an original. */
     @Nullable final String fromBlog, rootBlog;
+    /** The id of the reblog this one was made from, the post {@link #fromBlog} holds, or null. */
+    @Nullable final String parent;
     /** What {@link SeenPosts} settled when a dashboard page brought the post, or null anywhere else. */
     @Nullable volatile SeenPosts.Mark seen;
 
     PostNote(int facts, @Nullable String id, @Nullable String root, @Nullable String fromBlog, @Nullable String rootBlog) {
+        this(facts, id, root, fromBlog, rootBlog, null);
+    }
+
+    PostNote(int facts, @Nullable String id, @Nullable String root, @Nullable String fromBlog, @Nullable String rootBlog,
+             @Nullable String parent) {
         this.facts = facts;
         this.id = id;
         this.root = root;
         this.fromBlog = fromBlog;
         this.rootBlog = rootBlog;
+        this.parent = parent;
     }
 
     boolean is(int fact) {

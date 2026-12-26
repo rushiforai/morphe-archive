@@ -135,6 +135,28 @@ private val TV_BACKGROUND_TELEMETRY_COMPONENTS = setOf(
     "com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver",
 )
 
+private const val TV_MAIN_ACTIVITY = "com.google.android.apps.youtube.tv.activity.MainActivity"
+private const val TV_STANDALONE_PLAYER_ACTIVITY = "com.google.android.apps.youtube.tv.activity.StandalonePlayerActivity"
+private const val COBALT_ENABLE_FEATURES_META = "cobalt.ENABLE_FEATURES"
+
+// All 14 flags verified present in libchrobalt.so (YouTube TV 8.08.300).
+private val VERIFIED_COBALT_PERF_FEATURES = listOf(
+    "CobaltEnableQuic",
+    "CobaltMmapFontCache",
+    "CobaltDeferAfterStartupTasks",
+    "CobaltCodeCacheOptimization",
+    "CobaltGpuShaderDiskCache",
+    "CobaltSkipHiddenMediaControlsCreation",
+    "CobaltSkipMediaProgressLayoutUpdate",
+    "CobaltSkipSyncGpuChannelWhenHidden",
+    "CobaltV8FlushCodeOnCriticalMemoryPressure",
+    "CobaltV8MemorySaverOnMemoryPressure",
+    "CobaltLocalStorageReuseLogsAndSkipEmptyCommits",
+    "CobaltSimpleCacheIndexBound",
+    "CobaltDecoderBufferDecommitOnMemoryPressure",
+    "CobaltEnableModerateMemoryPressure",
+)
+
 @Suppress("unused")
 val tvBackgroundPlaybackPatch = patch(
     name = "Background playback",
@@ -209,8 +231,9 @@ val tvBackgroundPlaybackPatch = patch(
 @Suppress("unused")
 val skipTvSplashScreenPatch = patch(
     name = "Skip startup splash screen",
-    description = "[Experimental] Skips Cobalt's startup splash screen WebContents and sets " +
-        "cobalt.ENABLE_SPLASH_SCREEN=false for faster YouTube for Android TV launch.",
+    description = "[Experimental] Skips Cobalt's startup splash screen WebContents, sets " +
+        "cobalt.ENABLE_SPLASH_SCREEN=false, and merges DisableSplashScreen into cobalt.ENABLE_FEATURES " +
+        "for faster YouTube for Android TV launch.",
     default = true,
 ) {
     category("Performance")
@@ -236,6 +259,28 @@ val skipTvSplashScreenPatch = patch(
                     meta.setAttribute("android:value", "false")
                 }
             }
+            manifest.elements("activity").forEach { activity ->
+                if (activity.attribute("android:name") == TV_MAIN_ACTIVITY) {
+                    val existingMeta = activity.children("meta-data")
+                        .firstOrNull { it.attribute("android:name") == COBALT_ENABLE_FEATURES_META }
+                    val merged = LinkedHashSet<String>()
+                    existingMeta?.attribute("android:value")
+                        ?.split(',')
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotEmpty() }
+                        ?.let { merged.addAll(it) }
+                    merged.add("DisableSplashScreen")
+                    val value = merged.joinToString(",")
+                    if (existingMeta != null) {
+                        existingMeta.setAttribute("android:value", value)
+                    } else {
+                        activity.appendChild("meta-data") {
+                            setAttribute("android:name", COBALT_ENABLE_FEATURES_META)
+                            setAttribute("android:value", value)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -243,8 +288,9 @@ val skipTvSplashScreenPatch = patch(
 @Suppress("unused")
 val optimizeTvPerformancePatch = patch(
     name = "Optimize performance and memory",
-    description = "[Experimental] Tunes YouTube for Android TV's Chrobalt runtime switches to enable QUIC, " +
-        "mmap font cache, 64 MB HTTP cache, faster resource loading, and aggressive memory eviction under memory pressure.",
+    description = "[Experimental] Tunes YouTube for Android TV (Chrobalt) with verified cobalt.ENABLE_FEATURES " +
+        "(QUIC, mmap font cache, deferred startup tasks, GPU shader & V8 code cache, V8/decoder memory eviction, " +
+        "hidden media-control skipping) and adaptive Low-RAM vs Standard Java switches (32 MB / 64 MB HTTP cache).",
     default = true,
 ) {
     category("Performance")
@@ -255,18 +301,56 @@ val optimizeTvPerformancePatch = patch(
         TvPerfGateFingerprint.method.returnEarly(true)
 
         MainActivityGetJavaSwitchesFingerprint.method.apply {
+            // Capture `this` at method entry before R8 reuses p0 for string constants.
+            addInstructions(
+                0,
+                """
+                    invoke-static { p0 }, $TV_RUNTIME_DESCRIPTOR->rememberActivity(Landroid/app/Activity;)V
+                """.trimIndent(),
+            )
             val insns = instructions.toList()
             val retIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
             if (retIdx < 0) throw PatchException("No return-object found in MainActivity.getJavaSwitches")
             val retReg = (insns[retIdx] as? OneRegisterInstruction)?.registerA
                 ?: throw PatchException("Unexpected return-object format in MainActivity.getJavaSwitches")
-            addInstructions(
+            // Replace return-object in place so branches jumping to :cond_1e also execute applyJavaSwitches().
+            replaceInstruction(
                 retIdx,
+                "invoke-static { v$retReg }, $TV_RUNTIME_DESCRIPTOR->applyJavaSwitches(Ljava/util/Map;)Ljava/util/Map;",
+            )
+            addInstructions(
+                retIdx + 1,
                 """
-                    invoke-static { v$retReg }, $TV_RUNTIME_DESCRIPTOR->applyJavaSwitches(Ljava/util/Map;)Ljava/util/Map;
                     move-result-object v$retReg
+                    return-object v$retReg
                 """.trimIndent(),
             )
+        }
+
+        val targetActivities = setOf(TV_MAIN_ACTIVITY, TV_STANDALONE_PLAYER_ACTIVITY)
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            manifest.elements("activity").forEach { activity ->
+                if (activity.attribute("android:name") in targetActivities) {
+                    val existingMeta = activity.children("meta-data")
+                        .firstOrNull { it.attribute("android:name") == COBALT_ENABLE_FEATURES_META }
+                    val merged = LinkedHashSet<String>()
+                    existingMeta?.attribute("android:value")
+                        ?.split(',')
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotEmpty() }
+                        ?.let { merged.addAll(it) }
+                    merged.addAll(VERIFIED_COBALT_PERF_FEATURES)
+                    val value = merged.joinToString(",")
+                    if (existingMeta != null) {
+                        existingMeta.setAttribute("android:value", value)
+                    } else {
+                        activity.appendChild("meta-data") {
+                            setAttribute("android:name", COBALT_ENABLE_FEATURES_META)
+                            setAttribute("android:value", value)
+                        }
+                    }
+                }
+            }
         }
     }
 }

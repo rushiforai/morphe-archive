@@ -20,7 +20,7 @@ import java.security.MessageDigest;
 import java.util.*;
 import static app.zaxor.extension.zalo.settings.Wave901.*;
 
-/** Local 261201901 integration. All entry points are installed together by the Lab patch. */
+/** Local conversation features. Notification grouping can also be installed separately. */
 public final class ConversationTools implements ConversationMenuRegistry.Contributor {
     static final String GROUP="lab901_group_messages", MARK="lab901_mark_rows",
             ONLY="lab901_only_marked", TEXT="lab901_text_attachment";
@@ -31,15 +31,25 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
     private static final String DIR="zalo/temp/lab-text";
 
     public static void rows(LinearLayout box,Context c,SharedPreferences p,boolean dark,String lang){
-        row(box,c,p,dark,lang,GROUP,"Group chat notifications","Nhóm thông báo theo hội thoại",
-                "Separate ungrouped messages by conversation. Existing groups stay intact.","Tách thông báo tin nhắn chưa có nhóm. Giữ nguyên các nhóm có sẵn.");
+        if (!standaloneNotificationTools()) notificationGroupRow(box,c,p,dark,lang);
+        if (!standaloneHighlightTools()) highlightRows(box,c,p,dark,lang);
+        row(box,c,p,dark,lang,TEXT,"Share long drafts as text files","Gửi tin dài dưới dạng tệp văn bản",
+                "At 1,000 characters or with /txt, choose a recipient in Zalo. The draft stays in place.","Từ 1.000 ký tự hoặc gõ /txt nội dung. Chọn lại người nhận trong Zalo. Bản nháp được giữ nguyên.");
+    }
+    static boolean isHighlightKey(String key) { return MARK.equals(key) || ONLY.equals(key); }
+    static void refreshHighlights() {
+        app.zaxor.extension.zalo.messages.MessagesTab.refreshList(app.zaxor.extension.zalo.buglog.Patch.HIGHLIGHTED_CHAT_FILTER);
+    }
+    static void highlightRows(LinearLayout box,Context c,SharedPreferences p,boolean dark,String lang) {
         row(box,c,p,dark,lang,MARK,"Highlight conversations","Tô sáng hội thoại",
                 "Long press a chat to mark it or remove the mark.","Nhấn giữ hội thoại để thêm hoặc bỏ đánh dấu.");
         if (available(MARK)) Studio.button(box, c, dark, tr(lang, "Choose highlight group", "Chọn nhóm tô sáng"), () -> chooseGroup(c));
         row(box,c,p,dark,lang,ONLY,"Show only highlighted conversations","Chỉ hiện hội thoại đã đánh dấu",
                 "Requires highlighting. The full list stays visible until you mark a chat.","Cần bật Tô sáng hội thoại. Khi chưa có dấu nào, vẫn hiện cả danh sách.");
-        row(box,c,p,dark,lang,TEXT,"Share long drafts as text files","Gửi tin dài dưới dạng tệp văn bản",
-                "At 1,000 characters or with /txt, choose a recipient in Zalo. The draft stays in place.","Từ 1.000 ký tự hoặc gõ /txt nội dung. Chọn lại người nhận trong Zalo. Bản nháp được giữ nguyên.");
+    }
+    static void notificationGroupRow(LinearLayout box,Context c,SharedPreferences p,boolean dark,String lang){
+        row(box,c,p,dark,lang,GROUP,"Group chat notifications","Nhóm thông báo theo hội thoại",
+                "Separate ungrouped messages by conversation. Existing groups stay intact.","Tách thông báo tin nhắn chưa có nhóm. Giữ nguyên các nhóm có sẵn.");
     }
     static boolean valid(String id){return id!=null&&!id.trim().isEmpty()&&!"0".equals(id)&&id.length()<=256;}
     static String token(String account,String id){
@@ -52,12 +62,13 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
     public static Notification group(Notification n,Object model){
         if(n==null||model==null||n.getGroup()!=null)return n;
         try{
-            Context c=ctx(); if(!on(c,GROUP)||!NotificationPrivacyShield.hasConversationSubtype(n))return n;
-            java.lang.reflect.Method read=NotificationPrivacyShield.class.getDeclaredMethod("extractCidFromModel",Object.class);
-            read.setAccessible(true);
-            String id=(String)read.invoke(null,model);
-            if(!valid(id)||BiometricLock.isChatLocked(c,id))return n;
-            return regroup(c,n,account(),id);
+            Context c=ctx(); if(!on(c,GROUP))return n;
+            String ac=account();
+            if(!valid(ac))return n;
+            String id=NotificationPrivacyShield.visibleConversationId(c,n,model);
+            if(!valid(id)||BiometricLock.isChatLockedForAccount(c,ac,id)||!ac.equals(account()))return n;
+            Notification grouped=regroup(c,n,ac,id);
+            return ac.equals(account())?grouped:n;
         }catch(Exception | LinkageError ignored){return n;}
     }
     static Notification regroup(Context c,Notification n,String account,String id){
@@ -91,11 +102,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
                 dialog.dismiss();
                 if (!on(c, MARK) || !ac.equals(account()) || a != ZaloEnv.topActivity(c)) return;
                 ZaxorPrefs.of(c).edit().putInt(store(ac) + "_active", index).apply();
-                Set<String> selected = read(c, ac);
-                for (View v : new ArrayList<>(bindings.keySet())) {
-                    if (v != null) paint(v, selected.contains(bindings.get(v)));
-                }
-                note(c, label(c,"Reopen the inbox to refresh the filter","Mở lại danh sách chat để cập nhật bộ lọc"));
+                refreshHighlights();
             }).setNegativeButton(android.R.string.cancel, null).show();
     }
     static Set<String> read(Context c,String ac){return ZaxorPrefs.of(c).getStringSet(groupStore(ac,group(c,ac)),Collections.emptySet());}
@@ -125,6 +132,7 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
             change(c,ac,id);
             String key=token(ac,id);
             for(View view:new ArrayList<>(bindings.keySet()))if(view!=null&&key.equals(bindings.get(view)))paint(view,read(c,ac).contains(key));
+            if (on(c,ONLY)) refreshHighlights();
         }catch(RuntimeException | LinkageError ignored){}
         return true;
     }
@@ -162,14 +170,28 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
         try{
             Context c=ctx();if(!on(c,MARK)||!on(c,ONLY))return input;
             String ac=account();if(!valid(ac))return input;
-            return selected(input,ac,read(c,ac));
+            Set<String> keys = read(c,ac);
+            List<?> result = standaloneHighlightTools()
+                ? selectRows(input, ac, keys, model -> {
+                    String id = app.zaxor.extension.zalo.messages.InboxFilter.boundConversationId(model);
+                    return valid(id) && !BiometricLock.isChatLockedForAccount(c, ac, id) ? id : null;
+                })
+                : selected(input,ac,keys);
+            return ac.equals(account()) ? result : input;
         }catch(RuntimeException | LinkageError ignored){return input;}
     }
     static List<?> selected(List<?> input,String ac,Set<String> keys){
+        return selectRows(input, ac, keys, ConversationTools::rowId);
+    }
+    static <T> List<T> selectRows(List<T> input, String account, Set<String> keys,
+            java.util.function.Function<T, String> identify) {
         if(keys.isEmpty())return input;
-        ArrayList<Object> output=new ArrayList<>();
-        for(Object model:input){String id=rowId(model);if(!valid(id)){output.add(model);continue;}String key=token(ac,id);if(key!=null&&keys.contains(key))output.add(model);}
-        return output;
+        ArrayList<T> output = new ArrayList<>();
+        for (T row : input) {
+            String id = identify.apply(row);
+            if (!valid(id) || keys.contains(token(account,id))) output.add(row);
+        }
+        return output.size() == input.size() ? input : output;
     }
     static String payload(String raw){
         if(raw==null)return null;
@@ -191,8 +213,8 @@ public final class ConversationTools implements ConversationMenuRegistry.Contrib
                 .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         intent.setClipData(ClipData.newRawUri("TXT",uri));return intent;
     }
-    public static void cleanup(){
-        Context c=ctx();if(c==null)return;
+    public static void cleanup(Context c){
+        if(c==null)return;
         io.execute(()->{File[] files=new File(c.getCacheDir(),DIR).listFiles();if(files==null)return;
             for(File f:files)if(f.getName().startsWith("Zalo-")&&f.getName().endsWith(".txt")&&System.currentTimeMillis()-f.lastModified()>3600000L)f.delete();});
     }

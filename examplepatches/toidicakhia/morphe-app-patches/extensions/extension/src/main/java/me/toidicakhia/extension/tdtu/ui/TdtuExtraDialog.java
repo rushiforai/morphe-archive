@@ -314,6 +314,9 @@ public final class TdtuExtraDialog extends Dialog {
         TextView header = M3eTypography.text(
                 activity, title, M3eTypography.Role.TITLE_SMALL, scheme.primary);
         header.setPadding(dp(4), 0, dp(4), 0);
+        if (Build.VERSION.SDK_INT >= 28) {
+            header.setAccessibilityHeading(true);
+        }
         body.addView(header, M3eComponents.marginLp(
                 MATCH, WRAP, 0, dp(topSpace ? 20 : 8), 0, dp(8)));
     }
@@ -336,8 +339,11 @@ public final class TdtuExtraDialog extends Dialog {
                 compactLandscape ? M3eTypography.Role.TITLE_LARGE : M3eTypography.Role.HEADLINE_MEDIUM,
                 scheme.onSurface
         );
-        titleView.setSingleLine(true);
+        titleView.setMaxLines(2);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
+        if (Build.VERSION.SDK_INT >= 28) {
+            titleView.setAccessibilityHeading(true);
+        }
         titleRow.addView(titleView, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         TextView versionPill = M3eComponents.createPill(
@@ -999,22 +1005,22 @@ public final class TdtuExtraDialog extends Dialog {
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)));
             }
         }
-        if (Build.VERSION.SDK_INT >= 26) {
-            AppWidgetManager manager = AppWidgetManager.getInstance(activity);
-            if (manager != null && manager.isRequestPinAppWidgetSupported()) {
-                list.addRow(buildActionRow(
-                        M3eIcons.Icon.PLUS,
-                        scheme.onSurface,
-                        scheme.onSurfaceVariant,
-                        TdtuM3eStrings.get("widget_add"),
-                        null
-                ), v -> openAddWidgetPicker());
+        AppWidgetManager manager = AppWidgetManager.getInstance(activity);
+        list.addRow(buildActionRow(
+                M3eIcons.Icon.PLUS,
+                scheme.onSurface,
+                scheme.onSurfaceVariant,
+                TdtuM3eStrings.get("widget_add"),
+                null
+        ), v -> {
+            if (Build.VERSION.SDK_INT >= 26 && manager != null && manager.isRequestPinAppWidgetSupported()) {
+                openAddWidgetPicker();
+            } else {
+                showWidgetLauncherInstructions();
             }
-        }
-        if (list.getChildCount() > 0) {
-            addSectionHeader(widgetsSection, TdtuM3eStrings.get("widget_section"), true);
-            widgetsSection.addView(list, M3eComponents.matchWrap());
-        }
+        });
+        addSectionHeader(widgetsSection, TdtuM3eStrings.get("widget_section"), true);
+        widgetsSection.addView(list, M3eComponents.matchWrap());
     }
 
     @TargetApi(26)
@@ -1030,10 +1036,22 @@ public final class TdtuExtraDialog extends Dialog {
                 TdtuM3eStrings.get("widget_add"),
                 options,
                 null,
-                option -> AppWidgetManager.getInstance(activity).requestPinAppWidget(
-                        new ComponentName(activity, TdtuWidgets.Kind.valueOf(option.value).receiver),
-                        null, null)
+                option -> {
+                    boolean requested = AppWidgetManager.getInstance(activity).requestPinAppWidget(
+                            new ComponentName(activity, TdtuWidgets.Kind.valueOf(option.value).receiver),
+                            null, null);
+                    if (!requested) {
+                        showWidgetLauncherInstructions();
+                    }
+                }
         ));
+    }
+
+    private void showWidgetLauncherInstructions() {
+        TextView instructions = M3eTypography.text(activity, TdtuM3eStrings.get("widget_add_launcher"),
+                M3eTypography.Role.BODY_MEDIUM, scheme.onSurface);
+        trackChildDialog(M3eComponents.showM3eInfoSheet(activity, scheme,
+                TdtuM3eStrings.get("widget_add"), instructions, TdtuM3eStrings.get("close")));
     }
 
     // --- 4. Notifications ---
@@ -1093,11 +1111,7 @@ public final class TdtuExtraDialog extends Dialog {
                     vi ? "L\u01b0u" : "Save",
                     vi ? "H\u1ee7y" : "Cancel",
                     value -> {
-                        String trimmed = value != null ? value.trim() : "";
-                        if (trimmed.isEmpty()) {
-                            return;
-                        }
-                        setting.set(activity, trimmed);
+                        setting.set(activity, value);
                         TdtuPreferences.syncToRuntimeConfig();
                         TdtuLiveBridge.syncNotificationChannel(
                                 activity,

@@ -1,3 +1,22 @@
+## [1.1.0](https://github.com/vi11ain/morphe-patches/compare/v1.0.3...v1.1.0) (2026-12-25)
+
+### ✨ New Features
+
+* **moovit:** make the MicroG package configurable in both redirection modes ([5028837](https://github.com/vi11ain/morphe-patches/commit/50288370231a16bdc24c7a0585e16b2ec29a3c2e))
+* **moovit:** unify branding options and match the splash screen to the Morphe icon ([c3aae2d](https://github.com/vi11ain/morphe-patches/commit/c3aae2d1c21a33bc837ff4ab116eea9b1f5bef2e))
+
+## [1.1.0-dev.2](https://github.com/vi11ain/morphe-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* **moovit:** make the MicroG package configurable in both redirection modes ([5028837](https://github.com/vi11ain/morphe-patches/commit/50288370231a16bdc24c7a0585e16b2ec29a3c2e))
+
+## [1.1.0-dev.1](https://github.com/vi11ain/morphe-patches/compare/v1.0.3...v1.1.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **moovit:** unify branding options and match the splash screen to the Morphe icon ([c3aae2d](https://github.com/vi11ain/morphe-patches/commit/c3aae2d1c21a33bc837ff4ab116eea9b1f5bef2e))
+
 ## [1.0.3](https://github.com/vi11ain/morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-21)
 
 ### 🐛 Bug Fixes

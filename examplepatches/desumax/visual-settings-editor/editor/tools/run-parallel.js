@@ -20,6 +20,7 @@ const CORES = Number(arg("cores", os.cpus().length));
 const MEM_WORKERS = Math.max(1, Math.floor(os.freemem() / (512 * 1024 * 1024)));
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "run-parallel")));
 const ONLY = arg("only") ? String(arg("only")) : null, EQUIV = arg("equiv") ? path.resolve(String(arg("equiv"))) : null;
+if (ONLY && !["regress", "animcheck", "equiv"].includes(ONLY)) { console.error(`--only ${ONLY}: there is regress, animcheck, equiv`); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 
 const budget = Math.max(2, Math.min(CORES, MEM_WORKERS));

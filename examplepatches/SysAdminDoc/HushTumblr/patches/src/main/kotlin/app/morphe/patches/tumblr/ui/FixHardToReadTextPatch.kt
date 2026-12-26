@@ -63,7 +63,7 @@ internal const val ENGAGEMENT_COUNT = "EngagementCount"
 /** Where Compose's source note in Material 3's `Text` for a String starts. R8 leaves the text. */
 internal const val MATERIAL_TEXT_NOTE = "androidx.compose.material3.Text ("
 
-/** Where Compose's source note in each `BasicText` starts. */
+/** Where Compose's source note in each `BasicText` starts. R8 keeps one taking a String. */
 internal const val BASIC_TEXT_NOTE = "androidx.compose.foundation.text.BasicText ("
 
 /** Where the checks in Compose's step-based text auto size start, in its constructor. */
@@ -74,6 +74,7 @@ internal const val AUTO_SIZE_FONT_NOTE = "InternalAutoSize -> toPx(): Cannot con
 
 private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val NARROW_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private val NARROW_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
 /** The row of related tags under a trending topic. A view named in Tumblr's layouts, so R8 keeps its name. */
 internal const val TAG_CAROUSEL = "Lcom/tumblr/ui/widget/TagCarousel;"
@@ -118,9 +119,9 @@ internal class SearchBoxSite(val method: MutableMethod, val at: Int, val box: In
 internal class FooterCountSite(val method: MutableMethod, val at: Int, val count: Int)
 
 /**
- * The `BasicText` that Material's `Text` calls and the call it makes to the overload taking an auto
- * size: the hook goes at [at], before that call. The call hands on the text in [text], the style in
- * [style], soft wrap in [softWrap], the auto size in [autoSize] and the defaults mask in [defaults].
+ * Material's `Text` for a String and the call it makes to `BasicText`: the hook goes at [at], before
+ * that call. The call hands on the text in [text], the style in [style], soft wrap in [softWrap] and
+ * the auto size in [autoSize], and its defaults mask is the constant loaded at [mask]. [words],
  * [sizes] and the pair from [size] are locals free there. The auto size maker is the [companion]
  * object in [companionField] of the [autoSizeType] interface, and [fontSize] is the style's getter.
  */
@@ -131,7 +132,8 @@ internal class CountAutoSizeSite(
     val style: Int,
     val softWrap: Int,
     val autoSize: Int,
-    val defaults: Int,
+    val mask: Int,
+    val words: Int,
     val sizes: Int,
     val size: Int,
     val companion: String,
@@ -161,12 +163,14 @@ internal class ReadableCountsPlan(val count: FooterCountSite, val text: CountAut
  *
  * Each count beside a footer button ([ENGAGEMENT_COUNT]) is a Material `Text` with soft wrap on and
  * no line limit, in a third of the footer, so at a bigger font "123.5K" breaks onto two lines. The
- * count function hands its text to `ReadableText.engagementCount` before drawing it, and the
- * `BasicText` that `Text` calls asks `ReadableText.countAutoSize` about each text it's given. For a
- * count it answers Compose's own step-based auto size, built from the style's font size, so the
- * count goes on one line with soft wrap off and shrinks only as far as it must. Any other text, or
- * a null answer, keeps Tumblr's call as it was. A soft site ([keepCountsOnOneLine]): when it's
- * missing, the rest of the patch still goes in and the build reports the counts as not handled.
+ * count function hands its text to `ReadableText.engagementCount` before drawing it, and that `Text`
+ * asks `ReadableText.countAutoSize` about each text on its way into `BasicText`. For a count it
+ * answers Compose's own step-based auto size, built from the style's font size, so the count goes on
+ * one line with soft wrap off and shrinks only as far as it must. Any other text, or a null answer,
+ * keeps Tumblr's call as it was. Through 47.6.0.109 a `BasicText` without an auto size stood between
+ * the two and asked; the Compose in 47.7.0.108 dropped it, and `Text` takes an auto size of its own.
+ * A soft site ([keepCountsOnOneLine]): when it's missing, the rest of the patch still goes in and the
+ * build reports the counts as not handled.
  *
  * [TAB_HOST] keeps the row of tabs each screen built on it gets from its layout in a field, through
  * one setter it calls as the view is made. The row is as tall as an action bar in every layout, so
@@ -245,8 +249,9 @@ internal fun BytecodePatchContext.resolveTabRowSetter(): MutableMethod {
 }
 
 /**
- * Hands each count under a post to the extension and gives `BasicText` the auto size it answers,
- * or leaves both alone with a warning when this build's count, `Text` or `BasicText` changed shape.
+ * Hands each count under a post to the extension and has `Text` give `BasicText` the auto size it
+ * answers, or leaves both alone with a warning when this build's count, `Text` or `BasicText`
+ * changed shape.
  * True when both edits went in.
  */
 internal fun BytecodePatchContext.keepCountsOnOneLine(): Boolean {
@@ -263,15 +268,15 @@ internal fun BytecodePatchContext.keepCountsOnOneLine(): Boolean {
         text.at,
         """
             sget-object v${text.sizes}, ${text.companion}->${text.companionField}:${text.companion}
-            invoke-virtual { v${text.style} }, ${text.fontSize}
+            invoke-virtual/range { v${text.style} .. v${text.style} }, ${text.fontSize}
             move-result-wide v${text.size}
-            invoke-static { v${text.text}, v${text.sizes}, v${text.size}, v${text.size + 1} }, $COUNT_AUTO_SIZE_HOOK
+            move-object/from16 v${text.words}, v${text.text}
+            invoke-static { v${text.words}, v${text.sizes}, v${text.size}, v${text.size + 1} }, $COUNT_AUTO_SIZE_HOOK
             move-result-object v${text.sizes}
             if-eqz v${text.sizes}, :hush_wrap
             check-cast v${text.sizes}, ${text.autoSizeType}
             move-object/from16 v${text.autoSize}, v${text.sizes}
             const/16 v${text.softWrap}, 0x0
-            const/16 v${text.defaults}, 0x0
         """,
         ExternalLabel("hush_wrap", text.method.getInstruction(text.at)),
     )
@@ -415,12 +420,13 @@ private fun Instruction.firstArgument(): Int =
  * another shape, so a refusal leaves both as they were.
  *
  * The footer's count function calls Material's `Text` once, with the count's text first, and that
- * `Text` calls one `BasicText` taking a String. That `BasicText` calls the overload with the same
- * parameters plus an auto size, in one range call, with the auto size null and its bit alone in the
- * defaults mask, both set as constants right before the call. The style is the parameter whose
- * `()J` getter Compose's auto size reads as the font size, and soft wrap is the one boolean. The auto
- * size's interface keeps its companion in a static field set in its static initializer, and the
- * companion's one `(JJJ)` method makes the step-based auto size, the class carrying [STEP_BASED_NOTE].
+ * `Text` calls the `BasicText` taking a String once, in a range call. The auto size is the one
+ * parameter whose interface the step-based auto size implements, the class carrying
+ * [STEP_BASED_NOTE]. The style is the parameter whose `()J` getter Compose's auto size reads as the
+ * font size, and soft wrap is the one boolean. The call's defaults mask, a constant, leaves all three
+ * and the text alone, so `BasicText` uses what it's handed. The auto size's interface keeps its
+ * companion in a static field set in its static initializer, and the companion's one `(JJJ)` method
+ * makes the step-based auto size.
  */
 internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
     requireExtensionHook(PATCH, ENGAGEMENT_COUNT_HOOK)
@@ -440,32 +446,24 @@ internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
     val countMethod = mutableOf(counter)
     countMethod.requireNoJumpTo(drawn, "the footer count's Text")
 
-    val materialSteps = material.instructionList()
-    val plain = materialSteps
-        .mapNotNull { step -> step.takeIf { it.opcode in STATIC_CALLS }?.let { calledMethod(it) } }
-        .filter { it.carries(BASIC_TEXT_NOTE) && it.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" }
-        .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
-        .only(PATCH, "the BasicText that Material's Text calls")
-    val plainTypes = plain.parameterTypes.map { it.toString() }
-    val steps = plain.instructionList()
-    fun inserted(called: Method): Int? {
-        val types = called.parameterTypes.map { it.toString() }
-        if (types.size != plainTypes.size + 1) return null
-        return types.indices.singleOrNull { types.toMutableList().apply { removeAt(it) } == plainTypes }
-    }
+    val steps = material.instructionList()
     val at = steps.indices
         .filter { index ->
-            steps[index].opcode in STATIC_CALLS &&
-                calledMethod(steps[index])?.let { it.carries(BASIC_TEXT_NOTE) && inserted(it) != null } == true
+            steps[index].opcode in STATIC_CALLS && calledMethod(steps[index])?.let {
+                it.carries(BASIC_TEXT_NOTE) && it.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;"
+            } == true
         }
-        .only(PATCH, "BasicText's call to the overload taking an auto size")
-    val sized = calledMethod(steps[at])!!
-    val sizedTypes = sized.parameterTypes.map { it.toString() }
-    val slot = inserted(sized)!!
+        .only(PATCH, "the BasicText that Material's Text calls")
+    val sizedTypes = calledMethod(steps[at])!!.parameterTypes.map { it.toString() }
+    val stepBased = classDefByStrings(STEP_BASED_NOTE, StringComparisonType.STARTS_WITH)
+        .filter { made -> !made.type.startsWith(EXTENSION_ROOT) && made.interfaces.any { it in sizedTypes } }
+        .distinctBy { it.type }
+        .only(PATCH, "Compose's step-based auto size")
+    val slot = sizedTypes.indices.filter { sizedTypes[it] in stepBased.interfaces }.only(PATCH, "BasicText's auto size")
     val autoSizeType = sizedTypes[slot]
     requireShape(PATCH, steps[at].opcode == Opcode.INVOKE_STATIC_RANGE && sizedTypes.none { it == "J" || it == "D" },
-        "BasicText hands on its parameters in another way")
-    requireShape(PATCH, sizedTypes.last() == "I" && slot < 31, "BasicText's overload has no defaults mask after the auto size")
+        "Material's Text hands BasicText its parameters in another way")
+    requireShape(PATCH, sizedTypes.last() == "I" && slot < 31, "BasicText has no defaults mask after the auto size")
     val start = steps[at].firstArgument()
 
     val fontReads = classDefByStrings(AUTO_SIZE_FONT_NOTE, StringComparisonType.STARTS_WITH)
@@ -483,26 +481,23 @@ internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
         .only(PATCH, "BasicText's style")
     val softWrap = start + sizedTypes.indices.filter { sizedTypes[it] == "Z" }.only(PATCH, "BasicText's soft wrap")
     val autoSize = start + slot
-    val defaults = start + sizedTypes.lastIndex
     val text = start
-    requireShape(PATCH, text < 16 && style < 16, "BasicText's text or style sits past what the added calls can name")
-    // The added code sets these with const/16 and move-object/from16, which name a register in 8 bits.
-    requireShape(PATCH, maxOf(softWrap, autoSize, defaults) <= 255,
-        "BasicText's soft wrap, auto size or defaults sit past what the added constants can name")
+    // The added code names these with move-object/from16 and const/16, which take a register in 8 bits.
+    requireShape(PATCH, start + sizedTypes.lastIndex <= 255, "BasicText's parameters sit past what the added code can name")
 
-    val method = mutableOf(plain)
-    fun lastConstant(register: Int, value: Int, what: String) {
-        val written = (at - 1 downTo 0).firstOrNull { writesRegister(steps[it], register) }
-        requireShape(
-            PATCH,
-            written != null && steps[written].opcode in NARROW_CONSTANTS &&
-                (steps[written] as NarrowLiteralInstruction).narrowLiteral == value,
-            "BasicText no longer sets $what as a constant before the call",
-        )
-        for (index in written!! + 1..at) method.requireNoJumpTo(index, "BasicText between $what and the call")
-    }
-    lastConstant(autoSize, 0, "a null auto size")
-    lastConstant(defaults, 1 shl slot, "the auto size as the only default")
+    val method = mutableOf(material)
+    fun written(register: Int, before: Int): Int? = (before - 1 downTo 0).firstOrNull { writesRegister(steps[it], register) }
+    // R8 loads the mask into a low local and moves it up to the call's registers.
+    val moved = written(start + sizedTypes.lastIndex, at)
+    val mask = moved?.takeIf { steps[it].opcode in NARROW_MOVES }
+        ?.let { written((steps[it] as TwoRegisterInstruction).registerB, it) } ?: moved
+    val handed = listOf(text, style, softWrap, autoSize).fold(0) { bits, register -> bits or (1 shl (register - start)) }
+    requireShape(
+        PATCH,
+        mask != null && steps[mask].opcode in NARROW_CONSTANTS && (steps[mask] as NarrowLiteralInstruction).narrowLiteral and handed == 0,
+        "Material's Text leaves BasicText's text, style, soft wrap or auto size to its defaults",
+    )
+    for (index in mask!! + 1..at) method.requireNoJumpTo(index, "Material's Text between the defaults and its BasicText")
 
     val sizes = classDefByOrNull(autoSizeType)
     val initializer = sizes?.methods?.singleOrNull { it.name == "<clinit>" }
@@ -518,10 +513,6 @@ internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
     }
     val maker = makers.only(PATCH, "the auto size companion's maker")
     requireShape(PATCH, maker.returnType == autoSizeType, "the auto size companion's maker answers another type")
-    val stepBased = classDefByStrings(STEP_BASED_NOTE, StringComparisonType.STARTS_WITH)
-        .filter { !it.type.startsWith(EXTENSION_ROOT) && autoSizeType in it.interfaces }
-        .distinctBy { it.type }
-        .only(PATCH, "Compose's step-based auto size")
     requireShape(
         PATCH,
         maker.instructionList().any {
@@ -530,16 +521,16 @@ internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
         "the auto size companion's maker doesn't make the step-based auto size",
     )
 
-    val live = plain.liveAcrossInjection(at) + setOf(text, style)
-    val free = (0 until minOf(plain.localRegisterCount(), 16)).filter { it !in live }
+    val live = material.liveAcrossInjection(at) + setOf(text, style)
+    val free = (0 until minOf(material.localRegisterCount(), 16)).filter { it !in live }
     val size = free.firstOrNull { it + 1 in free }
-    val scratch = size?.let { pair -> free.firstOrNull { it != pair && it != pair + 1 } }
-    requireShape(PATCH, size != null && scratch != null, "BasicText has no free locals for the auto size it asks about")
+    val scratch = size?.let { pair -> free.filter { it != pair && it != pair + 1 } }.orEmpty()
+    requireShape(PATCH, size != null && scratch.size >= 2, "Material's Text has no free locals for the auto size it asks about")
 
     return ReadableCountsPlan(
         FooterCountSite(countMethod, drawn, count),
         CountAutoSizeSite(
-            method, at, text, style, softWrap, autoSize, defaults, scratch!!, size!!,
+            method, at, text, style, softWrap, autoSize, mask, scratch[0], scratch[1], size!!,
             companion, companionRead.name, "${fontReads.definingClass}->${fontReads.name}()J", autoSizeType,
         ),
     )

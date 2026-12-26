@@ -7,6 +7,7 @@ import app.hushmessenger.patches.controls.CountedClass
 import app.hushmessenger.patches.controls.fixtureClass
 import app.hushmessenger.patches.controls.fixtureMethod
 import app.hushmessenger.patches.controls.hookId
+import app.hushmessenger.patches.controls.invokeArgs
 import app.hushmessenger.patches.controls.lifecycleApk
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -94,7 +95,44 @@ private fun registrationClass(owner: String = "LX/3Ua;", texts: List<String> = l
         ImmutableStringEncodedValue("com.google.android.gms"), null, null)))
 
 private fun supportedClasses(): List<ClassDef> =
-    listOf(fixtureClass("LX/1qi;", listOf(availabilityMethod())), providerClass(), registrationClass())
+    listOf(fixtureClass("LX/1qi;", listOf(availabilityMethod())), providerClass(), registrationClass()) + tokenCacheClasses()
+
+private const val TOKEN = "LX/1pQ;"
+private const val INSTANCE_ID = "Lcom/google/firebase/iid/FirebaseInstanceId;"
+
+/** 591's Firebase Instance ID token cache: the load naming the token class, the token's constructor, the check and the save. */
+private fun tokenCacheClasses(): List<ClassDef> = listOf(
+    fixtureClass(TOKEN, listOf(fixtureMethod("$TOKEN-><init>(Ljava/lang/String;Ljava/lang/String;J)V", """
+        invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+        iput-object p1, p0, $TOKEN->A01:Ljava/lang/String;
+        iput-object p2, p0, $TOKEN->A02:Ljava/lang/String;
+        iput-wide p3, p0, $TOKEN->A00:J
+        return-void
+    """.trimIndent(), 5, AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value))),
+    fixtureClass(INSTANCE_ID, listOf(
+        fixtureMethod("$INSTANCE_ID->A00(Ljava/lang/String;Ljava/lang/String;)$TOKEN", """
+            const-string v0, "appVersion"
+            const-string v0, "Failed to parse token: "
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(), 3, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
+        fixtureMethod("$INSTANCE_ID->A0A($TOKEN)Z", """
+            const-string v1, "348119500"
+            iget-object v0, p1, $TOKEN->A02:Ljava/lang/String;
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            return v0
+        """.trimIndent(), 4))),
+    fixtureClass("LX/5Fy;", listOf(fixtureMethod("LX/5Fy;->run()V", """
+        new-instance v0, Lorg/json/JSONObject;
+        invoke-direct {v0}, Lorg/json/JSONObject;-><init>()V
+        const-string v2, "348119500"
+        const-string v1, "appVersion"
+        invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+        const-string v1, "Failed to encode token: "
+        return-void
+    """.trimIndent(), 4))),
+)
 
 private fun xml(text: String): Document =
     DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(InputSource(StringReader(text.trimIndent())))
@@ -142,18 +180,25 @@ class GmsCoreSupportTest {
         val mark = fixtureClass(GMS_CORE_BUNDLED.substringBefore("->"), listOf(fixtureMethod(GMS_CORE_BUNDLED, "const/4 v0, 0x0\nreturn v0", 1,
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         val classes = supportedClasses() + mark + probe
-        withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
-            context.useClasses(classes.toSet())
-            probe.reset()
-            gmsCorePreflightPatch.execute(context)
-            gmsCoreSupportPatch.execute(context)
-            assertEquals(1, probe.listed, "the app was read for the plan more than once")
-            assertNull(plannedGmsCore)
-            val texts = context.classDefBy("LX/3Ua;").methods.single().implementation!!.instructions
-                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-            assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST"), texts)
-            val flipped = context.classDefBy(mark.type).methods.single().implementation!!.instructions.first()
-            assertEquals(1, (flipped as NarrowLiteralInstruction).narrowLiteral)
+        // microG-RE, whose names the extension is built with, so the vendor mark stays out of this run.
+        val option = gmsCoreSupportPatch.options[GMS_CORE_VENDOR_OPTION]
+        gmsCoreSupportPatch.options.set(GMS_CORE_VENDOR_OPTION, GMS_CORE_VENDOR)
+        try {
+            withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
+                context.useClasses(classes.toSet())
+                probe.reset()
+                gmsCorePreflightPatch.execute(context)
+                gmsCoreSupportPatch.execute(context)
+                assertEquals(1, probe.listed, "the app was read for the plan more than once")
+                assertNull(plannedGmsCore)
+                val texts = context.classDefBy("LX/3Ua;").methods.single().implementation!!.instructions
+                    .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST"), texts)
+                val flipped = context.classDefBy(mark.type).methods.single().implementation!!.instructions.first()
+                assertEquals(1, (flipped as NarrowLiteralInstruction).narrowLiteral)
+            }
+        } finally {
+            option.reset()
         }
     }
 
@@ -264,6 +309,46 @@ class GmsCoreSupportTest {
         }
     }
 
+    /**
+     * #423: the MicroG option starts on Morphe MicroG 8.0, which MicroG's stable releases are since 2026-12-25, and every
+     * rewritten name and the extension's mark say app.morphe.
+     */
+    @Test fun theMicroGOptionStartsOnMorpheMicroGAndCarriesItThroughEveryEdit(@TempDir temporary: Path) {
+        val gmsCore = GMS_CORE_BUNDLED.substringBefore("->")
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val mark = fixtureClass(gmsCore, listOf(fixtureMethod(GMS_CORE_BUNDLED, "const/4 v0, 0x0\nreturn v0", 1, flags),
+            fixtureMethod(GMS_CORE_VENDOR_MARK, "const-string v0, \"$GMS_CORE_VENDOR\"\nreturn-object v0", 1, flags)))
+        val classes = supportedClasses() + mark
+        val option = gmsCoreSupportPatch.options[GMS_CORE_VENDOR_OPTION]
+        option.reset()
+        assertEquals(MORPHE_MICROG_VENDOR, option.value)
+        try {
+            withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
+                context.useClasses(classes.toSet())
+                gmsCorePreflightPatch.execute(context)
+                gmsCoreSupportPatch.execute(context)
+                val texts = context.classDefBy("LX/3Ua;").methods.single().implementation!!.instructions
+                    .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                assertEquals(listOf("app.morphe.android.c2dm.intent.REGISTER", "app.morphe.iid.TOKEN_REQUEST"), texts)
+                val vendor = context.classDefBy(gmsCore).methods.single { it.hookId() == GMS_CORE_VENDOR_MARK }
+                    .implementation!!.instructions.first()
+                assertEquals(MORPHE_MICROG_VENDOR, ((vendor as ReferenceInstruction).reference as StringReference).string)
+            }
+        } finally {
+            option.reset()
+        }
+        // The manifest takes the same vendor, and one already pointed at either MicroG isn't rerouted again.
+        val document = xml(MANIFEST)
+        rerouteManifestToGmsCore(document, MORPHE_MICROG_VENDOR)
+        val names = document.elements("*").flatMap { element -> (0 until element.attributes.length).map { element.attributes.item(it).nodeValue } }
+        for (name in listOf("app.morphe.android.c2dm.permission.RECEIVE", "app.morphe.android.c2dm.intent.RECEIVE", "app.morphe.android.gms",
+            "app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE")) assertContains(names, name)
+        assertTrue(names.none { it.startsWith("app.revanced.") }, document.text())
+        assertContains(assertFailsWith<PatchException> {
+            rerouteManifestToGmsCore(xml(MANIFEST.replace("com.facebook.katana", "app.morphe.android.gms")))
+        }.message!!, "already names app.morphe.android.gms")
+    }
+
     /** The check opens by asking the extension about microG-RE with its Context and returning that answer. */
     private fun assertAsksTheExtension(answered: List<Instruction>, contextRegister: Int) {
         assertEquals(Opcode.INVOKE_STATIC_RANGE, answered[0].opcode)
@@ -278,6 +363,40 @@ class GmsCoreSupportTest {
 
     private fun Instruction.called() = ((this as ReferenceInstruction).reference as MethodReference).let {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}"
+    }
+
+    /**
+     * #423: a push token works only with the MicroG install that gave it out, so Firebase's token cache saves and checks
+     * its version through the extension, which adds MicroG's install time. No index or register moves.
+     */
+    @Test fun firebasesTokenCacheAsksTheExtensionWhichMicroGGaveTheToken(@TempDir temporary: Path) {
+        val plan = planGmsCore(supportedClasses())
+        assertEquals(listOf(0, 1, 2), plan.tokenSave.registers)
+        assertEquals(listOf("$INSTANCE_ID->A0A" to listOf(1, 0)),
+            plan.tokenChecks.map { "${it.method.definingClass}->${it.method.name}" to it.registers })
+        val mark = fixtureClass(GMS_CORE_BUNDLED.substringBefore("->"), listOf(fixtureMethod(GMS_CORE_BUNDLED, "const/4 v0, 0x0\nreturn v0", 1,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+        val classes = supportedClasses() + mark
+        val option = gmsCoreSupportPatch.options[GMS_CORE_VENDOR_OPTION]
+        gmsCoreSupportPatch.options.set(GMS_CORE_VENDOR_OPTION, GMS_CORE_VENDOR)
+        try {
+            withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
+                context.useClasses(classes.toSet())
+                gmsCorePreflightPatch.execute(context)
+                gmsCoreSupportPatch.execute(context)
+                val save = context.classDefBy("LX/5Fy;").methods.single().implementation!!.instructions.toList()
+                val check = context.classDefBy(INSTANCE_ID).methods.single { it.name == "A0A" }.implementation!!.instructions.toList()
+                assertEquals(7, save.size)
+                assertEquals(GMS_CORE_PUT_TOKEN_VERSION to listOf(0, 1, 2), save[plan.tokenSave.index].called() to save[plan.tokenSave.index].invokeArgs())
+                assertEquals(GMS_CORE_TOKEN_VERSION_CURRENT to listOf(1, 0), check[2].called() to check[2].invokeArgs())
+                assertEquals(Opcode.MOVE_RESULT, check[3].opcode)
+            }
+        } finally {
+            option.reset()
+        }
+        // Without the load, nothing names the token class, so the plan refuses.
+        assertContains(assertFailsWith<PatchException> { planGmsCore(supportedClasses().filter { it.type != INSTANCE_ID }) }.message!!,
+            "push token load has 0 matches")
     }
 
     @Test fun refusesWhenMessengerStopsAskingForATokenTheOldWay() {

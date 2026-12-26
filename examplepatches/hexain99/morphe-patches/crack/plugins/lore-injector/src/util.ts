@@ -9,7 +9,7 @@ export function simpleHash(text: string): string {
   return h.toString(36);
 }
 
-/** Length in code points, the unit Crack's 2,000-character input limit counts in. */
+/** Length in code points, the unit the userscript counts Crack's 2,000-character input limit in. */
 export function charLen(text: string): number {
   return Array.from(text).length;
 }

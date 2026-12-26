@@ -5,13 +5,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
+import dev.cobalt.coat.javabridge.CobaltJavaScriptAndroidObject;
 import dev.cobalt.coat.javabridge.CobaltJavaScriptInterface;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Java-to-JavaScript bridge registered on Chrobalt's JavascriptInjectorImpl as `window.PatchLabTV`.
+ * Implements CobaltJavaScriptAndroidObject to match Cobalt's native bridge contract exactly.
  */
-public final class PatchLabTvJsInterface {
+public final class PatchLabTvJsInterface implements CobaltJavaScriptAndroidObject {
+    public static final String INTERFACE_NAME = "PatchLabTV";
     private static final String TAG = "PatchLabTV";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -20,6 +23,11 @@ public final class PatchLabTvJsInterface {
     public static final AtomicInteger sbSkippedCount = new AtomicInteger(0);
     public static final AtomicInteger rydLoadedCount = new AtomicInteger(0);
     public static final AtomicInteger deArrowAppliedCount = new AtomicInteger(0);
+
+    @Override
+    public String getJavaScriptInterfaceName() {
+        return INTERFACE_NAME;
+    }
 
     @CobaltJavaScriptInterface
     public String getConfigJson() {
@@ -63,7 +71,7 @@ public final class PatchLabTvJsInterface {
             @Override
             public void run() {
                 Activity act = PatchLabTvRuntime.getActiveActivity();
-                if (act != null && !act.isFinishing()) {
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                     PatchLabTvSettingsDialog.show(act);
                 }
             }
@@ -77,7 +85,7 @@ public final class PatchLabTvJsInterface {
             @Override
             public void run() {
                 Activity act = PatchLabTvRuntime.getActiveActivity();
-                if (act != null && !act.isFinishing()) {
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                     Toast.makeText(act, message, Toast.LENGTH_SHORT).show();
                 }
             }
@@ -96,6 +104,9 @@ public final class PatchLabTvJsInterface {
             + "\"rydLookups\":" + PatchLabTvHttp.rydLookups.get() + ","
             + "\"deArrowLookups\":" + PatchLabTvHttp.deArrowLookups.get() + ","
             + "\"codecMode\":\"" + PatchLabTvPrefs.getCodecMode() + "\","
+            + "\"lowRam\":" + PatchLabTvPrefs.isEffectiveLowRam(null) + ","
+            + "\"bridgeDisabled\":" + PatchLabTvPrefs.isBridgeAutoDisabled() + ","
+            + "\"evalDisabled\":" + PatchLabTvPrefs.isEvalAutoDisabled() + ","
             + "\"experimental\":true,"
             + "\"hostVersion\":\"" + PatchLabTvPrefs.getHostVersion() + "\""
             + "}";

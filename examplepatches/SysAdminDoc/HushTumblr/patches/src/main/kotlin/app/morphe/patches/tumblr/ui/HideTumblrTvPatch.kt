@@ -18,6 +18,7 @@ import app.morphe.patches.tumblr.misc.settings.settingsPatch
  * Turns on the extension's claims on TUMBLR_TV_MOBILE_NAV, which RootActivity reads when it lists
  * the bottom bar's tabs, and TUMBLR_TV_ONBOARDING_REDIRECT, which sends a new account to Tumblr TV
  * after sign-up. The feature switch hook then answers off for both while the switch is on.
+ * Tumblr 47.7.0.108 took the tab and both flags out of the app, so there the switch changes nothing.
  */
 @Suppress("unused")
 val hideTumblrTvPatch = bytecodePatch(

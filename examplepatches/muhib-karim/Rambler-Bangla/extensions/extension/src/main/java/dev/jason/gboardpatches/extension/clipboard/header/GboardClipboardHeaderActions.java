@@ -1,12 +1,14 @@
 package dev.jason.gboardpatches.extension.clipboard.header;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
 import java.lang.ref.WeakReference;
 import java.util.*;
 
@@ -19,11 +21,17 @@ public final class GboardClipboardHeaderActions {
     }
 
     public static final class Settings {
-        private final String selectLabel, emptyMessage; private final boolean excludePinned;
-        public Settings(String selectLabel, String emptyMessage, boolean excludePinned) { this.selectLabel = selectLabel; this.emptyMessage = emptyMessage; this.excludePinned = excludePinned; }
+        private final String selectLabel, emptyMessage, searchLabel; private final boolean excludePinned, selectAllEnabled;
+        public Settings(String selectLabel, String emptyMessage, boolean excludePinned) { this(selectLabel, emptyMessage, excludePinned, true, null); }
+        public Settings(String selectLabel, String emptyMessage, boolean excludePinned, boolean selectAllEnabled, String searchLabel) {
+            this.selectLabel = selectLabel; this.emptyMessage = emptyMessage; this.excludePinned = excludePinned;
+            this.selectAllEnabled = selectAllEnabled; this.searchLabel = searchLabel;
+        }
         public String selectLabel() { return selectLabel; } public String emptyMessage() { return emptyMessage; } public boolean excludePinned() { return excludePinned; }
-        @Override public boolean equals(Object o) { return o instanceof Settings v && excludePinned == v.excludePinned && Objects.equals(selectLabel, v.selectLabel) && Objects.equals(emptyMessage, v.emptyMessage); }
-        @Override public int hashCode() { return Objects.hash(selectLabel, emptyMessage, excludePinned); }
+        public boolean selectAllEnabled() { return selectAllEnabled; } public String searchLabel() { return searchLabel; }
+        @Override public boolean equals(Object o) { return o instanceof Settings v && excludePinned == v.excludePinned && selectAllEnabled == v.selectAllEnabled
+                && Objects.equals(selectLabel, v.selectLabel) && Objects.equals(emptyMessage, v.emptyMessage) && Objects.equals(searchLabel, v.searchLabel); }
+        @Override public int hashCode() { return Objects.hash(selectLabel, emptyMessage, excludePinned, selectAllEnabled, searchLabel); }
     }
 
     public interface Selection {
@@ -70,8 +78,8 @@ public final class GboardClipboardHeaderActions {
 
     private static final class Session implements View.OnAttachStateChangeListener {
         final WeakReference<Object> keyboard; final View header, anchor, recycler; final LinearLayout icons; final TextView label;
-        final ColorStateList fallbackTint; final Access access; final Selection selection; final Rect bounds = new Rect(); final int touchSlop;
-        ImageButton button; Settings settings; PopupWindow explanation; boolean active = true, gesture, cancelled, explainEmpty; float downX, downY;
+        final ColorStateList fallbackTint; final Access access; final Selection selection; final Rect bounds = new Rect(), searchBounds = new Rect(), gestureBounds = new Rect(); final int touchSlop;
+        ImageButton button, searchButton, gestureButton; Settings settings; PopupWindow explanation; boolean active = true, gesture, cancelled, explainEmpty; float downX, downY;
         final Runnable hideExplanation = () -> runCleanup(this::dismissExplanation);
 
         Session(Object kb, View h, LinearLayout ic, View an, TextView lbl, View rec, Access ac, Selection sel) {
@@ -88,9 +96,8 @@ public final class GboardClipboardHeaderActions {
         private static GradientDrawable ovalDrawable(int color) { GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(color); return d; }
         private ColorStateList textColors() { return label != null ? label.getTextColors() : fallbackTint; }
 
-        Settings availableSettings(Object owner) throws ReflectiveOperationException {
-            boolean editing; synchronized (EDITING) { editing = EDITING.containsKey(owner); }
-            if (!active || owner == null || !editing || !selection.usable()) return null;
+        Settings currentSettings(Object owner) throws ReflectiveOperationException {
+            if (!active || owner == null) return null;
             Settings cur = access.settings(header.getContext());
             return cur != null && access.isCurrent(owner, header) ? cur : null;
         }
@@ -98,25 +105,45 @@ public final class GboardClipboardHeaderActions {
         void update() {
             if (!active) return;
             try {
-                Object owner = keyboard.get(); Settings cur = availableSettings(owner);
-                boolean visible = cur != null, enabled = visible && selection.hasSelectableItems(owner, cur.excludePinned());
-                if (visible && button == null) createButton();
-                if (button == null) return;
-                if (visible) {
-                    if (!cur.equals(settings)) { dismissExplanation(); cancelTouch(null); }
-                    settings = cur; button.setAlpha(enabled ? 1f : 0.38f);
-                    button.setContentDescription(enabled ? settings.selectLabel() : settings.selectLabel() + "\n" + settings.emptyMessage());
-                    button.setTooltipText(enabled ? settings.selectLabel() : settings.emptyMessage());
-                    button.setImageTintList(textColors());
+                Object owner = keyboard.get(); Settings cur = currentSettings(owner);
+                if (cur == null) { hideButtons(); return; }
+                boolean searchable = cur.searchLabel() != null && !cur.searchLabel().isEmpty();
+                if (searchable && searchButton == null) createSearchButton();
+                if (searchButton != null) {
+                    searchButton.setContentDescription(cur.searchLabel());
+                    searchButton.setTooltipText(cur.searchLabel());
+                    searchButton.setImageTintList(textColors());
+                    searchButton.setVisibility(searchable ? View.VISIBLE : View.GONE);
                 }
-                button.setVisibility(visible ? View.VISIBLE : View.GONE); button.setEnabled(enabled);
-                if (!visible || enabled) dismissExplanation();
-                if (!visible) cancelTouch(null);
+                boolean editing; synchronized (EDITING) { editing = EDITING.containsKey(owner); }
+                boolean visible = editing && cur.selectAllEnabled() && selection.usable();
+                boolean enabled = visible && selection.hasSelectableItems(owner, cur.excludePinned());
+                if (visible && button == null) createButton();
+                if (button != null) {
+                    if (visible) {
+                        if (!cur.equals(settings)) { dismissExplanation(); cancelButtonTouch(); }
+                        settings = cur; button.setAlpha(enabled ? 1f : 0.38f);
+                        button.setContentDescription(enabled ? settings.selectLabel() : settings.selectLabel() + "\n" + settings.emptyMessage());
+                        button.setTooltipText(enabled ? settings.selectLabel() : settings.emptyMessage());
+                        button.setImageTintList(textColors());
+                    }
+                    button.setVisibility(visible ? View.VISIBLE : View.GONE); button.setEnabled(enabled);
+                    if (!visible || enabled) dismissExplanation();
+                    if (!visible) cancelButtonTouch();
+                }
             } catch (Throwable failure) { failSafely(failure); }
         }
 
+        private void hideButtons() {
+            if (button != null) button.setVisibility(View.GONE);
+            if (searchButton != null) searchButton.setVisibility(View.GONE);
+            dismissExplanation(); cancelTouch(null);
+        }
+
         private void failSafely(Throwable failure) {
-            reportSafely(failure); if (button != null) runCleanup(() -> button.setVisibility(View.GONE));
+            reportSafely(failure);
+            if (button != null) runCleanup(() -> button.setVisibility(View.GONE));
+            if (searchButton != null) runCleanup(() -> searchButton.setVisibility(View.GONE));
             runCleanup(this::dismissExplanation); runCleanup(() -> cancelTouch(null));
         }
 
@@ -140,11 +167,38 @@ public final class GboardClipboardHeaderActions {
             button = created; icons.addView(created, 0, params);
         }
 
+        void createSearchButton() {
+            Context ctx = header.getContext(); ImageButton created = new ImageButton(ctx);
+            float d = ctx.getResources().getDisplayMetrics().density;
+            created.setImageDrawable(GboardPatchesIcons.create(GboardPatchesIcons.SEARCH, Color.WHITE, d));
+            created.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int size = Math.round(48 * d), diam = anchor.getHeight() > 0 ? Math.min(size, anchor.getHeight()) : size;
+            int face = Math.min(diam, Math.round(36 * d)), glyph = Math.min(diam, Math.round(24 * d));
+            created.setPadding((size - glyph) / 2, (diam - glyph) / 2, (size - glyph) / 2, (diam - glyph) / 2);
+            created.setMinimumHeight(size);
+            int tint = (label != null ? label.getCurrentTextColor() : fallbackTint.getDefaultColor()) & 0x00ffffff;
+            created.setBackground(new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(tint | 0x33000000), ovalDrawable(tint | 0x18000000), ovalDrawable(Color.WHITE)),
+                    (size - face) / 2, (diam - face) / 2, (size - face) / 2, (diam - face) / 2));
+            created.setOnClickListener(view -> launchSearch());
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, diam); params.gravity = Gravity.CENTER_VERTICAL;
+            searchButton = created; icons.addView(created, 0, params);
+        }
+
+        void launchSearch() {
+            try {
+                Context ctx = header.getContext();
+                Intent intent = new Intent().setClassName(ctx.getPackageName(), GboardPatchesSettingsActivity.class.getName());
+                intent.putExtra(GboardPatchesSettingsActivity.EXTRA_CLIPBOARD_SEARCH, true);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                ctx.startActivity(intent);
+            } catch (Throwable failure) { failSafely(failure); }
+        }
+
         void performAction() {
             try {
                 Object owner = keyboard.get(); if (!header.isAttachedToWindow()) return;
-                Settings cur = availableSettings(owner);
-                if (cur != null && selection.hasSelectableItems(owner, cur.excludePinned())) { selection.selectAll(owner, cur.excludePinned()); update(); }
+                Settings cur = currentSettings(owner);
+                if (cur != null && cur.selectAllEnabled() && selection.hasSelectableItems(owner, cur.excludePinned())) { selection.selectAll(owner, cur.excludePinned()); update(); }
             } catch (Throwable failure) { failSafely(failure); }
         }
 
@@ -179,35 +233,58 @@ public final class GboardClipboardHeaderActions {
         private boolean dispatchTouch(MotionEvent event, int action) {
             if (action == MotionEvent.ACTION_DOWN) {
                 if (gesture) runCleanup(() -> cancelTouch(event));
-                gesture = false; cancelled = false;
-                if (button == null || !button.isShown()) return false;
-                bounds.set(0, 0, button.getWidth(), button.getHeight());
-                ((ViewGroup) header).offsetDescendantRectToMyCoords(button, bounds);
-                if (!bounds.contains((int) event.getX(), (int) event.getY())) return false;
-                update(); if (!button.isShown()) return false;
-                gesture = true; explainEmpty = !button.isEnabled(); downX = event.getX(); downY = event.getY();
+                gesture = false; cancelled = false; gestureButton = null;
+                int x = (int) event.getX(), y = (int) event.getY();
+                if (searchButton != null && searchButton.isShown()) {
+                    searchBounds.set(0, 0, searchButton.getWidth(), searchButton.getHeight());
+                    ((ViewGroup) header).offsetDescendantRectToMyCoords(searchButton, searchBounds);
+                    if (searchBounds.contains(x, y)) {
+                        gesture = true; gestureButton = searchButton; gestureBounds.set(searchBounds);
+                        explainEmpty = false; downX = event.getX(); downY = event.getY();
+                        forwardTouch(event);
+                    }
+                }
+                if (!gesture && button != null && button.isShown()) {
+                    bounds.set(0, 0, button.getWidth(), button.getHeight());
+                    ((ViewGroup) header).offsetDescendantRectToMyCoords(button, bounds);
+                    if (bounds.contains(x, y)) {
+                        update();
+                        if (button != null && button.isShown()) {
+                            gesture = true; gestureButton = button; gestureBounds.set(bounds);
+                            explainEmpty = !button.isEnabled(); downX = event.getX(); downY = event.getY();
+                            forwardTouch(event);
+                        }
+                    }
+                }
+                return gesture;
             }
-            if (!gesture) return false;
+            if (!gesture || gestureButton == null) return false;
             if (action == MotionEvent.ACTION_UP && !cancelled) update();
             if (explainEmpty && action == MotionEvent.ACTION_MOVE && (Math.abs(event.getX() - downX) > touchSlop || Math.abs(event.getY() - downY) > touchSlop)) cancelTouch(event);
-            if (!active || button == null || !button.isShown() || event.getPointerCount() > 1 || action == MotionEvent.ACTION_POINTER_DOWN) cancelTouch(event);
+            if (!active || gestureButton == null || !gestureButton.isShown() || event.getPointerCount() > 1 || action == MotionEvent.ACTION_POINTER_DOWN) cancelTouch(event);
             else if (!cancelled) {
-                MotionEvent local = MotionEvent.obtain(event); local.offsetLocation(-bounds.left, -bounds.top);
-                try { button.dispatchTouchEvent(local); } finally { local.recycle(); }
+                forwardTouch(event);
             }
-            if (action == MotionEvent.ACTION_UP && explainEmpty && !cancelled && button != null && button.isShown() && !button.isEnabled()) {
+            if (action == MotionEvent.ACTION_UP && explainEmpty && !cancelled && gestureButton != null && gestureButton.isShown() && !gestureButton.isEnabled()) {
                 try { showEmptyExplanation(); } catch (WindowManager.BadTokenException closed) { dismissExplanation(); }
             }
             return true;
         }
 
         void cancelTouch(MotionEvent source) {
-            if (!gesture || cancelled || button == null) return;
+            if (!gesture || cancelled || gestureButton == null) return;
             cancelled = true;
             MotionEvent cancel = source != null ? MotionEvent.obtain(source) : MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
             cancel.setAction(MotionEvent.ACTION_CANCEL);
-            try { button.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
+            try { gestureButton.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
         }
+
+        private void forwardTouch(MotionEvent event) {
+            MotionEvent local = MotionEvent.obtain(event); local.offsetLocation(-gestureBounds.left, -gestureBounds.top);
+            try { gestureButton.dispatchTouchEvent(local); } finally { local.recycle(); }
+        }
+
+        private void cancelButtonTouch() { if (gestureButton == button) cancelTouch(null); }
 
         public void onViewAttachedToWindow(View v) {
             if (!active) return;
@@ -225,6 +302,7 @@ public final class GboardClipboardHeaderActions {
             active = false; onViewDetachedFromWindow(header);
             runCleanup(() -> header.removeOnAttachStateChangeListener(this)); runCleanup(() -> recycler.removeOnAttachStateChangeListener(this));
             if (button != null) { runCleanup(() -> button.setOnClickListener(null)); runCleanup(() -> icons.removeView(button)); }
+            if (searchButton != null) { runCleanup(() -> searchButton.setOnClickListener(null)); runCleanup(() -> icons.removeView(searchButton)); }
         }
     }
 }

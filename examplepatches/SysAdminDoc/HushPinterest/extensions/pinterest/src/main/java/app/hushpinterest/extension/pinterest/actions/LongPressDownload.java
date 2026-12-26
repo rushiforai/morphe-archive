@@ -8,12 +8,15 @@ package app.hushpinterest.extension.pinterest.actions;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
@@ -73,8 +76,9 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  *
  * <p>Keep the long-press menu open (#48) changes what the lift that opened the round menu does when it
  * lands on no button: Pinterest closes the menu, and with the switch on it stays open for a tap.
- * {@link #menuTouch} runs ahead of the menu's own touch handling for that. The newer list closes
- * the Compose way and doesn't have it.
+ * {@link #menuTouch} runs ahead of the menu's own touch handling for that. The newer list has its
+ * own version in Pinterest, a group of the list's experiment, which {@code Experiments} answers
+ * when the list is picked and the switch is on.
  */
 public final class LongPressDownload {
     private LongPressDownload() {}
@@ -721,20 +725,84 @@ public final class LongPressDownload {
         return null;
     }
 
-    /** Back closes a menu a lift left open. Pinterest 14.45.0 opts out of back callbacks, so the key reaches the focused menu. */
+    /** Back closes a menu a lift left open. Pinterest 14.47.0 opts out of back callbacks, so the key reaches the focused menu. */
     private static final View.OnKeyListener BACK = (view, keyCode, event) -> {
         if (keyCode != KeyEvent.KEYCODE_BACK) return false;
         if (!kept || heldMenu.get() != view || !view.isShown()) {
             release();
             return false;
         }
-        if (event.getAction() == KeyEvent.ACTION_UP) {
-            release();
-            closeMenu(view, true);
-            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "kept long-press menu closed by Back");
-        }
+        if (event.getAction() == KeyEvent.ACTION_UP) closedByBack(view);
         return true;
     };
+
+    private static void closedByBack(View menu) {
+        release();
+        closeMenu(menu, true);
+        HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "kept long-press menu closed by Back");
+    }
+
+    /** The kept menu's back callback and the dispatcher of its window that has it, or null without one. */
+    private static Object backCallback;
+    private static WeakReference<Object> backDispatcher;
+
+    /**
+     * Registers Android 13's back callback beside {@link #BACK}. Android sends no Back key to an app
+     * that takes back callbacks, and drops this callback while Pinterest opts out of them, so one of
+     * the two hears each Back. The callback is a proxy and its type stays inside this guard and
+     * {@link #stopListeningForBack}'s, since older Android has no such type.
+     */
+    private static void listenForBack(ViewGroup group) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        try {
+            OnBackInvokedDispatcher dispatcher = group.findOnBackInvokedDispatcher();
+            if (dispatcher == null) return;
+            Object callback = Proxy.newProxyInstance(LongPressDownload.class.getClassLoader(),
+                    new Class<?>[]{OnBackInvokedCallback.class}, new BackCallback());
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, (OnBackInvokedCallback) callback);
+            backCallback = callback;
+            backDispatcher = new WeakReference<>(dispatcher);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "listen for Back", failure);
+        }
+    }
+
+    private static void stopListeningForBack() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backCallback == null) return;
+        try {
+            Object dispatcher = backDispatcher.get();
+            if (dispatcher != null) {
+                ((OnBackInvokedDispatcher) dispatcher).unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "stop listening for Back", failure);
+        } finally {
+            backCallback = null;
+            backDispatcher = null;
+        }
+    }
+
+    /** What the back callback does: closes the menu it was registered for, if that's still open. */
+    private static final class BackCallback implements InvocationHandler {
+        @Override public Object invoke(Object proxy, Method method, Object[] args) {
+            switch (method.getName()) {
+                case "equals": return args != null && args.length == 1 && proxy == args[0];
+                case "hashCode": return System.identityHashCode(proxy);
+                case "toString": return "Kept long-press menu back callback";
+                case "onBackInvoked": {
+                    try {
+                        View menu = heldMenu.get();
+                        if (kept && menu != null && menu.isShown()) closedByBack(menu);
+                        else release();
+                    } catch (Throwable failure) {
+                        HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "close kept long-press menu on Back", failure);
+                    }
+                    return null;
+                }
+                default: return null;
+            }
+        }
+    }
 
     private static void keep(ViewGroup group) {
         kept = true;
@@ -744,10 +812,12 @@ public final class LongPressDownload {
         group.setFocusableInTouchMode(true);
         group.setOnKeyListener(BACK);
         group.requestFocus();
+        listenForBack(group);
     }
 
     /** Lets go of a menu a lift left open, giving its focus back. Nothing to do for any other. */
     private static void release() {
+        stopListeningForBack();
         ViewGroup group = heldMenu.get();
         if (kept && group != null) {
             group.setOnKeyListener(null);

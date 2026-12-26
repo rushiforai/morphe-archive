@@ -31,7 +31,10 @@
 - Repatch the same stock YouTube 21.49.124 APK with Liquid Glass enabled using Manager 2.11.0-dev.6 / Patcher 2.9.0-dev.6. Check that APK encoding finishes, then open the runtime Liquid Glass row and test saved preferences, cancel/reset, EN/KO and disabled patch. No new Android strings/arrays or preference XML are added by the optional patch. If encoding still fails, capture the first incremental-encoder warning and complete patch log; do not delete startup animation files.
 
 ## v7.2 settings appearance
-- Open from the settings list and search with the keyboard visible; keyboard should hide. Test dark/light theme, large font, landscape and scroll, all four preset tiles, custom sliders, save/cancel/reset, unchanged save, and restart. Check no extra resource XML or resource IDs are added. Static preview is illustrative and should not create a rendering loop.
+- Open from the settings list and search with the keyboard visible; keyboard should hide. Test dark/light theme, large font, landscape and scroll, all four preset tiles, custom sliders, save/cancel/reset, unchanged save, and restart. Check no extra resource XML or resource IDs are added. The preview should not create a rendering loop.
+
+## v12.44 live preview in the settings
+- Open the Liquid Glass row. The preview shows the real glass over a drawn feed and stays at the top while the settings scroll. Tap each style and drag each Custom slider: the glass changes at once. Drag the preview up and down: the page moves and the glass bends it. Compare with the real bar after saving and restarting. Check dark/light theme, landscape (the preview scrolls with the settings there), the Liquid Glass switch off, cancel (nothing saved) and Android 12 or older (plain tinted bar). With Eco the real bar uses the backdrop of the app, so it can look slightly different.
 
 ## v7.3 pressed effect containment
 - Long-press first, middle and last tabs, then release or cancel; confirm no native pressed feedback extends outside the capsule. Verify icons, badges, outer shadow, system gesture handle, tab long-press actions, landscape/navigation rail and disabled Liquid Glass. Check both native and power-saver rendering. Confirm no new resource changes and no per-frame outline invalidation when geometry is unchanged.
@@ -217,3 +220,112 @@
 - Pause and resume a Short 5 times: every button of the top bar (sound, AI, search, more) has its circle from the first frame, in both states. Swipe to the next Short, open an image post, go to Home and back: no circle on a wrong or empty place, none in the Home top bar.
 - Temporary `SHORTS_DIAG` lines (at most 40 per process): `buttons=` with `targets=`, the tree of the first action button, `circles` with radius and opacity. Remove after the action button circles are confirmed.
 - RenderNext buttons (icon and label drawn by the button): like, comment, share and remix all have a circle of the same size, centred on the icon, not touching the label; none on the sound button. Like and unlike, swipe, clear screen, hidden labels. Accounts with the old layout: 38dp circles as before.
+
+## V12.30 Shorts buttons drawn in one view (RenderNext)
+- Side: like, comment, share, remix (also dislike) each have a 34dp circle centred on the icon, none on the sound picture, none on chips, channel or title. Like and unlike: the circle stays. Swipe quickly: circles move with the icons, none left behind. Shorts with hidden buttons or without sound.
+- Top: sound, AI, search, more have a 38dp circle, the arrow of the "Shorts" title has none; pause and resume 5 times. Home, Subscriptions and You: no circles in the top bar after Shorts.
+- Old layout (views per button): 38dp circles and ripple as before.
+- Temporary `SHORTS_DIAG`: `top`, `side` and `circles` lines, at most 15 each. `nobounds` or an empty image list explains a missing circle.
+
+## V12.31 Shorts circles like the reference picture
+- All Shorts circles (side, top bar, image posts): one even gray film and one thin even rim, no diagonal shine. Icons readable on white and on black video.
+- "Shorts video glass" on: the video behind the circles is only seen as soft colors, no pattern of dots, follows the video. Off: even film only.
+- Top: sound, AI, search, more, and the back arrow of Shorts opened from the feed. No circle on the arrow of the "Shorts" title. Home top bar unchanged.
+- Temporary `SHORTS_DIAG top` line: `element` or `toolbar` is the header found; `none` lists what is shown at its place with the view ids.
+
+## V12.32 Shorts top bar after Home
+- Start the app on Home, then open Shorts: sound, AI, search and more have a 38dp circle in the first second. Also: start directly on Shorts, Home > Shorts > Home > Shorts, Short opened from the feed.
+- Home, Subscriptions, You and search pages: no circles in the top bar.
+- `SHORTS_DIAG top toolbar` with the Litho cells (`bg=ButtonBackground`) is the correct result.
+
+## V12.33 player button glass
+- Portrait and fullscreen, bright and dark video: play, previous, next, time, fullscreen and quick action buttons show the video bent at the edge, a thin rim brightest at the top left, icons readable on white video.
+- The glass follows the moving video while the controls are shown, fades with them, and shows no picture of the previous video. Buttons over the black bars in fullscreen have no hole. Press feedback as before.
+- "Player button glass" off (restart): the buttons look as in the app. Battery saver on: rim only. DRM video: rim only.
+- Prerelease with the official "Liquid glass" player buttons on: the official glass is drawn, not both.
+- logcat: one `v12.33 player glass active` line, no `player glass off`. Heat and stutter with the controls held open.
+
+## V12.33.1 player glass while paused
+- Fullscreen: pause, wait 5 seconds, zoom the video to fill and back, seek while paused: within about a second the glass shows the video that is behind it, at the right place. Same with "play for under a second, then pause".
+- While paused with the controls shown the glass does not flicker. Hide the controls: no more copies. `v12.33 player video not copied` in logcat means the video could not be copied, then only the rim is drawn.
+- `SHORTS_DIAG` is removed; the earlier sections that name it no longer apply.
+
+## V12.34 player glass measured from the iOS photo
+- Next to a straight edge in the video, a round button shows the edge curled into an island near its side; text behind a pill appears upside down in its upper half. Rim bright at the top and bottom, nearly gone at the sides.
+- White video: icons and the time still readable. Dark video: the glass is not brighter than about 10% above black. No shimmer at the rim while the video moves.
+
+## V12.35 clear player glass
+- Fullscreen, controls shown: play, previous and next are a little lighter than the video around them, not gray. Time, chapter and quick action pills are about as bright as the darkened video beside them, not milky. The bright line of the like pill is as white as that of the play button.
+- A button that is half over the black bar has no bright line where the video ends.
+- White video: icons and the time still readable. Vivid video: the colors in the glass are not grayed.
+- Touch play, next and fullscreen: the ripple shows as light and fades out. "Button background opacity" at 60%: the glass is darker. "Player overlay opacity" at 0%: the bottom pills are as bright as the undarkened video.
+- Controls fade in and out: no dark disc flashes before the glass. The rims of the quick actions disappear with their pills. Portrait and fullscreen, rotate while the controls are shown.
+- logcat: one line `v12.35 player glass active; ... shade=app 0 60 60` (the darkness of the app's layers in percent). `shade=usual` means the layers were not found, then a measured curve is used.
+
+## V12.36 clear player glass, dark layers read the right way round
+- Fullscreen, controls shown: play, previous and next have the same lightness at their top and bottom, a little lighter than the video around them. The like pill is about as dark as the video beside it. (V12.35: the buttons got darker toward their bottom and the pills were milky.)
+- Text in the video behind the play button can still be made out, and is bent near the rim. While the video plays, small text behind the glass does not flicker.
+- logcat, once for each size of the video: `v12.36 player glass active; copy=960x540 ... shade=app 62 27 1 27 62`, the darkness in percent at the top, 1/4, middle, 3/4 and bottom of the video. The middle must be the smallest number.
+- Pause, wait until the controls hide, touch the video: the glass is right within about a quarter of a second, also in portrait.
+- No stutter and no heat while the controls are shown for long: the copy is four times as large as in V12.35.
+
+## V12.37 player glass that moves with the video
+Look at it moving, with a screen recording. Screenshots cannot show what was wrong in V12.36.
+- Fullscreen, controls shown over a video with movement: something that passes a button moves in the glass at the same moment as beside it. No lag, no jumps, also with a 60 fps video and at another playback speed.
+- Touch the video: the icons fade in and the glass bulges out of the video within about a third of a second. No dark disc and no second faint picture of the video before it. As the controls hide, the glass flattens again.
+- Hold play, previous, next and fullscreen: the button grows a little, lights up from the finger, and swings back once. The click works as before. A button with no free space around it only lights up (`room=0` in logcat).
+- Pause: the glass stays still. Seek while paused: the new picture is there within a second. Another video, miniplayer, rotate, portrait: no picture of an earlier video.
+- "Remove animations" in the Android settings: the glass is there at once and does not swell. Battery saver and DRM video: rim only, as before.
+- logcat, after 2 seconds with the controls shown: `v12.37 player glass follows the video; pictures/s=24.0 copy=5ms behind=0/48`. pictures/s is the frame rate of the video, or half of it for 50 and 60 fps if a copy takes over 6 ms. behind is how many of 48 pictures came too late. `timed` in its place: the frames of the player are not followed, which is wrong for normal videos.
+- logcat, for the first two touches: `v12.37 player button pressed; room=.. swell=..%`. None: the app does not mark its buttons as pressed.
+- Heat and stutter with the controls held open for two minutes: the video is copied for each of its frames now, up to 60 times a second instead of about 13.
+
+## V12.38 bottom bar while the miniplayer is closed
+- Home with the miniplayer: close it with X, and by dragging it down. The bar and its glass stay where they are. Before, YouTube put the bar 180 px below its place at once and slid it in again within about 0.25 seconds (`BAR_DIAG` log of V12.35: `PivotBar ty=180` right before `WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED`).
+- The maximized and the fullscreen player still hide the bar, and it comes back with the miniplayer. Hiding the bar by scrolling still works.
+- Prerelease with official 2.8.0-dev.6 or later: the official patch does the same, nothing of ours is changed there.
+
+## V12.39 player glass as on iOS over the same video
+- Fullscreen, controls shown: the whole video is darker, also in the middle (about 70% of its lightness), and evenly so together with YouTube's own layers at the top and the bottom. As the controls hide, all of it is as light as before again. Nothing dark stays: next video, miniplayer, rotate, close the player, lock and unlock.
+- Play over text: the text is clear in the middle of the button and bent like petals toward its rim. Previous and next over a plain bright wall are lighter than the wall beside them. The icons are readable on white video.
+- Hold play: the whole button lights up, most near the finger, brightest right after the touch. It fades out within about half a second.
+- As the controls fade out, no gray disc is seen in the place of a button.
+- "Player overlay opacity" of the official settings at 50%: the middle is about half as much darker. At 0%: the video is not darker, and the glass is a bit darker than white video, as in V12.37.
+- logcat, once for each size of the video, about half a second after the controls: `v12.39 player glass active; ... shade=app 62 43 31 43 62`. The middle was 1 before. `player dusk off`: an error, the middle is not made darker.
+- Heat and stutter as in V12.37. The darker layer is drawn in the window of the app, only when it changes.
+
+## V12.40 player glass in portrait
+- Portrait player, controls shown, bright video: play, previous and next are about as light as the video around them or lighter, not a gray disc. The icons are readable on white video. Fullscreen looks as in V12.39.
+- logcat in portrait: `v12.40 player glass active; ... shade=app 62 43 23 5 0`. The app has a single layer there, from the top down, and no layer of ours is added.
+- `BAR_DIAG` is removed; the earlier sections that name it no longer apply. The bar still stays in place as the miniplayer is closed.
+
+## V12.41 the glass is there with the icons
+- Touch the video, in portrait and fullscreen, playing and paused: each button appears as glass together with its icon, no icon without glass first. A slow playback of a recording shows the ring from the first few frames on.
+- The video is not clearly seen twice in the buttons while they fade in. As they hide, the glass flattens as before, without a dark disc.
+
+## V12.42 the glass of Apple's player, as large as on an iPhone
+- Fullscreen, controls shown over a colorful video: the glass of play is about a fifth of the width of a phone held upright (76dp), previous and next 54dp. All three are full circles, never cut off by a straight line, also as they appear, disappear and are touched. They do not touch each other. The icons and what a touch does are as before.
+- The colors in the glass are a bit brighter and stronger than beside it. Its edge is one thin light, brightest above left and below right, nearly gone in between. No dark line and no shadow. The time, chapter, fullscreen and quick action pills have the same edge.
+- Touch the video: the glass is there with the icon, a bit too large, and settles within about half a second. It is not a gray disc at first. As the controls hide it gets larger and thinner.
+- Hold play: the whole glass lights up and grows by 8%, then swings back once.
+- Portrait player and a small player (split screen): the larger circles do not cover the title, the seek bar or each other.
+- Video that cannot be copied (DRM), battery saver: the black circles are as large as the glass and have the soft edge.
+- logcat, for the first two touches: `v12.42 player button pressed; glass=228 in 168x168 240x240 .. swell=8%`: the size of the glass, then of the button and of the layouts it is in. Needed if a circle is cut off.
+- Heat and stutter as in V12.37: the video is copied as before, but the three circles are 1.8 times as large to draw.
+
+## Stable entries in the changelog of dev (2026-12-25)
+- After a Stable build `CHANGELOG.md` of dev has the new Stable entry, in the order of the versions, and its own entries are as before. A build of main without a bundle change publishes no Release but still adds what is missing.
+- Manager with Prereleases turned on: the newest Stable version is in the history, the older Stable ones below it. Dev builds are listed only above the newest Stable one, as with the official patches. An app patched with an older version shows its update.
+- A dev build that runs while a Stable entry is added is still published. With any other new commit on dev it is skipped as stale.
+
+## V12.43 glass at the top of the player, smaller glass above the page
+- Portrait, player above the page: the glass of previous, play and next is as large as the circles of the app (56dp and 40dp). Full screen in landscape: 76dp and 54dp as in V12.42. Turning the phone changes the size without a leftover of the old one.
+- Minimize, cast, captions and settings have a glass circle of 36dp around the icon, also after the captions are turned on or off and after a cast device appears. The icon does not move. The autoplay switch has no circle.
+- A touch on a button at the top lights up the glass and swells it, and is still handled by the app. Buttons moved to the top in the settings have the circle too. A hidden button leaves no empty circle.
+- `v12.43 glass at the top of the player off` in logcat: the circles could not be added, the app draws the buttons as before.
+
+## V12.45 less work for the glass of the player buttons
+- The glass looks as before in portrait and in full screen: small text behind a button does not break or flicker, and the glass is there from the first moment the buttons are seen, also the first time after the app starts.
+- logcat: `v12.43 player glass active; copy=640x360` in portrait and `copy=768x432` in full screen (16:9), and `v12.45 player glass follows the video; pictures/s=... copy=...ms`, with up to about 30 pictures a second. Before: 960x540, 29 pictures/s, 7 to 8 ms.
+- `v12.45 only buttons at the top are left; the video is not copied for them`: the app left a button such as cast alone. The video was copied all the time before that.
+- Slides or a still picture: the glass follows a change within a tenth of a second.

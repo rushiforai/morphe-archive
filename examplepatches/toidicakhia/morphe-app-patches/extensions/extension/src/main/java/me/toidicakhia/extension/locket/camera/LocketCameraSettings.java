@@ -87,9 +87,10 @@ public final class LocketCameraSettings {
                 }
             }
 
-            if (!paused && LocketSettings.PHOTO_RESOLUTION.isApplied() && values[6] != null) {
-                Object capped = capResolution(values[6]);
-                if (capped != null && capped != values[6]) {
+            // photoResolution is null unless the camera config sets one, and stock then uses the full sensor.
+            if (!paused && LocketSettings.PHOTO_RESOLUTION.isApplied() && values[6] == null) {
+                Object capped = findResolution(fields.get(6).getType(), 1920, 1440);
+                if (capped != null) {
                     values[6] = capped;
                     changed = true;
                     // 🐉 camera-settings-3d82ca
@@ -137,32 +138,24 @@ public final class LocketCameraSettings {
         }
     }
 
-    private static Object capResolution(Object resolution) {
+    private static Object findResolution(Class<?> type, int width, int height) {
         try {
-            Class<?> type = resolution.getClass();
-            int width = dimension(type, resolution, "a");
-            int height = dimension(type, resolution, "b");
-            if (width <= 0 || height <= 0 || Math.max(width, height) <= 1920) {
-                return resolution;
-            }
             Object[] constants = type.getEnumConstants();
             if (constants == null) {
-                return resolution;
+                return null;
             }
+            Field a = type.getDeclaredField("a");
+            Field b = type.getDeclaredField("b");
+            a.setAccessible(true);
+            b.setAccessible(true);
             for (Object candidate : constants) {
-                if (dimension(type, candidate, "a") == 1920 && dimension(type, candidate, "b") == 1440) {
+                // l62 stores the sides as char and short; getInt widens both.
+                if (a.getInt(candidate) == width && b.getInt(candidate) == height) {
                     return candidate;
                 }
             }
-            return resolution;
         } catch (Throwable ignored) {
-            return null;
         }
-    }
-
-    private static int dimension(Class<?> type, Object instance, String fieldName) throws Exception {
-        Field field = type.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return ((Number) field.get(instance)).intValue();
+        return null;
     }
 }

@@ -621,6 +621,97 @@ final class BackendInstaller {
                                         });
                             }
 
+                            @Override
+                            public void deleteMessage(
+                                    final String conversationId, final long sequenceNumber,
+                                    final boolean forAll,
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                if (conversationId == null || conversationId.isEmpty()
+                                        || sequenceNumber <= 0L) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            "invalid_delete_args"));
+                                    return;
+                                }
+                                try {
+                                    org.json.JSONArray ids = new org.json.JSONArray();
+                                    ids.put(String.valueOf(sequenceNumber));
+                                    org.json.JSONObject vars = new org.json.JSONObject();
+                                    vars.put("sequence_ids", ids);
+                                    vars.put("conversation_id", conversationId);
+                                    vars.put("delete_message_action",
+                                            forAll ? "DeleteForAll" : "DeleteForSelf");
+                                    vars.put("action_signatures", org.json.JSONObject.NULL);
+                                    runXChatMutation("deleteMessage", "xchat_delete_messages",
+                                            vars, callback);
+                                } catch (Throwable t) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                                }
+                            }
+
+                            @Override
+                            public void deleteConversation(
+                                    final String conversationId,
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                if (conversationId == null || conversationId.isEmpty()) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            "invalid_conversation_id"));
+                                    return;
+                                }
+                                try {
+                                    org.json.JSONObject vars = new org.json.JSONObject();
+                                    vars.put("conversation_id", conversationId);
+                                    vars.put("action_signatures", org.json.JSONObject.NULL);
+                                    runXChatMutation("deleteConversation",
+                                            "xchat_delete_conversation", vars, callback);
+                                } catch (Throwable t) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                                }
+                            }
+
+                            @Override
+                            public void leaveGroup(
+                                    final String conversationId,
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                if (conversationId == null || conversationId.isEmpty()) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            "invalid_conversation_id"));
+                                    return;
+                                }
+                                final long uid = HarpyAccount.readActiveUserId(
+                                        HarpyAccount.getAppContext());
+                                if (uid <= 0L) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.AUTH,
+                                            "no_active_user"));
+                                    return;
+                                }
+                                try {
+                                    org.json.JSONArray ids = new org.json.JSONArray();
+                                    ids.put(String.valueOf(uid));
+                                    org.json.JSONObject vars = new org.json.JSONObject();
+                                    vars.put("conversation_id", conversationId);
+                                    vars.put("user_ids", ids);
+                                    vars.put("action_signatures", org.json.JSONObject.NULL);
+                                    vars.put("group_key_rotation_data", org.json.JSONObject.NULL);
+                                    runXChatMutation("removeFromGroup",
+                                            "xchat_remove_group_members", vars, callback);
+                                } catch (Throwable t) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                                }
+                            }
+
                             private XChatBridge.BoolCallback boolAdapter(
                                     final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback,
                                     final String fallbackErr) {
@@ -639,5 +730,39 @@ final class BackendInstaller {
                                 };
                             }
                         }));
+    }
+
+    private static void runXChatMutation(
+            final String opKey, final String fieldName, final org.json.JSONObject vars,
+            final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+        final long uid = HarpyAccount.readActiveUserId(HarpyAccount.getAppContext());
+        app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine.runBackground(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine.HttpJsonResult res =
+                                    app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine.executeGraphqlPost(
+                                            uid, opKey, vars);
+                            boolean ok = res.ok && app.ra1nify.f4t.extension.twitter.stock.TwitterJsonParser
+                                    .isXChatMutationOk(res.json, fieldName);
+                            if (ok) {
+                                app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine
+                                        .postSuccess(callback, Boolean.TRUE);
+                            } else {
+                                app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine.postError(
+                                        callback,
+                                        app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine
+                                                .toBackendError(res));
+                            }
+                        } catch (Throwable t) {
+                            app.ra1nify.f4t.extension.twitter.stock.StockHttpJsonEngine.postError(
+                                    callback,
+                                    app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                        }
+                    }
+                });
     }
 }

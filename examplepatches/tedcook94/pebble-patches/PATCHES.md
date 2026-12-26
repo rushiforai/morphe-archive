@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.3** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Patch | Details |
 |---|---|
-| **GmsCore support** | Uses GmsCore (MicroG-RE) instead of Google Play services, so maps and Google sign-in keep working after patching. Requires GmsCore. Disables Wear OS support. |
+| **GmsCore support** | Uses GmsCore (Morphe MicroG) instead of Google Play services, so maps and Google sign-in keep working after patching. Requires Morphe MicroG 8.0.0 or later. Disables Wear OS support. |
 | **Pebble support** | Adds scoring on Pebble smartwatches. Requires the UDisc Pebble watchapp and the Pebble phone app.<br><sub>Options: Open watchapp when a round starts</sub> |
 
 ---

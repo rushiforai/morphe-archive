@@ -178,36 +178,4 @@ final class SourceReadingWindows {
         for (int i = from; i <= to; i++) end = Math.max(end, words.get(i).end);
         return new RebuildSource.TimedWindow(from, to, words.get(from).start, end);
     }
-
-    /** The page speaking at {@code time}, or null; {@code pages} is in source order. */
-    static RebuildSource.TimedWindow at(List<RebuildSource.TimedWindow> pages, long time) {
-        int low = 0, high = pages.size() - 1;
-        while (low <= high) {
-            int mid = (low + high) >>> 1;
-            RebuildSource.TimedWindow page = pages.get(mid);
-            if (time < page.start) high = mid - 1;
-            else if (time >= page.end) low = mid + 1;
-            else return page;
-        }
-        return null;
-    }
-
-    /** The page that starts first after {@code time}, or null. */
-    static RebuildSource.TimedWindow after(List<RebuildSource.TimedWindow> pages, long time) {
-        int low = 0, high = pages.size() - 1, found = -1;
-        while (low <= high) {
-            int mid = (low + high) >>> 1;
-            if (pages.get(mid).start > time) {
-                found = mid;
-                high = mid - 1;
-            } else low = mid + 1;
-        }
-        return found < 0 ? null : pages.get(found);
-    }
-
-    static RebuildSource.TimedWindow before(List<RebuildSource.TimedWindow> pages, long time) {
-        RebuildSource.TimedWindow next = after(pages, time);
-        int index = next == null ? pages.size() : pages.indexOf(next);
-        return index > 0 ? pages.get(index - 1) : null;
-    }
 }

@@ -1,0 +1,43 @@
+name: Android Patch Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'morphe-patch/**'
+      - '.github/workflows/android-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: morphe-patch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          SDK_MANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "${SDK_MANAGER}" --licenses >/dev/null || true
+          "${SDK_MANAGER}" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Build patch bundle
+        run: gradle buildAndroid --no-daemon --stacktrace

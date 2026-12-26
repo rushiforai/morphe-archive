@@ -67,7 +67,7 @@
   --m-on: #f4f6fc; --m-on-var: rgba(236,240,252,.82); --m-outline: rgba(255,255,255,.32); --m-outline-var: rgba(255,255,255,.16);
   --m-primary: #9fcaff; --m-on-primary: #05213f; --m-primary-c: rgba(120,170,255,.22); --m-on-primary-c: #dcebff; --m-secondary-c: rgba(255,255,255,.12);
   --lk-grey: rgba(28,28,38,.9); --lk-veil: rgba(28,28,38,.84); --r-l: 22px; --r-li: 24px;
-  background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 0; background-repeat: no-repeat;
+  background-color: var(--page, var(--g-bg)); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 0; background-repeat: no-repeat;
 }
 /* only the two boxes that paint the backdrop get its place: set on .app, every one of its ~650 elements took the
    new value and was styled again each time the top bar hid or came back, in the middle of a swipe (Nov 26) */
@@ -83,12 +83,12 @@
    one bar taller than itself, that slides by the bar's height as the bar hides: a composited move, nothing
    is painted again, and the layer is only as big as the preview area */
 .theme-glass .stick { background: none; box-shadow: none; overflow: clip; }
-.theme-glass .stick::before { content: ""; position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: calc(100% + var(--abh, 56px)); pointer-events: none;
-  background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-repeat: no-repeat;
+.theme-glass .stick::before { --page: inherit; content: ""; position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: calc(100% + var(--abh, 56px)); pointer-events: none;
+  background-color: var(--page, var(--g-bg)); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-repeat: no-repeat;
   background-position: calc(-1 * var(--g-art-x, 0px)) calc(-1 * var(--g-art-top, 0px));
   translate: 0 calc(-1 * var(--abh, 56px)); transition: translate 260ms var(--ease); }
 .theme-glass .app.barhidden .stick::before { translate: 0 0; }
-html.inapp .phone.theme-glass #picker, html.inapp:is(.peekback, .cardgrow) .phone.theme-glass .editor { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
+html.inapp .phone.theme-glass #picker, html.inapp:is(.peekback, .cardgrow) .phone.theme-glass .editor { background-color: var(--page, var(--g-bg)); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
 /* the screen menu is 15% darker than the editor, so its cards and words stand out:
    a black veil over its backdrop (in the app) or its glass (on the web) */
 html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--g-menu-veil), var(--g-menu-veil)), var(--g-bg-img); background-size: 100% 100%, var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 0, 0 calc(-1 * var(--g-art-y, 0px)); }

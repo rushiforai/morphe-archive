@@ -37,6 +37,13 @@ Save your switches and list choices to a file, with your muted words and colors.
 Settings exported, but the app holding it blocked the check.	Pengaturan diekspor, tetapi aplikasi penyimpannya menolak pemeriksaan.
 The file's app is too slow. Nothing was changed.	Aplikasi file itu terlalu lambat. Tidak ada yang diubah.
 The app with the last settings file hasn't answered. Try later.	Aplikasi file pengaturan terakhir belum merespons. Coba lagi nanti.
+# context: A switch's name, on the page with Export settings
+Keep a backup file	Simpan file cadangan
+Pick a file once, and HushPinterest saves your settings to it again a few seconds after you change one. It holds what Export settings saves, so you can import it after a reinstall. If the file can't be written, this turns itself off and tells you.	Pilih file sekali, lalu HushPinterest menyimpan ulang pengaturanmu ke file itu beberapa detik setelah kamu mengubahnya. Isinya sama dengan yang disimpan Ekspor pengaturan, jadi bisa kamu impor setelah memasang ulang. Jika file tidak bisa ditulis, opsi ini mati sendiri dan memberi tahumu.
+Backup file saved. It updates when you change a setting.	File cadangan disimpan. Diperbarui saat kamu mengubah pengaturan.
+# context: A message shown once, when a switch has turned itself off. It names that switch
+Couldn't update the backup file, so Keep a backup file is off.	File cadangan gagal diperbarui, jadi Simpan file cadangan dimatikan.
+That app can't keep a backup file. Pick a place on this phone.	Aplikasi itu tidak bisa menyimpan cadangan. Pilih tempat di ponsel ini.
 The file's app is too slow. Check the file before you use it.	Aplikasi file itu terlalu lambat. Periksa file sebelum memakainya.
 Delete %1$s from %2$s, then tap Resume again.	Hapus %1$s dari %2$s, lalu ketuk Lanjutkan lagi.
 Settings file saved but reads back wrong. Save it as a new file.	File pengaturan disimpan, tetapi isinya tidak cocok. Simpan sebagai file baru.
@@ -184,7 +191,7 @@ Interface	Antarmuka
 Hide shopping and product pins	Sembunyikan belanja dan Pin produk
 # context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
 Hide Paid link pins	Sembunyikan Pin "Tautan berbayar"
-Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Menyembunyikan pin produk, cerita belanja, papan toko milik orang lain, dan Shop the look di bawah pin. Papan milik Anda sendiri dan tautan kunjungan pin tetap ada.
+Hides product pins, shopping stories, other people's shop boards, Shop the look under pins and a Deal Board tab on Home. Your own boards and a pin's Visit button stay.	Menyembunyikan pin produk, cerita belanja, papan toko milik orang lain, Shop the look di bawah pin, dan tab papan promo di Beranda. Papan milik Anda sendiri dan tautan kunjungan pin tetap ada.
 # context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
 Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	Menghapus pin berlabel "Tautan berbayar", yang tautannya menghasilkan uang bagi pembuatnya, dari feed beranda, pencarian, pin terkait, dan papan orang lain. Pin milik Anda sendiri tetap ada.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
@@ -212,6 +219,8 @@ Pinterest's original signature is added to the app	Tanda tangan asli Pinterest d
 GmsCore support	Dukungan GmsCore
 Google sign-in and push notifications go through microG-RE instead of Google Play services, so microG-RE has to stay installed. Set when patching. Patch again without it to go back.	Masuk dengan Google dan notifikasi push melewati microG-RE, bukan Google Play services, jadi microG-RE harus tetap terpasang. Diatur saat menambal. Tambal ulang tanpanya untuk kembali.
 Google sign-in and push notifications go through microG-RE	Masuk dengan Google dan notifikasi push melewati microG-RE
+# context: Both are version names, MicroG 7 and MicroG 8. GmsCore support is a patch name and stays in English
+This build uses %1$s, but this phone only has %2$s, so Google sign-in and push notifications don't work. Install %1$s, or patch again and pick %2$s in GmsCore support's options.	Versi ini memakai %1$s, tetapi ponsel ini hanya punya %2$s, jadi masuk dengan Google dan notifikasi push tidak berfungsi. Instal %1$s, atau tambal ulang dan pilih %2$s di opsi GmsCore support.
 Change package name	Ubah nama paket
 This copy runs as %1$s, so it installs beside Pinterest with its own sign-in. Set when patching.	Salinan ini berjalan sebagai %1$s, jadi terpasang di samping Pinterest dengan login sendiri. Diatur saat menambal.
 This copy has its own package name, so it installs beside Pinterest	Salinan ini punya nama paket sendiri, jadi terpasang di samping Pinterest
@@ -288,6 +297,9 @@ Turns off the soft tap you hear when you tap Save on a pin or pick a board to sa
 Custom splash logo	Logo pembuka khusus
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Menampilkan logo yang dipilih saat menambal di layar yang kamu lihat saat Pinterest dimulai, bukan logo Pinterest. Android 13 dan yang lebih baru. Tampil mulai dari pembukaan berikutnya.
 Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Menampilkan logo yang kamu pilih saat menambal di layar yang kamu lihat saat Pinterest dimulai. Logo ini bagian dari versi ini, jadi tetap bisa muncul meski ini dimatikan. Untuk mengembalikan logo Pinterest, tambal ulang tanpa memilih logo.
+# context: Interface switch right under Custom splash logo. Around Christmas Pinterest plays a full-screen holiday animation as it opens. "Home" is Pinterest's Home tab.
+Hide holiday animation	Sembunyikan animasi liburan
+Skips the seasonal animation Pinterest plays when it opens, so the app goes straight to Home. Pinterest's own logo stays. The change shows the next time Pinterest starts.	Melewati animasi musiman yang diputar Pinterest saat dibuka, jadi aplikasi langsung ke Beranda. Logo Pinterest tetap ada. Perubahan terlihat saat Pinterest dimulai berikutnya.
 Disable update nag	Sembunyikan pemberitahuan pembaruan
 Download pin	Unduh Pin
 Share pin	Bagikan Pin
@@ -473,16 +485,43 @@ New downloads wait for an unmetered network, usually home Wi-Fi. Metered Wi-Fi a
 No downloads while roaming	Jangan mengunduh saat roaming
 New downloads avoid roaming data. They wait for Wi-Fi or your home mobile network. Queued downloads keep their original rule.	Unduhan baru menghindari data roaming. Unduhan menunggu Wi-Fi atau jaringan seluler asal Anda. Unduhan dalam antrean tetap memakai aturan awalnya.
 Only the 32 most recent downloads and selection results are listed. Saved files are kept.	Hanya 32 unduhan dan hasil pilihan terbaru yang ditampilkan. File yang tersimpan tetap disimpan.
+# context: The choice Download pin opens on a pin that has several pictures or videos to swipe through: save the one on screen (This picture, or This video when it's a video), or every one of them. %d is how many there are, always 2 or more.
+This picture	Gambar ini
+This video	Video ini
+All of them (%d)	Semuanya (%d)
 # context: Download board, a row in a board's own menu and its switch on the Pin actions page.
+# context: A small dialog counts the pins while the rest of the board loads, and Stop loading ends that early.
+# context: In the line about Pinterest's list, %1$d is the pins it gave and %2$d the pins it says the board has.
 Download board	Unduh papan
-Downloads up to 500 loaded pins, skipping those in Download history. Needs Download pins on. Scroll the board to load more.	Mengunduh hingga 500 pin yang dimuat, melewati yang ada di Riwayat unduhan. Unduh Pin harus aktif. Gulir papan untuk memuat lebih banyak.
+Loads the whole board, then downloads up to 5,000 pins, skipping those in Download history. Needs Download pins on.	Memuat seluruh papan, lalu mengunduh hingga 5.000 Pin, melewati yang ada di Riwayat unduhan. Unduh Pin harus aktif.
 Skipped because they're already in Download history: %d	Dilewati karena sudah ada di Riwayat unduhan: %d
-Only the pins Pinterest has loaded for this board so far are included, up to %d. To include more, scroll further down the board first.	Hanya Pin yang sejauh ini sudah dimuat Pinterest untuk papan ini yang disertakan, maksimal %d. Untuk menyertakan lebih banyak, gulir papan lebih jauh ke bawah dulu.
-This board's pins haven't loaded yet. Scroll it and try again.	Pin dari papan ini belum dimuat. Gulir papan, lalu coba lagi.
+Loading the rest of this board. One pin loaded so far.	Memuat sisa papan ini. Satu Pin dimuat sejauh ini.
+Loading the rest of this board. %1$d pins loaded so far.	Memuat sisa papan ini. %1$d Pin dimuat sejauh ini.
+Stop loading	Hentikan pemuatan
+The one pin Pinterest lists for this board is included.	Satu-satunya Pin yang ditampilkan Pinterest untuk papan ini disertakan.
+All %1$d pins Pinterest lists for this board are included.	Semua %1$d Pin yang ditampilkan Pinterest untuk papan ini disertakan.
+Pinterest's list for this board ended at %1$d of its %2$d pins. If the board has sections, open each one first to include its pins.	Daftar Pinterest untuk papan ini berakhir di %1$d dari %2$d Pin. Jika papan ini punya bagian, buka setiap bagian dulu agar Pin-nya disertakan.
+Only the first %d pins loaded for this board are included, the most one download takes.	Hanya %d Pin pertama yang dimuat untuk papan ini yang disertakan, jumlah maksimal untuk satu unduhan.
+The whole board didn't load, so only the pins loaded so far are included.	Papan tidak dimuat seluruhnya, jadi hanya Pin yang sudah dimuat sejauh ini yang disertakan.
+No pins loaded from this board. Open it again and try once more.	Tidak ada Pin yang dimuat dari papan ini. Buka lagi, lalu coba sekali lagi.
 Every pin loaded from this board is already in Download history.	Semua Pin yang dimuat dari papan ini sudah ada di Riwayat unduhan.
 Couldn't start the board download. Try again from its menu.	Tidak dapat memulai unduhan papan. Coba lagi dari menunya.
 board menus	menu papan
 loaded board pins	Pin papan yang dimuat
+# context: Board folders, a switch under Download board on the Pin actions page. With it on, a board's pins go into a folder named after the board, inside the folder downloads go to. The last line is on the progress dialog of a board download, and %s is that folder, such as Download/Recipes.
+Board folders	Folder per papan
+Puts each board's pins in a folder with the board's name, inside your download folder. Needs Download board on.	Menaruh Pin setiap papan di folder dengan nama papannya, di dalam folder unduhanmu. Unduh papan harus aktif.
+The files go to %s.	File disimpan ke %s.
+# context: Shuffle boards, a switch under Download board on the Pin actions page, and the row it adds to a board's own menu. The row reads Shuffle, and then Original order once the pins are shuffled. The four sentences after them are short messages shown after the row is tapped. The last line names the row in a list of what this build covers.
+Shuffle boards	Acak papan
+Adds Shuffle to a board's menu to mix up the pins loaded so far. The same row then reads Original order and puts them back. Nothing changes on Pinterest.	Menambahkan Acak ke menu papan untuk mengacak Pin yang sudah dimuat. Baris yang sama lalu bernama Urutan asli dan mengembalikannya. Tidak ada yang berubah di Pinterest.
+Shuffle	Acak
+Original order	Urutan asli
+Shuffled the pins loaded so far.	Pin yang sudah dimuat telah diacak.
+The pins are back in the board's order.	Pin kembali ke urutan papan.
+This board is still loading. Try again in a moment.	Papan ini masih dimuat. Coba lagi sebentar lagi.
+This board has no pins to shuffle yet.	Papan ini belum punya Pin untuk diacak.
+Shuffle in board menus	Acak di menu papan
 # context: Long-press download, a button added to the round menu a held pin opens, and its switch on the Pin actions page.
 Long-press download	Unduh dengan tekan lama
 Adds Download to a grid pin's long-press menu. Slide onto it and release. Needs Download pins on.	Menambahkan Unduh ke menu tekan lama pin di kisi. Geser ke sana lalu lepaskan. Unduh Pin harus aktif.
@@ -547,6 +586,9 @@ Refine your recommendations	Persempit rekomendasi Anda
 AI content	Konten AI
 Autoplay videos on cellular data	Otomatis putar video di jaringan seluler
 Turned off, videos don't start on their own on cellular data. Pinterest may still load some of a video ahead of time.	Jika dimatikan, video tidak diputar sendiri saat memakai data seluler. Pinterest mungkin tetap memuat sebagian video lebih dulu.
+# context: Pinterest's own name for this setting (settings_social_permissions_autoplay_wifi_title), next to the cellular one
+Autoplay videos on Wi-Fi	Putar otomatis video dengan wifi
+Turned off, videos don't start on their own on Wi-Fi. Pinterest may still load some of a video ahead of time.	Jika dimatikan, video tidak diputar sendiri saat memakai Wi-Fi. Pinterest mungkin tetap memuat sebagian video lebih dulu.
 Social permissions	Izin fitur sosial
 In Pinterest: %1$s	Di Pinterest: %1$s
 Pick a download folder	Pilih folder unduhan
@@ -583,7 +625,7 @@ Bookmarks file (HTML)	File bookmark (HTML)
 Imports into browsers and bookmark apps.	Bisa diimpor ke browser dan aplikasi bookmark.
 JSON file	File JSON
 Keeps every detail, for other tools.	Menyimpan semua detail, untuk alat lain.
-This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, of the kind chosen. Pins further down the board aren't in it.	Daftar ini hanya berisi Pin dari jenis yang dipilih yang sudah dimuat Pinterest untuk papan saat daftar disimpan, maksimal %d. Pin yang lebih bawah di papan tidak ada di dalamnya.
+This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. Pins that hadn't, such as those in a section that wasn't opened, aren't in it.	Daftar ini berisi Pin dari jenis yang dipilih yang sudah dimuat untuk papan saat daftar disimpan, maksimal %d. Pin yang belum dimuat, seperti Pin di bagian yang tidak dibuka, tidak ada di dalamnya.
 This list has only the pins chosen from those on screen when it was saved.	Daftar ini hanya berisi Pin yang dipilih dari Pin di layar saat daftar disimpan.
 A source link is "missing" when the pin had none, and "omitted" when it couldn't be kept exactly as given, such as a link with tracking details or one to a private network.	Tautan sumber bernilai "missing" jika Pin tidak punya tautan, dan "omitted" jika tautan tidak bisa disimpan persis seperti aslinya, misalnya tautan dengan data pelacakan atau tautan ke jaringan pribadi.
 HushPinterest closed with the picker open. Pick and save again.	HushPinterest tertutup saat pemilih terbuka. Pilih lalu simpan lagi.
@@ -697,12 +739,14 @@ Hides pins whose title or description has a word or phrase you add here. None ye
 Hiding pins that mention %1$d word or phrase. Tap to change the list.	Menyembunyikan pin yang menyebut %1$d kata atau frasa. Ketuk untuk mengubah daftar.
 # context: the same line for any other number of entries
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	Menyembunyikan pin yang menyebut salah satu dari %1$d kata atau frasa. Ketuk untuk mengubah daftar.
-# context: example shown in the empty Muted words box: two everyday words or phrases in this language, separated by a comma
-cake, wedding dress	kue, gaun pengantin
+# context: example shown in the empty Muted words box: two everyday words or phrases in this language and a website, separated by commas. Keep example.com
+cake, wedding dress, example.com	kue, gaun pengantin, example.com
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Tulis setiap kata atau frasa di barisnya sendiri atau setelah koma. Hingga %1$d, masing-masing hingga %2$d karakter. Huruf besar tidak berpengaruh, dan hanya kata utuh yang dihitung.
 # context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
 Add @username to hide the pins that account saves or makes too.	Tambahkan @namapengguna untuk juga menyembunyikan pin yang disimpan atau dibuat akun itu.
+# context: the last sentence in the Muted words dialog, after the @username one. A website is typed as its address, like example.com, which stays as it is; "it" is that website
+Add a website, like example.com, to hide the pins that link to it too.	Tambahkan situs web, seperti example.com, untuk juga menyembunyikan pin yang menautkan ke situs itu.
 # context: button in the Muted words box that saves the list
 Save	Simpan
 # context: button in the Muted words box that empties the list at once
@@ -775,7 +819,13 @@ Full screen	Layar penuh
 Pinterest's own height	Tinggi bawaan Pinterest
 Save right away	Langsung simpan
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Saat kamu menyimpan dari pin yang dibuka, Pinterest menunggu sebentar setelah kamu mengetuk papan sebelum menyimpan. Jika ini aktif, pin langsung disimpan dan lembar langsung ditutup. Jika gagal, kamu tetap diberi tahu.
-Install microG-RE to use Google sign-in.	Instal microG-RE untuk masuk dengan Google.
+# context: a switch under Save right away. Pinterest has a search field in its Save to sheet, the list of your boards, and shows it only to some accounts; the switch turns it on.
+Board search box	Kotak pencarian papan
+Adds Pinterest's own search box to the Save to sheet, so you can find a board by typing its name. Pinterest shows it once you have more than 10 boards. The change shows the next time you save a pin.	Menambahkan kotak pencarian Pinterest ke lembar Simpan agar kamu bisa menemukan papan dengan mengetik namanya. Pinterest menampilkannya jika kamu punya lebih dari 10 papan. Perubahannya terlihat saat kamu menyimpan pin berikutnya.
+# context: %s is a version name, MicroG 7 or MicroG 8, and stays as it is
+Install %s to use Google sign-in.	Instal %s untuk masuk dengan Google.
+# context: Both are version names, MicroG 7 and MicroG 8. The phone has the second one only
+Install %1$s. This build can't use %2$s.	Instal %1$s. Versi ini tidak bisa memakai %2$s.
 Turn on microG-RE to use Google sign-in.	Aktifkan microG-RE untuk masuk dengan Google.
 microG-RE didn't answer. Open it, then try again.	microG-RE tidak merespons. Buka lalu coba lagi.
 This build sends Google sign-in to microG-RE. Add your Google account in microG-RE first. If your phone limits background apps, let microG-RE start on its own.	Versi ini meneruskan proses masuk dengan Google ke microG-RE. Tambahkan dulu akun Google kamu di microG-RE. Jika ponselmu membatasi aplikasi latar belakang, izinkan microG-RE berjalan sendiri.
@@ -790,6 +840,9 @@ Save and download	Simpan dan unduh
 # context: an Interface switch that removes Pinterest's AI Assistant from the search page, boards and pins; "Assistant" is that feature's name
 Hide Assistant	Sembunyikan Asisten
 Takes Pinterest's AI Assistant out of search, boards and pins. Search works as usual. The change shows the next time the screen updates.	Menghapus Asisten AI Pinterest dari pencarian, papan, dan pin. Pencarian tetap berfungsi seperti biasa. Perubahan terlihat saat layar diperbarui berikutnya.
+# context: a switch under Hide Assistant. On some pins Pinterest shows a box labeled "AI TIP" with a sentence or two its AI wrote; the switch leaves that box out.
+Hide AI tips on pins	Sembunyikan tips AI di pin
+Leaves out the box marked AI tip that Pinterest's AI writes on some pins you open. Only some accounts get it. The change shows on the next pin you open.	Menghilangkan kotak bertanda tips AI yang ditulis AI Pinterest di sebagian pin yang kamu buka. Hanya sebagian akun yang mendapatkannya. Perubahan terlihat di pin berikutnya yang kamu buka.
 # context: a Feed switch from the Filter feed patch. It takes pins the person has already saved to a board out of their home feed only; boards still show them, and the switch under it covers search. The title is also the name of that part of the patch in the build report.
 Hide pins you've already saved	Sembunyikan pin yang sudah disimpan
 Takes pins you've saved out of your home feed. Your boards still show them.	Menghapus pin yang sudah Anda simpan dari beranda. Papan Anda tetap menampilkannya.
@@ -854,6 +907,7 @@ Leaves the Updates section out of your Inbox, and Pinterest doesn't load it. You
 saved pins in search	pin tersimpan di pencarian
 saved pins in More to explore	pin tersimpan di "Lainnya untuk dijelajahi"
 Shop the look under pins	Shop the look di bawah pin
+the Deal Board tab on Home	tab papan promo di Beranda
 Back leaves Home right away	Kembali langsung keluar dari Beranda
 When you've scrolled down Home, Back leaves Pinterest instead of jumping to the top and loading new pins first.	Saat Anda sudah menggulir ke bawah di Beranda, Kembali keluar dari Pinterest alih-alih melompat ke atas dan memuat pin baru dulu.
 Hide download toasts	Sembunyikan notifikasi unduhan
@@ -862,6 +916,9 @@ Black toasts	Notifikasi hitam
 In dark mode, paints the messages Pinterest pops up, such as the one after you save or download a pin, pure black. Light mode stays as it is. The change shows on the next message.	Dalam mode gelap, membuat pesan yang muncul dari Pinterest, seperti setelah menyimpan atau mengunduh pin, menjadi hitam pekat. Mode terang tetap seperti semula. Perubahan terlihat pada pesan berikutnya.
 Hide Home tabs	Sembunyikan tab Beranda
 Takes the row of tabs, All and your board names, off the top of Home. The change shows the next time Home updates.	Menghapus deretan tab, Semua dan nama papan Anda, dari bagian atas Beranda. Perubahan terlihat saat Beranda diperbarui berikutnya.
+# context: a switch on the Interface page, before Second Search tap opens the keyboard. Pinterest is trying a layout on some accounts with the search bar at the bottom of the screen and fewer buttons in the bottom bar; the switch goes back to the usual layout.
+Search bar at the top	Bilah pencarian di atas
+Some accounts have the search bar at the bottom of the screen, where the keyboard can cover it. This puts it back at the top and brings back the usual bottom bar. Restart Pinterest to see the change.	Di sebagian akun, bilah pencarian ada di bagian bawah layar dan bisa tertutup keyboard. Ini mengembalikannya ke atas dan memunculkan lagi bilah bawah yang biasa. Mulai ulang Pinterest untuk melihat perubahannya.
 Blank Search page	Halaman Cari kosong
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Hanya menyisakan bilah pencarian di halaman Cari, tanpa apa pun di bawahnya. Pencarian berfungsi seperti biasa. Perubahan terlihat saat halaman diperbarui berikutnya.
 Second Search tap opens the keyboard	Ketuk Cari kedua kali membuka keyboard
@@ -909,7 +966,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Sembunyikan judul dan deskripsi pin
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Menghapus judul dan deskripsi di bawah pin yang Anda buka. Bilah suka dan komentar tetap ada, begitu juga tanggal posting dan ukuran gambar jika diaktifkan. Perubahan terlihat pada pin berikutnya yang Anda buka.
 Show image size	Tampilkan ukuran gambar
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Menampilkan ukuran gambar di bawahnya saat Anda membuka pin, di samping tanggal posting jika diaktifkan. Pilih isinya di baris berikutnya. Ukuran dibaca dari salinan terbesar yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya, kecuali Anda memilih file asli yang disimpan unduhan. Video tidak menampilkan apa pun. Perubahan terlihat pada pin berikutnya yang Anda buka.
+Shows a picture's size and file type under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Menampilkan ukuran dan jenis file gambar di bawahnya saat Anda membuka pin, di samping tanggal posting jika diaktifkan. Pilih isinya di baris berikutnya. Ukuran dibaca dari salinan terbesar yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya, kecuali Anda memilih file asli yang disimpan unduhan. Video tidak menampilkan apa pun. Perubahan terlihat pada pin berikutnya yang Anda buka.
 Hide blue highlight ring	Sembunyikan cincin sorotan biru
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Menghentikan cincin biru tebal yang digambar Pinterest di atas tombol seperti Simpan untuk menunjukkan sebuah fitur.
@@ -1146,6 +1203,17 @@ Pinterest doesn't allow changed versions of its app. So far we haven't seen any 
 Got it	Mengerti
 # context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
 Pinterest can see this.	Pinterest dapat melihat ini.
+# context: a switch on the Privacy page under Hide advertising ID, shown from Android 13. Android's recent apps screen (the overview of open apps) shows a picture of each app's last screen; the switch leaves Pinterest's out
+Hide recent apps preview	Sembunyikan pratinjau di aplikasi terbaru
+Keeps Pinterest's picture off Android's recent apps screen, so the boards and searches you had open don't show there. Screenshots still work. The change shows the next time you leave Pinterest.	Menjaga gambar Pinterest tidak muncul di layar aplikasi terbaru Android, jadi papan dan pencarian yang terbuka tidak terlihat di sana. Tangkapan layar tetap berfungsi. Perubahan terlihat saat kamu keluar dari Pinterest berikutnya.
+# context: a button in the Switches Pinterest can see list, shown once a change there waits for Pinterest to restart; it restarts Pinterest
+Restart Pinterest	Mulai ulang Pinterest
+# context: a button in the Switches Pinterest can see list that turns off every switch in it that's on, with Undo after
+Turn them all off	Matikan semua
+The switches Pinterest can see are off.	Sakelar yang bisa dilihat Pinterest sudah mati.
+# context: a row at the end of the Privacy page and the title of the list it opens: every switch marked with the red ! (the ones that change what the app tells Pinterest), each ticked while it's on
+Switches Pinterest can see	Sakelar yang bisa dilihat Pinterest
+Every switch with the red ! in one list, ticked while it's on. Turn them off here one at a time or all at once.	Semua sakelar dengan tanda ! merah dalam satu daftar, dicentang selama aktif. Matikan di sini satu per satu atau sekaligus.
 # context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
 # context: the button under search while that list shows, back to the category cards
@@ -1185,14 +1253,17 @@ Tap to apply changes	Ketuk untuk menerapkan perubahan
 Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
 # context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
 Your color	Warna Anda
-# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+# context: a switch and a choice on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
 Hide See more and See less in the long-press menu	Sembunyikan Lihat lebih banyak dan Lihat lebih sedikit di menu tekan lama
 Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Mengeluarkan hati dan mata dicoret dari menu tekan lama pin di kisi.
-Long-press menu as a list	Menu tekan lama sebagai daftar
-Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Menekan lama pin di kisi membuka daftar tombol bernama milik Pinterest, bukan menu bundar. Biarkan menu tekan lama tetap terbuka hanya berlaku di menu bundar.
+Long-press menu	Menu tekan lama
+%s. Picks which menu opens when you long-press a grid pin, Pinterest's round one or its list of named buttons. Keep the long-press menu open works only on the round one.	%s. Menentukan menu yang terbuka saat kamu menekan lama pin di kisi, menu bundar Pinterest atau daftar tombol bernama miliknya. Biarkan menu tekan lama tetap terbuka hanya berlaku di menu bundar.
+# context: the other two choices of the Long-press menu row (#69), beside "Pinterest's choice". Round menu is Pinterest's circle of icon buttons around your finger; List of buttons is its other menu, a column of buttons with names. The picked one also starts the row's description, before a period.
+Round menu	Menu bundar
+List of buttons	Daftar tombol
 # context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
 hiding See more and See less in the long-press menu	menyembunyikan Lihat lebih banyak dan Lihat lebih sedikit di menu tekan lama
-the long-press menu as a list	menu tekan lama sebagai daftar
+the long-press menu choice	pilihan menu tekan lama
 # context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
 %1$d choice will change.	%1$d pilihan akan berubah.
 # context: the same for any other number

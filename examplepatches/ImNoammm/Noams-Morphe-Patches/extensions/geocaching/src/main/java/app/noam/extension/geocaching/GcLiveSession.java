@@ -47,6 +47,15 @@ public final class GcLiveSession {
 
     private GcLiveSession() {}
 
+    /** Google gives its sign-in only to the app as Geocaching signed it, so a patched one never gets it. */
+    public static void googleSignInFailed(android.app.Activity activity, Exception failure) {
+        Utils.logError("Google sign-in failed: " + failure.getClass().getName(), failure);
+        if (!GcOfflineListUi.isOnline() || !failure.getClass().getSimpleName().contains("Cancel")) return;
+        Utils.showDialog(activity, "Google sign-in doesn't work here",
+            "Google refuses it in patched apps. Sign in with your geocaching.com username and password instead.",
+            null, null, "OK", null, null, null);
+    }
+
     /**
      * Called as the app sends its own username/password sign-in: geocaching.com takes the same
      * account, so the website session can sign in with it without asking.

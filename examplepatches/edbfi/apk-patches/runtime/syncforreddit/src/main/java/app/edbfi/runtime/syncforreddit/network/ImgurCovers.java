@@ -54,6 +54,6 @@ public final class ImgurCovers extends LookedUpPreview {
     /** The thumbnail of the album's cover. */
     @Override
     protected String image(String album, Http.Transport transport) throws Exception {
-        return ImgurAlbums.thumbnail(ImgurAlbums.cover(album, ImgurAlbums.over(transport, clientId, TIMEOUT_MS)), "m");
+        return ImgurAlbums.thumbnail(ImgurAlbums.cover(album, ImgurAlbums.over(transport, clientId, TIMEOUT_MS, ImgurAlbums.MAX_REPLY_BYTES)), "m");
     }
 }

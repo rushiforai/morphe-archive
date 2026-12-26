@@ -221,6 +221,10 @@
 # article WebViewClient's onPageFinished.
 -keep class semicoloncolonel.mobilestream.extension.cbsnews.ArticleAdHider { public static *; }
 
+# The Athletic — "Skip ads". withoutAds() is called only from injected smali
+# where the article page is passed to its WebView.
+-keep class semicoloncolonel.mobilestream.extension.theathletic.ArticlePage { public static *; }
+
 # ABC News — "Mask live ad breaks". Called only from injected smali in
 # BreakEventProcessor and ComponentActivity.onCreate.
 -keep class semicoloncolonel.mobilestream.extension.abcnews.LiveBreakMask { public static *; }
@@ -464,6 +468,12 @@
 # C-SPAN Now — "Skip cookies". rejectAll() and rejectAndSuppress() are called
 # only from injected smali in the app's OneTrust download callback.
 -keep class semicoloncolonel.mobilestream.extension.cspan.CookieConsent { public static *; }
+
+# The New York Times — "Skip ads". Called only from injected smali in the
+# constructor of the web page configuration.
+-keep class semicoloncolonel.mobilestream.extension.nytimes.ads.PageAds {
+    public static *** *(...);
+}
 
 # The New York Times — "Library pass reminder". maybeRemind(), onGatewayShown()
 # and recordLevel() are called only from injected smali (BaseAppCompatActivity

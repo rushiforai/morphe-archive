@@ -3,7 +3,7 @@ package app.morphe.patches.googlephotos.misc.engine
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
-import app.morphe.patches.googlephotos.misc.flags.SkottieFontLoaderDispatcherFingerprint
+import app.morphe.patches.googlephotos.misc.flags.SkottieFontLoaderDispatcherClassFingerprint
 import app.morphe.patches.googlephotos.misc.flags.SkottieFontUriResolverFingerprint
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
@@ -54,7 +54,14 @@ internal val storyFontsPatch = bytecodePatch {
             }
         }
 
-        val methodLoaderQ = SkottieFontLoaderDispatcherFingerprint.methodOrNull
+        // Safe lookup: 8.4.0+ refactored the 8-param dispatcher into coroutine methods.
+        val methodLoaderQ =
+            SkottieFontLoaderDispatcherClassFingerprint.classDefOrNull?.methods?.firstOrNull { method ->
+                method.parameterTypes.size == 8 &&
+                    method.parameterTypes[0] == "Landroid/content/Context;" &&
+                    method.parameterTypes.any { it.contains("ConcurrentHashMap") } &&
+                    method.returnType != "V"
+            }
         if (methodLoaderQ != null) {
             val mutableClassQ = mutableClassDefBy(methodLoaderQ.definingClass)
             val mutableMethodQ = mutableClassQ.findMutableMethodOf(methodLoaderQ)

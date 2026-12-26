@@ -7,11 +7,16 @@ package app.zaxor.extension.zalo.chat;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
@@ -36,9 +41,48 @@ public final class ConversationMenuRegistry {
 
     private static final int SLIDE_TO_SELECT_MAX_ITEMS = 6;
     private static final CopyOnWriteArrayList<Contributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
-    private static volatile boolean lastSlideToSelectAllowed = true;
+    private static final int MAX_TRACKED_ITEMS = 256;
+    private static final Object MENU_LOCK = new Object();
+    private static final WeakHashMap<Object, MenuScope> ACTIVE_MENUS = new WeakHashMap<>();
+    private static final WeakHashMap<Object, Boolean> PENDING_SLIDE_POLICY = new WeakHashMap<>();
+    private static final List<ItemBinding> TRACKED_ITEMS = new ArrayList<>();
+    private static final ThreadLocal<MenuScope> BUILDING_MENU = new ThreadLocal<>();
+    private static final ThreadLocal<Contributor> BUILDING_CONTRIBUTOR = new ThreadLocal<>();
+
+    static final class MenuScope {
+        final WeakReference<Object> menu, row;
+        final String account, conversation;
+
+        MenuScope(Object menu, Object row, String account, String conversation) {
+            this.menu = new WeakReference<>(menu);
+            this.row = new WeakReference<>(row);
+            this.account = account;
+            this.conversation = conversation;
+        }
+    }
+
+    private static final class ItemBinding {
+        final WeakReference<Object> item;
+        final MenuScope scope;
+        final Contributor contributor;
+        final int id;
+
+        ItemBinding(Object item, MenuScope scope, Contributor contributor, int id) {
+            this.item = new WeakReference<>(item);
+            this.scope = scope;
+            this.contributor = contributor;
+            this.id = id;
+        }
+    }
 
     private ConversationMenuRegistry() { }
+
+    private static String bakedRowField() { return ""; }
+    private static String bakedRowIdMethod() { return ""; }
+    private static String bakedClickedField() { return ""; }
+    private static String bakedItemClass() { return ""; }
+    private static String bakedBadgeClass() { return ""; }
+    private static String bakedItemTypeClass() { return ""; }
 
     public static void register(Contributor contributor) {
         if (contributor != null && !CONTRIBUTORS.contains(contributor)) {
@@ -49,32 +93,49 @@ public final class ConversationMenuRegistry {
     /** Hooked once after {@code ConversationContextMenuView.Z6(Lxeq;)} builds the native item list. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static void appendAll(List items, Object menuView, Object conversationRow) {
-        app.zaxor.extension.zalo.settings.ConversationTools.register();
-        app.zaxor.extension.zalo.settings.Studio.register();
-        if (items == null) {
-            lastSlideToSelectAllowed = true;
-            return;
+        if (menuView == null) return;
+        synchronized (MENU_LOCK) {
+            ACTIVE_MENUS.remove(menuView);
+            PENDING_SLIDE_POLICY.remove(menuView);
         }
+        if (items == null) return;
         int beforeSize = items.size();
-        lastSlideToSelectAllowed = beforeSize <= SLIDE_TO_SELECT_MAX_ITEMS;
-        if (menuView == null || conversationRow == null) return;
         try {
+            if (conversationRow == null) return;
+            app.zaxor.extension.zalo.settings.ConversationTools.register();
+            app.zaxor.extension.zalo.settings.Studio.register();
             ensureDefaultsRegistered();
             Context context = extractContext(menuView);
             if (context == null) return;
             String convId = extractConvId(conversationRow);
-            if (convId == null || convId.isEmpty()) return;
-            for (Contributor contributor : CONTRIBUTORS) {
-                try {
-                    contributor.appendItems((List<Object>) items, menuView, context, convId, conversationRow);
-                } catch (Throwable failure) {
-                    ZaxorLog.swallowedOnce(Patch.CORE, TAG, "contributor append failed", failure);
+            String account = ZaloEnv.currentAccount(Patch.CORE);
+            if (convId == null || convId.isEmpty() || account == null || account.isEmpty()) return;
+            MenuScope scope = new MenuScope(menuView, conversationRow, account, convId);
+            activateMenu(menuView, scope);
+            MenuScope previous = BUILDING_MENU.get();
+            Contributor previousContributor = BUILDING_CONTRIBUTOR.get();
+            BUILDING_MENU.set(scope);
+            try {
+                for (Contributor contributor : CONTRIBUTORS) {
+                    try {
+                        BUILDING_CONTRIBUTOR.set(contributor);
+                        contributor.appendItems((List<Object>) items, menuView, context, convId, conversationRow);
+                    } catch (Throwable failure) {
+                        ZaxorLog.swallowedOnce(Patch.CORE, TAG, "contributor append failed", failure);
+                    }
                 }
+            } finally {
+                if (previous == null) BUILDING_MENU.remove();
+                else BUILDING_MENU.set(previous);
+                if (previousContributor == null) BUILDING_CONTRIBUTOR.remove();
+                else BUILDING_CONTRIBUTOR.set(previousContributor);
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CORE, TAG, "appendAll failed", failure);
         } finally {
-            lastSlideToSelectAllowed = computeSlideToSelectAllowed(beforeSize, items.size());
+            synchronized (MENU_LOCK) {
+                PENDING_SLIDE_POLICY.put(menuView, computeSlideToSelectAllowed(beforeSize, items.size()));
+            }
         }
     }
 
@@ -84,12 +145,10 @@ public final class ConversationMenuRegistry {
      * or total items exceed {@value #SLIDE_TO_SELECT_MAX_ITEMS} so holding/dragging to scroll the
      * conversation menu never accidentally clicks the held row (Issue #102).
      */
-    public static boolean shouldEnableSlideToSelect(boolean stockEnabled) {
-        return stockEnabled && lastSlideToSelectAllowed;
-    }
-
-    public static boolean shouldEnableSlideToSelect() {
-        return shouldEnableSlideToSelect(true);
+    public static boolean shouldEnableSlideToSelect(boolean stockEnabled, Object menuView) {
+        synchronized (MENU_LOCK) {
+            return stockEnabled && !Boolean.FALSE.equals(PENDING_SLIDE_POLICY.remove(menuView));
+        }
     }
 
     static boolean computeSlideToSelectAllowed(int beforeSize, int afterSize) {
@@ -98,76 +157,102 @@ public final class ConversationMenuRegistry {
 
     /** Hooked once at the start of {@code ConversationContextMenuView.Y6()}. Returns true if handled. */
     public static boolean handleClick(Object menuView) {
+        return handleClick(menuView, bakedClickedField(), bakedRowField(),
+            ConversationMenuRegistry::extractContext, () -> ZaloEnv.currentAccount(Patch.CORE));
+    }
+
+    static boolean handleClick(Object menuView, String clickedName, String rowName,
+            Function<Object, Context> contextOf, Supplier<String> activeAccount) {
         if (menuView == null) return false;
+        ItemBinding binding = null;
         try {
             ensureDefaultsRegistered();
-            Field clickedField = findField(menuView.getClass(), "I1");
+            Field clickedField = findField(menuView.getClass(), clickedName);
             Object clicked = clickedField.get(menuView);
             if (clicked == null) return false;
-            Method getId = ZaloReflectCache.findPublicMethod(clicked.getClass(), "getId");
-            if (getId == null) return false;
-            Object idObj = getId.invoke(clicked);
-            if (!(idObj instanceof Integer)) return false;
-            int itemId = (Integer) idObj;
-
-            Context context = extractContext(menuView);
-            Object row = findField(menuView.getClass(), "E1").get(menuView);
-            String convId = extractConvId(row);
-            // Clear Zalo's pending clicked-item field (`I1`) BEFORE invoking contributors so:
-            // (1) re-entrant Y6() calls during dialog presentation never re-fire the contributor,
-            // (2) dismissMenu() -> s5() sees I1 == null and executes the clean H1.H4(E1) release
-            //     path so MessagesView drops this menuView instead of re-opening dialogs later
-            //     on Profile navigation (MessagesView.E5) or list refreshes (MessagesView.k8) (#117).
-            // Restore I1 in finally only when no Zaxor contributor claimed the item (native Zalo item).
-            clickedField.set(menuView, null);
-            boolean consumed = false;
-            try {
-                for (Contributor contributor : CONTRIBUTORS) {
-                    try {
-                        if (contributor.handleClick(itemId, menuView, context, convId, row)) {
-                            consumed = true;
-                            break;
-                        }
-                    } catch (Throwable failure) {
-                        ZaxorLog.swallowedOnce(Patch.CORE, TAG, "contributor click failed", failure);
+            MenuScope active;
+            synchronized (MENU_LOCK) {
+                active = ACTIVE_MENUS.get(menuView);
+                for (ItemBinding candidate : TRACKED_ITEMS) {
+                    if (candidate.item.get() == clicked) {
+                        binding = candidate;
+                        break;
                     }
                 }
-            } finally {
-                if (!consumed) {
-                    try {
-                        clickedField.set(menuView, clicked);
-                    } catch (Throwable ignored) { }
-                }
             }
-            if (consumed) {
-                dismissMenu(menuView);
-                return true;
+            if (binding == null) return false; // Stock item: never replace or dispatch it.
+
+            // Clear both the pending item and this custom generation before callbacks. A stale
+            // custom object is consumed without acting and is never sent to Zalo's dispatcher.
+            clickedField.set(menuView, null);
+            synchronized (MENU_LOCK) {
+                if (active == binding.scope) ACTIVE_MENUS.remove(menuView);
             }
-            return false;
+            Object row = findField(menuView.getClass(), rowName).get(menuView);
+            String convId = extractConvId(row);
+            Context context = contextOf.apply(menuView);
+            MenuScope scope = binding.scope;
+            if (active == scope && scope.menu.get() == menuView &&
+                    matchesMenuTarget(scope.row.get(), row, scope.conversation, convId,
+                        scope.account, activeAccount.get()) && context != null) {
+                binding.contributor.handleClick(binding.id, menuView, context, convId, row);
+            }
+            dismissMenu(menuView);
+            return true;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CORE, TAG, "handleClick failed", failure);
-            return false;
+            return binding != null;
         }
     }
 
-    /** Builds a native Zalo popover menu row ({@code hnj}) compatible with 26.12.01. */
+    static boolean matchesMenuTarget(Object expectedRow, Object row, String expectedConversation,
+            String conversation, String expectedAccount, String account) {
+        return expectedRow != null && expectedRow == row &&
+            expectedConversation != null && !expectedConversation.isEmpty() && expectedConversation.equals(conversation) &&
+            expectedAccount != null && !expectedAccount.isEmpty() && expectedAccount.equals(account);
+    }
+
+    /** Builds a native Zalo popover row using the selected APK's validated constructor. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static Object createItem(Object menuView, int itemId, Drawable icon, String title) throws Exception {
         ClassLoader cl = menuView.getClass().getClassLoader();
-        Class<?> itemCls = ZaloReflectCache.findClass(cl, "hnj");
-        Class<?> typeCls = ZaloReflectCache.findClass(cl, "knj");
-        Class<?> badgeCls = ZaloReflectCache.findClass(cl, "v91");
+        Class<?> itemCls = ZaloReflectCache.findClass(cl, bakedItemClass());
+        Class<?> typeCls = ZaloReflectCache.findClass(cl, bakedItemTypeClass());
+        Class<?> badgeCls = ZaloReflectCache.findClass(cl, bakedBadgeClass());
         if (itemCls == null || typeCls == null || badgeCls == null) {
-            throw new ClassNotFoundException("Missing Zalo popover menu model classes (hnj/knj/v91)");
+            throw new ClassNotFoundException("Missing bound Zalo popover menu model classes");
         }
         Object normalType = Enum.valueOf((Class<Enum>) typeCls, "NORMAL");
         Constructor<?> ctor = ZaloReflectCache.findConstructor(
             itemCls, int.class, Drawable.class, String.class, boolean.class, badgeCls, typeCls, int.class
         );
         if (ctor == null) {
-            throw new NoSuchMethodException("hnj.<init>(int, Drawable, String, boolean, v91, knj, int)");
+            throw new NoSuchMethodException("Bound Zalo popover menu item constructor");
         }
-        return ctor.newInstance(itemId, icon, title, true, null, normalType, 0);
+        MenuScope scope = BUILDING_MENU.get();
+        Contributor contributor = BUILDING_CONTRIBUTOR.get();
+        if (scope == null || scope.menu.get() != menuView || contributor == null) {
+            throw new IllegalStateException("No active conversation menu build");
+        }
+        Object item = ctor.newInstance(itemId, icon, title, true, null, normalType, 0);
+        trackItem(item, scope, contributor, itemId);
+        return item;
+    }
+
+    static void activateMenu(Object menu, MenuScope scope) {
+        synchronized (MENU_LOCK) {
+            ACTIVE_MENUS.put(menu, scope);
+        }
+    }
+
+    static void trackItem(Object item, MenuScope scope, Contributor contributor, int itemId) {
+        synchronized (MENU_LOCK) {
+            TRACKED_ITEMS.removeIf(binding -> binding.item.get() == null);
+            if (TRACKED_ITEMS.size() >= MAX_TRACKED_ITEMS) {
+                throw new IllegalStateException("Conversation menu tracking is full");
+            }
+            TRACKED_ITEMS.add(new ItemBinding(item, scope, contributor, itemId));
+        }
     }
 
     public static Context extractContext(Object menuView) {
@@ -215,7 +300,8 @@ public final class ConversationMenuRegistry {
             Method m = cachedConvIdMethod;
             if (m == null || cachedConvRowClass != cls) {
                 Method resolved = null;
-                for (String name : new String[] { "e", "getId", "getUid", "getConvId", "getThreadId" }) {
+                for (String name : new String[] { bakedRowIdMethod(), "e", "getId", "getUid", "getConvId", "getThreadId" }) {
+                    if (name.isEmpty()) continue;
                     resolved = ZaloReflectCache.findMethod(cls, name);
                     if (resolved != null && resolved.getReturnType() == String.class) break;
                     resolved = null;
@@ -419,7 +505,10 @@ public final class ConversationMenuRegistry {
                 if (isChatTagsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.ChatTags", "registerMenuContributor");
                 if (isChatPeekPreviewPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatPeekPreview", "registerConversationMenu");
                 if (isOfficialAccountsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.OfficialAccounts", "registerConversationMenu");
-                if (isCallRecordingPatchApplied()) tryRegister("app.zaxor.extension.zalo.call.RecordingLibrary", "registerConversationMenu");
+                if (isCallRecordingPatchApplied()) {
+                    tryRegister("app.zaxor.extension.zalo.call.RecordingLibrary", "registerConversationMenu");
+                    tryRegister("app.zaxor.extension.zalo.call.SmartCallShield", "registerConversationMenu");
+                }
                 if (isChatMediaPurgerPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.ChatMediaPurger", "registerConversationMenu");
             } finally {
                 defaultsRegistered = true;

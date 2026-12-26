@@ -215,6 +215,8 @@ public final class SettingsBackup {
             Settings.HIDE_POST_JOIN_BUTTON,
             Settings.HIDE_POST_X,
             Settings.HIDE_POST_COUNTS,
+            Settings.SHORT_POST_COUNTS,
+            Settings.SHORT_POST_COUNTS_WHOLE,
             Settings.HIDE_POST_REACTIONS,
             Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS,
@@ -230,6 +232,7 @@ public final class SettingsBackup {
             Settings.SQUARE_REEL_PROFILE_PICTURES,
             Settings.HIDE_SEEN_POSTS,
             Settings.SEEN_POSTS_COME_BACK_ONCE,
+            Settings.SEEN_POSTS_IN_REELS,
             Settings.HIDE_META_AI_QUESTIONS,
             Settings.KEEP_POST_DATES,
             Settings.HIDE_POST_SONGS,
@@ -274,6 +277,7 @@ public final class SettingsBackup {
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.MARK_STORIES_SEEN,
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_STORY_PHOTOS_IN_HD,
             Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.LONGER_STORY_MUSIC,
             Settings.STORIES_TRAY_CIRCLES,
@@ -300,6 +304,7 @@ public final class SettingsBackup {
             Settings.PINCH_TO_ZOOM_DIM,
             Settings.PINCH_TO_ZOOM_LIVE,
             Settings.PINCH_TO_ZOOM_REELS,
+            Settings.PINCH_TO_ZOOM_KEEP_REELS,
             Settings.HIDE_SPONSORED_REELS,
             Settings.HIDE_SPONSORED_SEARCH_RESULTS,
             Settings.HIDE_SPONSORED_PROFILE_POSTS,
@@ -325,6 +330,7 @@ public final class SettingsBackup {
             Settings.HIDE_POST_SAVE_BUTTON,
             Settings.HIDE_POST_SEND_MESSAGE,
             Settings.IGNORE_POST_ROW_TAPS,
+            Settings.POST_BUTTON_ICONS,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS,
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,
@@ -365,6 +371,8 @@ public final class SettingsBackup {
             Settings.GRAY_REELS,
             Settings.REELS_MINUTES,
             Settings.HIDE_REEL_COUNTS,
+            Settings.SHORT_REEL_COUNTS,
+            Settings.SHORT_REEL_COUNTS_WHOLE,
             Settings.REEL_BUTTON_ROW,
             Settings.REEL_BUTTON_ACCENT,
             Settings.HIDE_REEL_SAVE_BUTTON,
@@ -400,6 +408,7 @@ public final class SettingsBackup {
             Settings.SAVED_VIDEOS_IN_ORDER,
             Settings.SAVED_VIDEOS_STAY_ON_END,
             Settings.SAVED_POSTS_IN_ROW,
+            Settings.SAVED_POSTS_SLIDE,
             Settings.FEED_REELS_ROW_IN_ORDER,
             Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS,
@@ -441,6 +450,7 @@ public final class SettingsBackup {
             Settings.TAP_SHOWS_CONTROLS,
             Settings.DOUBLE_TAP_OPENS_COMMENTS,
             Settings.LONG_PRESS_OPENS_COMMENTS,
+            Settings.DOUBLE_TAP_FEED_COMMENTS,
             Settings.SELECT_POST_TEXT,
             Settings.SELECT_HELD_TEXT,
             Settings.HOLD_PHOTO_TO_REACT,
@@ -546,6 +556,7 @@ public final class SettingsBackup {
             Settings.BACKGROUND_PLAY_BUTTON,
             Settings.TURN_OFF_HDR_BRIGHTNESS,
             Settings.PREFER_SDR_RENDITIONS,
+            Settings.AV1_COLOR_RANGE,
             Settings.DRAW_VIDEOS_WITH_THE_SCREEN,
             Settings.SKIP_SILENT_PARTS,
             Settings.AUDIO_DELAY,
@@ -554,6 +565,7 @@ public final class SettingsBackup {
             Settings.RESTORE_FEED_SOUND,
             Settings.KEEP_PROGRESS_BAR,
             Settings.KEEP_PROGRESS_BAR_TIME,
+            Settings.KEEP_PROGRESS_BAR_TIME_BESIDE,
             Settings.KEEP_REEL_OVERLAY,
             Settings.TAP_TO_SEEK,
             Settings.USE_SYSTEM_FONT,
@@ -613,6 +625,8 @@ public final class SettingsBackup {
             Settings.BREAK_AFTER_REELS,
             Settings.BREAK_SNOOZE,
             Settings.BREAK_REELS_LONGER,
+            Settings.BREAK_DAILY,
+            Settings.BREAK_NIGHT,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.BLOCKED_LIST_COUNT,
             Settings.CANCEL_SENT_REQUESTS,
@@ -670,16 +684,21 @@ public final class SettingsBackup {
             Settings.HIDE_MESSENGER_BUTTON,
             Settings.HIDE_MESSENGER_COUNT,
             Settings.HIDE_FACEBOOK_LOGO,
+            Settings.HIDE_TOP_BAR,
             Settings.HIDE_CREATE_BUTTON,
             Settings.HIDE_SEARCH_BUTTON,
             Settings.SEARCH_TAB,
+            Settings.SEARCH_TAB_KEYBOARD_ON_TAP,
+            Settings.SEARCH_TAB_CLASSIC_ICON,
             Settings.CLASSIC_TABS,
+            Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE,
             Settings.FORCE_DARK_MODE,
             Settings.AMOLED_BLACK,
             Settings.AMOLED_FLAT_CARDS,
             Settings.AMOLED_FEED_GAPS,
             Settings.MATERIAL_YOU,
+            Settings.ACCENT_VERIFIED_BADGE,
             Settings.HIDE_REEL_PROMPTS,
             Settings.HIDE_GET_MESSENGER_CARD,
             Settings.HIDE_CHAT_NOTES_TRAY,
@@ -707,8 +726,10 @@ public final class SettingsBackup {
             Settings.HIDE_META_AI_IMAGINE,
             Settings.HIDE_META_AI_POST_BUTTONS,
             Settings.HIDE_FORUM_OFFER,
+            Settings.HIDE_STORY_SUBSCRIPTION_OFFERS,
             Settings.HIDE_META_AI_IN_SEARCH,
             Settings.DONT_SAVE_SEARCH_HISTORY,
+            Settings.DONT_SAVE_PROFILE_VISITS,
             Settings.SEARCH_DATE_RANGE,
             Settings.SEARCH_POSTS_TAB,
             Settings.SEARCH_VIDEOS_TAB,
@@ -837,6 +858,7 @@ public final class SettingsBackup {
     static final StringSetting BADGE = Settings.BADGE_COLOR;
     static final StringSetting LOGO = Settings.LOGO_COLOR;
     static final StringSetting TAB = Settings.TAB_COLOR;
+    static final StringSetting MESSENGER = Settings.MESSENGER_BADGE_COLOR;
 
     /**
      * Top bar color and its second color (#671), each held in a file the same way: blank, or
@@ -847,6 +869,23 @@ public final class SettingsBackup {
 
     /** Those two, in the order Settings declares them. */
     static final List<StringSetting> TOP_BAR_COLORS = Collections.unmodifiableList(Arrays.asList(TOP_BAR, TOP_BAR_SECOND));
+
+    /**
+     * Text and splash colors (#721): six codes, each held in a file the same way, blank or
+     * {@code #RRGGBB} in capitals that {@link MarkColors} takes. Anything else refuses the whole file.
+     */
+    static final List<StringSetting> TEXT_COLORS = Collections.unmodifiableList(Arrays.asList(
+            Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+            Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
+
+    /** The Text and splash colors row a file names [name], or null for any other name. */
+    @Nullable
+    static StringSetting textColorNamed(String name) {
+        for (StringSetting colour : TEXT_COLORS) {
+            if (colour.key.equals(name)) return colour;
+        }
+        return null;
+    }
 
     /** The Top bar color row a file names [name], or null for any other name. */
     @Nullable
@@ -981,6 +1020,16 @@ public final class SettingsBackup {
     static final EnumSetting<BreakTimer.Use> BREAK_AFTER = Settings.BREAK_AFTER;
     static final EnumSetting<BreakTimer.Length> BREAK_LENGTH = Settings.BREAK_LENGTH;
     static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
+
+    /**
+     * How long Daily total lets browsing go in a day, held in a file as its
+     * {@link BreakTimer.Daily#fileValue}, and the hours Night hours start and end, held as their
+     * {@link QuietHour#fileValue} as quiet hours' are. Anything else refuses the whole file. The
+     * day's count and a cover under way never go in a file.
+     */
+    static final EnumSetting<BreakTimer.Daily> BREAK_DAILY_LIMIT = Settings.BREAK_DAILY_LIMIT;
+    static final EnumSetting<QuietHour> NIGHT_FROM = Settings.BREAK_NIGHT_FROM;
+    static final EnumSetting<QuietHour> NIGHT_UNTIL = Settings.BREAK_NIGHT_UNTIL;
 
     /**
      * How long a Recently watched entry stays, held in a file as its
@@ -1138,6 +1187,8 @@ public final class SettingsBackup {
     static final StringSetting BLUR = Settings.SEE_THROUGH_BLUR;
     static final StringSetting TAB_BAR_WIDTH = Settings.TAB_BAR_WIDTH;
     static final StringSetting TAB_BAR_HEIGHT = Settings.TAB_BAR_HEIGHT;
+    /** Center the feed on big screens' Feed column width (discussion #752). */
+    static final StringSetting FEED_COLUMN_WIDTH = Settings.CENTER_FEED_WIDTH;
     static final StringSetting POST_PICTURE_SIZE = Settings.POST_PICTURE_SIZE;
     static final StringSetting COMMENT_PICTURE_SIZE = Settings.COMMENT_PICTURE_SIZE;
     static final StringSetting REEL_PICTURE_SIZE = Settings.REEL_PICTURE_SIZE;
@@ -1147,8 +1198,8 @@ public final class SettingsBackup {
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, DIM_TO, TILES_SHOWN, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
-                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
+            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, DIM_TO, TILES_SHOWN, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT,
+                    FEED_COLUMN_WIDTH, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
@@ -1195,10 +1246,12 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
-                    BADGE, LOGO, TAB));
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
+                    BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
+                    BADGE, LOGO, TAB, MESSENGER, Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
+                    Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
     private static final int MAX_OTHER_CHARS = 1024;
@@ -1304,6 +1357,9 @@ public final class SettingsBackup {
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
         private static final String BREAK_REELS_NAME = "break_reels";
+        private static final String BREAK_DAILY_NAME = "break_daily_limit";
+        private static final String NIGHT_FROM_NAME = "break_night_from";
+        private static final String NIGHT_UNTIL_NAME = "break_night_until";
         private static final String WATCHED_KEEP_NAME = "recently_watched_keep";
         private static final String TEXT_SIZE_NAME = "text_size";
         private static final String ACCENT_NAME = "accent_color";
@@ -1323,6 +1379,7 @@ public final class SettingsBackup {
         private static final String BADGE_NAME = "badge_color";
         private static final String LOGO_NAME = "logo_color";
         private static final String TAB_NAME = "tab_color";
+        private static final String MESSENGER_NAME = "messenger_badge_color";
         private static final String CHAT_BACKGROUND_NAME = "chat_background_color";
         private static final String HEADER_TEXT_NAME = "header_text";
         private static final String HEADER_FONT_NAME = "header_text_font";
@@ -1437,6 +1494,15 @@ public final class SettingsBackup {
         /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Reels breakReels;
+        /** How long the file says Daily total allows a day, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Daily breakDaily;
+        /** The hour the file says Night hours start, or null when it names none. Set once, as it's read. */
+        @Nullable
+        QuietHour nightFrom;
+        /** The hour the file says Night hours end, or null when it names none. Set once, as it's read. */
+        @Nullable
+        QuietHour nightUntil;
         /** How long the file says a Recently watched entry stays, or null when it names none. Set once, as it's read. */
         @Nullable
         RecentlyWatched.Keep watchedKeep;
@@ -1482,6 +1548,9 @@ public final class SettingsBackup {
         /** The Selected tab color the file holds, the same way. */
         @Nullable
         String tab;
+        /** The Messenger badge color the file holds, the same way. */
+        @Nullable
+        String messenger;
         /** The Chat background the file holds, blank or one or two codes, or null when it names none. Set once, as it's read. */
         @Nullable
         String chatBackground;
@@ -1498,6 +1567,8 @@ public final class SettingsBackup {
         final Map<StringSetting, String> numbers = new LinkedHashMap<>();
         /** The Top bar colors the file holds ({@link #TOP_BAR_COLORS}), each as its row keeps it. Filled as it's read. */
         final Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
+        /** The Text and splash colors the file holds ({@link #TEXT_COLORS}), each as its row keeps it. Filled as it's read. */
+        final Map<StringSetting, String> textColors = new LinkedHashMap<>();
         /** The Custom accent color the file holds, the same way. */
         @Nullable
         String accentCustom;
@@ -1756,6 +1827,9 @@ public final class SettingsBackup {
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
             if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
+            if (breakDaily != null && breakDaily != BREAK_DAILY_LIMIT.savedValue()) changes.put(BREAK_DAILY_LIMIT, breakDaily);
+            if (nightFrom != null && nightFrom != NIGHT_FROM.savedValue()) changes.put(NIGHT_FROM, nightFrom);
+            if (nightUntil != null && nightUntil != NIGHT_UNTIL.savedValue()) changes.put(NIGHT_UNTIL, nightUntil);
             if (watchedKeep != null && watchedKeep != WATCHED_KEEP.savedValue()) changes.put(WATCHED_KEEP, watchedKeep);
             TextSize.Scale textSizeChange = textSizeChange();
             if (textSizeChange != null) changes.put(TEXT_SIZE, textSizeChange);
@@ -1794,6 +1868,8 @@ public final class SettingsBackup {
             if (logoChange != null) changes.put(LOGO, logoChange);
             String tabChange = tabChange();
             if (tabChange != null) changes.put(TAB, tabChange);
+            String messengerChange = messengerChange();
+            if (messengerChange != null) changes.put(MESSENGER, messengerChange);
             String chatBackgroundChange = chatBackgroundChange();
             if (chatBackgroundChange != null) changes.put(CHAT_BACKGROUND, chatBackgroundChange);
             String headerTextChange = headerTextChange();
@@ -1804,6 +1880,7 @@ public final class SettingsBackup {
             if (logoEmojiChange != null) changes.put(LOGO_EMOJI, logoEmojiChange);
             changes.putAll(numberChanges());
             changes.putAll(topBarColorChanges());
+            changes.putAll(textColorChanges());
             String accentCustomChange = accentCustomChange();
             if (accentCustomChange != null) changes.put(ACCENT_CUSTOM, accentCustomChange);
             ReelsOrder reelsOrderChange = reelsOrderChange();
@@ -2129,6 +2206,13 @@ public final class SettingsBackup {
             return tab.equals(TAB.savedValue()) ? null : tab;
         }
 
+        /** The Messenger badge color this file sets, or null when it names none or the one already set. */
+        @Nullable
+        String messengerChange() {
+            if (messenger == null) return null;
+            return messenger.equals(MESSENGER.savedValue()) ? null : messenger;
+        }
+
         /** The Home header text this file sets, or null when it names none or the one already set. */
         @Nullable
         String headerTextChange() {
@@ -2157,6 +2241,16 @@ public final class SettingsBackup {
             Map<StringSetting, String> changed = new LinkedHashMap<>();
             for (StringSetting colour : TOP_BAR_COLORS) {
                 String value = topBarColors.get(colour);
+                if (value != null && !value.equals(colour.savedValue())) changed.put(colour, value);
+            }
+            return changed;
+        }
+
+        /** The Text and splash colors this file changes, each with the code it sets, in the order Settings declares them. */
+        Map<StringSetting, String> textColorChanges() {
+            Map<StringSetting, String> changed = new LinkedHashMap<>();
+            for (StringSetting colour : TEXT_COLORS) {
+                String value = textColors.get(colour);
                 if (value != null && !value.equals(colour.savedValue())) changed.put(colour, value);
             }
             return changed;
@@ -2322,6 +2416,9 @@ public final class SettingsBackup {
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
+            if (breakDaily != null) state.putString(BREAK_DAILY_NAME, breakDaily.fileValue);
+            if (nightFrom != null) state.putString(NIGHT_FROM_NAME, nightFrom.fileValue());
+            if (nightUntil != null) state.putString(NIGHT_UNTIL_NAME, nightUntil.fileValue());
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
             if (marketplaceSellers != null) state.putString(MARKETPLACE_SELLERS_NAME, marketplaceSellers);
@@ -2337,12 +2434,14 @@ public final class SettingsBackup {
             if (badge != null) state.putString(BADGE_NAME, badge);
             if (logo != null) state.putString(LOGO_NAME, logo);
             if (tab != null) state.putString(TAB_NAME, tab);
+            if (messenger != null) state.putString(MESSENGER_NAME, messenger);
             if (chatBackground != null) state.putString(CHAT_BACKGROUND_NAME, chatBackground);
             if (headerText != null) state.putString(HEADER_TEXT_NAME, headerText);
             if (headerFont != null) state.putString(HEADER_FONT_NAME, headerFont.fileValue);
             if (logoEmoji != null) state.putString(LOGO_EMOJI_NAME, logoEmoji);
             for (Map.Entry<StringSetting, String> number : numbers.entrySet()) state.putString(number.getKey().key, number.getValue());
             for (Map.Entry<StringSetting, String> colour : topBarColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
+            for (Map.Entry<StringSetting, String> colour : textColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
             if (accentCustom != null) state.putString(ACCENT_CUSTOM_NAME, accentCustom);
             if (reelsOrder != null) state.putString(REELS_ORDER_NAME, reelsOrder.fileValue);
             if (groupOrder != null) state.putString(GROUP_ORDER_NAME, groupOrder.fileValue);
@@ -2418,6 +2517,9 @@ public final class SettingsBackup {
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
             read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
+            read.breakDaily = BreakTimer.Daily.fromFile(state.get(BREAK_DAILY_NAME));
+            read.nightFrom = QuietHour.fromFile(state.get(NIGHT_FROM_NAME));
+            read.nightUntil = QuietHour.fromFile(state.get(NIGHT_UNTIL_NAME));
             read.watchedKeep = RecentlyWatched.Keep.fromFile(state.get(WATCHED_KEEP_NAME));
             Object shareItems = state.get(SHARE_ITEMS_NAME);
             read.shareItems = shareItems instanceof String && ShareSheetItems.isClean((String) shareItems)
@@ -2470,6 +2572,8 @@ public final class SettingsBackup {
             read.logo = isMarkColor(logo) ? (String) logo : null;
             Object tab = state.get(TAB_NAME);
             read.tab = isMarkColor(tab) ? (String) tab : null;
+            Object messenger = state.get(MESSENGER_NAME);
+            read.messenger = isMarkColor(messenger) ? (String) messenger : null;
             Object chatBackground = state.get(CHAT_BACKGROUND_NAME);
             read.chatBackground = isChatBackground(chatBackground) ? (String) chatBackground : null;
             Object headerText = state.get(HEADER_TEXT_NAME);
@@ -2486,6 +2590,10 @@ public final class SettingsBackup {
             for (StringSetting colour : TOP_BAR_COLORS) {
                 Object value = state.get(colour.key);
                 if (isMarkColor(value)) read.topBarColors.put(colour, (String) value);
+            }
+            for (StringSetting colour : TEXT_COLORS) {
+                Object value = state.get(colour.key);
+                if (isMarkColor(value)) read.textColors.put(colour, (String) value);
             }
             Object accentCustom = state.get(ACCENT_CUSTOM_NAME);
             read.accentCustom = isAccentCustom(accentCustom) ? (String) accentCustom : null;
@@ -2563,6 +2671,9 @@ public final class SettingsBackup {
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
             switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
+            switches.put(BREAK_DAILY_LIMIT.key, of(BREAK_DAILY_LIMIT).fileValue);
+            switches.put(NIGHT_FROM.key, of(NIGHT_FROM).fileValue());
+            switches.put(NIGHT_UNTIL.key, of(NIGHT_UNTIL).fileValue());
             switches.put(WATCHED_KEEP.key, of(WATCHED_KEEP).fileValue);
             switches.put(SEEN_KEEP.key, of(SEEN_KEEP).fileValue);
             switches.put(TEXT_SIZE.key, of(TEXT_SIZE).fileValue);
@@ -2598,6 +2709,8 @@ public final class SettingsBackup {
             switches.put(LOGO.key, logo == null ? "" : logo);
             String tab = MarkColors.stored(of(TAB));
             switches.put(TAB.key, tab == null ? "" : tab);
+            String messenger = MarkColors.stored(of(MESSENGER));
+            switches.put(MESSENGER.key, messenger == null ? "" : messenger);
             String chatBackground = ChatBackground.stored(of(CHAT_BACKGROUND));
             switches.put(CHAT_BACKGROUND.key, chatBackground == null ? "" : chatBackground);
             switches.put(HEADER_TEXT.key, HeaderText.clean(of(HEADER_TEXT)));
@@ -2605,6 +2718,10 @@ public final class SettingsBackup {
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
             for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(number, of(number)));
             for (StringSetting colour : TOP_BAR_COLORS) {
+                String stored = MarkColors.stored(of(colour));
+                switches.put(colour.key, stored == null ? "" : stored);
+            }
+            for (StringSetting colour : TEXT_COLORS) {
                 String stored = MarkColors.stored(of(colour));
                 switches.put(colour.key, stored == null ? "" : stored);
             }
@@ -2740,6 +2857,9 @@ public final class SettingsBackup {
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
         BreakTimer.Reels breakReels = null;
+        BreakTimer.Daily breakDaily = null;
+        QuietHour nightFrom = null;
+        QuietHour nightUntil = null;
         RecentlyWatched.Keep watchedKeep = null;
         TextSize.Scale textSize = null;
         AccentColor.Preset accent = null;
@@ -2759,12 +2879,14 @@ public final class SettingsBackup {
         String badge = null;
         String logo = null;
         String tab = null;
+        String messenger = null;
         String chatBackground = null;
         String headerText = null;
         HeaderFont headerFont = null;
         String logoEmoji = null;
         Map<StringSetting, String> numbers = new LinkedHashMap<>();
         Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
+        Map<StringSetting, String> textColors = new LinkedHashMap<>();
         String accentCustom = null;
         ReelsOrder reelsOrder = null;
         GroupOrder groupOrder = null;
@@ -2880,12 +3002,13 @@ public final class SettingsBackup {
                 lightBackground = (String) value;
                 continue;
             }
-            if (BADGE.key.equals(name) || LOGO.key.equals(name) || TAB.key.equals(name)) {
+            if (BADGE.key.equals(name) || LOGO.key.equals(name) || TAB.key.equals(name) || MESSENGER.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
                 if (BADGE.key.equals(name)) badge = (String) value;
                 else if (LOGO.key.equals(name)) logo = (String) value;
-                else tab = (String) value;
+                else if (TAB.key.equals(name)) tab = (String) value;
+                else messenger = (String) value;
                 continue;
             }
             if (CHAT_BACKGROUND.key.equals(name)) {
@@ -2927,6 +3050,13 @@ public final class SettingsBackup {
                 Object value = values.opt(name);
                 if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
                 topBarColors.put(topBarColor, (String) value);
+                continue;
+            }
+            StringSetting textColor = textColorNamed(name);
+            if (textColor != null) {
+                Object value = values.opt(name);
+                if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
+                textColors.put(textColor, (String) value);
                 continue;
             }
             if (ACCENT_CUSTOM.key.equals(name)) {
@@ -3067,6 +3197,18 @@ public final class SettingsBackup {
             if (BREAK_REELS.key.equals(name)) {
                 breakReels = BreakTimer.Reels.fromFile(values.opt(name));
                 if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
+                continue;
+            }
+            if (BREAK_DAILY_LIMIT.key.equals(name)) {
+                breakDaily = BreakTimer.Daily.fromFile(values.opt(name));
+                if (breakDaily == null) throw new Rejected(Reason.VALUE, "Not a time per day: " + name);
+                continue;
+            }
+            if (NIGHT_FROM.key.equals(name) || NIGHT_UNTIL.key.equals(name)) {
+                QuietHour hour = QuietHour.fromFile(values.opt(name));
+                if (hour == null) throw new Rejected(Reason.VALUE, "Not an hour on the hour: " + name);
+                if (NIGHT_FROM.key.equals(name)) nightFrom = hour;
+                else nightUntil = hour;
                 continue;
             }
             if (WATCHED_KEEP.key.equals(name)) {
@@ -3252,6 +3394,9 @@ public final class SettingsBackup {
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
         read.breakReels = breakReels;
+        read.breakDaily = breakDaily;
+        read.nightFrom = nightFrom;
+        read.nightUntil = nightUntil;
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
         read.marketplaceSellers = marketplaceSellers;
@@ -3267,12 +3412,14 @@ public final class SettingsBackup {
         read.badge = badge;
         read.logo = logo;
         read.tab = tab;
+        read.messenger = messenger;
         read.chatBackground = chatBackground;
         read.headerText = headerText;
         read.headerFont = headerFont;
         read.logoEmoji = logoEmoji;
         read.numbers.putAll(numbers);
         read.topBarColors.putAll(topBarColors);
+        read.textColors.putAll(textColors);
         read.accentCustom = accentCustom;
         read.reelsOrder = reelsOrder;
         read.groupOrder = groupOrder;
@@ -3309,7 +3456,7 @@ public final class SettingsBackup {
                 && (((String) value).isEmpty() || value.equals(AccentColor.customStored((String) value)));
     }
 
-    /** A Badge, Logo or Selected tab color as its row keeps it, which {@link MarkColors} takes. */
+    /** A Badge, Logo, Selected tab or Messenger badge color as its row keeps it, which {@link MarkColors} takes. */
     static boolean isMarkColor(@Nullable Object value) {
         return value instanceof String && value.equals(MarkColors.stored((String) value));
     }

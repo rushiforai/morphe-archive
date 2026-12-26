@@ -46,6 +46,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushpinterest.extension.pinterest.actions.DownloadLedger;
+import app.hushpinterest.extension.pinterest.privacy.RecentsPreview;
 import app.hushpinterest.extension.pinterest.ui.AmoledBlack;
 import app.hushpinterest.extension.pinterest.ui.PinterestToasts;
 import app.hushpinterest.extension.pinterest.ui.CustomFont;
@@ -120,9 +121,11 @@ public final class SettingsEntry {
      * Injected before each return of the application's {@code onCreate}, after Pinterest's own
      * startup. Watches every Pinterest activity, so a pending open lands on whichever one resumes
      * next: signed out, the launcher hands straight over to the login screen. Also where the
-     * release check, when it's on, asks at most once a day, on a worker. From here on HushPinterest's
+     * release check, when it's on, asks at most once a day, on a worker, and a kept backup file
+     * catches up with the settings. From here on HushPinterest's
      * messages use Pinterest's own toasts where they can. A start that the settings screen's
-     * restart row asked for opens the screen again, on the page it was on.
+     * restart row asked for opens the screen again, on the page it was on. Hide recent apps preview
+     * watches the screens from here too.
      */
     public static void onApplicationCreate(Context context) {
         PinterestToasts.install();
@@ -137,10 +140,12 @@ public final class SettingsEntry {
             ReopenSettingsAfterRestart.reopenIfPending(SettingsEntry::reopenOn);
             SplashLogo.install(context);
             AmoledBlack.install(context);
+            RecentsPreview.install(context);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }
         ReleaseCheck.onPinterestStart();
+        BackupFile.onPinterestStart();
         DownloadLedger.onStart(context);
         publishShortcut(context);
     }

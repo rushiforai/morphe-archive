@@ -1,6 +1,10 @@
 rootProject.name = "BadFella-Patches"
 
 pluginManagement {
+    // CI builds the pinned upstream sources without GitHub Packages access.
+    providers.gradleProperty("morpheSourceRoot").orNull?.let { root ->
+        includeBuild(file(root).resolve("morphe-patches-gradle-plugin"))
+    }
     repositories {
         gradlePluginPortal()
         google()
@@ -18,4 +22,12 @@ pluginManagement {
 
 plugins {
     id("app.morphe.patches") version "2.0.0"
+}
+
+providers.gradleProperty("morpheSourceRoot").orNull?.let { root ->
+    includeBuild(file(root).resolve("morphe-patcher")) {
+        dependencySubstitution {
+            substitute(module("app.morphe:morphe-patcher")).using(project(":"))
+        }
+    }
 }

@@ -37,7 +37,7 @@ val changeMusicPackageNamePatch = patch(
     name = "Change package name",
     description = "Installs patched YouTube Music side-by-side under a distinct package name, updating " +
         "manifest permissions, content provider authorities, hardcoded FileProvider authorities/fallbacks, " +
-        "and the Primes lifecycle allowlist. Signing in requires the \"GmsCore support\" patch and MicroG-RE.",
+        "and the Primes lifecycle allowlist. Signing in requires the \"GmsCore support\" patch and Morphe MicroG.",
     default = true,
 ) {
     category("Misc")

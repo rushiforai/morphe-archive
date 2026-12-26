@@ -9,4 +9,7 @@ val udiscGmsCoreSupportPatch = gmsCoreSupportPatch(
     // CN=Matthew Krueger, OU=Rega Software LLC (UDisc's Play Store signing certificate).
     originalSignatureSha1 = "35a8427554858bef8183bdcc2a56e2061b6a9c9a",
     compatibility = COMPATIBILITY_UDISC,
+    extension = "extensions/udisc.mpe",
+    applicationOnCreate = UDiscApplicationOnCreateFingerprint,
+    usesComposeMaps = true,
 )

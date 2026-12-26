@@ -3,7 +3,7 @@ project(nogoogle_native C CXX)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(DEPS $ENV{HOME}/gb)
+set(DEPS "" CACHE PATH "whisper.cpp and slimt (build.sh)")
 
 # whisper.cpp / ggml: generic ARMv8.2 build (dot-product + fp16) without OpenMP (no libomp in the app).
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
@@ -16,17 +16,11 @@ set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(WHISPER_SDL2 OFF CACHE BOOL "" FORCE)
 add_subdirectory(${DEPS}/whisper.cpp whisper EXCLUDE_FROM_ALL)
 
-# slimt: gemmology (int8 GEMM, NEON) + ruy (float), static PCRE2.
-set(WITH_GEMMOLOGY ON CACHE BOOL "" FORCE)
-set(WITH_RUY ON CACHE BOOL "" FORCE)
-set(WITH_BLAS OFF CACHE BOOL "" FORCE)
-set(USE_NEON ON CACHE BOOL "" FORCE)
+if(ANDROID_ABI STREQUAL arm64-v8a) # x86_64 is for tests on an emulator, which has no AVX2
+  set(USE_NEON ON CACHE BOOL "" FORCE)
+endif()
 set(BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(BUILD_STATIC ON CACHE BOOL "" FORCE)
-set(PCRE2_INCLUDE_DIR ${DEPS}/native-deps/include CACHE PATH "" FORCE)
-set(PCRE2_LIBRARY ${DEPS}/native-deps/lib/libpcre2-8.a CACHE FILEPATH "" FORCE)
-set(PCRE2_LIBRARIES ${DEPS}/native-deps/lib/libpcre2-8.a CACHE FILEPATH "" FORCE)
-list(APPEND CMAKE_PREFIX_PATH ${DEPS}/xsimd/inst ${DEPS}/native-deps)
 include_directories(${DEPS}/slimt ${CMAKE_BINARY_DIR}/slimt)
 add_subdirectory(${DEPS}/slimt slimt EXCLUDE_FROM_ALL)
 

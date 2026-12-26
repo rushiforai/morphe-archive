@@ -63,77 +63,79 @@ val preserveUnknownFriendshipStatusPatch = patch(
     dependsOn(decoderEntity)
 
     execute {
-        // 459 moved the User model bytecode; skip the patch instead of failing the set.
-        runCatching {
-            val currentUserSetter = Fingerprint(
-                definingClass = USER_MODEL_CLASS_NAME,
-                parameters = listOf(BOXED_BOOLEAN),
-                returnType = "V",
-                filters = listOf(literal("is_following_current_user".hashCode())),
-            ).originalMethod
-            // 459 inlined the static updater wrapper; callers call currentUserSetter directly.
-            fun updaterCall() = methodCall(reference = currentUserSetter, location = MatchAfterImmediately())
+        val currentUserSetter = Fingerprint(
+            definingClass = USER_MODEL_CLASS_NAME,
+            parameters = listOf(BOXED_BOOLEAN),
+            returnType = "V",
+            filters = listOf(literal("is_following_current_user".hashCode())),
+        ).originalMethod
+        val updater = Fingerprint(
+            isStatic = true,
+            parameters = listOf(USER_MODEL_CLASS_NAME, "Z"),
+            returnType = "V",
+            filters = listOf(methodCall(reference = currentUserSetter)),
+        ).originalMethod
+        // Suggested-user updates read the cached field populated by the LiveTree refresh.
+        val followedByField = Fingerprint(
+            definingClass = USER_MODEL_CLASS_NAME,
+            isStatic = true,
+            parameters = listOf(USER_MODEL_CLASS_NAME, "[I"),
+            returnType = "V",
+            filters = listOf(
+                literal("followed_by".hashCode()),
+                methodCall(name = "getOptionalBooleanValueByHashCode", location = MatchAfterImmediately()),
+                opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+                fieldAccess(type = BOXED_BOOLEAN, opcode = Opcode.IPUT_OBJECT, location = MatchAfterImmediately()),
+            ),
+        ).instructionMatches.last().fieldReference
 
-            // Suggested-user updates read the cached field populated by the LiveTree refresh.
-            val followedByField = Fingerprint(
-                definingClass = USER_MODEL_CLASS_NAME,
-                isStatic = true,
-                parameters = listOf(USER_MODEL_CLASS_NAME, "[I"),
-                returnType = "V",
-                filters = listOf(
-                    literal("followed_by".hashCode()),
-                    methodCall(name = "getOptionalBooleanValueByHashCode", location = MatchAfterImmediately()),
-                    opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-                    fieldAccess(type = BOXED_BOOLEAN, opcode = Opcode.IPUT_OBJECT, location = MatchAfterImmediately()),
+        fun updaterCall() = methodCall(reference = updater, location = MatchAfterImmediately())
+
+        // A null followed-by keeps the existing relationship.
+        Fingerprint(
+            parameters = emptyList(),
+            returnType = "Ljava/lang/Object;",
+            filters = listOf(
+                fieldAccess(reference = followedByField, opcode = Opcode.IGET_OBJECT),
+                // Converts the nullable value to false.
+                methodCall(
+                    parameters = listOf("Ljava/lang/Object;"),
+                    returnType = "Z",
+                    opcode = Opcode.INVOKE_STATIC,
+                    location = MatchAfterImmediately(),
                 ),
-            ).instructionMatches.last().fieldReference
-
-            // A null followed-by keeps the existing relationship.
-            Fingerprint(
-                parameters = emptyList(),
-                returnType = "Ljava/lang/Object;",
-                filters = listOf(
-                    fieldAccess(reference = followedByField, opcode = Opcode.IGET_OBJECT),
-                    // Converts the nullable value to false.
-                    methodCall(
-                        parameters = listOf("Ljava/lang/Object;"),
-                        returnType = "Z",
-                        opcode = Opcode.INVOKE_STATIC,
-                        location = MatchAfterImmediately(),
-                    ),
-                    opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-                    updaterCall(),
-                ),
-            ).let {
-                val converter = it.instructionMatches[1]
-                val sourceRegister = converter.instruction.registersUsed.single()
-                it.method.addInstructions(
-                    converter.index,
-                    "if-eqz v$sourceRegister, :preserve_friendship",
-                    ExternalLabel("preserve_friendship", it.method.getInstruction(it.instructionMatches.last().index + 1)),
-                )
-            }
-
-            // Suggested user update.
-            val legacySuggestedUserUpdate = Fingerprint(
-                parameters = emptyList(),
-                returnType = "V",
-                filters = nullableFollowedByUpdateFilters(updaterCall()),
+                opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+                updaterCall(),
+            ),
+        ).let {
+            val converter = it.instructionMatches[1]
+            val sourceRegister = converter.instruction.registersUsed.single()
+            it.method.addInstructions(
+                converter.index,
+                "if-eqz v$sourceRegister, :preserve_friendship",
+                ExternalLabel("preserve_friendship", it.method.getInstruction(it.instructionMatches.last().index + 1)),
             )
-            val suggestedUserUpdate = legacySuggestedUserUpdate.matchOrNull() ?:
-                Fingerprint(
-                    parameters = listOf("L"),
-                    returnType = "Ljava/lang/Object;",
-                    filters = nullableFollowedByUpdateFilters(updaterCall()),
-                ).match()
-            suggestedUserUpdate.preserveNullableFollowedBy()
-
-            // Older inbox suggestions update the shared User. Version 456 stores the flag on the list item.
-            Fingerprint(
-                parameters = listOf("Ljava/util/List;", "Ljava/lang/String;"),
-                returnType = "V",
-                filters = nullableFollowedByUpdateFilters(updaterCall()),
-            ).matchOrNull()?.preserveNullableFollowedBy()
         }
+
+        // Suggested user update.
+        val legacySuggestedUserUpdate = Fingerprint(
+            parameters = emptyList(),
+            returnType = "V",
+            filters = nullableFollowedByUpdateFilters(updaterCall()),
+        )
+        val suggestedUserUpdate = legacySuggestedUserUpdate.matchOrNull() ?:
+            Fingerprint(
+                parameters = listOf("L"),
+                returnType = "Ljava/lang/Object;",
+                filters = nullableFollowedByUpdateFilters(updaterCall()),
+            ).match()
+        suggestedUserUpdate.preserveNullableFollowedBy()
+
+        // Older inbox suggestions update the shared User. Version 456 stores the flag on the list item.
+        Fingerprint(
+            parameters = listOf("Ljava/util/List;", "Ljava/lang/String;"),
+            returnType = "V",
+            filters = nullableFollowedByUpdateFilters(updaterCall()),
+        ).matchOrNull()?.preserveNullableFollowedBy()
     }
 }

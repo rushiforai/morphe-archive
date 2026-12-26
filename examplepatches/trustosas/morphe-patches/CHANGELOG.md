@@ -1,3 +1,39 @@
+## [1.6.0](https://github.com/trustosas/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### ✨ New Features
+
+* add "Open in Just Player" share target for videos ([f3a4ba0](https://github.com/trustosas/morphe-patches/commit/f3a4ba0a11db4be22b0a871f2746da31d255b748))
+
+### 🐛 Bug Fixes
+
+* move the bridge logging into optional debug log patches ([e8cdff7](https://github.com/trustosas/morphe-patches/commit/e8cdff71c92499b4803390044c9ba58c31a8a4ab))
+* shorten share target label so the share sheet does not truncate it ([cdc275d](https://github.com/trustosas/morphe-patches/commit/cdc275db9c8c97e195f6c8c33334c5d2479f7839))
+* turn the background update failed notification channel off by default ([0300b93](https://github.com/trustosas/morphe-patches/commit/0300b9310e5ba6138f60c5eccedc17016f5b80da))
+
+## [1.6.0-dev.4](https://github.com/trustosas/morphe-patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* move the bridge logging into optional debug log patches ([e8cdff7](https://github.com/trustosas/morphe-patches/commit/e8cdff71c92499b4803390044c9ba58c31a8a4ab))
+
+## [1.6.0-dev.3](https://github.com/trustosas/morphe-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* turn the background update failed notification channel off by default ([0300b93](https://github.com/trustosas/morphe-patches/commit/0300b9310e5ba6138f60c5eccedc17016f5b80da))
+
+## [1.6.0-dev.2](https://github.com/trustosas/morphe-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* shorten share target label so the share sheet does not truncate it ([cdc275d](https://github.com/trustosas/morphe-patches/commit/cdc275db9c8c97e195f6c8c33334c5d2479f7839))
+
+## [1.6.0-dev.1](https://github.com/trustosas/morphe-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* add "Open in Just Player" share target for videos ([f3a4ba0](https://github.com/trustosas/morphe-patches/commit/f3a4ba0a11db4be22b0a871f2746da31d255b748))
+
 ## [1.5.0](https://github.com/trustosas/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 ### ✨ New Features

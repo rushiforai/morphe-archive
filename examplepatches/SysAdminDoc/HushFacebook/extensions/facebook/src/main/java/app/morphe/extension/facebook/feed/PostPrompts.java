@@ -14,8 +14,10 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The strip Facebook draws on some posts: "Are you interested in this post?", "Show less", who
@@ -184,6 +186,35 @@ public final class PostPrompts {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "follow text", failure);
             return text;
+        }
+    }
+
+    private static volatile boolean commentFollowLogged;
+
+    /** Counted under the patch's name each time a comment's title is built without its Follow. */
+    static final String COMMENT_FOLLOW_HIDDEN = "Follow in comments kept out";
+
+    /**
+     * The hook in the comment title's plugin picker, handed its answer to whether a comment's title
+     * carries "Follow" after the commenter's name and time (#778, a group post's or a Page's
+     * comments). A yes becomes a no while the Follow switch is on, so the title is built as for a
+     * commenter you already follow. Everything else, and anything that fails here, is Facebook's own
+     * answer. Never throws.
+     */
+    public static boolean showCommentFollow(boolean needed) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!needed || !Utils.settingsReady() || !Settings.HIDE_POST_FOLLOW_LINK.get()) return needed;
+            HookStatus.bound(FAMILY, "comment follow");
+            HookStatus.counted(FAMILY, COMMENT_FOLLOW_HIDDEN);
+            if (!commentFollowLogged) {
+                commentFollowLogged = true;
+                Logger.printDebug(() -> "Post prompts: a comment's Follow was kept out");
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "comment follow", failure);
+            return needed;
         }
     }
 
@@ -456,6 +487,61 @@ public final class PostPrompts {
         }
     }
 
+    /**
+     * The hook in the same builder, right after Facebook writes the count's number and before it goes
+     * into the button's text, with the count and that number (#721). With Short counts on posts on,
+     * 43,878 comes back as 43.8K, or 43K with the decimal dropped ({@link #shortCount}); a count under
+     * 1,000, or anything while the switch is off, paused or failing, comes back as Facebook wrote it.
+     */
+    @Nullable
+    public static String postCountNumber(int count, @Nullable String number) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (number == null || !Utils.settingsReady() || !Settings.SHORT_POST_COUNTS.get()) return number;
+            String shorter = shortCount(count, Settings.SHORT_POST_COUNTS_WHOLE.get(), Locale.getDefault());
+            if (shorter == null) return number;
+            HookStatus.bound(FAMILY, "count number");
+            HookStatus.counted(FAMILY, COUNT_SHORTENED);
+            if (!shortLogged) {
+                shortLogged = true;
+                Logger.printDebug(() -> "Post prompts: a post button's count was written short");
+            }
+            return shorter;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "count number", failure);
+            return number;
+        }
+    }
+
+    /** Counted under the patch's name each time a post button's count is written short. */
+    static final String COUNT_SHORTENED = "Post count written short";
+
+    private static volatile boolean shortLogged;
+
+    private static final long THOUSAND = 1_000L;
+    private static final long MILLION = 1_000_000L;
+    private static final long BILLION = 1_000_000_000L;
+
+    /**
+     * [count] in thousands, millions or billions with K, M or B, cut (never rounded up) to one
+     * decimal in [locale]'s digits, the decimal left out when it's 0 or [whole] asks. Null under
+     * 1,000, which stays Facebook's own.
+     */
+    @Nullable
+    public static String shortCount(long count, boolean whole, Locale locale) {
+        if (count < THOUSAND) return null;
+        long unit = count >= BILLION ? BILLION : count >= MILLION ? MILLION : THOUSAND;
+        char suffix = unit == BILLION ? 'B' : unit == MILLION ? 'M' : 'K';
+        long tenths = count / (unit / 10);
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+        char zero = symbols.getZeroDigit();
+        StringBuilder text = new StringBuilder();
+        for (char digit : Long.toString(tenths / 10).toCharArray()) text.append((char) (zero + digit - '0'));
+        int tenth = (int) (tenths % 10);
+        if (!whole && tenth != 0) text.append(symbols.getDecimalSeparator()).append((char) (zero + tenth));
+        return text.append(suffix).toString();
+    }
+
     /** Counted under the patch's name each time a reaction preview is left undrawn. */
     static final String REACTIONS_HIDDEN = "Reaction preview kept out";
 
@@ -496,13 +582,24 @@ public final class PostPrompts {
     private static volatile boolean countLogged;
 
     /**
-     * The hook, at the start of the draw method behind the bling bar's reaction icons and count
-     * line under a post. True makes the draw method return before it paints anything, so the space
-     * stays and so does a tap on it (#158). False, which is the answer while the switch is off,
-     * paused, before the settings are ready or when anything here fails, draws as Facebook does.
-     * Runs every frame, so it only reads the switch and bumps two counters.
+     * Whether a post's reaction preview stays undrawn: true while Hide the reaction preview on posts
+     * is on, so the space stays and so does a tap on it (#158). False, which is the answer while the
+     * switch is off, paused, before the settings are ready or when anything here fails, draws as
+     * Facebook does. {@link #blingBarSegment} asks it for each reaction segment it paints, so it runs
+     * every frame and only reads the switch and bumps two counters.
      */
     public static boolean hideReactionPreview() {
+        return hideReactionPreview(false);
+    }
+
+    /**
+     * The hook in front of each segment PillsBlingBarView paints, with the bits of the bar's
+     * reaction segments (the reaction icons, the names and the count) and the segment's index
+     * (#721). True skips that one segment, its width kept; the comment, share and view counts beside
+     * it are never hidden. Same answers and cost as {@link #hideReactionPreview()} otherwise.
+     */
+    public static boolean blingBarSegment(int reactionSegments, int index) {
+        if (index < 0 || index >= Integer.SIZE || (reactionSegments & (1 << index)) == 0) return false;
         return hideReactionPreview(false);
     }
 
@@ -600,6 +697,36 @@ public final class PostPrompts {
             return "";
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "bling bar count", failure);
+            return text;
+        }
+    }
+
+    /** Counted under the patch's name each time a post card in search results loses its reaction count. */
+    static final String SEARCH_COUNT_HIDDEN = "Search result reaction count kept out";
+
+    private static volatile boolean searchCountLogged;
+
+    /**
+     * The hook, in the builder of what a post card in search results draws, right after it reads the
+     * text of the one item under the post: the count ("13") Facebook shows beside a thumbs-up (#778).
+     * With the post switch on it answers null, the text the card is built with when a post has no
+     * such item, so the card leaves out the icon and the count together. Otherwise, and for a text
+     * Facebook already left empty, Facebook's own text comes back.
+     */
+    public static String searchReactionCount(String text) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "search result reaction count");
+            if (text == null || text.isEmpty()) return text;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            HookStatus.counted(FAMILY, SEARCH_COUNT_HIDDEN);
+            if (!searchCountLogged) {
+                searchCountLogged = true;
+                Logger.printDebug(() -> "Post prompts: a search result post's reaction count was left out");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "search result reaction count", failure);
             return text;
         }
     }

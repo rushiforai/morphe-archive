@@ -16,9 +16,9 @@ class PullToRefreshPatchTest {
         assertEquals("pl.edu.vulcan.hebe.ce", compatibility.packageName)
         assertEquals("eduVULCAN", compatibility.name)
         val target = compatibility.targets.single()
-        assertEquals("26.09.01 (G)", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1037), target.versionCodes)
-        assertEquals(32, target.minSdk)
+        assertEquals("26.09.02 (G)", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1042), target.versionCodes)
+        assertEquals(29, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)
     }

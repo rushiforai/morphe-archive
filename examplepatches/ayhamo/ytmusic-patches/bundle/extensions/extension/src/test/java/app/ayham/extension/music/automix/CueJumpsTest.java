@@ -95,7 +95,7 @@ public class CueJumpsTest {
     }
 
     private static Planner.Plan go(MixOverride pick) {
-        return Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 263), song("b", 140, 202), 263, 20, 24.5, null, pick, 1, 1, false);
+        return Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 263), song("b", 140, 202), 263, 20, 24.5, null, pick, 1, 1);
     }
 
     private static MixOverride synced(String cuesJson) {
@@ -250,7 +250,7 @@ public class CueJumpsTest {
     public void bsLineNearItsEndKeepsItsMixIn() {
         String near = "{\"v\":1," + LANES + ",\"beatMatch\":\"sync\",\"gridBpm\":140,\"window\":{\"out\":{\"sec\":102.6},\"in\":{\"sec\":146.84}}";
         java.util.function.Function<String, Planner.Plan> goB = (json) -> Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 204), song("b", 140, 159),
-                204, 20, 24.5, null, ov(json), 1, 1, false);
+                204, 20, 24.5, null, ov(json), 1, 1);
         assertEquals(146.84, goB.apply(near + ",\"cues\":{\"in\":[[10.15,6.15]]}}").mixInTrackTime, 1e-9);
         double without = goB.apply(near + "}").mixInTrackTime;
         assertTrue(String.valueOf(without), without < 146);
@@ -388,7 +388,7 @@ public class CueJumpsTest {
         MixOverride pick = ov("{\"v\":1,\"preset\":\"custom\",\"bars\":16,\"beatMatch\":\"off\",\"gridBpm\":104,"
                 + "\"lanes\":{\"volume\":\"overlap\",\"eq\":\"none\",\"effect\":\"none\",\"looping\":\"loop4\"},\"window\":{\"out\":{\"sec\":100},\"in\":{\"sec\":0}}}");
         java.util.function.BiFunction<Double, Double, Planner.Plan> go = (so, si) -> Planner.plan(new Planner.Settings(), "a", "b",
-                song("a", 104, 200), song("b", 106, 200), 200, 20, 24.5, null, pick, so, si, false);
+                song("a", 104, 200), song("b", 106, 200), 200, 20, 24.5, null, pick, so, si);
         Planner.Plan x1 = go.apply(1.0, 1.0), p = go.apply(1.06, 1.0397);
         assertEquals(64 * 60 / 104.0, x1.durationSec, 1e-6);
         assertEquals(64 * 60 / 104.0 / 1.06, p.durationSec, 1e-6);

@@ -4,7 +4,7 @@
 //
 // The injection technique and this runtime's JSON.parse response hook come from
 // DylanDuff/utv-runtime (MIT) and ysamjo/morphe-patches (GPLv3), by way of
-// jair1c/farotv-patches (GPLv3). See the NOTICE file. The settings UI, restart
+// KyVexo/farotv-patches (GPLv3). See the NOTICE file. The settings UI, restart
 // dialog, and cross-site network bridge of the original are removed here: every
 // feature runs always-on, so there is no stored state and nothing to draw.
 //

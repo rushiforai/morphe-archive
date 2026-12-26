@@ -11,6 +11,8 @@ import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patches.docubay.shared.Constants.COMPATIBILITY_DOCUBAY
 import app.morphe.patches.docubay.shared.Constants.COMPATIBILITY_DOCUBAY_TV
+import app.morphe.patches.docubay.shared.morphe.com.epic.docubay.model.contentPlay.ContentPlayResponse
+import app.morphe.patches.shared.extension.app.morphe.patcher.util.proxy.mutableTypes.returnBoxedIntegerEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -33,6 +35,11 @@ val accessContentPatch =
         compatibleWith(COMPATIBILITY_DOCUBAY)
 
         execute {
+            ContentPlayResponse.GetErrorcodeFingerprint
+                .matchSingle()
+                .method
+                .returnBoxedIntegerEarly(0)
+
             CommonUserRequestUserIdFieldAccessFingerprint.matchAllMethodIndicesForEach {
                 val instruction = getInstruction<TwoRegisterInstruction>(it)
 

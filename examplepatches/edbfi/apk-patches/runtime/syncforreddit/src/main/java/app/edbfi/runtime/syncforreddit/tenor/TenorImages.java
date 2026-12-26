@@ -40,14 +40,13 @@ public final class TenorImages extends LookedUpPreview {
 
     @Override
     protected String image(String link, Http.Transport transport) throws IOException {
-        // Never follows a redirect, whatever the caller asks, so ask's host check covers every request.
-        return TenorThumbnails.thumbnail(link, (method, url, followRedirects) -> ask(transport, method, url));
+        return TenorThumbnails.thumbnail(link, (method, url) -> ask(transport, method, url));
     }
 
     /** One request to Tenor, sent only the system's User-Agent. Too large a body is Tenor's answer. */
     static Http.Reply ask(Http.Transport transport, String method, String url) throws IOException {
         if (!url.startsWith("https://tenor.com/")) throw new IllegalArgumentException("Not Tenor: " + url);
-        return Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()), false,
-                TIMEOUT_MS, TenorThumbnails.MAX_BODY_BYTES);
+        return Http.answer(transport, method, url, Collections.singletonMap("User-Agent", Http.systemUserAgent()), TIMEOUT_MS,
+                TenorThumbnails.MAX_BODY_BYTES);
     }
 }

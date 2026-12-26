@@ -4,8 +4,8 @@
 Single-loop stage 2: checks every fingerprint in Fingerprints.kt and every
 content-scan heuristic the Morphe patches use (OobeKnoxStubber,
 SakSupportedStubber, AccountProviderStubber, PromotionPanelStubber,
-SigninPackageReplacer) against an unpatched APK, before anything runs
-on-device or in a patcher.
+DiagnosticsPatch, HealthSharingPatch, SigninPackageReplacer) against an
+unpatched APK, before anything runs on-device or in a patcher.
 
 Severity mirrors the Kotlin patches: hard fingerprints (fingerprint.method
 throws on miss) and the login-critical account_provider_fetch scan are hard
@@ -404,6 +404,22 @@ def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
         ):
             found.append(f"{cls}->{m.name}")
     hits("promotion_display_path", len(found), found)
+
+    # DiagnosticsPatch.kt — telemetry anchors (raw occurrence counts; the patch
+    # null-routes the SA host and no-ops the eligible DiagMon writers)
+    atlas_total = sum(buf.count(b"di.atlas.samsung.com") for buf in dex_buffers)
+    hits("diagnostics_sa_endpoint_strings", atlas_total, [])
+    diagmon_total = sum(buf.count(b"com.sec.android.log.diagmonagent") for buf in dex_buffers)
+    hits("diagnostics_diagmon_strings", diagmon_total, [])
+
+    # HealthSharingPatch.kt — sharing gate methods, anchored by the maker log
+    # line R8 copies into each sharing screen (names stay obfuscated)
+    found = [
+        f"{cls}->{m.name}"
+        for cls, m in methods_in(index)
+        if any("isHealthSharingAvailable: Not Samsung Device" in s for s in method_strings(m))
+    ]
+    hits("health_sharing_gates", len(found), found)
 
     # SigninPackageReplacer.kt — raw occurrence count of the account package
     total = sum(buf.count(b"com.osp.app.signin") for buf in dex_buffers)

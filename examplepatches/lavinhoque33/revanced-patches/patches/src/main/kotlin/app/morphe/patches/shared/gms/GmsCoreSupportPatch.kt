@@ -67,6 +67,9 @@ import org.w3c.dom.Node
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "$PATCHES_PATH/GmsCoreSupport;"
 
+private const val GMS_CORE_MISSING_ACTIVITY_CLASS_NAME =
+    "app.morphe.extension.shared.patches.GmsCoreMissingActivity"
+
 private const val PACKAGE_NAME_REGEX_PATTERN = "^[a-z]\\w*(\\.[a-z]\\w*)+\$"
 
 private const val GMS_CORE_ORIGINAL_VENDOR_GROUP_ID = "com.google"
@@ -1080,8 +1083,27 @@ fun gmsCoreSupportResourcePatch(
             )
         }
 
+        /**
+         * Add the activity that is shown instead of the app while its GmsCore is not installed.
+         */
+        fun addGmsCoreMissingActivity() {
+            document("AndroidManifest.xml").use { document ->
+                document.getElementsByTagName("application").item(0).appendChild(
+                    document.createElement("activity").apply {
+                        setAttribute("android:name", GMS_CORE_MISSING_ACTIVITY_CLASS_NAME)
+                        setAttribute("android:exported", "false")
+                        // Closed when the user leaves it, so opening the app always checks GmsCore again.
+                        setAttribute("android:excludeFromRecents", "true")
+                        setAttribute("android:noHistory", "true")
+                        setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+                    }
+                )
+            }
+        }
+
         patchManifest()
         addSpoofingMetadata()
+        addGmsCoreMissingActivity()
 
         executeBlock()
     }

@@ -37,6 +37,9 @@ import semicoloncolonel.mobilestream.patches.yttvshell.shared.Constants
 // 3.83 builds (Android 11, such as the NVIDIA Shield) are classic Cobalt and
 // cannot be patched; YT TV+ covers them. Commercials inside a live broadcast
 // still play.
+//
+// The injection design is ported from KyVexo/farotv-patches (GPLv3), after ysamjo/morphe-patches
+// (GPLv3) and DylanDuff/utv-runtime (MIT). See the NOTICE file.
 // ─────────────────────────────────────────────────────────────────────────────
 
 private const val EXTENSION_CLASS = "Lsemicoloncolonel/mobilestream/extension/yttvshell/TvScripts;"

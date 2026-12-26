@@ -425,7 +425,8 @@ val toolkitBindingsPatch = bytecodePatch(
         var startMethod = ""
         var cancelMethod = ""
         if (optionsDesc.isNotEmpty() && cancelEnums.isNotEmpty()) {
-            for (cd in allClasses.values) {
+            val candidates = allClasses.values.sortedByDescending { Modifier.isInterface(it.accessFlags) }
+            for (cd in candidates) {
                 val start = cd.methods.firstOrNull { m ->
                     m.parameterTypes.map { it.toString() } ==
                         listOf("I", "Ljava/util/Collection;", optionsDesc)
@@ -447,7 +448,20 @@ val toolkitBindingsPatch = bytecodePatch(
 
         var dedupKeyDesc = ""
         var dedupKeyFactory = ""
-        if (schedulerDesc.isNotEmpty() && startMethod.isNotEmpty()) {
+        outerDirectDedup@ for (cd in allClasses.values) {
+            for (m in cd.methods) {
+                if (Modifier.isStatic(m.accessFlags) &&
+                    m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+                    m.returnType == cd.type &&
+                    m.stringConstants().any { it == "DedupKey shouldn't be an empty string" }
+                ) {
+                    dedupKeyDesc = cd.type
+                    dedupKeyFactory = m.name
+                    break@outerDirectDedup
+                }
+            }
+        }
+        if (dedupKeyDesc.isEmpty() && schedulerDesc.isNotEmpty() && startMethod.isNotEmpty()) {
             // Find the element type passed to scheduler.startMethod(I, Collection, options):
             // 1) Any caller of scheduler.startMethod that invokes a static (String) -> T factory, or
             // 2) Any implementation of scheduler.startMethod that casts elements to T where T has a

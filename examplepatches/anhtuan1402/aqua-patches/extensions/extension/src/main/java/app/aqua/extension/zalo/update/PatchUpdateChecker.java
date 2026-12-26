@@ -36,14 +36,15 @@ import app.aqua.extension.zalo.shared.ZaloEnv;
 import app.aqua.extension.zalo.ui.ZaloUi;
 
 /**
- * Checks the Aqua patches bundle hosted on GitHub and notifies the user when a newer
- * patch release is available.
+ * Checks the per-app Aqua updates manifest hosted on GitHub and notifies the user only when
+ * a newer release includes changes for Zalo.
  */
 @SuppressWarnings("unused")
 public final class PatchUpdateChecker {
     private static final String TAG = "AquaUpdate";
-    private static final String BUNDLE_URL =
-        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/patches-bundle.json";
+    private static final String APP_KEY = "zalo";
+    private static final String UPDATES_URL =
+        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/app-updates.json";
     private static final String RELEASES_BASE_URL =
         "https://github.com/anhtuan1402/aqua-patches/releases";
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L; // 6 hours
@@ -173,7 +174,7 @@ public final class PatchUpdateChecker {
     private static ReleaseInfo fetchLatestRelease() {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(BUNDLE_URL);
+            URL url = new URL(UPDATES_URL);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(TIMEOUT_MS);
@@ -194,14 +195,16 @@ public final class PatchUpdateChecker {
             }
 
             JSONObject json = new JSONObject(body.toString());
-            String version = json.optString("version", "").trim();
-            String description = json.optString("description", "").trim();
-            String releaseUrl = version.isEmpty()
-                ? RELEASES_BASE_URL + "/latest"
-                : RELEASES_BASE_URL + "/tag/v" + normalizeVersion(version);
+            JSONObject apps = json.optJSONObject("apps");
+            JSONObject app = apps != null ? apps.optJSONObject(APP_KEY) : null;
+            if (app == null) return null;
+            String version = app.optString("version", "").trim();
+            if (version.isEmpty()) return null;
+            String description = app.optString("notes", "").trim();
+            String releaseUrl = RELEASES_BASE_URL + "/tag/v" + normalizeVersion(version);
             return new ReleaseInfo(version, description, releaseUrl);
         } catch (Throwable failure) {
-            Log.w(TAG, "Fetching patches-bundle.json failed", failure);
+            Log.w(TAG, "Fetching app-updates.json failed", failure);
             return null;
         } finally {
             if (conn != null) conn.disconnect();

@@ -64,7 +64,7 @@ private object HasRouteFingerprint : Fingerprint(
 
 // Zalo's own audio handling for the 1-1 switch to video (26.11.01: qms.D2()V): earpiece -> speaker,
 // then stat 40010. The only other method with 40010 (the speaker toggle) is not static.
-private object SwitchToVideoAudioFingerprint : Fingerprint(
+internal object SwitchToVideoAudioFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
     parameters = listOf(),
@@ -84,10 +84,9 @@ val fixVideoCallVolumePatch = patch(
     description = "[Opt-In] • Hardware workaround re-applying speaker audio routing after video call connect for devices with low speaker volume",
     default = false,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     category("02 · Calls & Media")
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

@@ -1,8 +1,9 @@
 package patapon888.morphe.patches.fruitninja.native
 
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import java.io.RandomAccessFile
 
 private const val GAME_LIBRARY = "lib/arm64-v8a/libil2cpp.so"
@@ -32,8 +33,8 @@ internal const val NOP = "1f2003d5"
  * Edits are verified all at once before any is written, so an unexpected library
  * fails the patch instead of leaving a half patched game behind.
  */
-internal fun ResourcePatchContext.patchGameLibrary(edits: List<LibraryEdit>) {
-    val library = get(GAME_LIBRARY)
+internal fun patchGameLibrary(edits: List<LibraryEdit>) {
+    val library = resourceFile(GAME_LIBRARY)
     if (!library.isFile) throw PatchException("$GAME_LIBRARY not found. Patch the arm64-v8a build of the app.")
 
     RandomAccessFile(library, "rw").use { file ->
@@ -62,8 +63,9 @@ internal fun ResourcePatchContext.patchGameLibrary(edits: List<LibraryEdit>) {
  * Only the arm64-v8a library is patched, so any armeabi-v7a one is dropped.
  * Otherwise a device could load the unpatched 32 bit game.
  */
-internal val arm64OnlyPatch = resourcePatch {
+internal val arm64OnlyPatch = patch {
     execute {
-        if (get("lib/armeabi-v7a").exists()) delete("lib/armeabi-v7a/")
+        // Deleting a directory the APK does not have does nothing.
+        deleteResource("lib/armeabi-v7a/")
     }
 }

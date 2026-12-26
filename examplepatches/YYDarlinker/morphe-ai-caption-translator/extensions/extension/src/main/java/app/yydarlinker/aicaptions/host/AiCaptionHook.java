@@ -74,7 +74,7 @@ public final class AiCaptionHook {
             CaptionOverlay.setPlayerControlsVisible(switch (state.name()) {
                 case "PLAYER_CONTROLS_VISIBILITY_WILL_SHOW", "PLAYER_CONTROLS_VISIBILITY_SHOWN" -> true;
                 default -> false;
-            });
+            }, state.name());
         });
     }
 

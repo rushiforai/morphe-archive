@@ -41,6 +41,11 @@ public final class GlassCapsule extends Drawable {
     private final Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
     /** A light bar has no dark backdrop to stand out from, so it gets a dark edge and a soft shadow instead. */
     private boolean light;
+
+    /** Whether the fill is light, so icons and labels on it must be dark. */
+    public boolean isLight() {
+        return light;
+    }
     /** How opaque the fill is: lower lets more of the screen behind the bar show through. */
     private final float fillAlpha;
 

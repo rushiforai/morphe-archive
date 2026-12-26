@@ -94,8 +94,21 @@ final class PlayerScreen {
     private static final int[] at2 = new int[2];
 
     private static int top(View v) {
-        v.getLocationOnScreen(at2);
+        v.getLocationInWindow(at2);
         return at2[1];
+    }
+
+    private static final int[] windowAt = new int[2];
+
+    /** A touch in the window, as [top] and [left] measure (split screen: the window starts further in). */
+    private static float rawX(View v, MotionEvent e) {
+        v.getRootView().getLocationOnScreen(windowAt);
+        return e.getRawX() - windowAt[0];
+    }
+
+    private static float rawY(View v, MotionEvent e) {
+        v.getRootView().getLocationOnScreen(windowAt);
+        return e.getRawY() - windowAt[1];
     }
 
     /** Called on every pre-draw of the activity while the player page exists. */
@@ -230,7 +243,7 @@ final class PlayerScreen {
                 miniTop = pageOff;
                 View mini = decor.findViewById(id(a, "mini_player"));
                 if (mini != null && mini.isShown() && !miniSaved.containsKey(mini)) {
-                    mini.getLocationOnScreen(at2); // (right of its art card; its parents move, not it)
+                    mini.getLocationInWindow(at2); // (right of its art card; its parents move, not it)
                     miniLeft = at2[0] - Math.round(mini.getTranslationX());
                 }
                 saveMiniRest(decor);
@@ -343,14 +356,14 @@ final class PlayerScreen {
         int y = artBottom + gArt;
         // Metrolist's fade bounds for an animated cover: from above the title to the artist's line
         int[] so = new int[2], vo = new int[2];
-        song.getLocationOnScreen(so);
+        song.getLocationInWindow(so);
         float titleTop = y, artistBottom = y + hSong;
         if (tv != null && tv.isShown()) {
-            tv.getLocationOnScreen(vo);
+            tv.getLocationInWindow(vo);
             titleTop = y + vo[1] - so[1];
         }
         if (av != null && av.isShown()) {
-            av.getLocationOnScreen(vo);
+            av.getLocationInWindow(vo);
             artistBottom = y + vo[1] - so[1] + av.getHeight();
         }
         int pageTop = Math.max(0, pageY);
@@ -533,7 +546,7 @@ final class PlayerScreen {
     }
 
     private static int left(View v) {
-        v.getLocationOnScreen(at2);
+        v.getLocationInWindow(at2);
         return at2[0];
     }
 
@@ -1109,6 +1122,9 @@ final class PlayerScreen {
      * controls and lyric gone in the first quarter of the way, the art shrinking and
      * fading all the way, so nothing is left to jump when YT's mini player takes over.
      */
+    private static Runnable backdropBack;
+    private static View backdropView;
+
     private static void rideLook(Activity a, float f, View song, View controls, View chips, View sheet) {
         if (f < 0f) {
             if (rideFaded.isEmpty()) return;
@@ -1118,7 +1134,14 @@ final class PlayerScreen {
             for (Map.Entry<View, Float> e : rideFaded.entrySet()) {
                 View v = e.getKey();
                 float alpha = e.getValue();
-                if (bgId != 0 && v.getId() == bgId) v.postDelayed(() -> v.setAlpha(alpha), BACKDROP_BACK_MS);
+                if (bgId != 0 && v.getId() == bgId) {
+                    backdropView = v;
+                    backdropBack = () -> {
+                        backdropBack = null;
+                        v.setAlpha(alpha);
+                    };
+                    v.postDelayed(backdropBack, BACKDROP_BACK_MS);
+                }
                 else v.setAlpha(alpha);
             }
             rideFaded.clear();
@@ -1127,12 +1150,16 @@ final class PlayerScreen {
             if (rideBg != null) {
                 android.graphics.drawable.Drawable d = rideBg;
                 int alpha = rideBgAlpha;
-                View pg = a == null ? null : a.findViewById(id(a, "player_page"));
                 d.setAlpha(alpha);
             }
             if (miniBgOn != null) { miniBgOn.setBackground(null); miniBgOn = null; }
             rideBg = null;
             return;
+        }
+        if (backdropBack != null) {
+            // pulled again before it came back: its own alpha first, or the ride would keep 0 as its own
+            backdropView.removeCallbacks(backdropBack);
+            backdropBack.run();
         }
         f = Math.min(1f, f);
         // YT hides the home page's account icon while its player is up and shows it only once the
@@ -1206,7 +1233,7 @@ final class PlayerScreen {
         if (pg == null) return;
         float want = 0f;
         if (landing && miniTop > 0) {
-            pg.getLocationOnScreen(at2);
+            pg.getLocationInWindow(at2);
             float base = at2[1] - pg.getTranslationY();
             if (base > miniTop && base - miniTop <= dp(a, 60)) want = miniTop - base;
         }
@@ -1227,7 +1254,7 @@ final class PlayerScreen {
             if (pillTouched) { p.setTranslationY(0f); pillTouched = false; }
             return;
         }
-        p.getLocationOnScreen(at2);
+        p.getLocationInWindow(at2);
         float dist = decor.getHeight() - (at2[1] - p.getTranslationY());
         float f = riding && st != stMinimized && st != stDismissed ? Math.min(1f, pageOff / (float) Math.max(1, miniTopOr(decor)))
                 : st == stMinimized || st == stDismissed ? 1f : 0f;
@@ -1680,11 +1707,11 @@ final class PlayerScreen {
                 drag[0] = false;
                 View pv = pageView(wwl);
                 if (!landOn || pv == null || !onRya(wwl) || stateOf(wwl) != stFullScreen || sheetOnSide
-                        || panelUp(a) != null || top(pv) > dp(a, 2) || !pageFree(a, v.getRootView(), e.getRawX(), e.getRawY())) {
+                        || panelUp(a) != null || top(pv) > dp(a, 2) || !pageFree(a, v.getRootView(), rawX(v, e), rawY(v, e))) {
                     return false;
                 }
-                down[0] = e.getRawX();
-                down[1] = e.getRawY();
+                down[0] = rawX(v, e);
+                down[1] = rawY(v, e);
                 seen[0] = seen[2] = 0;
                 top0[0] = pv.getTop();
                 if (vt[0] != null) vt[0].recycle();
@@ -1701,9 +1728,9 @@ final class PlayerScreen {
                     seen[3] = seen[1];
                 }
                 seen[0] = e.getEventTime();
-                seen[1] = e.getRawY();
+                seen[1] = rawY(v, e);
             }
-            float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
+            float dx = rawX(v, e) - down[0], dy = rawY(v, e) - down[1];
             if (action == MotionEvent.ACTION_MOVE) {
                 if (!drag[0] && dy > slop && dy > Math.abs(dx)) {
                     drag[0] = true;
@@ -1736,7 +1763,7 @@ final class PlayerScreen {
                     pageState(wwl, toMini ? 4 : 3);
                     Log.i(TAG, "landscape: the page let go " + (toMini ? "down" : "back up") + " (" + Math.round(dy) + " px, " + Math.round(vy) + " px/s)");
                 } else if (action == MotionEvent.ACTION_UP && Math.abs(dx) < slop && Math.abs(dy) < slop) {
-                    passTap(v.getRootView(), down[0], down[1], e);
+                    passTap(v.getRootView(), down[0], down[1]);
                 }
                 drag[0] = false;
                 if (vt[0] != null) {
@@ -1768,7 +1795,7 @@ final class PlayerScreen {
         View pill = root.findViewById(c.getResources().getIdentifier("pivot_bar", "id", c.getPackageName()));
         View mini = root.findViewById(c.getResources().getIdentifier("mini_player", "id", c.getPackageName()));
         if (pill != null && mini != null && pill.getHeight() > 0 && mini.getHeight() > 0) {
-            pill.getLocationOnScreen(at2);
+            pill.getLocationInWindow(at2);
             int top = at2[1] - Math.round(pill.getTranslationY()) - mini.getHeight();
             if (top > root.getHeight() / 2) return top;
         }
@@ -1827,7 +1854,7 @@ final class PlayerScreen {
         View mini = root.findViewById(id(a, "mini_player"));
         boolean done = mini == null || miniLeft <= 0 || now - miniLandedAt > 1200;
         if (!done) {
-            mini.getLocationOnScreen(at2);
+            mini.getLocationInWindow(at2);
             done = Math.abs(at2[0] - Math.round(mini.getTranslationX()) - miniLeft) <= dp(a, 2);
         }
         if (done) miniLandedAt = 0;
@@ -1874,7 +1901,7 @@ final class PlayerScreen {
             if (v.getAlpha() != to) v.setAlpha(to);
             // where it sits at the mini player, so letting go there moves nothing
             if (to > 0f && v.getHeight() > 0) {
-                v.getLocationOnScreen(at2);
+                v.getLocationInWindow(at2);
                 // (until learnt: its art card, 16:9 of its height, and the card's margins)
                 int left = miniLeft > 0 ? miniLeft : Math.round(v.getHeight() * 2.14f);
                 v.setTranslationX(left - (at2[0] - v.getTranslationX()));
@@ -1924,7 +1951,7 @@ final class PlayerScreen {
     }
 
     private static boolean within(View v, float x, float y) {
-        v.getLocationOnScreen(at2);
+        v.getLocationInWindow(at2);
         return x >= at2[0] && x < at2[0] + v.getWidth() * v.getScaleX() && y >= at2[1] && y < at2[1] + v.getHeight() * v.getScaleY();
     }
 
@@ -1939,7 +1966,7 @@ final class PlayerScreen {
     }
 
     /** A tap the catcher took that was no pull: sent on to the views under it, the catcher aside. */
-    private static void passTap(View root, float x, float y, MotionEvent up) {
+    private static void passTap(View root, float x, float y) {
         pagePassing = true;
         try {
             long t = SystemClock.uptimeMillis();
@@ -1993,19 +2020,19 @@ final class PlayerScreen {
                 drag[0] = false;
                 if (!landOn || s == null || !s.isShown() || !onRya(wwl) || stateOf(wwl) != stFullScreen) return false;
                 int sheetTop = top(s);
-                if (e.getRawY() < sheetTop || (sheetOnSide && e.getRawY() > sheetTop + strip)) return false;
+                if (rawY(v, e) < sheetTop || (sheetOnSide && rawY(v, e) > sheetTop + strip)) return false;
                 if (!sheetOnSide && sheetStateNow(wwl) == 4) tops[1] = s.getTop();
                 if (tops[1] <= 0) return false; // its resting place not seen yet
-                down[0] = e.getRawX();
-                down[1] = e.getRawY();
-                down[2] = e.getRawY();
+                down[0] = rawX(v, e);
+                down[1] = rawY(v, e);
+                down[2] = rawY(v, e);
                 tops[0] = s.getTop();
-                if (!sheetOnSide) tab[0] = tabAt(a, s, e.getRawX(), e.getRawY());
+                if (!sheetOnSide) tab[0] = tabAt(a, s, rawX(v, e), rawY(v, e));
                 return true;
             }
             if (s == null) return true;
             if (action == MotionEvent.ACTION_MOVE) {
-                float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
+                float dx = rawX(v, e) - down[0], dy = rawY(v, e) - down[1];
                 if (!drag[0] && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(dx) && holdSheetCallbacks(wwl)) {
                     drag[0] = true;
                     tab[0] = null;
@@ -2015,15 +2042,15 @@ final class PlayerScreen {
                     sheetDragging(wwl);
                 }
                 if (drag[0]) {
-                    if (e.getRawY() != down[2]) drag[1] = e.getRawY() < down[2];
-                    down[2] = e.getRawY();
+                    if (rawY(v, e) != down[2]) drag[1] = rawY(v, e) < down[2];
+                    down[2] = rawY(v, e);
                     // no higher than where it rests open (learnt once it has been open), as YT's own drag
                     int highest = sheetOpenTop > 0 && sheetOpenTop < tops[1] ? sheetOpenTop : 0;
                     int to = Math.max(highest, Math.min(tops[1], tops[0] + Math.round(dy)));
                     s.offsetTopAndBottom(to - s.getTop());
                 }
             } else if (action == MotionEvent.ACTION_UP) {
-                float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
+                float dx = rawX(v, e) - down[0], dy = rawY(v, e) - down[1];
                 if (drag[0]) {
                     try {
                         sheetState(wwl, drag[1] ? 3 : 4);
@@ -2077,7 +2104,7 @@ final class PlayerScreen {
         for (int j = 0; strip != null && j < strip.getChildCount(); j++) {
             View t = strip.getChildAt(j);
             if (!t.isShown()) continue;
-            t.getLocationOnScreen(at2);
+            t.getLocationInWindow(at2);
             if (x >= at2[0] && x < at2[0] + t.getWidth() && y >= at2[1] && y < at2[1] + t.getHeight()) return t;
         }
         return null;
@@ -2428,7 +2455,7 @@ final class PlayerScreen {
     }
 
     private static FrameLayout.LayoutParams at(int w, int h, int sideMargin) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.LEFT);
         lp.leftMargin = sideMargin;
         lp.rightMargin = sideMargin;
         return lp;
@@ -2640,7 +2667,13 @@ final class PlayerScreen {
         try {
             PixelCopy.request(a.getWindow(), src, shot, result -> {
                 if (result != PixelCopy.SUCCESS || !key.equals(meshWanted) || mesh == null) return;
-                Bitmap m = buildMesh(shot);
+                if (!key.equals(blackFor)) {
+                    blackFor = key;
+                    blackShots = 0;
+                }
+                // black twice is black art, not art still loading
+                Bitmap m = buildMesh(shot, blackShots >= 2);
+                if (m == null) blackShots++;
                 if (m == null) return; // nothing drawn there yet
                 meshFor = key;
                 int[] px = new int[48 * 48];
@@ -2653,8 +2686,11 @@ final class PlayerScreen {
         }
     }
 
+    private static String blackFor;
+    private static int blackShots;
+
     /** 6x6 averaged grid, a little more saturated, flipped so row 0 is the colour the art ends on, blurred at 32x32. */
-    private static Bitmap buildMesh(Bitmap shot) {
+    private static Bitmap buildMesh(Bitmap shot, boolean black) {
         final int n = 6, cell = 8;
         int[] grid = new int[n * n];
         float[] hsv = new float[3];
@@ -2678,7 +2714,7 @@ final class PlayerScreen {
                 hsv[2] = Math.max(0.06f, Math.min(0.42f, hsv[2]));
                 grid[(n - 1 - gy) * n + gx] = Color.HSVToColor(hsv);
             }
-        if (lum == 0) return null;
+        if (lum == 0 && !black) return null;
         Bitmap small = Bitmap.createBitmap(grid, n, n, Bitmap.Config.ARGB_8888);
         Bitmap big = Bitmap.createScaledBitmap(small, 32, 32, true);
         int[] px = new int[32 * 32];
@@ -2981,7 +3017,7 @@ final class PlayerScreen {
         @Override
         public boolean onTouchEvent(android.view.MotionEvent e) {
             // only the button's own touches: the rest go on to YT's seek bar underneath
-            if (pill.isEmpty()) return false;
+            if (pill.isEmpty() && e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) return false;
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     if (!pill.contains(e.getX(), e.getY())) return false;
@@ -3248,8 +3284,10 @@ final class PlayerScreen {
     /** A tap on YT's play button that its session has not confirmed yet. */
     private static volatile long tappedAt;
     private static volatile boolean tappedTo;
-    private static java.lang.ref.WeakReference<View> watchedButton;
-    private static long buttonLookedAt;
+    /** YT's play/pause buttons: the player's and the mini player's. */
+    private static final String[] PLAY_BUTTONS = {"player_control_play_pause_replay_button", "mini_player_play_pause_replay_button"};
+    private static final java.lang.ref.WeakReference<?>[] watchedButton = new java.lang.ref.WeakReference<?>[PLAY_BUTTONS.length];
+    private static final long[] buttonLookedAt = new long[PLAY_BUTTONS.length];
 
     private static boolean tapFresh(long now) {
         return tappedAt > sessionChangedAt && now - tappedAt < 3000;
@@ -3264,6 +3302,10 @@ final class PlayerScreen {
         FullArt.wake();
     }
 
+    static boolean tappedSince(long uptime) {
+        return tappedAt > uptime;
+    }
+
     /** The play button was just tapped to pause, and YT's session has not said so yet. */
     static boolean tapPaused() {
         return !tappedTo && tapFresh(SystemClock.uptimeMillis());
@@ -3275,11 +3317,15 @@ final class PlayerScreen {
      */
     private static void watchPlayButton(Activity a) {
         if (a == null) return;   // (audit B5-6)
-        View known = watchedButton == null ? null : watchedButton.get();
+        for (int i = 0; i < PLAY_BUTTONS.length; i++) watchPlayButton(a, i);
+    }
+
+    private static void watchPlayButton(Activity a, int which) {
+        View known = watchedButton[which] == null ? null : (View) watchedButton[which].get();
         long now = SystemClock.uptimeMillis();
-        if ((known != null && known.isAttachedToWindow()) || now - buttonLookedAt < 1000) return;
-        buttonLookedAt = now;
-        View b = a.getWindow().getDecorView().findViewById(id(a, "player_control_play_pause_replay_button"));
+        if ((known != null && known.isAttachedToWindow()) || now - buttonLookedAt[which] < 1000) return;
+        buttonLookedAt[which] = now;
+        View b = a.getWindow().getDecorView().findViewById(id(a, PLAY_BUTTONS[which]));
         if (b == null) return;
         final View.AccessibilityDelegate yt;
         if (android.os.Build.VERSION.SDK_INT >= 29) yt = b.getAccessibilityDelegate();
@@ -3292,14 +3338,14 @@ final class PlayerScreen {
                 f = (View.AccessibilityDelegate) fd.get(b);
             } catch (Throwable t) {
                 Log.i(TAG, "YT's play button delegate unreadable here: taps not watched");
-                buttonLookedAt = now + 3_600_000L;
+                buttonLookedAt[which] = now + 3_600_000L;
                 return;
             }
             yt = f;
         }
         // the same button back on the window: it already carries ours (wrapping again would count taps twice)
         if (!(yt instanceof PlayTapDelegate)) b.setAccessibilityDelegate(new PlayTapDelegate(yt));
-        watchedButton = new java.lang.ref.WeakReference<>(b);
+        watchedButton[which] = new java.lang.ref.WeakReference<>(b);
         Log.i(TAG, "watching YT's play button" + (yt == null ? "" : " (its own delegate kept: " + yt.getClass().getName() + ")"));
     }
 
@@ -3433,10 +3479,6 @@ final class PlayerScreen {
             }
         });
         m.show();
-    }
-
-    private static View findLabel(View v, String label) {
-        return findLabel(v, label, false);
     }
 
     /** [hidden]: also inside views we hid (YT's chips row). */

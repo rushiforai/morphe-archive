@@ -1,0 +1,57 @@
+{
+  "device": "22081212G",
+  "api": 35,
+  "android": 15,
+  "root": true,
+  "abi": "arm64-v8a",
+  "storage": null,
+  "source": "https://play.google.com/store (manifest stamp)",
+  "update": "Unknown. Play search only, observe cannot navigate. Stable channel unconfirmed.",
+  "extracted": "2026-12-24T01:18:14.239569+07:00",
+  "files": [
+    {
+      "path": "base.apk",
+      "size": 183312099,
+      "sha256": "c86fbb8f11d259b5236fa6d823a28c922e5f185431f1bb251375fb883155b84f",
+      "package": "com.facebook.orca",
+      "versionName": "591.1.0.72.94",
+      "versionCode": 348119500,
+      "minSdk": 28,
+      "targetSdk": 37,
+      "targetInherited": false,
+      "split": "base",
+      "certsAndStamp": [
+        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+        "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
+      ],
+      "integrity": "PASS",
+      "abis": [
+        "arm64-v8a"
+      ],
+      "dex": 18,
+      "native": 14
+    },
+    {
+      "path": "splits/split_executorch.apk",
+      "size": 2109734,
+      "sha256": "d206874c95d2aef3fd4a6c9bd43b286e676bdaf6f1db756369399d339a4f9908",
+      "package": "com.facebook.orca",
+      "versionName": "591.1.0.72.94",
+      "versionCode": 348119500,
+      "minSdk": 28,
+      "targetSdk": 37,
+      "targetInherited": true,
+      "split": "executorch (feature of base)",
+      "certsAndStamp": [
+        "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+        "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+        "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
+      ],
+      "integrity": "PASS",
+      "abis": [],
+      "dex": 0,
+      "native": 0
+    }
+  ]
+}

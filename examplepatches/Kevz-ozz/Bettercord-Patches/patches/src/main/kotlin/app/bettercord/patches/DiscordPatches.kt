@@ -17,15 +17,15 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val INSTANCE = "Lcom/facebook/react/runtime/ReactInstance;"
-internal const val LOADER_TASK = "Lcq/m;"
+internal const val LOADER_TASK = "Leq/m;"
 internal val discord = Compatibility(
     packageName = "com.discord",
     name = "Discord",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x5865F2,
     targets = listOf(AppTarget(
-        version = "357.17 - Stable",
-        versionCode = 357017,
+        version = "359.24 - Stable",
+        versionCode = 359024,
         minSdk = 26
     ))
 )
@@ -50,6 +50,9 @@ private fun runtimeRevision(source: String): String =
     Regex("""const revision\s*=\s*["']([^"']+)["']""").find(source)?.groupValues?.get(1)
         ?: throw PatchException("Bettercord runtime revision missing")
 
+private fun runtimeLabBuild(source: String): String =
+    Regex("""const labBuild\s*=\s*["']([^"']+)["']""").find(source)?.groupValues?.get(1).orEmpty()
+
 // Reset per run: Manager can reuse a loaded bundle for multiple selections.
 private var pickerSelected = false
 private var voiceSelected = false
@@ -70,7 +73,21 @@ private val recommendedDefaults = setOf(
     "performanceBoost", "privacyQuickPanel", "achievements", "amoledPreset", "autoMuteNewGuilds",
     "messageHighlight", "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
     "cleanUsernames", "guardLeaveGroup", "noBandwidthKick", "timestampBuilder",
-    "customWallpaper", "customAddons"
+    "customWallpaper", "customAddons",
+    // #52: 59 additional safe bundledPlugin JS patches (5 native/DEX patches remain opt-in)
+    "anonFiles", "staffTag", "removedAlerts", "fullImages", "clickableMentions", "expandBar",
+    "hypeSquad", "customIdle", "mutualGroupDMs", "pauseInvites", "quietReplies", "timeoutDuration",
+    "cloneExpressions", "dndBanners", "landscapeFull", "localBookmarks", "messageTimestamps",
+    "textTransforms", "roleMembers", "noVoiceCancel", "typingNames", "pinDMs", "keywordAlerts",
+    "friendInvites", "copyProfileDetails", "showMeYourName", "permissionsViewer", "callTimer",
+    "memberCount", "voiceChannelStatus", "startupTimings", "platformIndicators", "readAll",
+    "serverInfo", "serverEdit", "gestures", "validUser", "splitMessages", "userNotif",
+    "accountSwitcher", "iconPacks", "voiceOptions", "customRPC", "textMacros", "voiceLogger",
+    "inAppBranding", "statusPresets", "keepScreenAwake", "spotifyShare", "expandBios",
+    "noteIndicators", "callVibration", "quietHours", "chatExport", "localNicknames",
+    "userTimezones", "messageReminders", "questRewardsBadge", "imageEditor",
+    // #56: chat translation enabled by default
+    "translate", "translateOutgoing"
 )
 private val pluginCategories = mapOf(
     "startupTimings" to CORE, "experiments" to CORE, "alwaysDeveloperMode" to CORE, "performanceBoost" to CORE, "customAddons" to CORE,
@@ -107,23 +124,10 @@ private val pluginCategories = mapOf(
     "fastDeleteChannels" to ACCOUNT_RISK
 )
 private val knownRuntimeFeatures = linkedSetOf(
-    "noTyping", "quickDelete", "noDelete", "jumpToTop", "hiddenChannels", "pastelize", "platformIndicators", "reviewDB", "readAll", "quests", "badges", "systemFont",
-    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "cleanLinks", "hideUpsells", "localBookmarks", "partialCopy", "callConfirm", "silentMessages", "messageTimestamps", "bypassGates", "textTransforms", "hideCosmetics", "saveMediaAssets", "roleMembers", "reduceAnimations", "externalBrowser", "unlockStreamQuality", "unlockSpotifyFree", "noVoiceCancel", "unlockSoundboard", "whoReacted", "bypassSlowmode", "typingNames", "hideSystemMessages", "quickBlockIgnore", "skipOnboarding", "alwaysDeveloperMode", "disableStickerAutopreview",
-    "performanceBoost", "pinDMs", "creationDate", "copyEmbeds", "revealMaskedLinks", "confirmReactions", "keywordAlerts", "cleanComposer", "friendInvites", "quoteForward", "copyProfileDetails", "friendConfirm",
-    "showMeYourName", "permissionsViewer", "reverseImageSearch", "callTimer", "memberCount", "voiceChannelStatus", "openSpotifyInApp", "startupTimings",
-    "customRPC", "textMacros", "autoVoiceMute", "voiceLogger", "forceKrisp",
-    "inAppBranding", "statusPresets", "keepScreenAwake", "autoMuteNewGuilds", "translateOutgoing",
-    "saveExpressions", "spotifyShare", "expandBios", "autoSpoilerUploads", "noteIndicators",
-    "recentChannels", "callVibration",
-    "charCounter", "persistentDrafts", "privacyQuickPanel", "amoledPreset", "quietHours",
-    "shareAsQuote", "voiceVolumeBoost",
-    "voiceSleepTimer", "copyCodeBlocks", "messageLinkPreview", "favoriteChannels", "serverEmojiBrowser", "achievements",
-    "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
-    "chatExport", "cleanUsernames", "localNicknames", "userTimezones",
-    "guardLeaveGroup", "noBandwidthKick", "messageReminders", "timestampBuilder", "customWallpaper", "customAddons",
-    "linkShortener", "questRewardsBadge", "stickerConfirm", "inviteConfirm", "noSwipeToReply", "noAutoEmoji", "imageEditor",
-    "betterMessageMenu", "betterMediaViewer", "betterComposer", "betterProfile", "betterVoicePanel",
-    "betterChannelMenu", "betterServerMenu", "betterSettingsNav", "forceMobileNotifications", "aiReply"
+    // Non-bundledPlugin runtime keys; bundledPlugin auto-registers all 159 bundledPlugin keys below.
+    "aiReply", "amoledPreset", "backgroundMedia", "badges", "bulkDelete", "compressUploads",
+    "customThemes", "materialYou", "messageHighlight", "noHandsfree", "pastelize", "quests",
+    "smoothAnimations", "systemEmoji", "systemFont"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -161,8 +165,10 @@ private val runtimeAssets = rawResourcePatch {
         assetFolder.mkdirs()
         java.io.File(assetFolder, "bootstrap.js").delete()
         val injected = HbcPrelude.inject(get("assets/index.android.bundle"), selected)
+        val labBuild = runtimeLabBuild(bootstrap)
+        val labJson = if (labBuild.isNotEmpty()) ",\"labBuild\":\"$labBuild\"" else ""
         get("assets/bettercord/injection.json", false).writeText(
-            "{\"revision\":\"${runtimeRevision(bootstrap)}\",\"prefixSize\":${injected.prefixSize}," +
+            "{\"revision\":\"${runtimeRevision(bootstrap)}\"$labJson,\"prefixSize\":${injected.prefixSize}," +
                 "\"originalCodeSize\":${injected.originalCodeSize},\"codeOffset\":${injected.codeOffset}}"
         )
     }
@@ -172,7 +178,7 @@ private object BundleLoader : Fingerprint(
     definingClass = LOADER_TASK,
     name = "a",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ldq/g;"),
+    parameters = listOf("Lfq/g;"),
     strings = listOf("ReactInstance.loadJSBundle")
 )
 
@@ -192,12 +198,12 @@ internal val packagedDiscordBundle = bytecodePatch {
             definingClass = BUNDLE_UPDATER,
             name = "b",
             returnType = "Ljava/util/concurrent/Future;",
-            parameters = listOf("Lq9/a0;", "I", "Lo30/g;", "I")
+            parameters = listOf("Ls9/z;", "I", "Lmc/f1;", "I")
         ).method)
     }
 }
 
-internal const val BUNDLE_UPDATER = "Lq9/a0;"
+internal const val BUNDLE_UPDATER = "Ls9/z;"
 /** Instructions [skipLaunchOtaChecks] adds before Discord's own code, counting the nop its label lands on. */
 internal const val OTA_GUARD_SIZE = 4
 
@@ -212,7 +218,7 @@ internal const val OTA_GUARD_SIZE = 4
  */
 internal fun skipLaunchOtaChecks(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
     val implementation = method.implementation ?: throw PatchException("OTA check has no code")
-    if (method.definingClass != BUNDLE_UPDATER || method.parameterTypes.map { it.toString() } != listOf("Lq9/a0;", "I", "Lo30/g;", "I") ||
+    if (method.definingClass != BUNDLE_UPDATER || method.parameterTypes.map { it.toString() } != listOf("Ls9/z;", "I", "Lmc/f1;", "I") ||
         method.returnType != "Ljava/util/concurrent/Future;" || implementation.registerCount - 4 < 1)
         throw PatchException("BundleUpdater.checkForUpdate ABI changed")
     requireLowRegisters(method)
@@ -247,7 +253,7 @@ internal fun pinPackagedDiscordBundle(method: app.morphe.patcher.util.proxy.muta
     val loaderReg = loadInsn.registerC
     val ctxCast = code.take(loadAt).lastOrNull { ins ->
         ins.opcode == com.android.tools.smali.dexlib2.Opcode.CHECK_CAST &&
-            ((ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() == "Lcq/f;")
+            ((ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() == "Leq/f;")
     } as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
         ?: throw PatchException("BridgelessReactContext register missing from $LOADER_TASK")
     val ctxReg = ctxCast.registerA
@@ -352,42 +358,52 @@ internal fun diagnosticsBridge(method: app.morphe.patcher.util.proxy.mutableType
     """)
 }
 
+/** Finds super.onCreate() at the top of MainApplication.onCreate (index 0, or index 1 after move-object/from16 when >16 regs). */
+private fun findAppSuperOnCreateIndex(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): Int {
+    val insns = method.implementation?.instructions?.toList()
+        ?: throw PatchException("MainApplication.onCreate has no code")
+    val idx = insns.take(4).indexOfFirst { ins ->
+        (ins.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_SUPER ||
+            ins.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_SUPER_RANGE) &&
+            (ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
+            "Landroid/app/Application;->onCreate()V"
+    }
+    if (idx < 0) throw PatchException("MainApplication.onCreate no longer starts with super.onCreate()")
+    return idx
+}
+
 /** Inserts an Application.onCreate init call after super.onCreate() and after Diagnostics.init() if already installed. */
 internal fun insertAfterAppInit(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, instruction: String) {
-    requireLowRegisters(method)
-    val insns = method.implementation?.instructions
-    val first = insns?.firstOrNull()
-    val target = (first as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
-    if (first?.opcode != com.android.tools.smali.dexlib2.Opcode.INVOKE_SUPER || target != "Landroid/app/Application;->onCreate()V")
-        throw PatchException("MainApplication.onCreate no longer starts with super.onCreate()")
-    val targetMethodRef = instruction.trim().substringAfter("}, ").trim()
-    if (insns.take(12).any {
+    val insns = method.implementation?.instructions?.toList()
+        ?: throw PatchException("MainApplication.onCreate has no code")
+    val superIdx = findAppSuperOnCreateIndex(method)
+    val safeInstruction = instruction.replace("invoke-static {p0},", "invoke-static/range {p0 .. p0},")
+    val targetMethodRef = safeInstruction.trim().substringAfter("}, ").trim()
+    if (insns.take(superIdx + 12).any {
             ((it as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)
                 ?.toString() == targetMethodRef
         }) {
         throw PatchException("${method.definingClass}->${method.name} already invokes $targetMethodRef")
     }
-    val secondRef = (insns.getOrNull(1) as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
-    val index = if (secondRef == "$DIAGNOSTICS->init(Landroid/content/Context;)V") 2 else 1
-    method.addInstructions(index, instruction)
+    val afterSuper = superIdx + 1
+    val nextRef = (insns.getOrNull(afterSuper) as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
+    val index = if (nextRef == "$DIAGNOSTICS->init(Landroid/content/Context;)V") afterSuper + 1 else afterSuper
+    method.addInstructions(index, safeInstruction)
 }
 
 /** Installs the crash catcher right after Application.onCreate's super call, before Discord starts anything else. */
 internal fun readDiagnostics(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
-    requireLowRegisters(method)
-    val insns = method.implementation?.instructions
-    val first = insns?.firstOrNull()
-    val target = (first as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
-    if (first?.opcode != com.android.tools.smali.dexlib2.Opcode.INVOKE_SUPER || target != "Landroid/app/Application;->onCreate()V")
-        throw PatchException("MainApplication.onCreate no longer starts with super.onCreate()")
+    val insns = method.implementation?.instructions?.toList()
+        ?: throw PatchException("MainApplication.onCreate has no code")
+    val superIdx = findAppSuperOnCreateIndex(method)
     val initRef = "$DIAGNOSTICS->init(Landroid/content/Context;)V"
-    if (insns.take(4).any {
+    if (insns.take(superIdx + 4).any {
             ((it as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)
                 ?.toString() == initRef
         }) {
         throw PatchException("${method.definingClass}->${method.name} already invokes $initRef")
     }
-    method.addInstructions(1, "invoke-static {p0}, $initRef")
+    method.addInstructions(superIdx + 1, "invoke-static/range {p0 .. p0}, $initRef")
 }
 
 /** Registers isolated :bettercord_restart trampoline Activity for BAL-safe cold restarts. */
@@ -411,6 +427,21 @@ internal val diagnosticsRestartManifest = resourcePatch {
                 act.setAttribute("android:noHistory", "true")
                 application.appendChild(act)
             }
+            val root = manifest.documentElement
+            val queriesNodes = root.getElementsByTagName("queries")
+            val queriesEl = if (queriesNodes.length > 0) queriesNodes.item(0) as org.w3c.dom.Element
+            else manifest.createElement("queries").also { root.insertBefore(it, application) }
+            val pkgNodes = queriesEl.getElementsByTagName("package")
+            var hasMorpheQuery = false
+            for (i in 0 until pkgNodes.length) {
+                val el = pkgNodes.item(i) as? org.w3c.dom.Element
+                if (el?.getAttribute("android:name") == "app.morphe.manager") { hasMorpheQuery = true; break }
+            }
+            if (!hasMorpheQuery) {
+                val p = manifest.createElement("package")
+                p.setAttribute("android:name", "app.morphe.manager")
+                queriesEl.appendChild(p)
+            }
         }
     }
 }
@@ -420,39 +451,24 @@ internal val diagnostics = bytecodePatch {
     dependsOn(discordBundleGuard, diagnosticsRestartManifest)
     extendWith("extensions/diag.mpe")
     execute {
-        diagnosticsBridge(Fingerprint(
-            definingClass = FILE_MODULE,
-            name = "clearFolder",
-            returnType = "V",
-            parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", PROMISE)
-        ).method)
-        readDiagnostics(Fingerprint(
-            definingClass = "Lcom/discord/MainApplication;",
-            name = "onCreate",
-            returnType = "V",
-            parameters = listOf()
-        ).method)
+        diagnosticsBridge(fingerprintMethod(FILE_MODULE, "clearFolder", "V", listOf("Ljava/lang/String;", "Ljava/lang/String;", PROMISE)))
+        readDiagnostics(fingerprintMethod("Lcom/discord/MainApplication;", "onCreate", "V"))
         // Pause GIF animations during ChatListView fast flings (#27) when performanceBoost + perfPauseScrollGifs are ON.
-        val scrollMethod = Fingerprint(
-            definingClass = "Lzb/f0;",
-            name = "a",
-            returnType = "V",
-            parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I")
-        ).method
+        val scrollMethod = fingerprintMethod("Lbc/u0;", "a", "V", listOf("Landroidx/recyclerview/widget/RecyclerView;", "I"))
         requireLowRegisters(scrollMethod)
         requireUnpatched(scrollMethod, "ScrollPerf")
         scrollMethod.addInstructions(0, "invoke-static {p1, p2}, Lapp/bettercord/diag/ScrollPerf;->onScrollStateChanged(Ljava/lang/Object;I)V")
 
         val draweeMethod = Fingerprint(
-            definingClass = "Lfo/a;",
-            name = "C",
+            definingClass = "Lir/a;",
+            name = "N",
             returnType = "V",
             parameters = listOf(
                 "Lcom/facebook/drawee/view/SimpleDraweeView;",
                 "Ljava/lang/String;",
                 "Ljava/lang/Boolean;",
                 "Ljava/lang/Boolean;",
-                "Lpm/h;",
+                "Lrm/h;",
                 "Ljava/lang/Integer;",
                 "Ljava/lang/Integer;",
                 "Ljava/lang/String;"
@@ -464,7 +480,7 @@ internal val diagnostics = bytecodePatch {
         val autoPlayIdx = draweeInsns.indexOfFirst { ins ->
             ins.opcode == Opcode.IPUT_BOOLEAN &&
                 ((ins as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference)?.let {
-                    it.definingClass == "Lpm/f;" && it.name == "g"
+                    it.definingClass == "Lrm/f;" && it.name == "g"
                 } == true
         }
         if (autoPlayIdx < 0) throw PatchException("Lfo/a;->C autoPlay field Lpm/f;->g missing")
@@ -486,7 +502,7 @@ internal val diagnostics = bytecodePatch {
 private val screenshareForegroundServiceFix = bytecodePatch {
     execute {
         val method = Fingerprint(
-            definingClass = "Lgj/d;",
+            definingClass = "Lgc/a0;",
             name = "invoke",
             returnType = "Ljava/lang/Object;",
             parameters = listOf("Ljava/lang/Object;"),
@@ -536,6 +552,28 @@ private val screenshareForegroundServiceFix = bytecodePatch {
     }
 }
 
+internal val biometricManifest = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { manifest ->
+            val root = manifest.documentElement
+            val application = root.getElementsByTagName("application").item(0)
+            val needed = listOf("android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT")
+            val permissions = manifest.getElementsByTagName("uses-permission")
+            val existing = mutableSetOf<String>()
+            for (i in 0 until permissions.length) {
+                existing.add((permissions.item(i) as org.w3c.dom.Element).getAttribute("android:name"))
+            }
+            for (perm in needed) {
+                if (perm !in existing) {
+                    val el = manifest.createElement("uses-permission")
+                    el.setAttribute("android:name", perm)
+                    root.insertBefore(el, application)
+                }
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val bettercordSettings = bytecodePatch(
     name = "Bettercord settings",
@@ -543,7 +581,7 @@ val bettercordSettings = bytecodePatch(
 ) {
     compatibleWith(discord)
     section(CORE)
-    dependsOn(runtimeAssets, packagedDiscordBundle, passkeyErrorHint, settingsLanguages, diagnostics, screenshareForegroundServiceFix)
+    dependsOn(runtimeAssets, packagedDiscordBundle, passkeyErrorHint, settingsLanguages, diagnostics, screenshareForegroundServiceFix, biometricManifest)
 }
 
 
@@ -976,9 +1014,25 @@ internal fun requireLowRegisters(method: app.morphe.patcher.util.proxy.mutableTy
     if (count > 16) throw PatchException("${method.definingClass}->${method.name} uses $count registers (>16); 4-bit parameter instructions require <=16")
 }
 
-/** Fails the patch, instead of freezing Discord, if another Bettercord prefix already sits in this method. */
+/** Resolves a method by exact [Fingerprint] attributes, throwing [PatchException] if missing. */
+internal fun app.morphe.patcher.patch.BytecodePatchContext.fingerprintMethod(
+    definingClass: String,
+    name: String,
+    returnType: String,
+    parameters: List<String>? = null,
+    strings: List<String>? = null
+): app.morphe.patcher.util.proxy.mutableTypes.MutableMethod = Fingerprint(
+    definingClass = definingClass,
+    name = name,
+    returnType = returnType,
+    parameters = parameters,
+    strings = strings
+).method
+
+/** Fails the patch, instead of freezing Discord, if the method has no code or another Bettercord prefix already sits in it. */
 internal fun requireUnpatched(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, marker: String, targetRef: String? = null) {
-    val insns = method.implementation?.instructions ?: emptyList()
+    val insns = method.implementation?.instructions
+        ?: throw PatchException("${method.definingClass}->${method.name} has no implementation")
     val strings = insns.mapNotNull {
         ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
             as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
@@ -1046,8 +1100,8 @@ val jumpToTop = bundledPlugin("jumpToTop", "Jump to first message", "A button to
 val hiddenChannels = bundledPlugin("hiddenChannels", "Show hidden channels", "Channels you can't open appear with a lock. Only their name and dates show, not messages.")
 
 internal const val REPLY_PREVIEW = "Lcom/discord/chat/presentation/message/MessageViewReplyPreview;"
-internal const val REPLY_LAMBDA_CLASS = "Lcom/discord/crash_reporting/j;"
-internal const val REPLY_BINDING = "Lkb/b0;"
+internal const val REPLY_LAMBDA_CLASS = "Lbd/s0;"
+internal const val REPLY_BINDING = "Lmb/d0;"
 internal const val BRIDGE_MESSAGE = "Lcom/discord/chat/bridge/Message;"
 /** Instructions [pastelReplyText] adds at index 0 of [REPLY_LAMBDA_CLASS]->invoke, counting the nop its label lands on. */
 internal const val PASTEL_REPLY_GUARD_SIZE = 27
@@ -1059,7 +1113,11 @@ internal const val PASTEL_REPLY_GUARD_SIZE = 27
  * when `d == 14` (`v` is [BRIDGE_MESSAGE], `i` is [REPLY_PREVIEW]), this sets `replyText` (`O`) to the replied
  * message's `textColor`, or Discord's theme default when null, using only `v0-v2` before Discord overwrites them.
  */
-internal fun pastelReplyText(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+internal fun pastelReplyText(
+    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
+    themeManager: String = "Lel/m0;",
+    themeClass: String = "Lel/i;",
+) {
     val implementation = method.implementation ?: throw PatchException("Reply preview text has no code")
     if (method.definingClass != REPLY_LAMBDA_CLASS || method.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;") ||
         method.returnType != "Ljava/lang/Object;" || implementation.registerCount < 16)
@@ -1071,10 +1129,28 @@ internal fun pastelReplyText(method: app.morphe.patcher.util.proxy.mutableTypes.
         }) {
         throw PatchException("${method.definingClass}->${method.name} already has Bettercord reply text guard")
     }
+    val instrs = implementation.instructions.toList()
+    var bindingFieldName = ""
+    var contentFieldName = ""
+    for (i in instrs.indices) {
+        val ref = (instrs[i] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference ?: continue
+        if (bindingFieldName.isEmpty() && ref.definingClass == REPLY_PREVIEW && ref.type == REPLY_BINDING) {
+            bindingFieldName = ref.name
+        } else if (bindingFieldName.isNotEmpty() && contentFieldName.isEmpty() && ref.definingClass == REPLY_BINDING && ref.type == "Ljava/lang/Object;") {
+            val nextType = ((instrs.getOrNull(i + 1) as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference)?.type
+            if (nextType == "Lcom/discord/chat/presentation/message/view/MessageContentView;") {
+                contentFieldName = ref.name
+                break
+            }
+        }
+    }
+    if (bindingFieldName.isEmpty() || contentFieldName.isEmpty()) {
+        throw PatchException("MessageViewReplyPreview reply binding fields not found in ${method.definingClass}->${method.name} (binding='$bindingFieldName', content='$contentFieldName')")
+    }
     method.addInstructions(0, """
         move-object/from16 v0, p0
         iget v1, v0, $REPLY_LAMBDA_CLASS->d:I
-        const/16 v2, 0xe
+        const/16 v2, 0x12
         if-ne v1, v2, :bettercord_reply_text
         iget-object v2, v0, $REPLY_LAMBDA_CLASS->v:Ljava/lang/Object;
         instance-of v1, v2, $BRIDGE_MESSAGE
@@ -1083,9 +1159,9 @@ internal fun pastelReplyText(method: app.morphe.patcher.util.proxy.mutableTypes.
         invoke-virtual {v2}, $BRIDGE_MESSAGE->getTextColor()Ljava/lang/Integer;
         move-result-object v1
         if-nez v1, :bettercord_reply_color
-        invoke-static {}, Lbl/l0;->a()Lbl/i;
+        invoke-static {}, $themeManager->a()$themeClass
         move-result-object v1
-        invoke-virtual {v1}, Lbl/i;->F()I
+        invoke-virtual {v1}, $themeClass->F()I
         move-result v1
         goto :bettercord_reply_set
         :bettercord_reply_color
@@ -1096,8 +1172,8 @@ internal fun pastelReplyText(method: app.morphe.patcher.util.proxy.mutableTypes.
         instance-of v2, v0, $REPLY_PREVIEW
         if-eqz v2, :bettercord_reply_text
         check-cast v0, $REPLY_PREVIEW
-        iget-object v0, v0, $REPLY_PREVIEW->W:$REPLY_BINDING
-        iget-object v0, v0, $REPLY_BINDING->O:Ljava/lang/Object;
+        iget-object v0, v0, $REPLY_PREVIEW->$bindingFieldName:$REPLY_BINDING
+        iget-object v0, v0, $REPLY_BINDING->$contentFieldName:Ljava/lang/Object;
         check-cast v0, Lcom/discord/chat/presentation/message/view/MessageContentView;
         invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextColor(I)V
         :bettercord_reply_text
@@ -1116,13 +1192,32 @@ val pastelize = bytecodePatch(
     dependsOn(bettercordSettings)
     execute {
         additionalSelections += "pastelize"
+        var themeManager: String? = null
+        var themeClass: String? = null
+        classDefForEach { cls ->
+            val hasInit = cls.methods.any { m ->
+                m.name == "b" && m.returnType == "V" &&
+                    m.parameterTypes.map { it.toString() } == listOf("Lcom/discord/MainApplication;")
+            }
+            if (hasInit) {
+                val getter = cls.methods.firstOrNull { m ->
+                    m.name == "a" && m.parameterTypes.isEmpty() && m.returnType.startsWith("L") && m.returnType != "Ljava/lang/Object;"
+                }
+                if (getter != null) {
+                    themeManager = cls.type
+                    themeClass = getter.returnType
+                }
+            }
+        }
+        val resolvedThemeManager = themeManager ?: throw PatchException("Discord ThemeManager class missing")
+        val resolvedThemeClass = themeClass ?: throw PatchException("Discord Theme class missing on $resolvedThemeManager")
         pastelReplyText(Fingerprint(
             definingClass = REPLY_LAMBDA_CLASS,
             name = "invoke",
             returnType = "Ljava/lang/Object;",
             parameters = listOf("Ljava/lang/Object;"),
             strings = listOf("getPaint(...)")
-        ).method)
+        ).method, resolvedThemeManager, resolvedThemeClass)
     }
 }
 
@@ -1141,8 +1236,8 @@ val serverInfo = bundledPlugin("serverInfo", "Server info", "Hold a server's ico
 @Suppress("unused")
 val serverEdit = bundledPlugin("serverEdit", "Edit servers locally", "Give any server your own name and icon. Only you see them. Based on EditServers by mwittrien.")
 
-internal const val FONT_MANAGER = "Lqo/c;"
-internal const val FONT_STYLE = "Lqo/b;"
+internal const val FONT_MANAGER = "Lso/c;"
+internal const val FONT_STYLE = "Lso/b;"
 internal const val SYSTEM_FONT = "Lapp/bettercord/font/SystemFont;"
 /** Instructions [useSystemFont] adds before Discord's own font lookup, counting the nop its label lands on. */
 internal const val SYSTEM_FONT_GUARD_SIZE = 16
@@ -1249,7 +1344,7 @@ val forceSystemFont = bytecodePatch(
     }
 }
 
-internal const val SURROGATES = "Lh7/t;"
+internal const val SURROGATES = "Lcom/facebook/imagepipeline/nativecode/c;"
 internal const val SYSTEM_EMOJI = "Lapp/bettercord/emoji/SystemEmoji;"
 /** Instructions [useSystemEmoji] adds before Discord's own emoji picture lookup, counting the nop its label lands on. */
 internal const val SYSTEM_EMOJI_GUARD_SIZE = 7
@@ -1324,7 +1419,7 @@ val forceSystemEmojis = bytecodePatch(
         additionalSelections += "systemEmoji"
         useSystemEmoji(Fingerprint(
             definingClass = SURROGATES,
-            name = "D",
+            name = "n0",
             returnType = "Ljava/lang/String;",
             parameters = listOf("Ljava/lang/String;"),
             strings = listOf("asset:///emoji-")
@@ -1442,7 +1537,6 @@ val iconPacks = bundledPlugin("iconPacks", "Icon packs",
 
 internal const val HIGHLIGHT_DRAWER = "Lcom/discord/nativeapp/voice/e1;"
 internal const val HIGHLIGHT_DRAWER_METHOD = "c"
-internal const val GUTTER_WIDTH_DIMEN = 0x7f070377
 internal const val BULK_DELETE_DRAWER = "Lapp/bettercord/chat/BulkDeleteDrawer;"
 /** Instructions [scaleMessageGutterWidth] adds before Discord's own drawHighlight code, counting the nop its label lands on. */
 internal const val MESSAGE_GUTTER_GUARD_SIZE = 37
@@ -1507,7 +1601,7 @@ internal fun scaleMessageGutterWidth(method: app.morphe.patcher.util.proxy.mutab
         :bettercord_gutter_default
         const/4 v1, 0x1
         :bettercord_gutter_scale
-        const v2, $GUTTER_WIDTH_DIMEN
+        const/4 v2, 0x0
         invoke-static {p2, v2, v1}, $BULK_DELETE_DRAWER->gutterWidthPx(Landroid/view/View;II)I
         move-result v0
         iput v0, p0, $HIGHLIGHT_DRAWER->b:I
@@ -1541,10 +1635,10 @@ val messageHighlights = bytecodePatch(
 }
 
 internal const val USER_AGENT_INTERCEPTOR = "Lcom/discord/nativeapp/modules/ea;"
-internal const val OKHTTP_CHAIN = "Lk90/y;"
-internal const val OKHTTP_REQUEST = "Lk90/h0;"
-internal const val OKHTTP_HEADERS = "Lk90/w;"
-internal const val OKHTTP_RESPONSE = "Lk90/n0;"
+internal const val OKHTTP_CHAIN = "Lm90/y;"
+internal const val OKHTTP_REQUEST = "Lm90/i0;"
+internal const val OKHTTP_HEADERS = "Lm90/w;"
+internal const val OKHTTP_RESPONSE = "Lm90/o0;"
 /** The start of the Windows desktop User-Agent that Quest Completer sends Play and Activity heartbeats with. */
 internal const val QUEST_DESKTOP_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/"
 /** Instructions [keepDesktopQuestAgent] adds at index 0, counting the nop its label lands on. */
@@ -1668,7 +1762,7 @@ internal fun materialYouBridge(method: app.morphe.patcher.util.proxy.mutableType
     """)
 }
 
-internal const val COLOR_UTILS = "Lcl/c;"
+internal const val COLOR_UTILS = "Lfl/c;"
 /** Instructions [materialYouNativeColors] adds before Discord's saturation code, counting the nop its label lands on. */
 internal const val MATERIAL_YOU_NATIVE_SIZE = 5
 
@@ -1722,14 +1816,14 @@ internal fun materialYouDirectColors(method: app.morphe.patcher.util.proxy.mutab
 
 /** The native views that read brand colors directly: class, method name, parameter types. */
 internal val MATERIAL_YOU_DIRECT_READS = listOf(
-    Triple("Lkc/l;", "v",
-        listOf("Lcom/discord/core/DCDButton;", "Lea/c;", "J", "Ljava/lang/String;", "Lbk/c;")),
-    Triple("Lkc/d0;", "<init>",
+    Triple("Lmc/l;", "v",
+        listOf("Lcom/discord/core/DCDButton;", "Lga/c;", "J", "Ljava/lang/String;", "Lbd/p;")),
+    Triple("Lmc/b0;", "<init>",
         listOf("Landroid/content/Context;")),
     Triple("Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerView;", "h",
-        listOf("Lxc/j;")),
-    Triple("Lxc/m;", "<init>",
-        listOf("Landroid/content/Context;", "Lkb/c;"))
+        listOf("Lad/d0;")),
+    Triple("Lad/i0;", "<init>",
+        listOf("Landroid/content/Context;", "Lmb/c;"))
 )
 
 /** Loads the saved native Material You colors once, right after Application.onCreate's super call. */
@@ -1796,13 +1890,13 @@ internal val HANDSFREE_CALLS = mapOf(
  * Lh6/k + Lap/j/l run below Android 13 (SCO), Lh6/j + Lh6/i on Android 13 and newer (communication device).
  */
 internal val HANDSFREE_SITES = listOf(
-    Quad4("Le9/n;", "g", listOf("Z"), 3),
-    Quad4("Le9/n;", "k", listOf("Le9/q;"), 1),
+    Quad4("Lg9/n;", "f", listOf("Z"), 3),
+    Quad4("Lg9/n;", "k", listOf("Lg9/q;"), 1),
     Quad4("Lb4/f;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 1),
     Quad4("Lb4/h;", "onReceive", listOf("Landroid/content/Context;", "Landroid/content/Intent;"), 1),
-    Quad4("Le9/m;", "g", listOf("Z"), 2),
-    Quad4("Le9/m;", "A", listOf("Landroid/media/AudioDeviceInfo;"), 1),
-    Quad4("Le9/l;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 2)
+    Quad4("Lg9/m;", "f", listOf("Z"), 2),
+    Quad4("Lg9/m;", "A", listOf("Landroid/media/AudioDeviceInfo;"), 1),
+    Quad4("Lg9/l;", "onAudioDevicesAdded", listOf("[Landroid/media/AudioDeviceInfo;"), 2)
 )
 
 internal data class Quad4(val owner: String, val name: String, val parameters: List<String>, val calls: Int)
@@ -2279,6 +2373,121 @@ val betterSettingsNav = bundledPlugin("betterSettingsNav", "Better settings quic
 @Suppress("unused")
 val forceMobileNotifications = bundledPlugin("forceMobileNotifications", "Force mobile notifications",
     "Forces local Android alerts for chosen accounts and devices while connected, keeping device lists strictly local and private.")
+
+@Suppress("unused")
+val voiceSpeed = bundledPlugin("voiceSpeed", "Voice-message speed pill",
+    "Choose your default voice-message playback speed (1.0x / 1.25x / 1.5x / 2.0x) right from Features.")
+
+@Suppress("unused")
+val voiceChanger = bundledPlugin("voiceChanger", "Voice changer preset (Beta)",
+    "Configures Beta voice preset & AudioEffect EQ/BassBoost profiles via BettercordVoiceDsp.kt. Live mic PCM shifting requires a native ADM hook.")
+
+@Suppress("unused")
+val undoSend = bundledPlugin("undoSend", "Undo Send delay",
+    "Holds outgoing messages for 3, 5, or 10 seconds so you can cancel before they are sent.")
+
+@Suppress("unused")
+val exifStrip = bundledPlugin("exifStrip", "Strip JPEG EXIF metadata",
+    "Removes GPS, camera, XMP, and IPTC metadata segments from JPEG images before upload.")
+
+@Suppress("unused")
+val bettercordLock = bundledPlugin("bettercordLock", "App biometric lock (Beta)",
+    "Locks Discord behind fingerprint or device credential via native BettercordLock.kt after a chosen timeout.")
+
+@Suppress("unused")
+val dynamicPill = bundledPlugin("dynamicPill", "Dynamic status pill (Beta)",
+    "Shows a compact edge-to-edge status pill for active call timer, voice speed, and Undo Send countdown.")
+
+@Suppress("unused")
+val netInspector = bundledPlugin("netInspector", "Request Inspector",
+    "Dedicated page showing redacted HTTP request counts, 4xx/5xx error counts, Copy JSON, and Clear controls.")
+
+@Suppress("unused")
+val storageManager = bundledPlugin("storageManager", "Storage Manager",
+    "Dedicated page showing Bettercord's local storage and buffer footprint with 1-tap Clear controls.")
+
+@Suppress("unused")
+val autoRetrySend = bundledPlugin("autoRetrySend", "Auto-retry failed sends",
+    "Automatically queues failed outgoing messages (offline, 429, 5xx) and retries with backoff.")
+
+@Suppress("unused")
+val quickEditLast = bundledPlugin("quickEditLast", "1-tap edit last message",
+    "Quickly jumps to editing your most recent sent message in the current channel.")
+
+// --- lab78: Verified Discord 359.24 native unlocks ---
+@Suppress("unused")
+val channelSummaries = bundledPlugin("channelSummaries", "Channel Summaries (Unlock)",
+    "Unlocks Discord's built-in hidden Channel Summaries experiment on mobile (#11708).")
+
+@Suppress("unused")
+val losslessUploadV2 = bundledPlugin("losslessUploadV2", "Lossless image upload V2",
+    "Enables Discord's built-in mobile lossless image upload pipeline experiment (#6609).")
+
+@Suppress("unused")
+val soundmojiUnlock = bundledPlugin("soundmojiUnlock", "Soundmoji & soundpacks",
+    "Unlocks hidden Soundmoji rendering (#6743) and local notification soundpacks (#6748).")
+
+@Suppress("unused")
+val superReactionsUx = bundledPlugin("superReactionsUx", "Always Super Reactions UX",
+    "Skips the First Send action sheet (#5243) and suppresses local out-of-super-reactions prompts (#11541). Server quota still applies.")
+
+@Suppress("unused")
+val mediaVoiceExperiments = bundledPlugin("mediaVoiceExperiments", "Media & Voice experiments",
+    "Unlocks hidden mobile experiments: Voice in Threads, Media Viewer Video Perf, AV1 bitrate, and Stage Video.")
+
+// --- lab78: Safe / offline ecosystem QoL ---
+@Suppress("unused")
+val scamLinkWarnings = bundledPlugin("scamLinkWarnings", "Scam & phishing link warnings",
+    "Offline lookalike host detector (dlscord, discrod, punycode, suspicious .gift) that warns before opening or sending.")
+
+@Suppress("unused")
+val sendGuards = bundledPlugin("sendGuards", "Pre-send secret & token guard",
+    "Warns before accidentally sending a Discord token, API key, JWT, or private key.")
+
+@Suppress("unused")
+val stripHiddenChars = bundledPlugin("stripHiddenChars", "Strip hidden zero-width chars",
+    "Removes invisible zero-width Unicode characters and bidi overrides from outgoing messages.")
+
+@Suppress("unused")
+val chatMicroTools = bundledPlugin("chatMicroTools", "Offline chat micro-tools",
+    "Built-in calculator, dice roller, Base64/Hex/ROT13 encoder, and unit converter right in Bettercord.")
+
+@Suppress("unused")
+val toneIndicators = bundledPlugin("toneIndicators", "Tone indicators helper",
+    "Quick reference and picker for /s, /j, /hj, /gen, /srs, /lh, /pos, /neg, and /nm tags.")
+
+@Suppress("unused")
+val readMoreCollapse = bundledPlugin("readMoreCollapse", "Collapse long messages",
+    "Folds giant walls of text behind a clean Read more / Show less toggle.")
+
+@Suppress("unused")
+val betterForwards = bundledPlugin("betterForwards", "Better message forwards",
+    "Unlocks client-side Forward checks (#12093) and enhances forward metadata.")
+
+@Suppress("unused")
+val betterSessions = bundledPlugin("betterSessions", "Better device sessions",
+    "Adds local custom labels for your signed-in Discord devices (#16849/#17048).")
+
+@Suppress("unused")
+val showPronouns = bundledPlugin("showPronouns", "Show pronouns helper",
+    "Surfaces Discord's pronoun formatter cleanly (#5952/#14837).")
+
+@Suppress("unused")
+val betterPolls = bundledPlugin("betterPolls", "Better poll details",
+    "Cleaner poll leader indicators, totals, and countdown display (#8455/#12127).")
+
+// --- lab78: Opt-in Account Risk / testing (OFF by default, coral warning modal) ---
+@Suppress("unused")
+val typingSpoofer = bundledPlugin("typingSpoofer", "Typing indicator spoofer (Risk)",
+    "Account Risk: keeps the typing indicator active for testing with a mandatory auto-stop timer.")
+
+@Suppress("unused")
+val alwaysOnline = bundledPlugin("alwaysOnline", "Always online keeper (Risk)",
+    "Account Risk: opt-in anti-idle presence keeper for testing (pairs with Custom idle).")
+
+@Suppress("unused")
+val autoReact = bundledPlugin("autoReact", "Rule-based auto-react (Risk)",
+    "Account Risk: single-emoji auto-reaction for chosen test channels with a hard 3s+ cooldown.")
 
 private const val AICORE_BIND_PERMISSION = "com.google.android.apps.aicore.service.BIND_SERVICE"
 private const val AICORE_SERVICE_ACTION = "com.google.android.apps.aicore.service.START"

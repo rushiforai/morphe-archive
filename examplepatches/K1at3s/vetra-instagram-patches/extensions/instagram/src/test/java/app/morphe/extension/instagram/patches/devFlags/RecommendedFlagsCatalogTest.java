@@ -51,11 +51,6 @@ public class RecommendedFlagsCatalogTest {
         host = FeatureFlagsTest.createHost(version);
         Path directory = root.resolve("docs/mappings");
         Path mapping = directory.resolve(version + ".json");
-        // Upstream publishes the flag mappings for each IG version separately. When the newest
-        // version isn't mapped yet there is nothing to validate the catalog against: skip instead
-        // of failing (or faking data), and the flags screen simply stays empty until it exists.
-        org.junit.Assume.assumeTrue("No flag mappings published for Instagram " + version,
-                Files.isRegularFile(mapping));
         mapped = mappedIds(readArray(mapping));
         catalogFile = directory.resolve(Constants.REC_FLAGS + ".json");
         catalog = readArray(catalogFile);

@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.unlock
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -12,7 +12,7 @@ import patapon888.morphe.patches.bejeweled.native.patchGameLibrary
  * and its recharge timer entirely, so the modes play like they did before the trials.
  */
 @Suppress("unused")
-val unlockGameModesPatch = resourcePatch(
+val unlockGameModesPatch = patch(
     name = "Unlock game modes",
     description = "Unlocks Poker, Lightning and Butterflies, removing their limited free plays. " +
         "Only the arm64-v8a library is kept."

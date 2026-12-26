@@ -24,7 +24,7 @@ settings	HushMessenger 設定
 preview_title	HushMessenger 介面預覽
 preview_notice	介面預覽。這些控制項不會變更 Messenger。
 mounted_build_mismatch	此版本是從 Messenger %1$d 修補的，但 Android 安裝的是 %2$d。請修補 %2$d 再使用 Root Mount，否則聊天大頭貼和其他畫面可能會當機。
-gmscore_without_microg	已修補 GmsCore support，但未安裝 microG-RE 或已將其停用。因此 Messenger 無法透過 Google 的推播服務接收通知。請安裝 microG-RE，或不選 GmsCore support 重新修補。
+gmscore_without_microg	已修補 GmsCore support，但未安裝 %1$s 或已將其停用。因此 Messenger 無法透過 Google 的推播服務接收通知。請安裝 %1$s，或不選 GmsCore support 重新修補。
 open_messenger	開啟 Messenger
 back	返回
 page_up	上一頁
@@ -165,6 +165,9 @@ call_recording_notify	錄音存好後通知我
 call_recording_notify_help	錄音一寫好就發通知，並附上檔名。點一下可以播放，按「傳到聊天室」可以留在自己的聊天室，按「分享」可以傳到別的地方。
 call_recording_hide_buttons	錄音時隱藏暫停和停止
 call_recording_hide_buttons_help	通話錄音時，通話畫面上不會顯示暫停和停止。可以從錄音通知或掛斷電話來停止。如果 Messenger 無法顯示通知，或你滑掉了那則通知，按鈕就會回來。
+call_recording_video	同時錄製畫面
+call_recording_video_help	開始錄音時，也會請 Android 錄製畫面。如果你同意，通話會存成一部影片，包含雙方的聲音，放在 Movies/Messenger Calls 或你選的資料夾，取代音訊檔。Android 每次都會詢問，從 Android 14 起沒有任何方法能略過這個問題。如果你拒絕，或無法製作影片，你會照常拿到音訊檔。畫面上的所有內容都會錄進去，通知也一樣。Messenger 在背景時自動開始錄音的通話只會錄下聲音。
+call_recording_video_on	正在錄製畫面
 call_recording_saved_channel	已存的通話錄音
 call_recording_saved_title	通話錄音已存好
 call_recording_share	分享
@@ -210,7 +213,7 @@ copy_transcript_failed	無法複製轉錄文字
 local_pin_kept	已在這支手機上置頂
 local_pin_removed	已取消置頂
 pinned_chats_by_activity	依最新訊息排序置頂聊天室
-pinned_chats_by_activity_help	依最新訊息排列你的置頂聊天室，最新的在最前面，包括 Messenger 保存的置頂和只在這支手機上的置頂。其他聊天室維持原位。
+pinned_chats_by_activity_help	依最新訊息排列你的置頂聊天室，最新的在最前面，包括 Messenger 保存的置頂和只在這支手機上的置頂。其他聊天室維持原位。關閉置頂更多聊天室時也能用，這時只排列 Messenger 保存的置頂。
 hidden_chats_hide	從聊天清單隱藏
 hidden_chats_show	在聊天清單顯示
 hidden_chats_hidden	已從聊天清單隱藏
@@ -310,6 +313,81 @@ chat_export_header	於 %1$s 從 Messenger 儲存在這支手機上的訊息匯�
 chat_export_cut	這個檔案只放得下最新的 %1$d 則訊息。
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	聊天
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	加入資料夾
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	變更資料夾
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	%1$s 的資料夾
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	還沒有資料夾。在這裡建立一個，或在聊天清單中長按聊天室，然後點選「加入資料夾」。
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	還沒有資料夾。在下方為資料夾命名，這個聊天室就會放進去。
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	資料夾名稱，例如家人或工作
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	新增資料夾
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	已建立資料夾
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d 個聊天室
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d 個聊天室
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d 個聊天室，目前顯示在聊天清單中
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d 個聊天室，目前顯示在聊天清單中
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	顯示
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	顯示所有聊天室
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	聊天室
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	這個資料夾中的聊天室。從這裡移除的聊天室仍會留在你的其他資料夾中。
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	這個資料夾還沒有聊天室。在聊天清單中長按聊天室，然後點選「加入資料夾」。
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	移除
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	重新命名
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	重新命名資料夾
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	刪除
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	已刪除「%1$s」
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	儲存
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	取消
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	完成
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	在聊天清單中顯示
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	選擇一個資料夾，或選擇「所有聊天室」再次查看全部。
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	所有聊天室
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s（顯示中）
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	HushMessenger 設定
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	正在顯示「%1$s」
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	正在顯示所有聊天室
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	請輸入資料夾名稱
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	已經有同名的資料夾
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	資料夾數量已達上限
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	無法儲存，請先開啟聊天清單。
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	聊天室資料夾
+chat_folders.description	在長按聊天室所顯示的選單中加入「加入資料夾」，讓你把聊天室分到自己的資料夾，例如「家人」或「工作」。長按聊天清單頂端的 Messenger 標誌即可只顯示一個資料夾，資料夾名稱會取代標誌，直到你選擇「所有聊天室」。資料夾只保存在這支手機上，搜尋和通知仍涵蓋所有聊天室。可在下方建立、重新命名和刪除資料夾。
 message_actions_sent	你傳送的訊息
 message_actions_got	你收到的訊息
 message_actions_empty_sent	按住一則你傳送的訊息，它的動作就會顯示在這裡。
@@ -775,7 +853,7 @@ message_log_restore_failed	無法還原訊息紀錄
 message_log_now	剛剛
 message_log_ago	%s前
 message_log_quiet_chats	記錄不會通知的聊天室
-message_log_quiet_chats_help	也會記錄已關閉通知和你已限制的聊天室訊息，但不會通知你。你已限制的加密聊天室不會傳送任何內容到手機，所以只能搜尋對方名字來查看。
+message_log_quiet_chats_help	也會記錄已關閉通知和你已限制的聊天室訊息，但不會通知你。如果在 Android 設定中關閉了 Messenger 的通知，會告訴 Facebook 通知是開著的，讓訊息繼續傳到手機供記錄，而 Android 仍然不會顯示任何通知。你已限制的加密聊天室不會傳送任何內容到手機，所以只能搜尋對方名字來查看。
 message_log_save_expiring	在訊息被移除前先儲存
 message_log_save_expiring_help	記錄移除訊息之前，會先把訊息加入 Download/Messenger 裡的文字檔，每個月一個檔案。這個檔案沒有加密，能讀取你檔案的應用程式都能看到它。
 message_log_search	搜尋訊息和名稱

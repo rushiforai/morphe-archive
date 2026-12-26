@@ -107,13 +107,18 @@ if [[ "$DO_PATCH" != true ]]; then
 fi
 
 echo "├─ [4/4] desktop patch + verify (experimental)"
-# Morphe patches are version-gated: the patcher silently no-ops on versions
-# missing from Constants.kt AppTargets. Fail fast with the actionable fix.
+# Morphe patches are version-gated. With the experimental catch-all target
+# (version = null) any build can be patched; without one the patcher silently
+# no-ops on versions missing from Constants.kt AppTargets. Fail fast either way.
 if ! grep -q "version = \"${VERSION}\"" "${REPO_ROOT}/patches/src/main/kotlin/app/bigyank/patches/shared/Constants.kt"; then
-  echo "│ ${VERSION} is not in Constants.kt AppTargets — the patcher would skip every patch."
-  echo "│ Add AppTarget(version = \"${VERSION}\"), rebuild the bundle, then rerun --patch:"
-  echo "│   ./gradlew :patches:buildAndroid generatePatchesList"
-  exit 1
+  if grep -q "version = null" "${REPO_ROOT}/patches/src/main/kotlin/app/bigyank/patches/shared/Constants.kt"; then
+    echo "│ ${VERSION} is not a concrete AppTarget — the experimental catch-all target applies (unverified build)."
+  else
+    echo "│ ${VERSION} is not in Constants.kt AppTargets — the patcher would skip every patch."
+    echo "│ Add AppTarget(version = \"${VERSION}\"), rebuild the bundle, then rerun --patch:"
+    echo "│   ./gradlew :patches:buildAndroid generatePatchesList"
+    exit 1
+  fi
 fi
 JAR="$(ls "${TOOLS_DIR}"/morphe-desktop-*-all.jar 2>/dev/null | head -1 || true)"
 if [[ -z "$JAR" ]]; then

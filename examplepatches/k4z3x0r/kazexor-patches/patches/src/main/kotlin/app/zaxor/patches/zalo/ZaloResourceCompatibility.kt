@@ -24,5 +24,11 @@ internal val ZALO_AUDITED_RESOURCE_COMPATIBILITY = Compatibility(
             isExperimental = true,
             minSdk = 29,
         ),
+        AppTarget(
+            version = "26.12.02.r1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 261202911),
+            isExperimental = true,
+            minSdk = 24,
+        ),
     ),
 )

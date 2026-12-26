@@ -474,6 +474,7 @@ public final class ZBoardKeyboardRuntime {
                 DampedSpringEngine.get().resetAll();
                 SessionState state = SESSIONS.get(inputView);
                 if (state != null) {
+                    detachPreDraw(state);
                     scheduleHideGrace(inputView, state);
                 }
             }
@@ -1049,10 +1050,6 @@ public final class ZBoardKeyboardRuntime {
         }
 
         Typeface keyTypeface = resolveActiveKeyTypeface(root.getContext(), cfg);
-        Typeface emojiTypeface = resolveActiveEmojiTypeface(root.getContext());
-        if (emojiTypeface != null) {
-            applyEmojiTypefaceRecursive(root, emojiTypeface, state);
-        }
         int iconColor = palette.primaryText;
         Map<View, Boolean> claimedPillHosts = new IdentityHashMap<>();
 
@@ -2103,6 +2100,10 @@ public final class ZBoardKeyboardRuntime {
 
     private static void applyKeyTypeface(TextView tv, Typeface tf, SessionState state) {
         if (tf == null) return;
+        CharSequence cs = tv.getText();
+        if (cs != null && cs.length() > 0 && containsEmojiCodepoint(cs) && tf != sCachedEmojiFont) {
+            return;
+        }
         if (!state.originalTypefaces.containsKey(tv)) {
             state.originalTypefaces.put(tv, tv.getTypeface());
         }
@@ -2739,7 +2740,12 @@ public final class ZBoardKeyboardRuntime {
         if (view instanceof TextView tv) {
             CharSequence cs = tv.getText();
             if (cs != null && cs.length() > 0 && containsEmojiCodepoint(cs)) {
-                applyKeyTypeface(tv, emojiTf, state);
+                if (!state.originalTypefaces.containsKey(tv)) {
+                    state.originalTypefaces.put(tv, tv.getTypeface());
+                }
+                if (tv.getTypeface() != emojiTf) {
+                    tv.setTypeface(emojiTf);
+                }
             }
             return;
         }

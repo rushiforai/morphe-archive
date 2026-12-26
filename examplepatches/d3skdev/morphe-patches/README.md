@@ -15,7 +15,7 @@ To combine with another source (e.g. Piko) enable expert mode, select patches fr
 
 ## Patches
 
-### X (`com.twitter.android`), tested on 12.50.0-prod.01
+### X (`com.twitter.android`), for 12.50.0-prod.01 and 12.53.0-prod.01
 
 | Patch | What it does |
 |---|---|

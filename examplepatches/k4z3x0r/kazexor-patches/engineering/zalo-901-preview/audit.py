@@ -11,24 +11,35 @@ SRC = ROOT / 'patches/src/main/kotlin/app/zaxor/patches/zalo'
 DECL = re.compile(r'^(?:(?:internal|private|public) )?val (\w+)\s*=\s*patch\s*[(\{]', re.M)
 
 
-def declarations():
-    nodes = {}
+def patch_bodies():
     for path in sorted(SRC.rglob('*.kt')):
         text = path.read_text(encoding='utf-8')
         for match in DECL.finditer(text):
             end = re.search(r'^}', text[match.end():], re.M)
             if end is None:
                 raise ValueError(match.group(1))
-            body = text[match.start():match.end() + end.start()]
-            name = re.search(r'^\s*name\s*=\s*"([^"]+)"', body.split('compatibleWith(')[0], re.M)
-            dependencies = []
-            for group in re.findall(r'\bdependsOn\(([^)]*)\)', body):
-                dependencies.extend(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', group)))
-            symbol = match.group(1)
-            if symbol in nodes:
-                raise ValueError('Duplicate declaration ' + symbol)
-            nodes[symbol] = (name[1] if name else None, dependencies,
-                             re.findall(r'registerApplied\(\s*PatchId\.(\w+)', body), path.name)
+            yield path, match.group(1), text[match.start():match.end() + end.start()]
+
+
+def declarations(*, targets=None):
+    nodes = {}
+    for path, symbol, body in patch_bodies():
+        header = DECL.match(body)
+        name = None
+        if body[header.end() - 1] == '(':
+            end = re.search(r'^\)\s*\{', body, re.M)
+            if end is None:
+                raise ValueError('Missing patch header terminator: ' + symbol)
+            name = re.search(r'^[ \t]*name\s*=\s*"([^"]+)"', body[:end.start()], re.M)
+        dependencies = []
+        for group in re.findall(r'\bdependsOn\(([^)]*)\)', body):
+            dependencies.extend(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', group)))
+        if symbol in nodes:
+            raise ValueError('Duplicate declaration ' + symbol)
+        nodes[symbol] = (name[1] if name else None, dependencies,
+                         re.findall(r'registerApplied\(\s*PatchId\.(\w+)', body), path.name)
+        if targets is not None:
+            targets[symbol] = re.findall(r'^\s*compatibleWith\(\s*(\w+)\s*\)', body, re.M)
     return nodes
 
 

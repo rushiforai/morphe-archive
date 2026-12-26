@@ -350,7 +350,7 @@ Pause, backup and diagnostics	หยุดชั่วคราว การส�
 Updates	การอัปเดต
 Stop update prompts	หยุดการแจ้งเตือนให้อัปเดต
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	หยุดการแจ้งเตือนให้อัปเดตซ้ำๆ ผ่าน Meta App Manager และซ่อนการโปรโมตในแชทสำหรับเวอร์ชันเก่า ทั้งนี้ Facebook ที่ได้รับการแพตช์จะไม่สามารถใช้การอัปเดตของ Meta ได้อยู่แล้ว
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	ซ่อน Reels และวิดีโอบน Watch ที่ Facebook ระบุว่าสร้างด้วย AI ทั้งนี้วิดีโอที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับบัญชีจริง
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	ซ่อน Reels และวิดีโอบน Watch ที่ Facebook ระบุว่าสร้างด้วย AI ทั้งนี้วิดีโอที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ เว้นแต่จะเปิด "ซ่อนโพสต์ที่ระบุว่าสร้างด้วย AI ด้วย" ไว้ใน "ฟีดข่าว" ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับบัญชีจริง
 Don't send reel watch history	ไม่ต้องส่งประวัติการรับชม reel
 Hold back analytics uploads	ระงับการอัปโหลดข้อมูลการวิเคราะห์
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	หยุดไม่ให้ Facebook ส่งสถิติการใช้งานในเบื้องหลังและหยุดการประมวลผลการเรียนรู้บนโทรศัพท์ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	ไม่สนใจการแตะข้างปุ่ม
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	การแตะส่วนที่ว่างของแถวใต้โพสต์ ระหว่างปุ่มกับไอคอนแสดงความรู้สึก จะไม่ทำอะไรเลยแทนการเปิดความคิดเห็นหรือรายชื่อผู้แสดงความรู้สึก ปุ่มต่าง ๆ ยังทำงานเหมือนเดิม
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	แสดงไอคอนเมื่อปุ่มไม่พอที่
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	เมื่อปุ่มใต้โพสต์ไม่มีที่พอสำหรับทั้งไอคอนและคำ ปุ่มจะแสดงไอคอนแทนคำ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	เปิดที่นี่ไม่ได้ ให้แตะโลโก้ Facebook ค้างไว้แทน
@@ -1071,7 +1075,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	ซ่อนลิงก์ "ติดตาม" บนโพสต์
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	ซ่อนลิงก์ "ติดตาม" ข้างชื่อบนโพสต์จากเพจและบุคคลที่คุณไม่ได้ติดตาม การแตะที่ชื่อจะยังคงเปิดโปรไฟล์ได้ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	ซ่อนลิงก์ "ติดตาม" ข้างชื่อบนโพสต์และความคิดเห็นจากเพจและบุคคลที่คุณไม่ได้ติดตาม การแตะที่ชื่อจะยังคงเปิดโปรไฟล์ได้ การเปลี่ยนแปลงจะมีผลกับโพสต์และความคิดเห็นที่โหลดหลังจากนั้น
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	ซ่อนลิงก์ "สมัครรับข้อมูล" บนโพสต์
 # context: description of that switch; "Subscribe" is Facebook's own word for the link
@@ -1317,6 +1321,8 @@ Keep the progress bar	คงแถบแสดงความคืบหน้�
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	แถบแสดงความคืบหน้าของ Reel จะยังคงมีขนาดเต็มและพร้อมให้ลาก ส่วนปุ่มควบคุมของวิดีโอแบบเต็มหน้าจอจะแสดงอยู่จนกว่าคุณจะแตะ
 Show a reel's time	แสดงเวลาของ Reel
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	เมื่อเปิด "คงแถบแสดงความคืบหน้าไว้" เวลาที่ผ่านไปและเวลาทั้งหมดของ Reel จะแสดงอยู่เหนือแถบ หากปิด จะแสดงเฉพาะตอนที่คุณลากแถบเท่านั้น
+Put the time beside the bar	วางเวลาไว้ข้างแถบ
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	เมื่อเปิด "แสดงเวลาของ Reel" เวลาจะอยู่ที่ปลายแถบในบรรทัดเดียวกันแทนที่จะอยู่เหนือแถบ จึงไม่ทับคำบรรยาย
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	คงชื่อและปุ่มต่างๆ ไว้ขณะเลื่อนหาช่วงเวลา
 # context: summary of that switch; the caption is the text under a reel
@@ -1958,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	คงปุ่ม 
 Hide the Facebook logo	ซ่อนโลโก้ Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	ซ่อนโลโก้ Facebook ในแถบด้านบน โดยพื้นที่ว่างจะมีขนาดเท่าเดิมและยังคงเปิดการตั้งค่า Hushfacebook ได้เมื่อคุณแตะค้างไว้ รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	ซ่อนแถบด้านบน
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	นำแถบด้านบนทั้งหมดของหน้าหลักออกไปพร้อมพื้นที่ที่แถบใช้ ฟีดจึงเริ่มที่ด้านบนสุดของหน้าจอ ทุกอย่างในแถบจะหายไปด้วย ส่วนแท็บจะยังอยู่หากอยู่ด้านบน แถบจะยังอยู่หากมี "เมนู" อยู่ในแถบ การตั้งค่า Hushfacebook ยังเปิดได้จากทางลัดที่ไอคอนแอป Facebook รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Hide the Create button	ซ่อนปุ่มสร้าง
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	นำปุ่ม + สำหรับสร้างโพสต์, Reel หรือสตอรี่ออกจากแถบด้านบน รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Hide the search button	ซ่อนปุ่มค้นหา
@@ -2005,7 +2015,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	ซ่อนการแสดงตัวอย่างความรู้สึกบนโพสต์
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	ซ่อนไอคอนความรู้สึกที่ซ้อนกันและจำนวนความรู้สึกใต้โพสต์ โดยพื้นที่ว่างจะยังคงอยู่ ดังนั้นการแตะบริเวณนั้นจะยังคงเปิดรายการความรู้สึก หากต้องการนำตัวเลขออกจากปุ่ม "ถูกใจ" ด้วย ให้เปิด "ซ่อนจำนวนบนโพสต์"
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	ซ่อนไอคอนความรู้สึกที่ซ้อนกันและจำนวนความรู้สึกใต้โพสต์ โดยพื้นที่ว่างจะยังคงอยู่ ดังนั้นการแตะบริเวณนั้นจะยังคงเปิดรายการความรู้สึก โพสต์ในผลการค้นหาก็จะไม่แสดงจำนวนความรู้สึกเช่นกัน หากต้องการนำตัวเลขออกจากปุ่ม "ถูกใจ" ด้วย ให้เปิด "ซ่อนจำนวนบนโพสต์"
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	แสดงความรู้สึกบนปุ่มถูกใจ
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
@@ -3342,7 +3352,7 @@ Open your chats to pick one.	เปิดแชทเพื่อเลือก
 Post date after the caption	วันที่โพสต์หลังคำบรรยาย
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	เมื่อเปิด "แสดงวันที่โพสต์ใน Reels" จะแสดงวันที่ท้ายคำบรรยายแทนใต้ชื่อ ซึ่งมีเพลงและป้ายอื่นๆ แย่งที่อยู่ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 Pinch to hide reel buttons	ซ่อนปุ่ม Reels ด้วยสองนิ้ว
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	กางสองนิ้วเพื่อซ่อนปุ่มและคำบรรยายของคลิปนี้ จีบนิ้วเข้าหากันเพื่อแสดงอีกครั้ง หากเปิด "จีบนิ้วเพื่อซูม Reels" หรือ "ให้ Reels เต็มหน้าจอ" ไว้ ระบบจะใช้การตั้งค่าเหล่านั้นก่อน
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	กางสองนิ้วเพื่อซ่อนปุ่มและคำบรรยายของคลิปนี้ จีบนิ้วเข้าหากันเพื่อแสดงอีกครั้ง เมื่อเปิด "จีบนิ้วเพื่อซูม Reels" การกางนิ้วจะเป็นการซูม ให้จีบนิ้วเพื่อซ่อน และจีบอีกครั้งเพื่อแสดง หากเปิด "ให้ Reels เต็มหน้าจอ" ไว้ ระบบจะใช้การตั้งค่านั้นก่อน
 Fill every reel	ให้ Reels ทุกอันเต็มหน้าจอ
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	เมื่อเปิด "ให้ Reels เต็มหน้าจอ" Reels ทุกอันจะเต็มหน้าจอ แม้จะต้องตัดขอบออกไปมาก เหมาะสำหรับมือถือพับได้และแท็บเล็ต ที่ Reels ส่วนใหญ่จะยังมีแถบสีดำอยู่
 Chat background	พื้นหลังแชท
@@ -3438,9 +3448,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	ซ่อน "ข้อความ" ในโปรไฟล์
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	นำปุ่ม "ข้อความ" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "ส่งข้อความ" ด้วย จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
 Hide Add friend on profiles	ซ่อน "เพิ่มเพื่อน" ในโปรไฟล์
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	นำ "เพิ่มเพื่อน" ออกจากด้านบนของโปรไฟล์ของคนที่คุณส่งคำขอเป็นเพื่อนได้ ส่วน "เพื่อน" "ส่งคำขอแล้ว" และ "ตอบกลับ" ยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	นำ "เพิ่มเพื่อน" ออกจากด้านบนของโปรไฟล์ของคนที่คุณส่งคำขอเป็นเพื่อนได้ และจากคนเหล่านั้นในผลการค้นหา ส่วน "เพื่อน" "ส่งคำขอแล้ว" และ "ตอบกลับ" ยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์หรือค้นหา
 Hide Follow on profiles and Pages	ซ่อน "ติดตาม" ในโปรไฟล์และเพจ
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	นำปุ่ม "ติดตาม" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "กำลังติดตาม" ด้วย ส่วน "ถูกใจ" ของเพจยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	นำปุ่ม "ติดตาม" ออกจากด้านบนของโปรไฟล์และเพจ และจากคนในผลการค้นหา รวมถึง "กำลังติดตาม" ด้วย ส่วน "ถูกใจ" ของเพจยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์หรือค้นหา
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	ขนาดรูปบนโพสต์
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	รูปโปรไฟล์ที่ด้านบนของโพสต์ หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปด้วยขนาดของตัวเองขนาดใดขนาดหนึ่ง ขนาดที่อยู่ระหว่างกลางจึงถูกปัดไปยังขนาดที่ใกล้ที่สุด เว้นว่างไว้เพื่อใช้ %3$s
@@ -3760,7 +3770,7 @@ Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจ�
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน
 Hide photo posts in Reels	ซ่อนโพสต์รูปภาพใน Reels
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพนิ่งที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพและโพสต์ข้อความที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
 Upload photos in HD	อัปโหลดรูปภาพในรูปแบบ HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
 Appear offline	แสดงว่าออฟไลน์
@@ -3790,7 +3800,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	กลุ่มที่ใหญ่ที่สุดก่อน
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	ผลการค้นหาจะแสดงกลุ่มที่มีสมาชิกมากที่สุดก่อน โดยเรียงผลที่โหลดมาแล้วทีละชุดตามที่ Facebook ส่งมา กลุ่มที่ไม่แสดงจำนวนสมาชิกจะอยู่ที่เดิม
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	ผลการค้นหาจะแสดงกลุ่มที่มีสมาชิกมากที่สุดก่อน กลุ่มที่โหลดเพิ่มขณะเลื่อนจะเรียงลำดับรวมกับกลุ่มที่คุณยังเลื่อนไปไม่ถึง ส่วนกลุ่มที่คุณเห็นไปแล้วจะอยู่ที่เดิม กลุ่มที่ไม่แสดงจำนวนสมาชิกจะอยู่ที่เดิม
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	แท็บค้นหา
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -3842,7 +3852,7 @@ Deletes a day	จำนวนที่ลบต่อวัน
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์และการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 วินาที
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 ถึง 6 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 ถึง 9 วินาที
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	ความคิดเห็นของคุณ
 Review archived stories	ตรวจสอบสตอรี่ที่เก็บไว้
@@ -3896,6 +3906,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	โพสต์ที่ไม่มีข้อความ
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	โพสต์ที่แชร์ซึ่งไม่มีข้อความ
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	ลบโพสต์เก่าตามกำหนดเวลา
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	วันละครั้งเมื่อเปิด Facebook จะลบโพสต์ของคุณและโพสต์ที่แชร์ซึ่งเก่ากว่าจำนวนวันด้านล่าง จากโพสต์ที่โปรไฟล์ของคุณแสดงขณะเปิดตัวเลือกนี้ไว้ โดยใช้จังหวะและขีดจำกัดรายวันเดียวกับรายการ ความคิดเห็นจะยังอยู่ เพราะ Facebook ถามทีละรายการ ปิดตัวเลือกนี้เพื่อหยุด
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	ลบโพสต์ที่เก่ากว่า
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	โพสต์และโพสต์ที่แชร์ที่เก่ากว่าจำนวนวันนี้จะถูกลบ ตั้งได้ตั้งแต่ %1$s ถึง %2$s วัน เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	โพสต์ที่เก่ากว่า %1$s วัน
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	ตอนนี้โพสต์เก่าจะถูกลบวันละครั้ง
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	กำลังลบโพสต์เก่าของคุณ %1$d รายการ
 Saving the %1$d photos Facebook sent with the post.	กำลังบันทึก %1$d รูปที่มากับโพสต์
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	กำลังบันทึก %1$d รูป...
@@ -3924,7 +3948,7 @@ Cancel selected	ยกเลิกรายการที่เลือก
 Daily cancellation limit reached.	ยกเลิกครบจำนวนที่กำหนดต่อวันแล้ว
 The list changed. Review sent requests again.	รายการเปลี่ยนไป โปรดตรวจสอบคำขอที่ส่งแล้วอีกครั้ง
 Keep story order	คงลำดับสตอรี่
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ และแถวจะอยู่ตรงที่คุณเลื่อนค้างไว้ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้
 Local profile badge	เครื่องหมายโปรไฟล์เฉพาะเครื่อง
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	เมื่อเปิดโปรไฟล์ของคุณครั้งถัดไป จะมีเครื่องหมายถูกสีฟ้าข้างชื่อคุณ มีแค่คุณที่เห็นบนโทรศัพท์เครื่องนี้ เครื่องหมายนี้ไม่ได้ยืนยันบัญชีของคุณ
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3952,3 +3976,128 @@ Your list of Marketplace sellers to hide will be empty.	รายชื่อผ
 Your list of Marketplace sellers to hide will hold %1$d seller.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน
+Don't save profile visits	ไม่บันทึกการเข้าชมโปรไฟล์
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	โปรไฟล์และเพจที่คุณเปิด เช่น โปรไฟล์ที่คุณเปิดเพื่อดูสตอรี่ของใครบางคน จะไม่ถูกเพิ่มลงในประวัติการค้นหาบน Facebook ของคุณ สิ่งที่คุณค้นหายังคงถูกบันทึก
+Hide Facebook Plus offers in stories	ซ่อนข้อเสนอ Facebook Plus ในสตอรี่
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	การกดสตอรี่ค้างไว้จะเปิดเมนูปกติของ Facebook โดยไม่มีข้อเสนอ Facebook Plus เพื่อปลดล็อกการดูตัวอย่างสตอรี่ สตอรี่ยังทำงานเหมือนเดิม
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	หน้าจอที่เปิดขึ้นเมื่อคุณแตะวิดีโอในฟีดก็มีปุ่มนี้ด้วย
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	วิดีโอในหน้าดู Reels จะนับเป็น Reel แม้ว่าคุณจะเปิดจากฟีดก็ตาม
+Facebook links open in your browser	ลิงก์ Facebook เปิดในเบราว์เซอร์
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android จะส่งลิงก์ facebook.com ไปยังเบราว์เซอร์จนกว่าจะเลือกที่อยู่ของแอพนี้ แตะ "เปิด" เปิด "เปิดลิงก์ที่รองรับ" แล้วเพิ่มทุกที่อยู่
+Hide this card for good	ซ่อนการ์ดนี้ถาวร
+Keep a backup file	เก็บไฟล์สำรองข้อมูล
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	เลือกโฟลเดอร์ครั้งเดียว แล้วการตั้งค่าจะถูกบันทึกลงไฟล์ในโฟลเดอร์นั้นไม่กี่วินาทีหลังการเปลี่ยนแปลงทุกครั้ง ชื่อไฟล์มีเวอร์ชันของ Hushfacebook และ Facebook นี้ และ "นำเข้าการตั้งค่า" เปิดไฟล์นี้ได้
+That folder can't be kept. Pick another one.	เก็บโฟลเดอร์นั้นไว้ไม่ได้ เลือกโฟลเดอร์อื่น
+Backup file saved in that folder.	บันทึกไฟล์สำรองข้อมูลในโฟลเดอร์นั้นแล้ว
+Backup not saved. Retried on the next change.	บันทึกไฟล์สำรองข้อมูลไม่ได้ จะลองใหม่หลังการเปลี่ยนแปลงครั้งถัดไป
+Can't reach the backup folder. Backups are off.	เข้าถึงโฟลเดอร์สำรองข้อมูลไม่ได้ จึงปิดการสำรองข้อมูลแล้ว
+Keep the profile tab	เก็บแท็บโปรไฟล์ไว้
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	เมื่อเปิดแท็บหน้าหลักและเมนูแบบคลาสสิก โปรไฟล์ของคุณจะยังมีแท็บอยู่ท้ายแถบ และเมนูจะยังเป็นปุ่มในแถบด้านบน แบบเดียวกับบัญชีที่ไม่ได้รับเลย์เอาต์ใหม่ รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+Feed column width	ความกว้างของคอลัมน์ฟีด
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	เปอร์เซ็นต์ของความกว้างหน้าจอที่ฟีดตรงกลางใช้ ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้สองในสามของหน้าจอ และไม่แคบกว่า %3$s dp
+The centered feed is %1$s percent of the screen wide.	ฟีดตรงกลางมีความกว้าง %1$s เปอร์เซ็นต์ของหน้าจอ
+The centered feed is two thirds of the screen wide.	ฟีดตรงกลางมีความกว้างสองในสามของหน้าจอ
+Upload Story photos in HD	อัปโหลดรูปภาพสตอรี่ในรูปแบบ HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	รูปภาพที่คุณโพสต์ลงในสตอรี่จะถูกบันทึกด้วยคุณภาพ JPEG เต็มที่ 100 แทนที่จะเป็น 90 ของ Facebook ก่อนอัปโหลด Facebook ยังบีบอัดรูปภาพอีกครั้งบนเซิร์ฟเวอร์ของตน มีผลกับสตอรี่ถัดไปที่คุณโพสต์
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	เวลารวมต่อวัน
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	เมื่อคุณดูหน้าหลัก ฟีด วิดีโอ และ Reels ครบตามเวลาที่เลือกในหนึ่งวัน ส่วนเหล่านี้จะถูกบดบังไว้จนถึงเที่ยงคืน จำนวนเวลาของวันจะยังอยู่ในโทรศัพท์เครื่องนี้ แม้ Facebook หรือโทรศัพท์จะรีสตาร์ท
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	เวลาต่อวัน
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ตลอดช่วงที่เหลือของวันหลังจากใช้ไป %1$s
+# context: a choice in the Time per day list
+2 hours	2 ชั่วโมง
+# context: a choice in the Time per day list
+3 hours	3 ชั่วโมง
+# context: a choice in the Time per day list
+4 hours	4 ชั่วโมง
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	ช่วงกลางคืน
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ระหว่างสองเวลาที่คุณเลือก ตามนาฬิกาของโทรศัพท์
+# context: title of the list picking the hour Night hours start
+Night hours start	เวลาเริ่มช่วงกลางคืน
+# context: title of the list picking the hour Night hours end
+Night hours end	เวลาสิ้นสุดช่วงกลางคืน
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	ใช้เวลาของวันนี้ครบแล้ว หน้าหลัก ฟีด วิดีโอ และ Reels จะเปิดขึ้นอีกครั้งเวลา %1$s
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	ตอนนี้เป็นช่วงกลางคืน หน้าหลัก ฟีด วิดีโอ และ Reels จะเปิดขึ้นอีกครั้งเวลา %1$s
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	เมื่อเปิดเวลารวมต่อวัน หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ตลอดช่วงที่เหลือของวันหลังจาก %1$s
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	ช่วงกลางคืนจะเริ่มต้นเวลา %1$s
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	ช่วงกลางคืนจะสิ้นสุดเวลา %1$s
+Fix pale AV1 videos	แก้ไขวิดีโอ AV1 ที่ซีดจาง
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	บางครั้งวิดีโอ AV1 ของ Facebook ไม่ได้บอกช่วงสีของตัวเองให้หน้าจอทราบ จึงดูซีดจาง ตัวเลือกนี้ใส่ข้อมูลนั้นกลับคืนและไม่เปลืองแบตเตอรี่ หากเปิดไว้แล้ววิดีโอยังดูซีดจาง ให้ลองสวิตช์ด้านล่าง
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	ซ่อน Reels ที่คุณดูไปแล้ว
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reels ที่คุณเล่นไปแล้วสองสามวินาทีจะไม่แสดงใน Reels ที่โหลดต่อจากนั้น ทั้งในแท็บ Reels และหลัง reel ที่คุณเปิดจากหน้าหลัก reel ที่คุณเปิดและ reel ที่กำลังเล่นอยู่จะยังคงอยู่
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	เปิด %1$s ในฟีดข่าวเพื่อไม่ให้แสดงใน Reels อีก
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	สีของป้าย Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	รหัสสี (#RRGGBB) สำหรับจำนวนข้อความที่ยังไม่อ่านบนปุ่ม Messenger ด้านบนของหน้าหลัก เช่น #2ECC71 เว้นว่างไว้เพื่อใช้สีป้ายของแท็บ
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	ตัวเลขบนปุ่ม Messenger ใช้สีป้ายของแท็บ พิมพ์รหัสสีเพื่อเปลี่ยน
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	ตัวเลขบนปุ่ม Messenger ด้านบนของหน้าหลักเป็น %1$s
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	หาก Facebook ที่แพตช์ของคุณมีสีของป้ายและโลโก้ ตัวเลขบนปุ่ม Messenger จะใช้สีของป้าย
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	หาก Facebook ที่แพตช์ของคุณมีสีของป้ายและโลโก้ ตัวเลขบนปุ่ม Messenger จะเป็น %1$s
+Stay zoomed on reels	คงการซูม Reels ไว้
+Slide between saved posts	ปัดไปมาระหว่างโพสต์ที่บันทึกไว้
+Keyboard on a second tap	แป้นพิมพ์เมื่อแตะครั้งที่สอง
+Classic search icon	ไอคอนค้นหาแบบคลาสสิก
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	เมื่อเปิด "แสดงโพสต์ที่บันทึกไว้ในลำดับ" การปัดขึ้นหรือลงบนโพสต์ที่บันทึกไว้จะไปยังรายการที่บันทึกไว้ถัดไปหรือก่อนหน้าทันที แม้เป็นโพสต์ยาวที่ยังเลื่อนต่อได้
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	เมื่อเปิด "จีบนิ้วเพื่อซูม Reels" คลิปจะยังซูมอยู่เมื่อปล่อยนิ้วและเล่นต่อไป ลากด้วยนิ้วเดียวหรือจีบนิ้วอีกครั้ง แตะหรือกดกลับเมื่อดูเสร็จ แล้วปัดไปยังคลิปถัดไป
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	เมื่อเปิด "แท็บค้นหา" การแตะแท็บจะเปิดแท็บเท่านั้น แตะอีกครั้งเพื่อเริ่มพิมพ์ หากปิดไว้ แป้นพิมพ์จะขึ้นทุกครั้งที่เปิดแท็บ
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	เมื่อเปิด "แท็บค้นหา" แท็บจะแสดงแว่นขยายแบบเรียบจากแถบด้านบนแทนไอคอนค้นหาแบบใหม่ของ Facebook รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	ตัวเลขแบบย่อบนโพสต์
+Leave out the decimal on posts	ไม่แสดงทศนิยมบนโพสต์
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	ตัวเลขแบบย่อบน Reels
+Leave out the decimal on reels	ไม่แสดงทศนิยมบน Reels
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	แตะสองครั้งที่รูปภาพของโพสต์เพื่อเปิดความคิดเห็น
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	สีเน้นบนเครื่องหมายยืนยันตัวตน
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	เขียนตัวเลขจำนวนมากบนปุ่ม "ถูกใจ", "ความคิดเห็น" และ "แชร์" ใต้โพสต์แบบย่อ: 43.8K แทน 43,878 และ 1.2M แทน 1,234,567 โดย "ซ่อนจำนวนบนโพสต์" จะมีผลเหนือกว่า การเปลี่ยนแปลงจะแสดงบนโพสต์ที่โหลดขึ้นมาหลังจากนั้น
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	เมื่อเปิด "ตัวเลขแบบย่อบนโพสต์" จะตัดทศนิยมออก: 43K แทน 43,878 การเปลี่ยนแปลงจะแสดงบนโพสต์ที่โหลดขึ้นมาหลังจากนั้น
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	เขียนตัวเลขจำนวนมากใต้ไอคอน "ถูกใจ", "ความคิดเห็น" และ "แชร์" ของ Reel แบบย่อ: 43.8K แทน 43,878 และ 1.2M แทน 1,234,567 โดย "ซ่อนจำนวนบน Reels" จะมีผลเหนือกว่า การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	เมื่อเปิด "ตัวเลขแบบย่อบน Reels" จะตัดทศนิยมออก: 43K แทน 43,878 และแทน 43.8K ของ Facebook เองด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	การแตะสองครั้งที่รูปภาพหรือวิดีโอของโพสต์ในฟีดจะเปิดความคิดเห็นของโพสต์นั้น การแตะครั้งเดียวยังคงเปิดรูปภาพหรือวิดีโอได้ แต่ช้าลงเล็กน้อย เพราะต้องรอดูว่าจะมีการแตะครั้งที่สองหรือไม่ "แตะสองครั้งเพื่อข้ามในวิดีโอบนฟีด" และ "แตะเพื่อแสดงปุ่มหยุดชั่วคราวบนวิดีโอในฟีด" จะรับการแตะบนวิดีโอไว้เองเมื่อเปิดใช้งาน ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบกับบัญชีจริง
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	เครื่องหมายถูกสีน้ำเงินข้างชื่อที่ยืนยันตัวตนแล้วจะใช้สีเน้นด้วย ในจุดที่ Facebook วาดด้วยสีของธีม เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	สีข้อความโพสต์
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	สีของชื่อ
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	สีของชื่อในสตอรี่
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	สีของปุ่ม
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	สีของตัวเลข
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	สีโลโก้ตอนเปิดแอพ
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	ข้อความของแต่ละโพสต์ในฟีด ลิงก์ การกล่าวถึง และแฮชแท็กจะยังคงใช้สีของตัวเอง
+The name at the top of each post in the feed.	ชื่อที่ด้านบนของแต่ละโพสต์ในฟีด
+The names under the stories at the top of the feed.	ชื่อใต้สตอรี่ที่ด้านบนของฟีด
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	ป้ายถูกใจ ความคิดเห็น และแชร์ ใต้แต่ละโพสต์ ปุ่มถูกใจที่กดแล้วจะยังคงใช้สีของตัวเอง
+The reaction, comment and share counts on each post.	จำนวนการแสดงความรู้สึก ความคิดเห็น และการแชร์ของแต่ละโพสต์
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	โลโก้ที่ Facebook แสดงขณะเปิด บน Android 12 ขึ้นไป โทรศัพท์จะแสดงโลโก้สีน้ำเงินของ Facebook ครู่หนึ่งก่อน ซึ่งตัวเลือกนี้เปลี่ยนไม่ได้
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	สีของ Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	สีของ Facebook แตะเพื่อเลือกสี
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง

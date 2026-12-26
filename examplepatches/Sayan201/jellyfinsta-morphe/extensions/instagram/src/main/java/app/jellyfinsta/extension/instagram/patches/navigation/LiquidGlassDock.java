@@ -983,6 +983,15 @@ public final class LiquidGlassDock {
         return Pref.liquidGlassDock();
     }
 
+    /**
+     * Keeps Feed/Reels/Story video playback on {@code TextureView} instead of {@code SurfaceView}
+     * whenever the Liquid Glass dock is enabled so {@code RenderNode} backdrop recording captures
+     * live video frames rather than an empty/black {@code SurfaceView} hole.
+     */
+    public static boolean shouldEnforceTextureView() {
+        return Pref.liquidGlassDock();
+    }
+
     public static int adjustFloatingContentInset(@Nullable Activity activity, int stockInsetPx) {
         if (!Pref.liquidGlassDock() || isDockHiddenFor(activity)) {
             return stockInsetPx;

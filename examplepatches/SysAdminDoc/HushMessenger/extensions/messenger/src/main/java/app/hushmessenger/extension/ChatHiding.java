@@ -72,10 +72,19 @@ public final class ChatHiding {
                 Map<String, String> saved = saved();
                 // The newest chats are the ones Hide read receipts can be told to keep unseen or not, named without this account.
                 ReadReceiptChats.listed(target, list, savedUnder);
-                if (saved.isEmpty() || list.isEmpty() || !Settings.enabled(KEY)) return rows;
+                if (list.isEmpty()) return rows;
+                boolean hiding = !saved.isEmpty() && Settings.enabled(KEY);
+                // #425: a folder shown leaves every chat outside it out too.
+                java.util.Set<String> folder = ChatFolders.shownChats();
+                if (!hiding && folder == null) return rows;
                 List<Object> kept = new ArrayList<>(list.size());
                 for (Object row : list) {
-                    if (!target.summary.isInstance(row) || !saved.containsKey(target.key(row))) kept.add(row);
+                    if (!target.summary.isInstance(row)) {
+                        kept.add(row);
+                        continue;
+                    }
+                    String chat = target.key(row);
+                    if ((!hiding || !saved.containsKey(chat)) && (folder == null || folder.contains(chat))) kept.add(row);
                 }
                 return kept.size() == list.size() ? rows : target.copyOf(kept);
             }
@@ -86,7 +95,7 @@ public final class ChatHiding {
     }
 
     /**
-     * The chat menu's finished rows, which also carry Special contacts' Track this person, Remove contact and the Message log row. Messenger pads the list with
+     * The chat menu's finished rows, which also carry Chat folders' Add to folder, Special contacts' Track this person, Remove contact and the Message log row. Messenger pads the list with
      * empty slots up to the count it expected, but its menu reads every entry and usually gets a full list, so each row
      * takes the first empty slot when there is one and goes on the end otherwise.
      */
@@ -117,6 +126,7 @@ public final class ChatHiding {
                 Settings.hookFailed(KEY, "Can't add Hide from chat list", error);
             }
         }
+        ChatFolders.menuRow(target, summary, rows);
         ChatLock.menuRow(target, summary, rows);
         SpecialContacts.menuRow(target, summary, rows);
         RemoveContact.chatMenuRow(target, menu, summary, rows);
@@ -167,6 +177,14 @@ public final class ChatHiding {
                 if (target != null) ChatExport.menuTapped(target, menu);
             } catch (Throwable error) {
                 Settings.hookFailed(ChatExport.KEY, "Can't export this chat", error);
+            }
+            return true;
+        }
+        if (id == ChatFolders.ROW_ID) {
+            try {
+                ChatFolders.menuTapped(route(), menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(ChatFolders.KEY, "Can't open the folders", error);
             }
             return true;
         }

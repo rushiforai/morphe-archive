@@ -34,6 +34,7 @@ final class NotificationModel {
     static NotificationModel fromItem(Object item) {
         if (item == null) return null;
         if (item instanceof NotificationModel) return (NotificationModel) item;
+        if (item instanceof TweetModel) return fromTweet((TweetModel) item);
         String raw;
         try {
             raw = item.toString();
@@ -88,10 +89,38 @@ final class NotificationModel {
         return model;
     }
 
+    /** Builds a notification view from the GraphQL-parsed notification tweet entry. */
+    static NotificationModel fromTweet(TweetModel tweet) {
+        if (tweet == null || !tweet.isNotification) return null;
+        NotificationModel model = new NotificationModel();
+        model.notificationId = tweet.notificationId != null ? tweet.notificationId : "";
+        model.entryId = tweet.entryId != null ? tweet.entryId : "";
+        model.message = tweet.notificationMessage != null ? tweet.notificationMessage : "";
+        model.contextText = tweet.notificationContext != null ? tweet.notificationContext : "";
+        model.iconName = tweet.notificationIcon != null ? tweet.notificationIcon : "";
+        model.url = tweet.notificationUrl != null ? tweet.notificationUrl : "";
+        model.timestampMs = tweet.notificationTimestampMs > 0L
+                ? tweet.notificationTimestampMs : tweet.createdAtMs;
+        if (model.message.isEmpty() && model.contextText.isEmpty()) return null;
+        return model;
+    }
+
     /** Returns a stable key for the newest item in a NOTIFICATIONS stream, or "". */
     static String latestKey(List<Object> items) {
         if (items == null || items.isEmpty()) return "";
         for (Object item : items) {
+            if (item instanceof TweetModel) {
+                TweetModel tweet = (TweetModel) item;
+                if (tweet.isNotification) {
+                    if (tweet.notificationId != null && !tweet.notificationId.isEmpty()) {
+                        return tweet.notificationId;
+                    }
+                    if (!tweet.entryId.isEmpty()) return tweet.entryId;
+                }
+                if (tweet.tweetId > 0) return Long.toString(tweet.tweetId);
+                if (!tweet.entryId.isEmpty()) return tweet.entryId;
+                continue;
+            }
             NotificationModel notif = fromItem(item);
             if (notif != null) {
                 if (!notif.sortIndex.isEmpty()) return notif.sortIndex;
@@ -314,6 +343,14 @@ final class NotificationModel {
         }
         if (lower.contains("follow") || lower.contains("person") || lower.contains("user")) {
             return HarpyIcons.Icon.PERSON;
+        }
+        if (lower.contains("community") || lower.contains("birdwatch")
+                || lower.contains("note") || lower.contains("shield")) {
+            return HarpyIcons.Icon.SHIELD;
+        }
+        if (lower.contains("mention") || lower.contains("bell")
+                || lower.contains("notification") || lower.contains("info")) {
+            return HarpyIcons.Icon.INFO;
         }
         return HarpyIcons.Icon.BUBBLE_LEFT;
     }

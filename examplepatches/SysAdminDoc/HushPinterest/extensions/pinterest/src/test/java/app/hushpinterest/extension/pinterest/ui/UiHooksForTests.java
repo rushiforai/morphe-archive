@@ -267,6 +267,11 @@ public final class UiHooksForTests {
         return SplashLogo.wanted(RuntimeEnvironment.getApplication());
     }
 
+    /** Whether Pinterest's yes to its holiday launch animation is turned into a no (#75). */
+    public static boolean skipsHolidayAnimation() {
+        return SplashLogo.holidayLaunch(1) == 0;
+    }
+
     /** The kinds of pin page section the pause probes stand in for. */
     public enum ProbeSection { PIN_CLOSEUP_SOURCE_DESCRIPTION, PIN_CLOSEUP_LINK }
 

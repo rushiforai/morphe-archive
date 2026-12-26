@@ -34,7 +34,7 @@ Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v2.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v2.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v3.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**64 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
@@ -43,13 +43,13 @@ These tables describe the stable release linked above. For the exact compatibili
 | 1 | [**Brams Keyboard**](PATCHES.md#brams-keyboard-comadrienmacielbramskeyboard) | 2 | `Any` | [`com.adrienmaciel.bramskeyboard`](https://play.google.com/store/apps/details?id=com.adrienmaciel.bramskeyboard) |
 | 2 | [**Browser**](PATCHES.md#browser-cominternettvbrowser) | 3 | `Any` | [`com.internet.tvbrowser`](https://play.google.com/store/apps/details?id=com.internet.tvbrowser) |
 | 3 | [**Emby**](PATCHES.md#emby-commbandroid) | 2 | `Any` | [`com.mb.android`](https://play.google.com/store/apps/details?id=com.mb.android) |
-| 4 | [**LinkedIn**](PATCHES.md#linkedin-comlinkedinandroid) | 37 | `4.1.1267–4.1.1284` | [`com.linkedin.android`](https://play.google.com/store/apps/details?id=com.linkedin.android) |
+| 4 | [**LinkedIn**](PATCHES.md#linkedin-comlinkedinandroid) | 37 | `4.1.1284–4.1.1288` | [`com.linkedin.android`](https://play.google.com/store/apps/details?id=com.linkedin.android) |
 | 5 | [**Remote for Android TV**](PATCHES.md#remote-for-android-tv-techsimhaandroidtvremote) | 3 | `6.1.0` | [`tech.simha.androidtvremote`](https://play.google.com/store/apps/details?id=tech.simha.androidtvremote) |
-| 6 | [**TickTick**](PATCHES.md#ticktick-comtickticktask) | 4 | `8.3.0.2–8.3.2.0` | [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task) |
+| 6 | [**TickTick**](PATCHES.md#ticktick-comtickticktask) | 5 | `8.3.1.1–8.3.3.1` | [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task) |
 | 7 | [**Torrent Search Revolution V2**](PATCHES.md#torrent-search-revolution-v2-torrentsearchrevolutionv2) | 1 | `Any` | [`torrent.search.revolutionv2`](https://play.google.com/store/apps/details?id=torrent.search.revolutionv2) |
-| 8 | [**Ultimea**](PATCHES.md#ultimea-comdynanicultimea) | 6 | `1.4.4`, `1.4.5` | [`com.dynanic.ultimea`](https://play.google.com/store/apps/details?id=com.dynanic.ultimea) |
-| 9 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.227–2.230` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
-| 10 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 4 | `2.9.0` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
+| 8 | [**Ultimea**](PATCHES.md#ultimea-comdynanicultimea) | 6 | `1.4.5` | [`com.dynanic.ultimea`](https://play.google.com/store/apps/details?id=com.dynanic.ultimea) |
+| 9 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.229–2.232` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
+| 10 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 4 | `2.9.0`, `2.9.1` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
 <!-- PATCHES_END -->
 
 ## Stock APK sources

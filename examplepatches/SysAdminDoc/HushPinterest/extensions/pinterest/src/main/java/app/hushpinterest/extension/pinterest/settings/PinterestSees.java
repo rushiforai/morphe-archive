@@ -16,6 +16,8 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
+import android.preference.PreferenceGroup;
+import android.preference.TwoStatePreference;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -26,8 +28,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import app.hushpinterest.extension.shared.L10n;
@@ -63,6 +67,31 @@ final class PinterestSees {
     /** Whether [row] is one of the marked switches. */
     static boolean marked(@Nullable Preference row) {
         return row != null && row.hasKey() && KEYS.contains(row.getKey());
+    }
+
+    /** Whether [build] has a patch with one of the marked switches, so Switches Pinterest can see has a list. */
+    static boolean inBuild(Set<PatchFamily> build) {
+        for (PatchFamily family : build) {
+            for (BooleanSetting setting : family.switches) if (KEYS.contains(setting.key)) return true;
+        }
+        return false;
+    }
+
+    /** The marked switches in [group], at any depth, in the screen's order and each once. */
+    static List<TwoStatePreference> rows(PreferenceGroup group) {
+        List<TwoStatePreference> found = new ArrayList<>();
+        collect(group, new HashSet<>(), found);
+        return found;
+    }
+
+    private static void collect(PreferenceGroup group, Set<String> seen, List<TwoStatePreference> found) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            if (row instanceof PreferenceGroup) collect((PreferenceGroup) row, seen, found);
+            else if (row instanceof TwoStatePreference && marked(row) && seen.add(row.getKey())) {
+                found.add((TwoStatePreference) row);
+            }
+        }
     }
 
     /** The red line's words. */

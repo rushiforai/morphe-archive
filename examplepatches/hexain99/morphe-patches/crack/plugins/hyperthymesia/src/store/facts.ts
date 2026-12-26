@@ -105,6 +105,22 @@ export interface Cited {
   cues: Array<{ kind: CueKind; term: string }>;
 }
 
+/** One version of a node along a room's chain. */
+export interface Version {
+  revision: number;
+  nodeId: string;
+  /** Whether the version takes the node out. */
+  removed: boolean;
+  title: string;
+  body: string;
+  value: string | null;
+  /** The message position that supports it. */
+  pos: number;
+  /** When it was stored, and by what. */
+  at: number;
+  cause: string;
+}
+
 /** What the player did: changed entries, deleted one, or took a delete back with 되돌리기. */
 export type PlayerCause = Extract<CheckpointCause, 'edit' | 'delete' | 'restore'>;
 
@@ -165,6 +181,8 @@ export interface Facts {
   same(pairs: ReadonlyArray<readonly [number, number]>): Promise<Set<string>>;
   /** The excerpts, in the order of their messages, and cues of the revisions for a room at checkpoint `head`, by revision ID. */
   cited(revisions: ReadonlyArray<number>, head: number | null): Promise<Map<number, Cited>>;
+  /** Every version of the nodes along the room's chain, oldest first. A rule has none: its versions are its collection's. */
+  versions(chatId: string, nodeIds: ReadonlyArray<string>): Promise<Array<Version>>;
 }
 
 const text = (value: PalaceSqlValue | undefined): string =>
@@ -187,6 +205,16 @@ history(cp, distance) AS (
 )
 SELECT r.id, r.node_id, r.op, (SELECT group_concat(s.message_hash, ' ') FROM evidence e JOIN span s ON s.id = e.span_id WHERE e.rev = r.id AND s.checkpoint_id IN (SELECT cp FROM history)) AS cites
 FROM history h JOIN revision r ON r.checkpoint_id = h.cp ORDER BY h.distance DESC, r.seq`;
+
+const VERSIONS = `WITH RECURSIVE
+history(cp, distance) AS (
+  SELECT head, 0 FROM room WHERE chat_id = ?
+  UNION ALL
+  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
+)
+SELECT r.id, r.node_id, r.op, r.title, r.body, r.value, r.pos, c.created_at, c.cause
+FROM history h JOIN checkpoint c ON c.id = h.cp JOIN revision r ON r.checkpoint_id = c.id
+WHERE r.node_id IN (SELECT value FROM json_each(?)) ORDER BY h.distance DESC, r.seq`;
 
 /**
  * Whether an excerpt supports a revision for a room at checkpoint `head`, where the query joins
@@ -632,6 +660,20 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         of(row.rev).cues.push({ kind: row.kind, term: row.term });
       }
       return cited;
+    },
+    async versions(chatId, nodeIds) {
+      const rows = await db.query(VERSIONS, [chatId, JSON.stringify(nodeIds)]);
+      return rows.map((row) => ({
+        revision: Number(row.id),
+        nodeId: text(row.node_id),
+        removed: row.op !== 'put',
+        title: text(row.title),
+        body: text(row.body),
+        value: typeof row.value === 'string' ? row.value : null,
+        pos: Number(row.pos),
+        at: Number(row.created_at),
+        cause: text(row.cause),
+      }));
     },
   };
 }

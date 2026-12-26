@@ -350,7 +350,7 @@ Pause, backup and diagnostics	일시 정지, 백업 및 진단
 Updates	업데이트
 Stop update prompts	업데이트 알림 중지
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Meta App Manager를 통한 업데이트 독촉을 막고, 이전 버전용 채팅 홍보를 숨겨요. 패치된 Facebook은 어차피 Meta의 업데이트를 사용할 수 없어요.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Facebook이 AI로 만들었다고 표시한 릴스와 Watch 동영상을 숨겨요. 작성자만 표시한 것은 그대로 남아요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Facebook이 AI로 만들었다고 표시한 릴스와 Watch 동영상을 숨겨요. 작성자만 표시한 것은 그대로 남지만, "뉴스피드"의 "AI 표시 게시물도 숨기기"가 켜져 있으면 그것도 숨겨요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 Don't send reel watch history	릴스 시청 기록 전송하지 않기
 Hold back analytics uploads	분석 데이터 업로드 보류
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	Facebook이 백그라운드에서 사용 통계를 보내거나 휴대폰에서 학습 작업을 실행하지 못하게 해요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	버튼 옆 탭 무시
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	게시물 아래 줄에서 버튼과 감정 표현 아이콘 사이의 빈 곳을 탭해도 댓글이나 감정 표현을 남긴 사람 목록이 열리지 않아요. 버튼은 이전처럼 작동해요.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	버튼이 다 안 들어갈 때 아이콘으로
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	게시물 아래 버튼에 아이콘과 글자를 함께 넣을 공간이 없으면, 글자 대신 아이콘을 보여 줘요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	여기선 안 열려요. Facebook 로고를 길게 누르세요.
@@ -1071,7 +1075,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	게시물의 팔로우 링크 숨기기
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	팔로우하지 않는 페이지와 사람의 게시물에서 이름 옆의 "팔로우" 링크를 숨겨요. 이름을 탭하면 여전히 프로필이 열려요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	팔로우하지 않는 페이지와 사람의 게시물과 댓글에서 이름 옆의 "팔로우" 링크를 숨겨요. 이름을 탭하면 여전히 프로필이 열려요. 변경 사항은 이후에 표시되는 게시물과 댓글부터 적용돼요.
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	게시물의 구독 링크 숨기기
 # context: description of that switch; "Subscribe" is Facebook's own word for the link
@@ -1317,6 +1321,8 @@ Keep the progress bar	진행률 바 유지
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	릴스의 진행률 바가 바로 드래그할 수 있도록 원래 크기로 유지돼요. 전체 화면 동영상의 컨트롤은 탭할 때까지 남아 있어요.
 Show a reel's time	릴스 시간 표시
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	"진행률 바 유지"가 켜져 있으면 릴스의 경과 시간과 전체 시간이 바 위에 계속 표시돼요. 끄면 바를 드래그하는 동안에만 표시돼요.
+Put the time beside the bar	시간을 바 옆에 표시
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	"릴스 시간 표시"가 켜져 있으면 시간이 바 위가 아니라 같은 줄의 바 끝에 표시돼서 캡션과 겹칠 수 없어요.
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	탐색 중 이름과 버튼 유지
 # context: summary of that switch; the caption is the text under a reel
@@ -1958,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	메신저 버튼은
 Hide the Facebook logo	Facebook 로고 숨기기
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	상단 바의 Facebook 로고를 숨겨요. 빈자리는 크기가 그대로이며 길게 누르면 여전히 Hushfacebook 설정이 열려요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	상단 바 숨기기
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	홈의 상단 바 전체를 차지하던 공간까지 없애서 피드가 화면 맨 위에서 시작돼요. 바에 있던 것도 함께 사라지고, 탭이 위에 있으면 탭은 남아요. 바에 "메뉴"가 있으면 바는 그대로 남아요. Hushfacebook 설정은 Facebook 앱 아이콘의 바로가기에서 계속 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the Create button	만들기 버튼 숨기기
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	상단 바에서 게시물, 릴스, 스토리를 만드는 + 버튼을 없애요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the search button	검색 버튼 숨기기
@@ -2005,7 +2015,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	게시물의 감정 표현 미리보기 숨기기
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	게시물 아래에 겹쳐 표시되는 감정 표현 아이콘과 감정 표현 수를 숨겨요. 공간은 그대로 남아서 그 자리를 탭하면 여전히 감정 표현 목록이 열려요. 좋아요 버튼의 숫자도 없애려면 "게시물의 숫자 숨기기"를 켜세요.
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	게시물 아래에 겹쳐 표시되는 감정 표현 아이콘과 감정 표현 수를 숨겨요. 공간은 그대로 남아서 그 자리를 탭하면 여전히 감정 표현 목록이 열려요. 검색 결과의 게시물에서도 감정 표현 수가 사라져요. 좋아요 버튼의 숫자도 없애려면 "게시물의 숫자 숨기기"를 켜세요.
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	좋아요 버튼에 감정 표현 표시
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
@@ -3342,7 +3352,7 @@ Open your chats to pick one.	채팅을 열어 하나를 고르세요.
 Post date after the caption	캡션 뒤에 게시 날짜 표시
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	"릴스에 게시 날짜 표시"가 켜져 있으면 날짜를 이름 아래 대신 캡션 끝에 표시해요. 이름 아래에는 노래와 다른 라벨이 몰려 있어요. 변경 사항은 다음 릴스부터 적용돼요.
 Pinch to hide reel buttons	두 손가락으로 릴스 버튼 숨기기
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	두 손가락을 벌리면 이 릴스의 버튼과 캡션이 숨겨져요. 손가락을 오므리면 다시 보여요. "릴스 두 손가락으로 확대"와 "릴스로 화면 채우기" 설정이 우선이에요.
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	두 손가락을 벌리면 이 릴스의 버튼과 캡션이 숨겨져요. 손가락을 오므리면 다시 보여요. "릴스 두 손가락으로 확대"가 켜져 있으면 벌릴 때 확대되므로, 오므려서 숨기고 한 번 더 오므려서 다시 보이게 하세요. "릴스로 화면 채우기" 설정이 우선이에요.
 Fill every reel	모든 릴스로 화면 채우기
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	"릴스로 화면 채우기"가 켜져 있으면 가장자리가 많이 잘리더라도 모든 릴스가 화면을 가득 채워요. 대부분의 릴스에 검은 여백이 남는 폴더블 폰과 태블릿용이에요.
 Chat background	채팅 배경
@@ -3438,9 +3448,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	프로필에서 메시지 숨기기
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	프로필과 페이지 상단에서 메시지 버튼을 없애요. 메시지 보내기도 포함돼요. 다음에 프로필을 열 때부터 적용돼요.
 Hide Add friend on profiles	프로필에서 친구 추가 숨기기
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	친구 요청을 보낼 수 있는 사람의 프로필 상단에서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	친구 요청을 보낼 수 있는 사람의 프로필 상단과 검색 결과의 해당 사람에게서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열거나 검색할 때부터 적용돼요.
 Hide Follow on profiles and Pages	프로필과 페이지에서 팔로우 숨기기
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	프로필과 페이지 상단에서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	프로필과 페이지 상단, 그리고 검색 결과의 사람에게서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열거나 검색할 때부터 적용돼요.
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	게시물 사진 크기
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	게시물 위쪽의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰져요. %3$s로 두려면 비워 두세요.
@@ -3760,7 +3770,7 @@ Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.
 Hide photo posts in Reels	릴스에서 사진 게시물 숨기기
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물과 텍스트 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.
 Upload photos in HD	사진 HD 업로드
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	피드에 올리는 사진이 Facebook 자체 HD 업로드로 올라가며, 긴 쪽이 2048 대신 최대 6144픽셀까지 유지됩니다. 다음에 올리는 사진부터 적용됩니다.
 Appear offline	오프라인으로 표시
@@ -3790,7 +3800,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	멤버가 많은 그룹 먼저
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	검색 결과에서 멤버가 가장 많은 그룹을 먼저 보여 줍니다. 지금까지 불러온 결과를 Facebook이 보내는 대로 한 묶음씩 정렬합니다. 멤버 수가 표시되지 않는 그룹은 제자리에 둡니다.
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	검색 결과에서 멤버가 가장 많은 그룹을 먼저 보여 줍니다. 스크롤하면서 불러온 그룹은 아직 보지 않은 그룹 사이에 순서대로 들어가고, 이미 본 그룹은 그 자리에 그대로 있습니다. 멤버 수가 표시되지 않는 그룹은 제자리에 둡니다.
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	검색 탭
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -3842,7 +3852,7 @@ Deletes a day	하루 삭제 수
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	게시물과 댓글 검토에 적용할 하루 한도를 %1$s~%2$s 사이로 입력하세요. 비워 두면 %3$s입니다.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5초 간격으로 하루 최대 25개입니다.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	3~6초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5~9초 간격으로 하루 최대 25개입니다.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	내 댓글
 Review archived stories	보관된 스토리 검토
@@ -3896,6 +3906,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	글 없는 게시물
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	글 없는 공유 게시물
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	오래된 게시물 예약 삭제
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	하루에 한 번 Facebook을 열 때, 이 기능이 켜져 있는 동안 내 프로필에 보였던 게시물 중 아래 일수보다 오래된 내 게시물과 공유한 게시물을 삭제합니다. 목록과 같은 간격과 하루 한도를 따릅니다. 댓글은 Facebook이 하나씩 묻기 때문에 남겨 둡니다. 멈추려면 이 기능을 끄세요.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	이 기간보다 오래된 게시물 삭제
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	이 일수보다 오래된 게시물과 공유한 게시물이 삭제됩니다. %1$s~%2$s일 사이로 입력하세요. 비워 두면 %3$s일입니다.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	%1$s일보다 오래된 게시물.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	이제 오래된 게시물이 하루에 한 번 삭제됩니다.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	오래된 내 게시물 %1$d개를 삭제하는 중입니다.
 Saving the %1$d photos Facebook sent with the post.	게시물과 함께 온 사진 %1$d장을 저장 중이에요.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	사진 %1$d장 저장 중…
@@ -3924,7 +3948,7 @@ Cancel selected	선택한 요청 취소
 Daily cancellation limit reached.	일일 취소 한도에 도달했습니다.
 The list changed. Review sent requests again.	목록이 변경되었습니다. 보낸 요청을 다시 검토하세요.
 Keep story order	스토리 순서 유지
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	홈을 아래로 당겨 새로고침하거나 Facebook을 다시 시작할 때까지 새 스토리가 끝에 추가됩니다. 설정한 스토리 우선순위는 그대로 적용됩니다.
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	홈을 아래로 당겨 새로고침하거나 Facebook을 다시 시작할 때까지 새 스토리가 끝에 추가되고, 스토리 줄은 보던 자리에 그대로 있습니다. 설정한 스토리 우선순위는 그대로 적용됩니다.
 Local profile badge	이 휴대폰 전용 프로필 배지
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	다음에 내 프로필을 열면 이름 옆에 파란색 체크 표시가 나타나요. 이 휴대폰에서 나만 볼 수 있고 실제로 계정이 인증되지는 않아요.
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3952,3 +3976,128 @@ Your list of Marketplace sellers to hide will be empty.	숨길 Marketplace 판�
 Your list of Marketplace sellers to hide will hold %1$d seller.	숨길 Marketplace 판매자 목록에 판매자 %1$d명이 들어가요.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	숨길 Marketplace 판매자 목록에 판매자 %1$d명이 들어가요.
+Don't save profile visits	프로필 방문 기록 저장 안 함
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	누군가의 스토리를 보려고 연 프로필처럼, 여는 프로필과 페이지가 Facebook 검색 기록에 추가되지 않아요. 검색한 내용은 계속 저장돼요.
+Hide Facebook Plus offers in stories	스토리의 Facebook Plus 제안 숨기기
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	스토리를 길게 누르면 스토리 미리보기 잠금 해제를 위한 Facebook Plus 제안 없이 Facebook의 기본 메뉴가 열려요. 스토리는 전과 같이 작동해요.
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	피드 동영상을 탭해서 열리는 화면에도 나와요.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	릴스 뷰어의 동영상은 피드에서 열었더라도 릴스로 간주돼요.
+Facebook links open in your browser	Facebook 링크가 브라우저에서 열려요
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	이 앱의 주소가 선택될 때까지 Android는 facebook.com 링크를 브라우저로 보내요. "열기"를 탭하고 "지원되는 링크 열기"를 켠 다음 모든 주소를 추가하세요.
+Hide this card for good	이 카드를 다시 표시하지 않기
+Keep a backup file	백업 파일 유지
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	폴더를 한 번 고르면 설정이 바뀔 때마다 몇 초 뒤 그 폴더의 파일에 저장돼요. 파일 이름에는 이 Hushfacebook과 Facebook 버전이 들어가고, "설정 가져오기"로 열 수 있어요.
+That folder can't be kept. Pick another one.	그 폴더는 유지할 수 없어요. 다른 폴더를 고르세요.
+Backup file saved in that folder.	그 폴더에 백업 파일을 저장했어요.
+Backup not saved. Retried on the next change.	백업을 저장하지 못했어요. 다음 변경 때 다시 시도해요.
+Can't reach the backup folder. Backups are off.	백업 폴더에 접근할 수 없어 백업이 꺼졌어요.
+Keep the profile tab	프로필 탭 유지
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	클래식 홈·메뉴 탭이 켜져 있으면 프로필은 탭 바 끝에 자기 탭을 그대로 두고, 메뉴는 새 레이아웃이 없는 계정처럼 상단 바의 버튼으로 남아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Feed column width	피드 열 너비
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	가운데 정렬한 피드가 차지하는 화면 너비의 퍼센트예요. %1$s에서 %2$s까지 입력할 수 있어요. 비워 두면 화면의 3분의 2를 쓰고, %3$sdp보다 좁아지지 않아요.
+The centered feed is %1$s percent of the screen wide.	가운데 정렬한 피드의 너비가 화면의 %1$s퍼센트예요.
+The centered feed is two thirds of the screen wide.	가운데 정렬한 피드의 너비가 화면의 3분의 2예요.
+Upload Story photos in HD	스토리 사진 HD 업로드
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	내 스토리에 올리는 사진을 업로드하기 전에 Facebook의 90 대신 최고 JPEG 품질인 100으로 저장해요. Facebook은 서버에서 사진을 다시 압축해요. 다음에 올리는 스토리부터 적용돼요.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	하루 총 사용 시간
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	하루에 고른 시간만큼 홈, 피드, 동영상, 릴스를 보면 자정까지 가려져요. 하루 사용 시간은 Facebook이나 휴대전화를 다시 시작해도 이 휴대전화에 남아 있어요.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	하루 사용 시간
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	홈, 피드, 동영상, 릴스를 %1$s 동안 보면 그날 남은 시간 동안 가려져요.
+# context: a choice in the Time per day list
+2 hours	2시간
+# context: a choice in the Time per day list
+3 hours	3시간
+# context: a choice in the Time per day list
+4 hours	4시간
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	야간 시간
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	고른 두 시간 사이에는 휴대전화 시계 기준으로 홈, 피드, 동영상, 릴스가 가려져요.
+# context: title of the list picking the hour Night hours start
+Night hours start	야간 시간 시작
+# context: title of the list picking the hour Night hours end
+Night hours end	야간 시간 종료
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	오늘 사용 시간을 다 썼어요. 홈, 피드, 동영상, 릴스가 %1$s에 다시 열려요.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	야간 시간이에요. 홈, 피드, 동영상, 릴스가 %1$s에 다시 열려요.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	"하루 총 사용 시간"이 켜져 있으면 %1$s 후 그날 남은 시간 동안 홈, 피드, 동영상, 릴스가 가려져요.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	야간 시간이 %1$s에 시작돼요.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	야간 시간이 %1$s에 끝나요.
+Fix pale AV1 videos	흐릿한 AV1 동영상 수정
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Facebook의 AV1 동영상은 가끔 화면에 색상 범위를 알려 주지 않아 흐릿하게 보여요. 이 설정은 그 정보를 되돌려 주며 배터리를 더 쓰지 않아요. 켜 둔 상태에서도 동영상이 흐릿하면 아래 스위치를 사용해 보세요.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	이미 본 릴스 숨기기
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	몇 초 이상 재생한 릴스는 릴스 탭과 홈에서 연 릴스 다음에 불러오는 릴스에 다시 나오지 않아요. 연 릴스와 지금 재생 중인 릴스는 그대로 남아요.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	릴스에 다시 나오지 않게 하려면 뉴스피드에서 "%1$s" 스위치를 켜세요.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Messenger 배지 색상
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	홈 상단 Messenger 버튼의 읽지 않은 메시지 수에 사용할 색상 코드(#RRGGBB)예요(예: #2ECC71). 탭 배지 색상을 쓰려면 비워 두세요.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Messenger 버튼의 숫자는 탭 배지 색상을 따라요. 바꾸려면 색상 코드를 입력하세요.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	홈 상단 Messenger 버튼의 숫자가 %1$s 색이에요.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 배지 색상을 따라요.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 %1$s 색으로 설정돼요.
+Stay zoomed on reels	릴스 확대 상태 유지
+Slide between saved posts	저장한 게시물 사이를 넘겨 보기
+Keyboard on a second tap	두 번째 탭에서 키보드 열기
+Classic search icon	클래식 검색 아이콘
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	"연속 재생에 저장한 게시물 표시"가 켜져 있으면 저장한 게시물에서 위나 아래로 스와이프할 때 아직 스크롤할 수 있는 긴 게시물이라도 바로 다음 또는 이전 저장 항목으로 넘어가요.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	"릴스 두 손가락으로 확대"가 켜져 있으면 손을 떼도 릴스가 확대된 채로 계속 재생돼요. 한 손가락으로 끌거나 다시 확대·축소하세요. 다 보면 탭하거나 뒤로 버튼을 누른 다음 다음 릴스로 스와이프하세요.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	"검색 탭"이 켜져 있으면 탭을 누를 때 탭만 열려요. 입력을 시작하려면 한 번 더 누르세요. 꺼져 있으면 탭을 열 때마다 키보드가 나타나요.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	"검색 탭"이 켜져 있으면 탭에 Facebook의 새 검색 아이콘 대신 상단 바의 기본 돋보기가 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	게시물 숫자 짧게 표시
+Leave out the decimal on posts	게시물 숫자에서 소수점 빼기
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	릴스 숫자 짧게 표시
+Leave out the decimal on reels	릴스 숫자에서 소수점 빼기
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	게시물 사진 두 번 탭하여 댓글 열기
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	인증 배지에 강조 색상 적용
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	게시물 아래의 좋아요, 댓글 달기, 공유하기 버튼에 있는 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 게시물의 숫자 숨기기가 우선해요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	게시물 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 써요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	릴스의 좋아요, 댓글 달기, 공유하기 아이콘 아래 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 릴스의 숫자 숨기기가 우선해요. 변경 사항은 다음 릴스부터 적용돼요.
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	릴스 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 쓰고, Facebook이 쓴 43.8K도 43K로 써요. 변경 사항은 다음 릴스부터 적용돼요.
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	피드 게시물의 사진이나 동영상을 두 번 탭하면 댓글이 열려요. 한 번 탭하면 여전히 사진이나 동영상이 열리지만, 두 번째 탭을 기다리느라 조금 늦게 열려요. 피드 동영상 두 번 탭하여 건너뛰기나 피드 동영상 탭하여 일시 정지 버튼 표시가 켜져 있으면 동영상의 탭은 그 설정이 받아요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	인증된 이름 옆의 파란 체크 표시도 강조 색상을 따라요. Facebook이 테마 색상으로 그리는 곳에서만 적용돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	게시물 글자 색상
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	이름 색상
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	스토리 이름 색상
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	버튼 색상
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	숫자 색상
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	시작 로고 색상
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	피드에 있는 각 게시물의 글이에요. 링크, 언급, 해시태그는 원래 색상을 유지해요.
+The name at the top of each post in the feed.	피드에 있는 각 게시물 위쪽의 이름이에요.
+The names under the stories at the top of the feed.	피드 위쪽 스토리 아래의 이름이에요.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	각 게시물 아래의 좋아요, 댓글 달기, 공유하기 라벨이에요. 누른 좋아요는 원래 색상을 유지해요.
+The reaction, comment and share counts on each post.	각 게시물의 반응, 댓글, 공유 수예요.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Facebook이 열리는 동안 보여 주는 로고예요. Android 12 이상에서는 휴대폰이 먼저 잠깐 Facebook의 파란 로고를 보여 주는데, 이건 여기서 바꿀 수 없어요.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Facebook 색상
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Facebook 색상이에요. 탭하여 색상을 고르세요.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. 변경 사항을 보려면 Facebook을 다시 시작하세요.

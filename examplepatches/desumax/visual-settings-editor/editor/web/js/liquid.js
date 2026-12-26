@@ -185,8 +185,9 @@ function lqUnpick(s, el) {
   // shade copied onto the old pick left it, and then the glass, a lighter shade until the landing)
   let cs = null, p0 = null;
   if (ref) { p0 = ref.cloneNode(false); p0._lqProbe = true; if (ref._lqSaved) p0.setAttribute("style", ref._lqSaved); else p0.removeAttribute("style"); p0.style.position = "absolute"; p0.style.visibility = "hidden"; p0.style.pointerEvents = "none"; p0.style.transition = "none"; ref.parentNode.appendChild(p0); cs = getComputedStyle(p0); }
-  for (const p of LOOK_PROPS) el.style.setProperty(p, cs ? cs.getPropertyValue(p) : (p === "background-color" || p === "border-color" ? "transparent" : "none"), "important");
+  const look = LOOK_PROPS.map(p => cs ? cs.getPropertyValue(p) : p === "background-color" || p === "border-color" ? "transparent" : "none"); // (all read before the first is set: a computed style is live, each read after a write worked the page's styles out again)
   p0?.remove();
+  LOOK_PROPS.forEach((p, i) => el.style.setProperty(p, look[i], "important"));
 }
 function lqRestore(el) {
   if (!el || el._lqSaved == null) return;
@@ -689,10 +690,10 @@ function liquidWarm() {
     if (!todo) todo = [...ph.querySelectorAll(LIQUID_CTL)];
     while (todo.length && (dl.didTimeout || dl.timeRemaining() > 4)) {
       const box = todo.shift(); if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;
-      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth)) continue;
+      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth + "x" + box.offsetHeight)) continue;
       const fill = kind.fill(box); if (!fill) continue;
       const s = { box, kind }, r = lqFillRect(s, fill), rad = Math.min(parseFloat(getComputedStyle(kind.pseudo ? box : fill, kind.pseudo || null).borderTopLeftRadius) || 0, r.w / 2, r.h / 2);
-      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) continue; seen.add(key); seen.add("b" + box.offsetWidth);
+      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) continue; seen.add(key); seen.add("b" + box.offsetWidth + "x" + box.offsetHeight);
       if (kind.inset) lqCapMaps(r.h, rad, lqWordInset(kind.items(box))); else lqBendMap(r.w, r.h, rad, 0);
       if (dl.didTimeout) break; // (a timeout gives no idle time: one control, then wait again)
     }

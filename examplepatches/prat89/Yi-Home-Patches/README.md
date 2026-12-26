@@ -28,7 +28,7 @@ Other YI Home builds, iOS, other camera apps and every camera model are not clai
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-**Releases:** the repository is public. Get the signed stable bundle from [GitHub Releases](https://github.com/prat89/Yi-Home-Patches/releases/latest). The maintainer confirmed the local v0.2.1 development candidate works on-device; this is not exhaustive regression coverage or confirmation of a remote update. See the [v0.2.1 release notes](docs/RELEASE_NOTES_0.2.1.md). See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
+**Releases:** the repository is public. Get the signed stable bundle from [GitHub Releases](https://github.com/prat89/Yi-Home-Patches/releases/latest). The maintainer confirmed the v0.2.3-dev.11 candidate works on-device; this is not exhaustive regression coverage or confirmation of a remote update. See the [v0.2.3 release notes](docs/RELEASE_NOTES_0.2.3.md). See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) from its official releases.
 2. In Manager, open **Sources → + → Remote**, then add this repository:
@@ -49,9 +49,9 @@ Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Ho
 | General | Separate installation alongside the original app |
 | Ads & Promotions | Local ad and promotional UI cleanup |
 | Appearance & Interface | Dark mode, fewer promotional panels, simplified navigation |
-| Video & Playback | Native resizable PiP, local pinch zoom, playback layout improvements, direct live quality requests, App Settings-controlled SD event auto-play and on-demand stream information |
+| Video & Playback | Native resizable PiP, local pinch zoom, playback layout improvements, direct live quality requests, optional SD event auto-play, more reliable SD playback seeking and on-demand stream information |
 
-See the [feature guide](docs/FEATURES.md) for all 15 patches, defaults and limitations.
+See the [feature guide](docs/FEATURES.md) for all 16 patches, defaults and limitations.
 
 ## Screenshots
 
@@ -76,11 +76,11 @@ Screenshots from earlier versions, with personal data removed; they may show the
 
 ## Patches list
 
-The release automation generates the [patch catalog](https://github.com/prat89/Yi-Home-Patches/blob/dev/patches-list.json) directly from the built bundle. See [development releases](https://github.com/prat89/Yi-Home-Patches/releases) for the newest signed builds.
+The release automation generates the [patch catalog](https://github.com/prat89/Yi-Home-Patches/blob/main/patches-list.json) directly from the built bundle. See [development releases](https://github.com/prat89/Yi-Home-Patches/releases) for the newest signed builds.
 
-## App Settings
+## Morphe Settings
 
-When the corresponding patch is installed, **Auto-play SD card recordings** is available as a persistent switch under App Settings. It defaults off even though the patch itself is selected by default. Turn it on to skip the extra View on SD Card step for eligible recordings; the native cloud and SD availability checks remain in place. Default Video Quality is an optional preference capped by native camera support.
+Patch-provided controls appear in a dedicated **Morphe Settings** section below the original **App Settings** on the same screen. Only the installed and initialized controls are displayed, and existing settings are preserved. When the corresponding patch is installed, **Auto-play SD card recordings** is available as a persistent switch in Morphe Settings. It defaults off even though the patch itself is selected by default. Turn it on to skip the extra View on SD Card step for eligible recordings; the native cloud and SD availability checks remain in place. During eligible SD autoplay transitions, the original-style camera loading screen and portrait player header are kept visually consistent while the selected recording is being opened. Turn autoplay off to restore the native event details and Delete action. **Fix SD card playback seeking** has its own persistent Morphe Settings switch (on by default), independent of autoplay; turn it off to restore stock SD seeking. Default Video Quality is an optional preference capped by native camera support.
 
 ## Important limitations
 

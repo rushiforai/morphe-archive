@@ -120,7 +120,11 @@ script talks to it at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). A
 lookups share one FlareSolverr browser session so the Cloudflare cookies are solved once per run
 instead of once per app; direct fetches reuse those cookies and fall back to the session when they
 expire. The workflow also caches the cookie jar at `.cache/apkmirror-cookies.json` (set
-`APKMIRROR_COOKIE_CACHE` to use it locally). A source that cannot be reached is recorded in the
+`APKMIRROR_COOKIE_CACHE` to use it locally). FlareSolverr `request.get` calls use a minimum
+120s `maxTimeout` independent of `--timeout` (challenge solving routinely exceeds 30s, which
+FlareSolverr reports as HTTP 500), retry once after a failure — without re-seeding the cached
+cookies, and recreating the session when its browser died — and surface FlareSolverr's own error
+message in the report. A source that cannot be reached is recorded in the
 report for that app and does not stop the other sources.
 
 Run the check locally without touching issues or webhooks (start FlareSolverr first if you

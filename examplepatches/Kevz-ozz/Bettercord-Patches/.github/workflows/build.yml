@@ -2,19 +2,23 @@ name: Build Bettercord Patches
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     tags: ["v*"]
     paths-ignore:
       - '*.md'
       - '.github/ISSUE_TEMPLATE/**'
       - '.nvmrc'
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths-ignore:
       - '*.md'
       - '.github/ISSUE_TEMPLATE/**'
       - '.nvmrc'
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: write
@@ -26,14 +30,64 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Lint GitHub Actions workflows (actionlint)
+        run: |
+          if command -v actionlint >/dev/null 2>&1; then
+            actionlint -shellcheck="" -color
+          else
+            curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- 1.7.7 /tmp
+            /tmp/actionlint -shellcheck="" -color
+          fi
+
       - name: Set up Node.js & Java 21
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
+
+      - name: Install native build tools (cmake, ninja, binutils)
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build binutils
+
+      - name: Run QuickJS-NG plugin smoke tests (Node 24)
+        run: node phoenix/plugins/tests/smoke.cjs
+
+      - name: Compile & run Linux host QuickJS-NG tests
+        run: |
+          cmake -S phoenix/native -B build-host -G Ninja -DBUILD_HOST_TESTS=ON
+          cmake --build build-host --target bc_phoenix_tests
+          ./build-host/bc_phoenix_tests
+
+      - name: Cache cross-compiled 4-ABI libbcphoenix.so
+        id: cache-phoenix-so
+        uses: actions/cache@v4
+        with:
+          path: patches/src/main/resources/phoenix/lib
+          key: bcphoenix-4abi-${{ runner.os }}-${{ hashFiles('phoenix/native/**') }}
+
+      - name: Cross-compile universal 4-ABI libbcphoenix.so (16 KB aligned)
+        if: steps.cache-phoenix-so.outputs.cache-hit != 'true'
+        run: |
+          ANDROID_NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+          echo "Using ANDROID_NDK=$ANDROID_NDK"
+          test -x "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
+            echo "=== Building $ABI ==="
+            cmake -S phoenix/native -B "build-$ABI" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$ABI" \
+              -DANDROID_PLATFORM=android-28 \
+              -DCMAKE_BUILD_TYPE=Release
+            cmake --build "build-$ABI" --target bcphoenix
+            mkdir -p "patches/src/main/resources/phoenix/lib/$ABI"
+            cp "build-$ABI/libbcphoenix.so" "patches/src/main/resources/phoenix/lib/$ABI/libbcphoenix.so"
+            ls -lh "patches/src/main/resources/phoenix/lib/$ABI/libbcphoenix.so"
+          done
+          echo "=== Verify 16 KB ELF LOAD alignment on arm64-v8a & x86_64 ==="
+          "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -l patches/src/main/resources/phoenix/lib/arm64-v8a/libbcphoenix.so | grep LOAD
+          "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -l patches/src/main/resources/phoenix/lib/x86_64/libbcphoenix.so | grep LOAD
 
       - name: Cache build toolchains & hermesc
         uses: actions/cache@v4
@@ -54,21 +108,11 @@ jobs:
           fi
           work/tools/hermesc --version
 
-      - name: Build and test .mpp bundle
+      - name: Build and test .mpp bundle (unified preflight)
         env:
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
           BETTERCORD_REQUIRE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
-        run: |
-          python3 scripts/sign_bundle.py --self-test
-          python3 scripts/build.py
-          python3 scripts/build.py --check-metadata
-          if [ -n "$MORPHE_SIGNING_KEY" ]; then
-            python3 scripts/sign_bundle.py --verify patches/build/libs/patches-*.mpp
-          fi
-          python3 scripts/release_notes.py --check
-          node tests/badge_engine.cjs
-          node tests/feature_hooks.cjs
-          node scripts/hbc/runtime_audit.cjs --built
+        run: python3 scripts/test_all.py --ci
 
       - name: Precompile Bettercord runtime to HBC98 (bootstrap.hbc)
         run: |
@@ -82,6 +126,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bettercord-patches-mpp
+          retention-days: 7
           path: |
             patches/build/libs/*.mpp
             patches/build/libs/SHA256SUMS
@@ -95,18 +140,55 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          IS_PRE=0
+          case "$GITHUB_REF_NAME" in
+            *-beta*|*-dev*|*-alpha*|*-rc*) IS_PRE=1 ;;
+          esac
           python3 scripts/release_notes.py "$VERSION" > /tmp/notes.md
+          if [ "$IS_PRE" -eq 1 ]; then
+            PRE_FLAG="--prerelease --latest=false"
+          else
+            PRE_FLAG="--latest"
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "$VERSION" --notes-file /tmp/notes.md
+            gh release edit "$GITHUB_REF_NAME" --draft=false $PRE_FLAG --title "$VERSION" --notes-file /tmp/notes.md
             gh release upload "$GITHUB_REF_NAME" \
               "patches/build/libs/patches-${VERSION}.mpp" \
               "patches/build/libs/SHA256SUMS" \
+              "patches-list.json" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               "patches/build/libs/patches-${VERSION}.mpp" \
               "patches/build/libs/SHA256SUMS" \
-              --latest \
+              "patches-list.json" \
+              $PRE_FLAG \
               --title "$VERSION" \
               --notes-file /tmp/notes.md
           fi
+
+      - name: Verify published GitHub Release (post-tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/sync_release_meta.py --check
+          EXPECTED_PRE=false
+          case "$GITHUB_REF_NAME" in
+            *-beta*|*-dev*|*-alpha*|*-rc*) EXPECTED_PRE=true ;;
+          esac
+          python3 - "$GITHUB_REF_NAME" "$EXPECTED_PRE" << 'PYEOF'
+          import json, subprocess, sys
+          tag, exp_pre = sys.argv[1], sys.argv[2] == "true"
+          out = subprocess.check_output(
+              ["gh", "release", "view", tag, "--json", "isPrerelease,isDraft,assets"],
+              text=True,
+          )
+          data = json.loads(out)
+          assert not data["isDraft"], "Release must not remain draft"
+          assert data["isPrerelease"] == exp_pre, f"isPrerelease={data['isPrerelease']} != expected {exp_pre}"
+          assets = {a["name"]: a["size"] for a in data["assets"]}
+          for req in (f"patches-{tag.lstrip('v')}.mpp", "patches-list.json", "SHA256SUMS"):
+              assert req in assets and assets[req] > 0, f"Missing or empty release asset: {req}"
+          print(f"Verified release {tag}: isPrerelease={data['isPrerelease']}, assets={assets}")
+          PYEOF

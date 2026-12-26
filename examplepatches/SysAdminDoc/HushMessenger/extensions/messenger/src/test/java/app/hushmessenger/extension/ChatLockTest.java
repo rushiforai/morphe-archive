@@ -141,4 +141,23 @@ public class ChatLockTest {
         ChatJump.chatShown(new FakeChatFragment(sam), off);
         assertEquals("Off, a locked chat opens as it always did", View.VISIBLE, off.getVisibility());
     }
+
+    // The row shared Export chat's id from the start, and the menu's tap asks Export chat first, so Lock this chat
+    // exported the chat with Export chat on and did nothing with it off.
+    @Test public void lockThisChatInTheChatMenuLocksTheChatAndUnlockAsksFirst() throws Exception {
+        ChatHiding.resetForTests();
+        ChatHiding.route = ChatHiding.Route.of(ChatHidingTest.ROUTE, ChatHidingTest.class.getClassLoader());
+        ChatHidingTest.Summary chat = new ChatHidingTest.Summary(String.valueOf(alex));
+        chat.name = "Alex";
+        assertTrue("our row is never Messenger's", ChatHiding.menuTapped(new ChatHidingTest.Menu(chat), ChatLock.ROW_ID));
+        assertTrue("Alex's chat is locked", Settings.preferences.getString(ChatLock.SAVED + "100", "").contains(String.valueOf(alex) + "\tAlex"));
+        assertTrue("Locking asks nothing", asked.isEmpty());
+
+        assertTrue(ChatHiding.menuTapped(new ChatHidingTest.Menu(chat), ChatLock.ROW_ID));
+        assertEquals("Unlocking asks the phone first", 1, asked.size());
+        assertTrue("Still locked until it says yes", Settings.preferences.getString(ChatLock.SAVED + "100", "").contains(String.valueOf(alex)));
+        asked.get(0)[0].run();
+        assertFalse(Settings.preferences.getString(ChatLock.SAVED + "100", "").contains(String.valueOf(alex)));
+        ChatHiding.resetForTests();
+    }
 }

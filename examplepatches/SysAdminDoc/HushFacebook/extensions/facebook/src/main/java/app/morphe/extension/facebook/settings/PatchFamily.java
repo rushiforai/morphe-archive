@@ -11,11 +11,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
+import app.morphe.extension.facebook.misc.GmsCore;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
@@ -23,6 +25,7 @@ import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -80,7 +83,8 @@ public enum PatchFamily {
     POST_PROMPTS(FamilyNames.POST_PROMPTS, "postPrompts", null,
             Settings.HIDE_POST_PROMPTS, Settings.HIDE_POST_FOLLOW_LINK, Settings.HIDE_POST_SUBSCRIBE_LINK,
             Settings.HIDE_POST_JOIN_BUTTON, Settings.HIDE_POST_X,
-            Settings.HIDE_POST_COUNTS, Settings.HIDE_POST_REACTIONS, Settings.HIDE_COMMENT_REACTIONS,
+            Settings.HIDE_POST_COUNTS, Settings.SHORT_POST_COUNTS, Settings.SHORT_POST_COUNTS_WHOLE,
+            Settings.HIDE_POST_REACTIONS, Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS, Settings.REACTIONS_ON_LIKE_BUTTON, Settings.LIKE_FACE_WITHOUT_COUNT, Settings.HIDE_REACTION_BUBBLES, Settings.HIDE_REACTOR_NAMES,
             Settings.SHOW_POST_COMMENT_BUTTON),
     PROFILE_PICTURES(FamilyNames.PROFILE_PICTURES, "profilePictures", null,
@@ -88,7 +92,7 @@ public enum PatchFamily {
             Settings.SQUARE_PROFILE_PICTURES, Settings.HIDE_REEL_PROFILE_PICTURES,
             Settings.SQUARE_REEL_PROFILE_PICTURES),
     SEEN_POSTS(FamilyNames.SEEN_POSTS, "seenPosts", null,
-            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE),
+            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE, Settings.SEEN_POSTS_IN_REELS),
     META_AI_QUESTIONS(FamilyNames.META_AI_QUESTIONS, "metaAiQuestions", null,
             Settings.HIDE_META_AI_QUESTIONS),
     POST_DATES(FamilyNames.POST_DATES, "postDates", null,
@@ -124,7 +128,7 @@ public enum PatchFamily {
     STORY_SEEN(FamilyNames.STORY_SEEN, "storySeen", null,
             Settings.VIEW_STORIES_ANONYMOUSLY, Settings.MARK_STORIES_SEEN),
     STORY_UPLOAD_HD(FamilyNames.STORY_UPLOAD_HD, "storyUploadHd", null,
-            Settings.UPLOAD_STORIES_IN_HD),
+            Settings.UPLOAD_STORIES_IN_HD, Settings.UPLOAD_STORY_PHOTOS_IN_HD),
     PHOTO_UPLOAD_HD(FamilyNames.PHOTO_UPLOAD_HD, "photoUploadHd", null,
             Settings.UPLOAD_PHOTOS_IN_HD),
     STORY_MUSIC_LENGTH(FamilyNames.STORY_MUSIC_LENGTH, "storyMusicLength", null,
@@ -143,7 +147,8 @@ public enum PatchFamily {
             Settings.HIDE_FEED_STORY_RINGS, Settings.HIDE_COMMENT_STORY_RINGS, Settings.HIDE_PROFILE_STORY_RINGS),
     PINCH_TO_ZOOM(FamilyNames.PINCH_TO_ZOOM, "pinchToZoom", null,
             Settings.PINCH_TO_ZOOM, Settings.PINCH_TO_ZOOM_KEEP, Settings.PINCH_TO_ZOOM_DOUBLE_TAP,
-            Settings.PINCH_TO_ZOOM_DIM, Settings.PINCH_TO_ZOOM_LIVE, Settings.PINCH_TO_ZOOM_REELS),
+            Settings.PINCH_TO_ZOOM_DIM, Settings.PINCH_TO_ZOOM_LIVE, Settings.PINCH_TO_ZOOM_REELS,
+            Settings.PINCH_TO_ZOOM_KEEP_REELS),
     SPONSORED_REELS(FamilyNames.SPONSORED_REELS, "sponsoredReels", "Part of the Reels ad blocking",
             Settings.HIDE_SPONSORED_REELS),
     SPONSORED_SEARCH(FamilyNames.SPONSORED_SEARCH, "sponsoredSearch", null,
@@ -159,12 +164,12 @@ public enum PatchFamily {
     FRIEND_LIST(FamilyNames.FRIEND_LIST, "friendList", null,
             Settings.FRIEND_LIST_WATCH),
     DELETE_OWN_POSTS(FamilyNames.DELETE_OWN_POSTS, "deleteOwnPosts", null,
-            Settings.DELETE_OWN_POSTS),
+            Settings.DELETE_OWN_POSTS, Settings.DELETE_OLD_POSTS),
     POST_ACTION_BUTTONS(FamilyNames.POST_ACTION_BUTTONS, "postActionButtons", null,
             Settings.POST_SAVE_BUTTON, Settings.POST_DOWNLOAD_BUTTON, Settings.HIDE_POST_LIKE_BUTTON,
             Settings.HIDE_POST_COMMENT_BUTTON, Settings.HIDE_POST_REPOST_BUTTON, Settings.HIDE_POST_SHARE_BUTTON,
             Settings.HIDE_POST_SEND_BUTTON, Settings.HIDE_POST_STARS_BUTTON, Settings.HIDE_POST_SAVE_BUTTON,
-            Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS),
+            Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS, Settings.POST_BUTTON_ICONS),
     SPONSORED_MARKETPLACE(FamilyNames.SPONSORED_MARKETPLACE, "sponsoredMarketplace", null,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS, Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
@@ -183,7 +188,7 @@ public enum PatchFamily {
             Settings.ORIGINAL_AUDIO, Settings.HIDE_REEL_SEARCH_PILL, Settings.HIDE_VIEWER_TOP_BUTTONS, Settings.HIDE_REELS_TAB_TITLE,
             Settings.HIDE_VIEWER_BACK_BUTTON, Settings.BURN_IN_STAY_DIM, Settings.BURN_IN_TAP_BACK, Settings.BURN_IN_FADE,
             Settings.GRAY_REELS, Settings.REELS_MINUTES, Settings.HIDE_REEL_COUNTS,
-            Settings.REEL_BUTTON_ROW, Settings.REEL_BUTTON_ACCENT,
+            Settings.SHORT_REEL_COUNTS, Settings.SHORT_REEL_COUNTS_WHOLE, Settings.REEL_BUTTON_ROW, Settings.REEL_BUTTON_ACCENT,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_WHATSAPP_BUTTON, Settings.HIDE_REEL_LIKE_BUTTON,
             Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_REPOST_BUTTON, Settings.HIDE_REEL_SHARE_BUTTON,
             Settings.SHOW_REEL_COMMENT_BUTTON, Settings.LONG_VIDEO_BUTTONS,
@@ -197,7 +202,7 @@ public enum PatchFamily {
             Settings.WATCH_AGAIN_IN_PLACE,
             Settings.SAVED_VIDEOS_IN_PLAYER, Settings.SAVED_COLLECTIONS_AZ,
             Settings.SAVED_VIDEOS_IN_ORDER, Settings.SAVED_VIDEOS_STAY_ON_END,
-            Settings.SAVED_POSTS_IN_ROW, Settings.FEED_REELS_ROW_IN_ORDER, Settings.SKIP_STILL_WATCHING,
+            Settings.SAVED_POSTS_IN_ROW, Settings.SAVED_POSTS_SLIDE, Settings.FEED_REELS_ROW_IN_ORDER, Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS, Settings.FILL_EVERY_REEL, Settings.PINCH_HIDE_REEL_DETAILS, Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS),
     REEL_PROMPTS(FamilyNames.REEL_PROMPTS, "reelPrompts", null,
@@ -217,8 +222,8 @@ public enum PatchFamily {
     TAP_SHOWS_CONTROLS(FamilyNames.TAP_SHOWS_CONTROLS, "tapShowsControls", null,
             Settings.TAP_SHOWS_CONTROLS),
     REEL_GESTURES(FamilyNames.REEL_GESTURES, "reelGestures", null,
-            Settings.DOUBLE_TAP_OPENS_COMMENTS, Settings.LONG_PRESS_OPENS_COMMENTS, Settings.SELECT_POST_TEXT,
-            Settings.SELECT_HELD_TEXT, Settings.HOLD_PHOTO_TO_REACT, Settings.HOLD_VIDEO_TO_REACT),
+            Settings.DOUBLE_TAP_OPENS_COMMENTS, Settings.LONG_PRESS_OPENS_COMMENTS, Settings.DOUBLE_TAP_FEED_COMMENTS,
+            Settings.SELECT_POST_TEXT, Settings.SELECT_HELD_TEXT, Settings.HOLD_PHOTO_TO_REACT, Settings.HOLD_VIDEO_TO_REACT),
     KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null,
             Settings.KEEP_REEL_SPEED, Settings.KEEP_VIDEO_SPEED, Settings.SLOWER_REEL_SPEEDS,
             Settings.FASTER_REEL_SPEEDS, Settings.SPEED_ON_REPLAYS, Settings.POST_MENU_SPEED,
@@ -280,7 +285,8 @@ public enum PatchFamily {
     BACKGROUND_PLAY(FamilyNames.BACKGROUND_PLAY, "backgroundPlay", null,
             Settings.KEEP_PLAYING_IN_BACKGROUND, Settings.NEXT_REEL_IN_BACKGROUND, Settings.BACKGROUND_PLAY_BUTTON),
     HDR_BRIGHTNESS(FamilyNames.HDR_BRIGHTNESS, "turnOffHdrBrightness", null,
-            Settings.TURN_OFF_HDR_BRIGHTNESS, Settings.PREFER_SDR_RENDITIONS, Settings.DRAW_VIDEOS_WITH_THE_SCREEN),
+            Settings.TURN_OFF_HDR_BRIGHTNESS, Settings.PREFER_SDR_RENDITIONS, Settings.AV1_COLOR_RANGE,
+            Settings.DRAW_VIDEOS_WITH_THE_SCREEN),
     SKIP_SILENCE(FamilyNames.SKIP_SILENCE, "skipSilentParts", null,
             Settings.SKIP_SILENT_PARTS),
     /** Set by its list, which starts at Facebook's choice (#526). */
@@ -290,7 +296,8 @@ public enum PatchFamily {
     KEEP_FEED_VIDEOS_MUTED(FamilyNames.KEEP_FEED_VIDEOS_MUTED, "keepFeedVideosMuted", null,
             Settings.KEEP_FEED_VIDEOS_MUTED, Settings.MUTE_STORIES, Settings.RESTORE_FEED_SOUND),
     PROGRESS_BAR(FamilyNames.PROGRESS_BAR, "keepProgressBar", null,
-            Settings.KEEP_PROGRESS_BAR, Settings.KEEP_PROGRESS_BAR_TIME, Settings.KEEP_REEL_OVERLAY, Settings.TAP_TO_SEEK),
+            Settings.KEEP_PROGRESS_BAR, Settings.KEEP_PROGRESS_BAR_TIME, Settings.KEEP_PROGRESS_BAR_TIME_BESIDE,
+            Settings.KEEP_REEL_OVERLAY, Settings.TAP_TO_SEEK),
     SYSTEM_FONT(FamilyNames.SYSTEM_FONT, "systemFont", null,
             Settings.USE_SYSTEM_FONT),
     SYSTEM_EMOJI(FamilyNames.SYSTEM_EMOJI, "systemEmoji", null,
@@ -361,8 +368,10 @@ public enum PatchFamily {
             Settings.HIDE_STATUS_BAR, Settings.REELS_BELOW_CAMERA,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
             Settings.HIDE_REELS_TAB_BAR, Settings.HIDE_TAB_BAR_LINE,
-            Settings.TAB_BAR_IN_GROUPS, Settings.PROFILE_TAB_ACTIVITY_LOG, Settings.HOME_TAB_SETTINGS, Settings.HOME_TAB_POST_AGE, Settings.HIDE_MESSENGER_BUTTON, Settings.HIDE_MESSENGER_COUNT, Settings.HIDE_FACEBOOK_LOGO,
-            Settings.HIDE_CREATE_BUTTON, Settings.HIDE_SEARCH_BUTTON, Settings.SEARCH_TAB, Settings.CLASSIC_TABS, Settings.SEARCH_WITH_PICTURE),
+            Settings.TAB_BAR_IN_GROUPS, Settings.PROFILE_TAB_ACTIVITY_LOG, Settings.HOME_TAB_SETTINGS, Settings.HOME_TAB_POST_AGE, Settings.HIDE_MESSENGER_BUTTON, Settings.HIDE_MESSENGER_COUNT, Settings.HIDE_FACEBOOK_LOGO, Settings.HIDE_TOP_BAR,
+            Settings.HIDE_CREATE_BUTTON, Settings.HIDE_SEARCH_BUTTON, Settings.SEARCH_TAB, Settings.SEARCH_TAB_KEYBOARD_ON_TAP,
+            Settings.SEARCH_TAB_CLASSIC_ICON, Settings.CLASSIC_TABS, Settings.CLASSIC_TABS_KEEP_PROFILE,
+            Settings.SEARCH_WITH_PICTURE),
     FORCE_DARK_MODE(FamilyNames.FORCE_DARK_MODE, "forceDarkMode", null,
             Settings.FORCE_DARK_MODE),
     MESSENGER_CARD(FamilyNames.MESSENGER_CARD, "messengerCard", null,
@@ -378,7 +387,7 @@ public enum PatchFamily {
     META_UPSELLS(FamilyNames.META_UPSELLS, "metaUpsells", null,
             Settings.HIDE_EDITS_UPSELLS, Settings.HIDE_THREADS_CROSS_POSTING, Settings.HIDE_THREADS_SHARE_BUTTON,
             Settings.HIDE_MUSE_SHARE_BUTTON, Settings.HIDE_META_VERIFIED_UPSELLS, Settings.HIDE_AVATAR_UPSELLS, Settings.HIDE_META_AI_IMAGINE,
-            Settings.HIDE_META_AI_POST_BUTTONS, Settings.HIDE_FORUM_OFFER),
+            Settings.HIDE_META_AI_POST_BUTTONS, Settings.HIDE_FORUM_OFFER, Settings.HIDE_STORY_SUBSCRIPTION_OFFERS),
     SHARE_SHEET_ITEMS(FamilyNames.SHARE_SHEET_ITEMS, "shareSheetItems", Settings.HIDDEN_SHARE_ITEMS,
             new BooleanSetting[]{Settings.HIDE_SHARE_GROUP_BUTTONS, Settings.HIDE_SHARE_PEOPLE_ROW}),
     POST_MENU_ITEMS(FamilyNames.POST_MENU_ITEMS, "postMenuItems", Settings.HIDDEN_POST_MENU_ITEMS,
@@ -386,7 +395,7 @@ public enum PatchFamily {
     META_AI_SEARCH(FamilyNames.META_AI_SEARCH, "metaAiSearch", null,
             Settings.HIDE_META_AI_IN_SEARCH),
     SEARCH_HISTORY(FamilyNames.SEARCH_HISTORY, "searchHistory", null,
-            Settings.DONT_SAVE_SEARCH_HISTORY),
+            Settings.DONT_SAVE_SEARCH_HISTORY, Settings.DONT_SAVE_PROFILE_VISITS),
     SEARCH_DATE_RANGE(FamilyNames.SEARCH_DATE_RANGE, "searchDateRange", null,
             Settings.SEARCH_DATE_RANGE),
     SEARCH_POSTS_TAB(FamilyNames.SEARCH_POSTS_TAB, "searchPostsTab", null,
@@ -436,9 +445,13 @@ public enum PatchFamily {
     // Written into the APK too, but its switch puts Facebook's colours back at the next start (D#527), and Pause with it.
     MATERIAL_YOU_THEME(FamilyNames.MATERIAL_YOU_THEME, "materialYouTheme", null, Settings.MATERIAL_YOU),
     // No switch: a list picks the accent, and Pause makes it read Facebook's blue, so nothing stays in.
-    ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR),
+    // Accent color on verified marks colors nothing without an accent picked (#721).
+    ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR,
+            new BooleanSetting[]{Settings.ACCENT_VERIFIED_BADGE}),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
+    // No switch either: six color codes, each blank for Facebook's own, and Pause makes them read it (#721).
+    TEXT_COLORS(FamilyNames.TEXT_COLORS, "textColors", Settings.POST_TEXT_COLOR),
     RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
     // Runs while the application is built, before a switch can be read, and keeps Facebook starting.
     TRANSLATED_START(FamilyNames.TRANSLATED_START, "translatedStart", "Start-up fix for x86 phones"),
@@ -505,7 +518,8 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES,
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
+                    Settings.HIDE_BLOCKED_LIST_PICTURES,
                     Settings.CANCEL_SENT_REQUESTS,
                     Settings.BLOCKED_LIST_COUNT));
 
@@ -690,6 +704,10 @@ public enum PatchFamily {
             if (this == POST_MENU_ITEMS) {
                 saved.append(", ").append(Settings.MENU_ORDER.key).append('=').append(Settings.MENU_ORDER.savedValue());
             }
+            // Text and splash colors has five more color codes (#721).
+            if (this == TEXT_COLORS) {
+                for (Setting<?> code : moreTextColors()) saved.append(", ").append(code.key).append('=').append(code.savedValue());
+            }
             for (BooleanSetting setting : switches) {
                 saved.append(", ").append(setting.key).append(setting.savedValue() ? "=on" : "=off");
             }
@@ -697,61 +715,14 @@ public enum PatchFamily {
                     .toString();
         }
         if (switches.isEmpty()) {
-            return line.append("no switch, stays in while paused: ").append(staysWhilePaused).toString();
-        }
-        boolean anyOn = false;
-        for (BooleanSetting setting : switches) anyOn |= setting.savedValue();
-        // Options cannot enable these families without their main switch.
-        if (this == MARKETPLACE_ONLY) anyOn = Settings.MARKETPLACE_ONLY.savedValue() || Settings.EVENTS_ONLY.savedValue();
-        if (this == REEL_DOWNLOAD) anyOn = Settings.DOWNLOAD_REELS.savedValue() || Settings.COPY_REEL_CAPTION.savedValue()
-                || Settings.REEL_CAST_BUTTON.savedValue() || Settings.REEL_NOT_INTERESTED_BUTTON.savedValue();
-        if (this == VIDEO_DOWNLOAD) anyOn = Settings.DOWNLOAD_VIDEOS.savedValue() || Settings.OPEN_IN_ANOTHER_APP.savedValue();
-        if (this == TAP_TO_PLAY) anyOn = Settings.TAP_TO_PLAY.savedValue() || Settings.INLINE_FEED_VIDEO_CONTROLS.savedValue()
-                || Settings.FEED_VIDEO_CAST_BUTTON.savedValue() || Settings.FEED_VIDEO_SEEK_BAR.savedValue()
-                || Settings.FEED_VIDEO_FULL_PLAYER_BUTTON.savedValue() || Settings.FEED_VIDEO_SKIP_BUTTONS.savedValue()
-                || Settings.FEED_VIDEO_DOUBLE_TAP_SKIP.savedValue() || Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.savedValue()
-                || Settings.FEED_VIDEO_SPEED_BUTTON.savedValue() || Settings.CENTER_FULL_SCREEN_VIDEOS.savedValue()
-                || Settings.KEEP_REELS_PLAYING_UNDER_MENU.savedValue();
-        // The time switch starts on, and does nothing without the bar kept; Tap the bar to seek works alone.
-        if (this == PROGRESS_BAR) anyOn = Settings.KEEP_PROGRESS_BAR.savedValue() || Settings.TAP_TO_SEEK.savedValue();
-        if (this == PROMO_NOTIFICATIONS) {
-            anyOn = false;
-            for (BooleanSetting setting : switches) {
-                if (setting != Settings.NOTIFICATION_QUIET_HOURS) anyOn |= setting.savedValue();
+            line.append("no switch, stays in while paused: ").append(staysWhilePaused);
+            // Which MicroG the build talks to, and whether the phone has it (#782).
+            if (this == GMS_CORE) {
+                line.append("; ").append(GmsCore.readiness(Utils.settingsReady() ? Utils.getContext() : null));
             }
+            return line.toString();
         }
-        // Burn-in guard runs by its list; Stay dim when I tap, Tap the video to bring them back and Smooth fade
-        // do nothing with the guard off (#288, #523).
-        if (this == REEL_DECLUTTER) {
-            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF
-                    || ReelLikes.optionalFloor(Settings.REEL_VIEW_FLOOR.savedValue()) > 0
-                    || ReelLikes.optionalFloor(Settings.REEL_COMMENT_FLOOR.savedValue()) > 0;
-            for (BooleanSetting setting : switches) {
-                if (setting != Settings.BURN_IN_STAY_DIM && setting != Settings.BURN_IN_TAP_BACK
-                        && setting != Settings.BURN_IN_FADE) {
-                    anyOn |= setting.savedValue();
-                }
-            }
-        }
-        // The places an AI switch works in hide nothing on their own (#769).
-        if (this == AI_DETECTED_POSTS) {
-            anyOn = Settings.HIDE_AI_DETECTED_POSTS.savedValue() || Settings.HIDE_AI_LABELLED_POSTS.savedValue()
-                    || Settings.HIDE_AI_DETECTED_REELS.savedValue() || Settings.HIDE_META_AI_FEED_UNITS.savedValue()
-                    || Settings.HIDE_AI_CHARACTER_POSTS.savedValue();
-        }
-        if (this == POST_WORDS) {
-            anyOn = Settings.HIDE_POSTS_WITH_WORDS.savedValue() || Settings.HIDE_POSTS_FROM_SOURCES.savedValue()
-                    || Settings.HIDE_PHOTO_POSTS.savedValue() || Settings.HIDE_VIDEO_POSTS.savedValue()
-                    || Settings.HIDE_LINK_POSTS.savedValue() || Settings.HIDE_BACKGROUND_POSTS.savedValue()
-                    || Settings.HIDE_REPOSTS.savedValue() || Settings.HIDE_PAGE_POSTS.savedValue()
-                    || Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.savedValue()
-                    || Settings.ONLY_FRIENDS_POSTS.savedValue() || Settings.HIDE_OTHER_LANGUAGES.savedValue();
-        }
-        // Top bar color runs by its color codes, and Home feed picture by its picture, with every
-        // switch of the family off (#671, #672).
-        if (this == BOTTOM_TAB_BAR) {
-            anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
-        }
+        boolean anyOn = anySwitchOn();
         // The theme runs while paused and with its other switches off: they only flatten the cards and
         // draw the lines. Its own switch gives Facebook's dark gray back, paused or not (#704).
         if (this == AMOLED_THEME) {
@@ -802,14 +773,107 @@ public enum PatchFamily {
     }
 
     /**
+     * Whether this family runs as its switches are saved: one of them on, as its [PATCHES] line
+     * reads "on", or its list off Facebook's own. The AMOLED theme follows its own switch. False
+     * for a family with no switch, which runs as it was patched.
+     */
+    boolean switchedOn() {
+        if (choice != null) {
+            if (!Objects.equals(choice.savedValue(), choice.defaultValue)) return true;
+            if (this == TEXT_COLORS) {
+                for (Setting<?> code : moreTextColors()) {
+                    if (!Objects.equals(code.savedValue(), code.defaultValue)) return true;
+                }
+                return false;
+            }
+            // Accent color on verified marks colors nothing without an accent picked (#721).
+            if (this == ACCENT_COLOR) return false;
+            for (BooleanSetting setting : switches) {
+                if (setting.savedValue()) return true;
+            }
+            return false;
+        }
+        if (switches.isEmpty()) return false;
+        if (this == AMOLED_THEME) return Settings.AMOLED_BLACK.savedValue();
+        return anySwitchOn();
+    }
+
+    /** Whether a switch that runs this family is on, an option counting only with its main switch. */
+    private boolean anySwitchOn() {
+        boolean anyOn = false;
+        for (BooleanSetting setting : switches) anyOn |= setting.savedValue();
+        // Options cannot enable these families without their main switch.
+        if (this == MARKETPLACE_ONLY) anyOn = Settings.MARKETPLACE_ONLY.savedValue() || Settings.EVENTS_ONLY.savedValue();
+        if (this == REEL_DOWNLOAD) anyOn = Settings.DOWNLOAD_REELS.savedValue() || Settings.COPY_REEL_CAPTION.savedValue()
+                || Settings.REEL_CAST_BUTTON.savedValue() || Settings.REEL_NOT_INTERESTED_BUTTON.savedValue();
+        if (this == VIDEO_DOWNLOAD) anyOn = Settings.DOWNLOAD_VIDEOS.savedValue() || Settings.OPEN_IN_ANOTHER_APP.savedValue();
+        if (this == TAP_TO_PLAY) anyOn = Settings.TAP_TO_PLAY.savedValue() || Settings.INLINE_FEED_VIDEO_CONTROLS.savedValue()
+                || Settings.FEED_VIDEO_CAST_BUTTON.savedValue() || Settings.FEED_VIDEO_SEEK_BAR.savedValue()
+                || Settings.FEED_VIDEO_FULL_PLAYER_BUTTON.savedValue() || Settings.FEED_VIDEO_SKIP_BUTTONS.savedValue()
+                || Settings.FEED_VIDEO_DOUBLE_TAP_SKIP.savedValue() || Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.savedValue()
+                || Settings.FEED_VIDEO_SPEED_BUTTON.savedValue() || Settings.CENTER_FULL_SCREEN_VIDEOS.savedValue()
+                || Settings.KEEP_REELS_PLAYING_UNDER_MENU.savedValue();
+        // The time switch starts on, and does nothing without the bar kept; Tap the bar to seek works alone.
+        if (this == PROGRESS_BAR) anyOn = Settings.KEEP_PROGRESS_BAR.savedValue() || Settings.TAP_TO_SEEK.savedValue();
+        if (this == PROMO_NOTIFICATIONS) {
+            anyOn = false;
+            for (BooleanSetting setting : switches) {
+                if (setting != Settings.NOTIFICATION_QUIET_HOURS) anyOn |= setting.savedValue();
+            }
+        }
+        // Burn-in guard runs by its list; Stay dim when I tap, Tap the video to bring them back and Smooth fade
+        // do nothing with the guard off (#288, #523).
+        if (this == REEL_DECLUTTER) {
+            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF
+                    || ReelLikes.optionalFloor(Settings.REEL_VIEW_FLOOR.savedValue()) > 0
+                    || ReelLikes.optionalFloor(Settings.REEL_COMMENT_FLOOR.savedValue()) > 0;
+            for (BooleanSetting setting : switches) {
+                if (setting != Settings.BURN_IN_STAY_DIM && setting != Settings.BURN_IN_TAP_BACK
+                        && setting != Settings.BURN_IN_FADE && setting != Settings.SHORT_REEL_COUNTS_WHOLE) {
+                    anyOn |= setting.savedValue();
+                }
+            }
+        }
+        // Leaving out the decimal shortens nothing without Short counts on posts (#721).
+        if (this == POST_PROMPTS) {
+            anyOn = false;
+            for (BooleanSetting setting : switches) {
+                if (setting != Settings.SHORT_POST_COUNTS_WHOLE) anyOn |= setting.savedValue();
+            }
+        }
+        // The places an AI switch works in hide nothing on their own (#769).
+        if (this == AI_DETECTED_POSTS) {
+            anyOn = Settings.HIDE_AI_DETECTED_POSTS.savedValue() || Settings.HIDE_AI_LABELLED_POSTS.savedValue()
+                    || Settings.HIDE_AI_DETECTED_REELS.savedValue() || Settings.HIDE_META_AI_FEED_UNITS.savedValue()
+                    || Settings.HIDE_AI_CHARACTER_POSTS.savedValue();
+        }
+        if (this == POST_WORDS) {
+            anyOn = Settings.HIDE_POSTS_WITH_WORDS.savedValue() || Settings.HIDE_POSTS_FROM_SOURCES.savedValue()
+                    || Settings.HIDE_PHOTO_POSTS.savedValue() || Settings.HIDE_VIDEO_POSTS.savedValue()
+                    || Settings.HIDE_LINK_POSTS.savedValue() || Settings.HIDE_BACKGROUND_POSTS.savedValue()
+                    || Settings.HIDE_REPOSTS.savedValue() || Settings.HIDE_PAGE_POSTS.savedValue()
+                    || Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.savedValue()
+                    || Settings.ONLY_FRIENDS_POSTS.savedValue() || Settings.HIDE_OTHER_LANGUAGES.savedValue();
+        }
+        // Top bar color runs by its color codes, and Home feed picture by its picture, with every
+        // switch of the family off (#671, #672).
+        if (this == BOTTOM_TAB_BAR) {
+            anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
+        }
+        return anyOn;
+    }
+
+    /**
      * Registers the [PATCHES] report section, and tells Hook status which families no pause
      * reaches, so a paused export marks only the ones a switch runs. Registering twice keeps one.
      */
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
+        LogBufferManager.registerReportSection(NEVER_RAN);
         LogBufferManager.registerReportSection(SupportedLinks.REPORT);
         LogBufferManager.registerReportSection(LastScreen.REPORT);
         LogBufferManager.registerReportSection(ScreenLog.REPORT);
+        LogBufferManager.registerReportSection(SCREEN_FORMS);
         LogBufferManager.registerReportSection(BurnInGuard.REPORT);
         LogBufferManager.registerReportSection(MaterialYouTheme.REPORT);
         LogBufferManager.registerReportSection(SeenPosts.REPORT);
@@ -826,6 +890,12 @@ public enum PatchFamily {
         }
     }
 
+    /** Text and splash colors' codes besides its post text's, which is its [choice] (#721). */
+    private static List<Setting<?>> moreTextColors() {
+        return Arrays.asList(Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+                Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR);
+    }
+
     /** The [PATCHES] section of the diagnostic report. */
     static final LogBufferManager.ReportSection REPORT = new LogBufferManager.ReportSection() {
         @Override
@@ -836,6 +906,72 @@ public enum PatchFamily {
         @Override
         public List<String> lines() {
             return reportLines(inThisBuild(), HushfacebookPause.isPaused());
+        }
+    };
+
+    /**
+     * The families in this build with a switch on whose hooks never ran this session under any name
+     * they report with, or "none" (#774, #772, #701, #778). Families left out of the build aren't
+     * in it, and neither is one that runs with no switch. Paused, every switch reads off, so it
+     * says that instead.
+     */
+    static List<String> neverRanLines(Set<PatchFamily> inBuild, boolean paused) {
+        if (paused) return Collections.singletonList("paused: every switch takes Facebook's own path, so none is listed");
+        List<String> names = new ArrayList<>();
+        for (PatchFamily family : values()) {
+            if (inBuild.contains(family) && family.switchedOn() && !HookStatus.ran(family.patchName)) {
+                names.add(family.patchName);
+            }
+        }
+        return names.isEmpty() ? Collections.singletonList("none") : names;
+    }
+
+    /**
+     * Beside [HOOK STATUS], which lists only the families a hook has named: the switched-on ones no
+     * hook of theirs ran for. A screen not opened yet looks the same as a hook that no longer finds
+     * its place, so it says where to look, not what's broken.
+     */
+    static final LogBufferManager.ReportSection NEVER_RAN = new LogBufferManager.ReportSection() {
+        @Override
+        public String title() {
+            return "ON, NEVER RAN THIS SESSION";
+        }
+
+        @Override
+        public List<String> lines() {
+            return neverRanLines(inThisBuild(), HushfacebookPause.isPaused());
+        }
+    };
+
+    /** The screens whose form tells reports apart, in the order of those reports. */
+    static final List<String> SCREENS = Collections.unmodifiableList(Arrays.asList(FamilyNames.SCREEN_SEARCH,
+            FamilyNames.SCREEN_SENT_REQUESTS, FamilyNames.SCREEN_GROUPS_TAB, FamilyNames.SCREEN_TOP_BAR_LOGO,
+            FamilyNames.SCREEN_TAB_BAR));
+
+    /**
+     * Which form of each of those screens this account was served, in the words its owner gives each
+     * form, unknown for one it didn't recognize, and blank for a screen not reached. Kept with Debug
+     * logging off, where the owners' own lines aren't.
+     */
+    static final LogBufferManager.ReportSection SCREEN_FORMS = new LogBufferManager.ReportSection() {
+        @Override
+        public String title() {
+            return "SCREEN FORMS SEEN";
+        }
+
+        @Override
+        public List<String> lines() {
+            List<String> lines = new ArrayList<>();
+            for (String screen : SCREENS) {
+                String forms = HookStatus.screenForms(screen);
+                lines.add(forms.isEmpty() ? screen + ":" : screen + ": " + forms);
+            }
+            return lines;
+        }
+
+        @Override
+        public boolean isAppState() {
+            return true;
         }
     };
 }

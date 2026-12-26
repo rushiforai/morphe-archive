@@ -190,7 +190,7 @@ public final class SavedOnMap {
     }
 
     private static boolean isNavActiveNow() {
-        return MobileSpeedCameras.isNavOrDebugActive()
+        return MobileSpeedCameras.isNavigating()
                 || (Shapes.speedCamerasPatched() && SpeedCameras.navigatingNow())
                 || (Shapes.navCamAt > 0L && (SystemClock.uptimeMillis() - Shapes.navCamAt) < 10_000L);
     }
@@ -223,6 +223,7 @@ public final class SavedOnMap {
     private static boolean hasExpectableMapPins() {
         return keepGeneratorEnabledOnRoute()
                 && Shapes.mobileSpeedCamerasPatched()
+                && !MobileSpeedCameras.isRealNavPinOverlayActive()
                 && MobileSpeedCameras.hasAnyActiveMapCameras();
     }
 
@@ -516,7 +517,11 @@ public final class SavedOnMap {
             }
             List<Object> mine = !route && Shapes.localSavedPatched() ? localPlaces() : Collections.emptyList();
             List<Object> cameras = Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
-            List<Object> mobile = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
+            boolean navOverlayOwnsMobile = Shapes.mobileSpeedCamerasPatched()
+                    && MobileSpeedCameras.isRealNavPinOverlayActive();
+            List<Object> mobile = (Shapes.mobileSpeedCamerasPatched() && !navOverlayOwnsMobile)
+                    ? MobileSpeedCameras.mapItems()
+                    : Collections.emptyList();
             List<Object> waze = Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
 
             List<Object> maps = new ArrayList<>();
@@ -580,6 +585,7 @@ public final class SavedOnMap {
 
     /** Ensures live nav/preview generators are refreshed if they currently hold zero synthetic items. */
     static void refreshIfEmptyInNav() {
+        if (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.isRealNavPinOverlayActive()) return;
         if (!shouldForceKeepShownNow()) return;
         List<Object> live = liveGenerators();
         for (int i = 0; i < live.size(); i++) {

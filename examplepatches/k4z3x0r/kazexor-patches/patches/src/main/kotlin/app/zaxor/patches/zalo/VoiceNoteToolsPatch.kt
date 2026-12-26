@@ -29,9 +29,8 @@ private object VoicePlayerPrepareFingerprint : Fingerprint(
 )
 
 internal val voiceNoteToolsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {

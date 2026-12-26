@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -201,5 +202,67 @@ class LiquidGlassNavigationDockPatchTest {
         val calls = onTouch.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertTrue(calls.any { it.name == "onTabChildTouch" })
+    }
+
+    @Test
+    fun `force texture view hook returns false for useSurfaceView and true for enforceTextureView`() {
+        val useSurfaceView = MutableMethod(
+            ImmutableMethod(
+                "Lfixture/IgGrootPlayer;",
+                "shouldUseSurfaceView",
+                emptyList(),
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(2, emptyList(), emptyList(), emptyList()),
+            ),
+        ).apply {
+            addInstructions(
+                0,
+                """
+                const/4 v0, 0x1
+                return v0
+                """.trimIndent(),
+            )
+        }
+        installForceTextureViewHook(useSurfaceView, returnWhenEnforced = false)
+        val surfInsns = useSurfaceView.implementation!!.instructions
+        val surfCalls = surfInsns.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(surfCalls.any { it.name == "shouldEnforceTextureView" })
+        val surfConst = surfInsns.takeWhile { it.opcode != Opcode.RETURN }
+            .filterIsInstance<NarrowLiteralInstruction>()
+            .lastOrNull()
+        assertEquals(0, surfConst?.narrowLiteral)
+
+        val enforceTexture = MutableMethod(
+            ImmutableMethod(
+                "Lcom/instagram/ui/simplevideolayout/SimpleVideoLayout;",
+                "getEnforceTextureView",
+                emptyList(),
+                "Z",
+                AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(2, emptyList(), emptyList(), emptyList()),
+            ),
+        ).apply {
+            addInstructions(
+                0,
+                """
+                const/4 v0, 0x0
+                return v0
+                """.trimIndent(),
+            )
+        }
+        installForceTextureViewHook(enforceTexture, returnWhenEnforced = true)
+        val texInsns = enforceTexture.implementation!!.instructions
+        val texCalls = texInsns
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(texCalls.any { it.name == "shouldEnforceTextureView" })
+        val texConst = texInsns.takeWhile { it.opcode != Opcode.RETURN }
+            .filterIsInstance<NarrowLiteralInstruction>()
+            .lastOrNull()
+        assertEquals(1, texConst?.narrowLiteral)
     }
 }

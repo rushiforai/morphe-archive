@@ -77,8 +77,8 @@ internal class TabRowSites(val made: Method, val row: Int, val tabs: Int, val sh
  * tip pointing at nothing. With the row and the button gone the header closes up round the top bar
  * (or the logo, in the classic header).
  *
- * In Tumblr 47.6.0.109 the row arrives from `TabHostFragment.a5` in `onViewCreated`, kept in v8,
- * and the button's method is `q6`, reading field `y` (2026-12-18). A build where either doesn't fit
+ * In Tumblr 47.7.0.108 the row arrives from `TabHostFragment.Q4` in `onViewCreated`, kept in v8,
+ * and the button's method is `g6`, reading field `y` (2026-12-25). A build where either doesn't fit
  * refuses the patch before any edit.
  */
 @Suppress("unused")

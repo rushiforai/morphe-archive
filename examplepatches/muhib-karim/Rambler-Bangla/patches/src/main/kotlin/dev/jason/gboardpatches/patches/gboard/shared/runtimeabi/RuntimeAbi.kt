@@ -100,6 +100,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CUSTOM_THEME_DAY_NIGHT_IS_ACTIVE("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeDayNightRuntime;->isDayNightOverrideActive(Landroid/content/Context;)Z"),
     CUSTOM_THEME_DAY_NIGHT_RESOLVE_KEY_BORDER("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeDayNightRuntime;->resolveKeyBorderOverride(Landroid/content/Context;)I"),
     CUSTOM_THEME_DAY_NIGHT_RESOLVE_SPEC("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeDayNightRuntime;->resolveSpecForEditor(Landroid/content/Context;Landroid/view/inputmethod/EditorInfo;)Ljava/lang/String;"),
+    CUSTOM_THEME_DAY_NIGHT_PICKER_ITEM("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeDayNightRuntime;->resolvePickerThemeItem(Landroid/content/Context;)Ljava/lang/Object;"),
     CUSTOM_THEME_DAY_NIGHT_SHOULD_RESET("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeDayNightRuntime;->shouldResetInputViewOnEditorChange(Landroid/content/Context;Landroid/view/inputmethod/EditorInfo;)I"),
     CUSTOM_THEME_RUNTIME_HANDLE_ACTIVITY_RESULT("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeOfficialImportRuntime;->handleActivityResult(Ljava/lang/Object;IILandroid/content/Intent;)Z"),
     CUSTOM_THEME_RUNTIME_INTERCEPT_PLUS("Ldev/jason/gboardpatches/extension/customtheme/GboardCustomThemeOfficialImportRuntime;->interceptPlus(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)Z"),

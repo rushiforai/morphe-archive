@@ -359,17 +359,19 @@ test("the player says it is live, without seeking, and the queue waits on it", a
   await queue(result, song);
   await until(() => result.plays().length === 1);
   await until(() =>
-    JSON.stringify(result.player()).includes("waiting on the live stream"),
+    JSON.stringify(result.player()).includes("Plays after the live stream"),
   );
   const player = result.player();
   const text = JSON.stringify(player);
   expect(text).toContain("🔴 LIVE · watching since <!date^");
-  expect(text).toContain("Up next: waiting on the live stream");
+  expect(text).toContain("Plays after the live stream");
   expect(buttons(player)).not.toContain("seek_back");
   expect(buttons(player)).not.toContain("seek_forward");
   expect(buttons(player)).toContain("save_track");
   await press(result.coordinator, "seek_forward");
-  expect(result.ephemeral.at(-1)?.text).toContain("can't be skipped through");
+  expect(result.ephemeral.at(-1)?.text).toContain(
+    "You can’t seek in a live stream.",
+  );
   expect(result.media.some((message) => message.type === "seek")).toBeFalse();
   const status = await result.coordinator.agentSeek("host", 30);
   expect(status.ok).toBeFalse();
@@ -424,7 +426,7 @@ test("a stream that fails is picked up again, then skipped if it keeps failing",
   await until(() => result.plays().length === 4);
   expect(result.plays()[3].title).toBe("A Song");
   expect(result.ephemeral.map((notice) => notice.text)).toContain(
-    "The live stream lofi hip hop radio stopped working, so it was skipped.",
+    "Skipped lofi hip hop radio. The live stream failed.",
   );
 });
 

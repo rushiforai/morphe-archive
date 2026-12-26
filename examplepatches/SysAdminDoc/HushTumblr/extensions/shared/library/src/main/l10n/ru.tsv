@@ -167,11 +167,13 @@ Disable analytics	Отключить аналитику
 Firebase and Google Analytics collection is turned off	Сбор данных Firebase и Google Analytics отключён
 Hide advertising ID	Скрывать рекламный идентификатор
 Sanitize sharing links	Очищать ссылки для отправки
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	Удалять геоданные из фото
 Remove ad tracking permissions	Убрать разрешения рекламного отслеживания
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr больше не может использовать разрешение Google на рекламный идентификатор и рекламные сервисы Android. Это задано при патчинге. Чтобы вернуть их, пропатчите приложение заново без этого патча.
 Tumblr's access to the ad ID and Android's ad services is removed	Доступ Tumblr к рекламному идентификатору и рекламным сервисам Android удалён
 Spoof signature for Google sign-in	Подменять подпись для входа через Google
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Сообщает Android, что это оригинальный Tumblr, чтобы вход через Google мог работать с microG-RE или модулем XSpoofSignatures. Обычные сервисы Google Play это игнорируют. Это задано при патчинге. Чтобы убрать это, пропатчите приложение заново без этого патча.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Сообщает Android, что это оригинальный Tumblr, чтобы вход через Google мог работать с Morphe MicroG или модулем XSpoofSignatures. Обычные сервисы Google Play это игнорируют. Это задано при патчинге. Чтобы убрать это, пропатчите приложение заново без этого патча.
 Tumblr's original signature is added to the app	В приложение добавлена оригинальная подпись Tumblr
 %1$s (%2$s to %3$s)	%1$s (было: %2$s, станет: %3$s)
 Your choice is saved, but this build doesn't include the patch for it.	Ваш выбор сохранён, но в этой сборке нет патча для него.
@@ -230,6 +232,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	Push-оповещения
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr и встроенные в него рекламные компании видят пустой рекламный идентификатор с ограниченным отслеживанием, как будто вы удалили его в настройках Android.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	В ссылках, которыми вы делитесь или которые копируете, нет метки отправки, которую добавляет Tumblr. Они по-прежнему открывают тот же пост.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	JPEG-фото, которые вы публикуете, загружаются без места съёмки, серийных номеров камеры и заметок производителя. Поворот сохраняется, а копия на телефоне остаётся без изменений.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Используйте адрес электронной почты своей учётной записи Tumblr и пароль Tumblr. Вход через Google может не работать, потому что это пропатченное приложение подписано другим ключом. Push-уведомления не проверялись.
 # context: the Feed page and its Hide ads switch.
 Feed	Лента
@@ -265,6 +269,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	Останавливать анимированные аватары
 Shows a still picture for blogs with a moving avatar.	Показывает неподвижную картинку у блогов с движущимся аватаром.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	Скрыть значки рядом с именами
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	Убирает значки после названий блогов в постах, ответах и сообщениях. На странице самого блога значки остаются.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Размер текста
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Делает текст в Tumblr крупнее или мельче, чем задано размером шрифта телефона. Размер выбирается ниже.
@@ -279,6 +286,24 @@ Fix hard-to-read text	Исправлять плохо читаемый текс�
 Plain post text	Простой текст постов
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Показывает текст постов шрифтом и цветом приложения вместо рукописного, антиквенного или чат-шрифта и цветов, выбранных автором. Ссылки и код остаются как есть.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Имя вместо Y/N
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	Показывает Y/N в фанфиках, где читатель стал героем, как имя, заданное ниже. Меняется только экран: то, что вы копируете, реблогаете или редактируете, сохраняет Y/N.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Ваше имя вместо Y/N
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	Имя
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	Отдельно стоящие Y/N, y/n и (Y/N) в тексте поста показываются как это имя. Оставьте поле пустым, чтобы выключить.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	Используйте одну строку длиной до 40 символов.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	Имя не задано, поэтому Y/N остаётся как есть. Нажмите, чтобы задать его.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/N показывается как %1$s
+# context: a toast after the name for Y/N is saved.
+Name saved	Имя сохранено
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и держит счётчики под постом в одной строке, чуть уменьшая их, если места мало, чтобы последние цифры не переносились на вторую строку. А ещё затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке. Ряд вкладок вверху экрана становится выше, если названия не помещаются.
 Dark search bar and Follow button	Тёмная строка поиска и кнопка «Читать»
@@ -383,6 +408,10 @@ Hide posts with these words	Скрывать посты с этими слова
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Убирает посты из ваших лент, если скрываемое слово найдено в одном из выбранных ниже полей.
 Hide filtered posts	Скрывать отфильтрованные посты
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Убирает из ваших лент посты, которые Tumblr закрывает из-за ваших фильтров тегов и слов.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	Показывать теги на отфильтрованных постах
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	Показывает теги поста на заглушке, которой Tumblr закрывает его из-за ваших фильтров, сначала совпавшие. Работает, пока выключено Скрывать отфильтрованные посты.
+Tags on this post: %s	Теги этого поста: %s
 Words to hide	Слова для скрытия
 One word or phrase a line	Одно слово или фраза в строке
 Changes are saved only when you tap Save.	Изменения сохраняются, только когда вы нажмёте «Сохранить».
@@ -407,6 +436,10 @@ Reorder the bottom bar	Свой порядок нижней панели
 Puts the bottom bar's tabs in the order set below.	Располагает вкладки нижней панели в порядке, заданном ниже.
 Start on another tab	Открывать на другой вкладке
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Открывает Tumblr на вкладке, выбранной ниже, когда вы запускаете его со значка. Ссылки и уведомления по-прежнему ведут туда, куда должны.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	Восстанавливать место в ленте
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Когда Android или принудительная остановка закрывает Tumblr, вкладка «Подписки» открывается на посте, который вы читали, а не сверху. Хранится только ID этого поста, на вашем телефоне.
+Couldn't find your place, so Following starts at the top.	Не удалось найти, где вы остановились, поэтому «Подписки» открываются сверху.
 Start tab	Начальная вкладка
 Couldn't save the tab. Try again.	Не удалось сохранить вкладку. Попробуйте ещё раз.
 Tab order	Порядок вкладок
@@ -480,6 +513,18 @@ Nothing to clear yet.	Пока нечего очищать.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	Забывает посты, отмеченные на этом телефоне как просмотренные (%1$s).
 Seen posts cleared. Tap again to put them back.	Список просмотренных очищен. Нажмите ещё раз, чтобы вернуть его.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	Отмечать посты, которые вы уже реблогнули
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	Пост, который вы реблогнули с этого телефона, и любой другой реблог этого поста показывают кнопку реблога подсвеченной, а TalkBack читает его как уже реблогнутый. Список хранится на этом телефоне, не больше 5000 постов.
+Hide posts you already reblogged	Скрывать посты, которые вы уже реблогнули
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	Если включено «Отмечать посты, которые вы уже реблогнули», при следующей загрузке ленты их не будет. Ваши собственные посты и реблоги остаются.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	Забыть реблогнутые посты
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	Забывает посты, отмеченные на этом телефоне как реблогнутые (%1$s).
+Reblogged posts forgotten. Tap again to put them back.	Реблогнутые посты забыты. Нажмите ещё раз, чтобы вернуть их.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	уже реблогнут
 Hide liked posts	Скрывать понравившиеся посты
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Убирает из вашей ленты посты, которым вы уже поставили «Нравится». В ваших отметках «Нравится» и в остальном Tumblr они по-прежнему видны.
 Hide followed blogs in For you	Скрывать подписки в «Для вас»
@@ -608,6 +653,9 @@ Couldn't save the length. Try again.	Не удалось сохранить дл
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Раскрывать длинный текст
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Показывает посты целиком вместо «Читать дальше» или «Просмотреть пост», а также полный текст описаний блогов, подписей Tumblr TV и превью ответов.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	Выделение текста постов
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	Нажмите и удерживайте слово в посте, чтобы выделить его, затем перетащите маркеры и скопируйте, отправьте или переведите текст.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Поделиться ссылкой на видео
 Copy video link	Копировать ссылку на видео
@@ -623,6 +671,12 @@ Download all photos	Скачать все фото
 Quick tags	Быстрые теги
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Добавляет ряд ваших наборов тегов на экран, где вы ставите теги к посту. Одно касание добавляет весь набор.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	Тег автора вопроса
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	Когда вы отвечаете на вопрос, ряд «Быстрых тегов» также предлагает имя блога автора вопроса как тег. Для анонимных вопросов ничего не предлагается.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	Добавить тег автора вопроса, %1$s
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	Ваши наборы тегов
 # context: that row's summary with nothing in it.
@@ -673,6 +727,18 @@ your folder	вашу папку
 This phone has no folder picker, so files keep going to Downloads.	На этом телефоне нет выбора папок, поэтому файлы по-прежнему попадают в «Загрузки».
 Couldn't open the folder picker. Try again.	Не удалось открыть выбор папки. Попробуйте ещё раз.
 Couldn't use that folder. Try another one.	Не удалось использовать эту папку. Попробуйте другую.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	Автоэкспорт настроек
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	Хранит копию ваших настроек в выбранной папке и обновляет её после каждого изменения, чтобы они пережили удаление приложения. Нажмите, чтобы выбрать папку.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	После каждого изменения настройки копируются в %1$s как %2$s. Нажмите, чтобы изменить.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	Tumblr больше не может записывать в %1$s, поэтому настройки не копируются. Нажмите, чтобы снова выбрать папку.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	Последнюю копию в %1$s сохранить не удалось. Проверьте, что папка ещё на месте, или нажмите, чтобы выбрать другую.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	На этом телефоне нет выбора папок, поэтому некуда копировать настройки.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	Скачать все фото (%1$d)
 # context: %1$s is a folder's name.
@@ -701,6 +767,8 @@ tabs across the top	вкладки вверху экрана
 opening a cut post in place	открытие свёрнутого поста на месте
 LiveRamp at launch	LiveRamp при запуске
 Crashlytics at launch	Crashlytics при запуске
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	собственный журнал событий Tumblr
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	Проверить на посте
 Nothing you type here is saved.	То, что вы здесь вводите, не сохраняется.
@@ -786,6 +854,13 @@ Don't count photos	Не учитывать фото
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Когда длинные посты сворачиваются, фото не учитываются в длине, поэтому пост обрезается только из-за текста.
 Open replies without the keyboard	Открывать ответы без клавиатуры
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Открывает ответы к посту, не показывая клавиатуру. Нажмите на поле ответа, когда захотите написать.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	Запоминать сортировку комментариев
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	Открывает ответы к любому посту в той сортировке, которую вы выбрали последней, а не каждый раз «Сначала лучшие».
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	Открывать точный реблог
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	Нажатие на блог, из которого реблогнули пост, в его заголовке открывает этот реблог, а не новые посты блога.
 Hide the For you tab	Скрывать вкладку «Для вас»
 Takes For you out of the tabs at the top of your dashboard.	Убирает «Для вас» из вкладок вверху ленты.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

@@ -39,11 +39,15 @@ import app.fakh.extension.shared.I18n;
 @SuppressWarnings("unused")
 public final class FontStyle {
     static final String KEY = "fakh_font_style";
+    static final String MONO_KEY = "fakh_monospace_font_style";
     static final String DEFAULT = "default";
     static final String SYSTEM = "system";
     static final String CUSTOM = "custom";
     private static final String FILE_NAME_KEY = "fakh_font_style_file";
     private static final String FILE = "fakh_font_style";
+    private static final String MONO_FILE = "fakh_monospace_font_style";
+    private static final String MONO_NAME = "fakh_monospace_font_style_file";
+    private static Typeface monoCustom;
     private static final SparseArray<Typeface> CACHE = new SparseArray<>();
     private static Typeface custom;
     private static boolean customLoaded;
@@ -55,17 +59,27 @@ public final class FontStyle {
 
     /** The chosen style, {@value #DEFAULT} until the user picks one. */
     static String style() {
-        String style = Features.text(KEY, DEFAULT);
+        return style(false);
+    }
+
+    /** The selected font style for prose or code. */
+    static String style(boolean mono) {
+        String style = Features.text(mono ? MONO_KEY : KEY, DEFAULT);
         return SYSTEM.equals(style) || CUSTOM.equals(style) ? style : DEFAULT;
     }
 
     /** The label of a style in the sheet and under the row; the picked font shows its file name while it is chosen. */
     static String choice(String style) {
+        return choice(style, false);
+    }
+
+    /** The label of a font choice for prose or code. */
+    static String choice(String style, boolean mono) {
         if (SYSTEM.equals(style)) return I18n.tr("System font");
         if (!CUSTOM.equals(style)) return I18n.tr("Default");
         // The picked file's name shows only while it is the chosen style, so an old file is not listed after a switch.
-        String name = Features.text(FILE_NAME_KEY, "");
-        return CUSTOM.equals(style()) && !name.isEmpty() ? name : I18n.tr("Font file");
+        String name = Features.text(mono ? MONO_NAME : FILE_NAME_KEY, "");
+        return CUSTOM.equals(style(mono)) && !name.isEmpty() ? name : I18n.tr("Font file");
     }
 
     /**
@@ -75,8 +89,17 @@ public final class FontStyle {
      * @param done     runs after the font was kept, to show the new style and the restart bar
      */
     static void pick(Activity activity, Runnable done) {
+        pick(activity, false, done);
+    }
+
+    /** Opens the font picker for prose or code. */
+    static void pick(Activity activity, boolean mono, Runnable done) {
         picked = done;
-        activity.getFragmentManager().beginTransaction().add(new Picker(), "fakh_font_style").commitAllowingStateLoss();
+        Picker picker = new Picker();
+        Bundle args = new Bundle();
+        args.putBoolean("mono", mono);
+        picker.setArguments(args);
+        activity.getFragmentManager().beginTransaction().add(picker, "fakh_font_style").commitAllowingStateLoss();
     }
 
     private static Typeface customFont(Context context) {
@@ -86,6 +109,25 @@ public final class FontStyle {
             custom = file.exists() ? new Typeface.Builder(file).build() : null;
         }
         return custom;
+    }
+
+    /** Loads the selected font for code. */
+    private static Typeface monoFont(Context context) {
+        if (monoCustom == null) {
+            File file = new File(context.getFilesDir(), MONO_FILE);
+            if (file.exists()) monoCustom = new Typeface.Builder(file).build();
+        }
+        return monoCustom;
+    }
+
+    /** Applies the selected monospace font to a file or diff line after its XML style is loaded. */
+    public static void monoLine(TextView view) {
+        if (view == null || !Features.has(MONO_KEY) || DEFAULT.equals(style(true))) return;
+        Typeface family = SYSTEM.equals(style(true)) ? Typeface.MONOSPACE : monoFont(view.getContext());
+        if (family == null) return;
+        Typeface current = view.getTypeface();
+        view.setTypeface(Build.VERSION.SDK_INT >= 28 && current != null
+                ? Typeface.create(family, current.getWeight(), current.isItalic()) : family);
     }
 
     /**
@@ -165,15 +207,16 @@ public final class FontStyle {
      */
     private static synchronized void restyleView(TextView view) {
         try {
-            if (!Features.has(KEY) || !CUSTOM.equals(style())) return;
-            Typeface face = customFont(view.getContext());
             Typeface current = view.getTypeface();
-            if (face == null || Build.VERSION.SDK_INT < 28 || VARIANTS.indexOfValue(current) >= 0) return;
+            if (Build.VERSION.SDK_INT < 28 || VARIANTS.indexOfValue(current) >= 0) return;
             android.graphics.Paint paint = view.getPaint();
-            if (paint.measureText("i") == paint.measureText("W")) return;
+            boolean mono = paint.measureText("i") == paint.measureText("W");
+            if (!Features.has(mono ? MONO_KEY : KEY) || !CUSTOM.equals(style(mono))) return;
+            Typeface face = mono ? monoFont(view.getContext()) : customFont(view.getContext());
+            if (face == null) return;
             int weight = current == null ? 400 : current.getWeight();
             boolean italic = current != null && current.isItalic();
-            int key = weight * 2 + (italic ? 1 : 0);
+            int key = weight * 2 + (italic ? 1 : 0) + (mono ? 2000 : 0);
             Typeface variant = VARIANTS.get(key);
             if (variant == null) {
                 variant = Typeface.create(face, weight, italic);
@@ -196,8 +239,28 @@ public final class FontStyle {
      * @param url  the address of the page
      */
     public static void page(android.webkit.WebView view, String url) {
+        if (url != null && url.startsWith(PAGES) && Features.has(MONO_KEY) && !DEFAULT.equals(style(true))) {
+            if (SYSTEM.equals(style(true)) || monoFont(view.getContext()) != null) {
+                String family = SYSTEM.equals(style(true)) ? "monospace" : "FakhMono";
+                String face = CUSTOM.equals(style(true)) ? "@font-face{font-family:FakhMono;src:url(" + PAGES
+                        + "fakh-mono-font)}" : "";
+                view.evaluateJavascript("(function(){if(document.getElementById('fakh-mono'))return;"
+                        + "var s=document.createElement('style');s.id='fakh-mono';s.textContent='"
+                        + face + ".markdown-body pre,.markdown-body pre *,.markdown-body code,.markdown-body code *,"
+                        + ".markdown-body kbd,.markdown-body samp,.markdown-body tt{font-family:" + family
+                        + " !important}';document.head.appendChild(s);})()", null);
+            }
+        }
         try {
-            if (url == null || !url.startsWith(PAGES) || !Features.has(KEY) || !CUSTOM.equals(style())) return;
+            if (url == null || !url.startsWith(PAGES) || !Features.has(KEY) || DEFAULT.equals(style())) return;
+            if (SYSTEM.equals(style())) {
+                view.evaluateJavascript("(function(){if(document.getElementById('fakh-font'))return;"
+                        + "var s=document.createElement('style');s.id='fakh-font';"
+                        + "s.textContent='.markdown-body,.markdown-body *:not(pre):not(pre *):not(code):not(code *)"
+                        + ":not(kbd):not(kbd *):not(samp):not(samp *):not(tt):not(tt *)"
+                        + "{font-family:system-ui,sans-serif !important}';document.head.appendChild(s);})()", null);
+                return;
+            }
             if (customFont(view.getContext()) == null) return;
             view.evaluateJavascript("(function(){if(document.getElementById('fakh-font'))return;"
                     + "var s=document.createElement('style');s.id='fakh-font';"
@@ -217,6 +280,15 @@ public final class FontStyle {
      */
     public static android.webkit.WebResourceResponse font(android.webkit.WebView view, android.webkit.WebResourceRequest request) {
         try {
+            if ((PAGES + "fakh-mono-font").equals(request.getUrl().toString())
+                    && Features.has(MONO_KEY) && CUSTOM.equals(style(true))) {
+                File file = new File(view.getContext().getFilesDir(), MONO_FILE);
+                if (!file.exists()) return null;
+                android.webkit.WebResourceResponse response = new android.webkit.WebResourceResponse(
+                        "font/ttf", null, new java.io.FileInputStream(file));
+                response.setResponseHeaders(java.util.Collections.singletonMap("Access-Control-Allow-Origin", "*"));
+                return response;
+            }
             if (!FONT_URL.equals(request.getUrl().toString()) || !Features.has(KEY) || !CUSTOM.equals(style())) return null;
             File file = new File(view.getContext().getFilesDir(), FILE);
             if (!file.exists()) return null;
@@ -239,6 +311,11 @@ public final class FontStyle {
      */
     public static Typeface override(Context context, int id) {
         try {
+            String name = context.getResources().getResourceEntryName(id);
+            if (name.startsWith("roboto_mono")) {
+                if (!Features.has(MONO_KEY) || DEFAULT.equals(style(true))) return null;
+                return SYSTEM.equals(style(true)) ? Typeface.MONOSPACE : monoFont(context);
+            }
             if (!Features.has(KEY) || DEFAULT.equals(style())) return null;
             Typeface family = Typeface.DEFAULT;
             if (CUSTOM.equals(style())) {
@@ -247,7 +324,6 @@ public final class FontStyle {
             }
             Typeface cached = CACHE.get(id);
             if (cached != null) return cached;
-            String name = context.getResources().getResourceEntryName(id);
             boolean italic = name.endsWith("_italic");
             int weight;
             if (name.startsWith("roboto_mono")) return null;
@@ -292,8 +368,9 @@ public final class FontStyle {
             getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
             Uri uri = data == null ? null : data.getData();
             if (request != REQUEST || result != Activity.RESULT_OK || uri == null || activity == null) return;
-            File target = new File(activity.getFilesDir(), FILE);
-            File temp = new File(activity.getFilesDir(), FILE + ".tmp");
+            boolean mono = getArguments() != null && getArguments().getBoolean("mono");
+            File target = new File(activity.getFilesDir(), mono ? MONO_FILE : FILE);
+            File temp = new File(activity.getFilesDir(), target.getName() + ".tmp");
             try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
                 Files.copy(in, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 if (new Typeface.Builder(temp).build() == null) throw new IllegalArgumentException("Not a font");
@@ -303,8 +380,9 @@ public final class FontStyle {
                 Toast.makeText(activity, I18n.tr("This file is not a font"), Toast.LENGTH_SHORT).show();
                 return;
             }
-            Features.setText(FILE_NAME_KEY, name(activity, uri));
-            Features.setText(KEY, CUSTOM);
+            Features.setText(mono ? MONO_NAME : FILE_NAME_KEY, name(activity, uri));
+            Features.setText(mono ? MONO_KEY : KEY, CUSTOM);
+            if (mono) monoCustom = null;
             if (picked != null) picked.run();
         }
 

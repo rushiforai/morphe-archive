@@ -416,6 +416,71 @@ public final class TimelineItems {
         }
     }
 
+    /** PausedHooksTest's probe for Mark posts you already reblogged, signed in with one post reblogged before. */
+    public static boolean aRebloggedPostLightsUp() {
+        return withARebloggedPost(() -> RebloggedPosts.marked(0, cardOf("1001"), "1001") != 0);
+    }
+
+    /** PausedHooksTest's probe for Hide posts you already reblogged, with Mark posts you already reblogged on. */
+    public static boolean aDashboardLosesARebloggedPost() {
+        boolean marks = app.hushtumblr.extension.tumblr.settings.Settings.MARK_REBLOGGED_POSTS.savedValue();
+        app.hushtumblr.extension.tumblr.settings.Settings.MARK_REBLOGGED_POSTS.save(true);
+        try {
+            return withARebloggedPost(() -> {
+                HushDashboardTimeline dashboard = () -> true;
+                return RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(cardOf("1001"), cardOf("1002"))).size() == 1;
+            });
+        } finally {
+            app.hushtumblr.extension.tumblr.settings.Settings.MARK_REBLOGGED_POSTS.save(marks);
+        }
+    }
+
+    /** PausedHooksTest's probe for Open the exact reblog: a tap on the name a post was reblogged from opens the reblog. */
+    public static boolean aReblogNameOpensTheReblog() {
+        Object holder = new Object();
+        PostNote reblog = new PostNote(0, "12", "10", "from", null, "11");
+        OpenExactReblog.header((HushPostFacts) () -> reblog, holder);
+        try {
+            return OpenExactReblog.open(holder, "from") != 0;
+        } finally {
+            OpenExactReblog.restartForTests();
+            org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).clearNextStartedActivities();
+        }
+    }
+
+    /** Tumblr's load types by the names its enum gives them. */
+    public enum Load { AUTO_REFRESH, PAGINATION, USER_REFRESH }
+
+    /** The dashboard's Following tab: a dashboard fragment whose arguments name no server tab. */
+    public static Tab followingTab() {
+        return new Tab(null, null, true);
+    }
+
+    /** PausedHooksTest's probe for Restore the dashboard position: a new Following list goes looking for the post kept. */
+    public static boolean aFollowingListSeeksItsPlace() {
+        DashboardPlace.restartForTests(true);
+        try {
+            DashboardPlace.keepForTests("1001");
+            RootPostMutes.dashboardPage(followingTab(), Load.AUTO_REFRESH, Arrays.asList(cardOf("1002"), cardOf("1001")));
+            return DashboardPlace.seeking();
+        } finally {
+            DashboardPlace.restartForTests(true);
+        }
+    }
+
+    private static boolean withARebloggedPost(java.util.function.BooleanSupplier probe) {
+        MatureAccountsForTests.reset();
+        RebloggedPosts.restartForTests(true);
+        try {
+            MatureAccountsForTests.commit(accountWithBlogs("me"));
+            RebloggedPosts.rememberForTests("1001");
+            return probe.getAsBoolean();
+        } finally {
+            RebloggedPosts.restartForTests(true);
+            MatureAccountsForTests.restore();
+        }
+    }
+
     /** A post made of [blocks], whose id is [id]. */
     public static TimelineObject postWithId(String id, Object... blocks) {
         return new TimelineObject(new Post(Arrays.asList(blocks), null, null, null, null) {

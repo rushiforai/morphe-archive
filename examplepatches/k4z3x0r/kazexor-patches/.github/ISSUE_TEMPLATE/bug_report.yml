@@ -26,6 +26,7 @@ body:
         - "CapCut (com.lemon.lvoverseas)"
         - "Google Photos (com.google.android.apps.photos)"
         - "Locket Widget (com.locket.Locket)"
+        - "Messenger (com.facebook.orca)"
         - "Netflix (com.netflix.mediaclient)"
         - "Zalo (com.zing.zalo)"
         # catalog:end

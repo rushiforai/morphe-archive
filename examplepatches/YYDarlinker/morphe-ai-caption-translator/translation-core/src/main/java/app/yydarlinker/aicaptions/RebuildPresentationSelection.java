@@ -41,8 +41,7 @@ final class RebuildPresentationSelection {
     private List<RebuildPlanner.Block> blocks;
     private CaptionLanguageContext languageContext;
     private Layout[] layouts;
-    private List<RebuildSource.TimedWindow> readingPages;
-    private RebuildSource readingFor;
+
 
     void configure(RebuildSource source, List<RebuildPlanner.Block> blocks,
             CaptionLanguageContext language) {
@@ -81,18 +80,21 @@ final class RebuildPresentationSelection {
 
     /** First phase selects raw/source/status or establishes the one block to inspect. */
     Selected begin(TranslationSourceAccess.Source raw, RebuildSource source,
-            List<RebuildPlanner.Block> blocks, CaptionLanguageContext language,
-            boolean sourceOnly, boolean terminal, String status, boolean machineMade,
+            List<RebuildPlanner.Block> blocks, DirectCaptionWindows direct,
+            boolean sourceOnly, boolean terminal, String status,
             String translating, long time, int index, BlockView view) {
         selected.clear();
         if (source == null && !status.isEmpty()) {
             selected.text = status;
             selected.status = true;
         } else if (sourceOnly) {
-            CaptionDocument.Cue cue = sourceCue(raw, source, language, machineMade, time);
+            SourceWindow cue = direct == null ? SourceWindow.raw(originalCue(raw, source, time))
+                    : direct.at(time);
             if (cue != null) {
                 selected.text = cue.text;
-                selected.eventId = "source:" + cue.startMs + "_" + cue.endMs;
+                selected.eventStart = cue.start;
+                selected.eventEnd = cue.displayEnd;
+                selected.eventId = "source:" + cue.start + "_" + cue.end + "_" + cue.displayEnd;
             }
         } else if (source == null && raw != null && !terminal) {
             CaptionDocument.Cue cue = originalCue(raw, source, time);
@@ -254,43 +256,16 @@ final class RebuildPresentationSelection {
         return latest;
     }
 
-    private static CaptionDocument.Cue authoredCue(TranslationSourceAccess.Source raw,
-            RebuildSource source, long time) {
-        if (raw == null) return originalCue(raw, source, time);
-        CaptionDocument.Cue current = null, next = null;
-        for (CaptionDocument.Cue cue : raw.document.cues()) {
-            if (time >= cue.startMs && time < cue.endMs) {
-                if (current == null || cue.startMs >= current.startMs) current = cue;
-            } else if (cue.startMs > time && (next == null || cue.startMs < next.startMs)) next = cue;
+    // Keep authored boundaries for identity even when the previous line bridges a short pause.
+    record SourceWindow(long start, long end, long displayEnd, String text) {
+        static SourceWindow of(long start, long end, String text, long next) {
+            long until = next > end && next - end < RebuildDisplayGroups.HOLD_MS ? next : end;
+            return new SourceWindow(start, end, until, text);
         }
-        CaptionDocument.Cue shown = current;
-        if (shown == null && next != null) {
-            CaptionDocument.Cue before = null;
-            for (CaptionDocument.Cue cue : raw.document.cues())
-                if (cue.endMs <= time && (before == null || cue.endMs > before.endMs)) before = cue;
-            if (before != null && next.startMs - before.endMs < RebuildDisplayGroups.HOLD_MS) shown = before;
-        }
-        if (shown == null) return null;
-        String text = shown.text.replaceAll("[\u200B\u2060\uFEFF]", "").trim();
-        return text.isEmpty() ? null : new CaptionDocument.Cue(shown.startMs, shown.endMs, text);
-    }
 
-    private CaptionDocument.Cue sourceCue(TranslationSourceAccess.Source raw, RebuildSource source,
-            CaptionLanguageContext language, boolean machineMade, long time) {
-        if (source == null) return originalCue(raw, source, time);
-        if (!machineMade) return authoredCue(raw, source, time);
-        if (readingPages == null || readingFor != source) {
-            readingPages = SourceReadingWindows.build(source, language.renderSpec, language);
-            readingFor = source;
+        static SourceWindow raw(CaptionDocument.Cue cue) {
+            return cue == null ? null : of(cue.startMs, cue.endMs, cue.text, -1);
         }
-        RebuildSource.TimedWindow page = SourceReadingWindows.at(readingPages, time);
-        if (page == null) {
-            RebuildSource.TimedWindow before = SourceReadingWindows.before(readingPages, time);
-            RebuildSource.TimedWindow next = SourceReadingWindows.after(readingPages, time);
-            if (before != null && next != null && next.start - before.end < RebuildDisplayGroups.HOLD_MS) page = before;
-        }
-        return page == null ? null : new CaptionDocument.Cue(page.start, page.end,
-                source.text(page.from, page.to));
     }
 
     private record Layout(RebuildProtocol.Plan plan, String geometry,

@@ -35,9 +35,11 @@ import java.util.Set;
  * request is the post as the app wrote it, state and layout included.
  *
  * This class decides what each request carries and reads Tumblr's answers. {@link UploadSplitter} sends
- * them. Nothing here touches OkHttp, so it's tested on its own.
+ * them. Nothing here touches OkHttp, so it's tested on its own. Strip photo location
+ * ({@link app.hushtumblr.extension.tumblr.privacy.PhotoMetadata}) finds a save and reads its photos
+ * with the same public helpers.
  */
-final class UploadSplit {
+public final class UploadSplit {
     /** The most new files Tumblr's API takes in one request. */
     static final int MOST_NEW_FILES = 20;
 
@@ -290,7 +292,7 @@ final class UploadSplit {
     }
 
     /** Whether [method] on [host] at [path] saves a post: a new one (POST .../posts) or an edit (PUT .../posts/{id}). */
-    static boolean savesPost(String method, String host, String path) {
+    public static boolean savesPost(String method, String host, String path) {
         if (host == null || !(host.equals("tumblr.com") || host.endsWith(".tumblr.com"))) return false;
         String[] at = segments(path);
         if (at == null || at.length < 4 || !at[0].equals("v2") || !at[1].equals("blog") || at[2].isEmpty() || !at[3].equals("posts")) return false;
@@ -328,7 +330,7 @@ final class UploadSplit {
     }
 
     /** Whether a multipart part's Content-Disposition names a file, as an uploaded image's does. */
-    static boolean isFile(String disposition) {
+    public static boolean isFile(String disposition) {
         return parameter(disposition, "filename") != null;
     }
 
@@ -352,7 +354,7 @@ final class UploadSplit {
      * through its longest byte-array view, since a segmented one keeps an empty array of its own). Any
      * other write throws, and the caller sends the app's request as it is.
      */
-    static byte[] bytesOf(Object body) throws Exception {
+    public static byte[] bytesOf(Object body) throws Exception {
         Method writeTo = null;
         for (Method method : body.getClass().getMethods()) {
             if (method.getName().equals("writeTo") && method.getParameterTypes().length == 1 && method.getParameterTypes()[0].isInterface()) {

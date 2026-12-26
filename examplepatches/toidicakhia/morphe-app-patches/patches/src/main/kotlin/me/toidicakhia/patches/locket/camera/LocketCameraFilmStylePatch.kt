@@ -40,6 +40,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val FILM_STYLE = "Lme/toidicakhia/extension/locket/camera/LocketFilmStyle;"
+private const val REVIEW_FILTER = "Lme/toidicakhia/extension/locket/camera/LocketReviewFilter;"
 private const val PREVIEW_WARP = "Lme/toidicakhia/extension/locket/camera/LocketPreviewWarp;"
 
 @Suppress("unused")
@@ -53,7 +54,7 @@ val locketCameraFilmStylePatch = patch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketCaptureBridgePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -68,6 +69,19 @@ val locketCameraFilmStylePatch = patch(
 
         gradeScaledBitmapResult(LocketUploadBitmapWriteFingerprint.matchSingle().method, "upload writer")
         gradeScaledBitmapResult(LocketDraftMediaWriteFingerprint.matchSingle().method, "draft media writer")
+
+        // The constructor clears unused arguments first, so filter right before they are stored.
+        LocketReviewImageInitFingerprint.matchSingle().method.apply {
+            val superCall = instructions.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT }
+            if (superCall < 0) throw PatchException("Review image constructor has no super call.")
+            addInstructions(superCall + 1, """
+                invoke-static/range {p1 .. p1}, $REVIEW_FILTER->picture(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+                move-result-object p1
+                invoke-static/range {p2 .. p2}, $REVIEW_FILTER->frame(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p2
+                check-cast p2, Lw4c;
+            """.trimIndent())
+        }
 
         wrapPreviewSurfaceProvider(
             LocketPreviewProviderFetchFingerprint.matchSingle().method,

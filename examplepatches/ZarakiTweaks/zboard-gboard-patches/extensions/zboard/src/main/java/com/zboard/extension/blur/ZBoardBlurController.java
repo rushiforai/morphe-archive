@@ -10,6 +10,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.Bitmap;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.util.Log;
@@ -28,6 +30,7 @@ import com.zboard.extension.drawable.CouiPanelContourDrawable;
 import com.zboard.extension.drawable.SafeBlurLayerDrawable;
 import com.zboard.extension.theme.ZBoardPalette;
 import com.zboard.extension.theme.ZBoardPrefs;
+import com.zboard.extension.wallpaper.ZBoardWallpaperManager;
 
 /**
  * Standalone + Coexistent Z-Board Live Cross-Window Backdrop Blur & Seamless Nav Strip Controller.
@@ -55,10 +58,13 @@ public final class ZBoardBlurController {
     private SafeBlurLayerDrawable compositeBackground;
     private Drawable rawBlurDrawable;
     private GradientDrawable panelTintDrawable;
+    private ZBoardWallpaperManager.WallpaperDrawable wallpaperDrawable;
+    private LayerDrawable wallpaperCompositeBg;
     private int appliedBlurRadius = -1;
     private float appliedTopRadius = -1f;
     private float appliedBottomRadius = -1f;
     private int appliedPanelFill = 0;
+    private String appliedWallpaperKey = "";
 
     // Top luminous contour overlay on .keyboard-base-area
     private View contourHost;
@@ -169,7 +175,7 @@ public final class ZBoardBlurController {
             }
 
             applyRootGlassBackground(keyboardRoot, wantBlur ? cfg.blurRadiusPx : 0,
-                    topRadius, bottomRadius, palette.panelFill);
+                    topRadius, bottomRadius, palette.panelFill, cfg, palette.dark);
         } else {
             // Defer blur & nav strip to external Frosted Glass, clean up ours if previously installed.
             restoreRootBackgroundIfOwned();
@@ -185,11 +191,14 @@ public final class ZBoardBlurController {
             int blurRadiusPx,
             float topRadius,
             float bottomRadius,
-            int panelFill) {
+            int panelFill,
+            ZBoardPrefs.Config cfg,
+            boolean dark) {
         Object token = root.getWindowToken();
         boolean rootChanged = (blurRoot != root)
                 || (token != null && blurWindowToken != null && token != blurWindowToken)
-                || (compositeBackground != null && root.getBackground() != compositeBackground);
+                || (wallpaperCompositeBg != null && root.getBackground() != wallpaperCompositeBg)
+                || (wallpaperCompositeBg == null && compositeBackground != null && root.getBackground() != compositeBackground);
 
         if (rootChanged) {
             restoreRootBackgroundIfOwned();
@@ -201,22 +210,97 @@ public final class ZBoardBlurController {
             firstCommitScheduled = false;
         }
 
+        // Check if custom wallpaper is active
+        Bitmap wpBitmap = cfg.hasCustomWallpaper()
+                ? ZBoardWallpaperManager.getOrLoadBitmap(cfg.wallpaperPath, cfg.wallpaperBlurRadius)
+                : null;
+        boolean hasWp = wpBitmap != null && !wpBitmap.isRecycled();
+
+        // When a custom wallpaper is active, soften the panel fill slightly so the wallpaper shows through cleanly
+        int effectivePanelFill = panelFill;
+        if (hasWp && cfg.panelOpacity < 0) {
+            int softAlpha = Math.round(Color.alpha(panelFill) * 0.42f);
+            effectivePanelFill = Color.argb(softAlpha, Color.red(panelFill), Color.green(panelFill), Color.blue(panelFill));
+        }
+
         if (panelTintDrawable == null) {
             panelTintDrawable = new GradientDrawable();
             panelTintDrawable.setShape(GradientDrawable.RECTANGLE);
         }
-        if (appliedPanelFill != panelFill
+        if (appliedPanelFill != effectivePanelFill
                 || Math.abs(appliedTopRadius - topRadius) >= 0.25f
                 || Math.abs(appliedBottomRadius - bottomRadius) >= 0.25f) {
-            panelTintDrawable.setColor(panelFill);
+            panelTintDrawable.setColor(effectivePanelFill);
             panelTintDrawable.setCornerRadii(new float[]{
                     topRadius, topRadius,
                     topRadius, topRadius,
                     bottomRadius, bottomRadius,
                     bottomRadius, bottomRadius
             });
-            appliedPanelFill = panelFill;
+            appliedPanelFill = effectivePanelFill;
         }
+
+        if (hasWp) {
+            if (wallpaperDrawable == null) {
+                wallpaperDrawable = new ZBoardWallpaperManager.WallpaperDrawable();
+            }
+            String wpKey = cfg.wallpaperPath + "|" + cfg.wallpaperBlurRadius + "|"
+                    + cfg.wallpaperOpacity + "|" + cfg.wallpaperDim + "|"
+                    + dark + "|" + Math.round(topRadius) + "|" + Math.round(bottomRadius);
+            if (!wpKey.equals(appliedWallpaperKey)) {
+                wallpaperDrawable.update(wpBitmap, cfg.wallpaperOpacity, cfg.wallpaperDim, dark, topRadius, bottomRadius);
+                appliedWallpaperKey = wpKey;
+            }
+            Drawable blurLayer = null;
+            if (blurRadiusPx > 0 && cfg.wallpaperOpacity < 98) {
+                if (rawBlurDrawable == null) {
+                    rawBlurDrawable = createBackgroundBlurDrawable(root, blurRadiusPx,
+                            topRadius, topRadius, bottomRadius, bottomRadius);
+                }
+                if (rawBlurDrawable != null) {
+                    if (compositeBackground == null) {
+                        compositeBackground = new SafeBlurLayerDrawable(rawBlurDrawable, panelTintDrawable);
+                        compositeBackground.setBlurFailureListener(err -> {
+                            BLUR_FAILURES.incrementAndGet();
+                            Log.w(TAG, "BackgroundBlurDrawable draw failed; falling back", err);
+                            root.post(this::restoreRootBackgroundIfOwned);
+                        });
+                    }
+                    if (appliedBlurRadius != blurRadiusPx
+                            || Math.abs(appliedTopRadius - topRadius) >= 0.25f
+                            || Math.abs(appliedBottomRadius - bottomRadius) >= 0.25f) {
+                        configureBlurDrawable(rawBlurDrawable, blurRadiusPx,
+                                topRadius, topRadius, bottomRadius, bottomRadius);
+                        appliedBlurRadius = blurRadiusPx;
+                    }
+                    blurLayer = rawBlurDrawable;
+                }
+            }
+            if (wallpaperCompositeBg == null
+                    || (blurLayer != null && wallpaperCompositeBg.getNumberOfLayers() != 3)
+                    || (blurLayer == null && wallpaperCompositeBg.getNumberOfLayers() != 2)) {
+                if (blurLayer != null) {
+                    wallpaperCompositeBg = new LayerDrawable(new Drawable[]{blurLayer, wallpaperDrawable, panelTintDrawable});
+                } else {
+                    wallpaperCompositeBg = new LayerDrawable(new Drawable[]{wallpaperDrawable, panelTintDrawable});
+                }
+            }
+            appliedTopRadius = topRadius;
+            appliedBottomRadius = bottomRadius;
+            if (root.getBackground() != wallpaperCompositeBg) {
+                root.setBackground(wallpaperCompositeBg);
+                scheduleFirstBlurCommit(root);
+            } else {
+                wallpaperCompositeBg.invalidateSelf();
+            }
+            applyRoundedClipOutline(root, topRadius, bottomRadius);
+            return;
+        }
+
+        // No custom wallpaper: clear wallpaper state
+        wallpaperCompositeBg = null;
+        wallpaperDrawable = null;
+        appliedWallpaperKey = "";
 
         if (blurRadiusPx > 0) {
             if (rawBlurDrawable == null) {
@@ -493,7 +577,7 @@ public final class ZBoardBlurController {
         if (blurRoot != null) {
             try {
                 Drawable current = blurRoot.getBackground();
-                if (current == compositeBackground || current == panelTintDrawable) {
+                if (current == compositeBackground || current == panelTintDrawable || current == wallpaperCompositeBg) {
                     blurRoot.setBackground(originalRootBackground);
                 }
                 if (blurRoot.getOutlineProvider() instanceof PanelClipOutlineProvider) {
@@ -516,12 +600,15 @@ public final class ZBoardBlurController {
         originalRootBackground = null;
         originalRootOutlineProvider = null;
         compositeBackground = null;
+        wallpaperCompositeBg = null;
+        wallpaperDrawable = null;
         rawBlurDrawable = null;
         panelTintDrawable = null;
         appliedBlurRadius = -1;
         appliedTopRadius = -1f;
         appliedBottomRadius = -1f;
         appliedPanelFill = 0;
+        appliedWallpaperKey = "";
     }
 
     private static Drawable createBackgroundBlurDrawable(

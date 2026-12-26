@@ -1,3 +1,15 @@
+## [1.8.13](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.12...v1.8.13) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** remove v11 override causing split tunneling crash ([fa8bf56](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/fa8bf56ecd7d95d0d56a88e89d54d871865e5768))
+
+## [1.8.12](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.11...v1.8.12) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** match ez4.j signature and clear v11 default mask in domainSplitTunnelingRow ([245d325](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/245d325aa5a2a892abe62edb5970f0b64182b7a2))
+
 ## [1.8.11](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.10...v1.8.11) (2026-12-17)
 
 ### 🐛 Bug Fixes

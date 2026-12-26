@@ -16,6 +16,7 @@ import dev.abotmaker.ramblerenhancements.RamblerEnhancementsSettings;
 public final class GboardRamblerScriptFixSettings {
     public static final String PREF_KEY_CONVERTED_COUNT = "pref_rambler_script_fix_converted_count";
     public static final String PREF_KEY_ENABLED = "pref_rambler_script_fix_enabled";
+    private static final String PREF_KEY_PURE_ON_MIXED = "pref_rambler_pure_bangla_on_mixed";
     public static final String PREF_KEY_BANGLA_DIGITS = "pref_rambler_bangla_digits_enabled";
     public static final String PREF_KEY_BANGLA_ITN = "pref_rambler_bangla_itn_enabled";
     public static final String PREF_KEY_AUTO_PUNCTUATION_ENABLED = "pref_rambler_auto_punctuation_enabled";
@@ -85,6 +86,16 @@ public final class GboardRamblerScriptFixSettings {
     public static boolean isEnabled(SharedPreferences prefs) { return getBool(prefs, PREF_KEY_ENABLED, null); }
     public static void setEnabled(Context context, boolean enabled) { setEnabled(prefsOrNull(context), enabled); }
     public static void setEnabled(SharedPreferences prefs, boolean enabled) { putBool(prefs, PREF_KEY_ENABLED, enabled); }
+
+    public static boolean isPureOnMixed(Context ctx) {
+        SharedPreferences prefs = prefsOrNull(ctx);
+        return prefs != null && prefs.getBoolean(PREF_KEY_PURE_ON_MIXED, false);
+    }
+
+    public static void setPureOnMixed(Context ctx, boolean enabled) {
+        putBool(prefsOrNull(ctx), PREF_KEY_PURE_ON_MIXED, enabled);
+        GboardRamblerScriptFix.refreshVoiceScriptPolicy();
+    }
 
     public static void setBanglaDigitsOverrideForTesting(Boolean enabled) { jvmBanglaDigitsOverride = enabled; }
     public static boolean isBanglaDigitsEnabled() { return getBoolApp(PREF_KEY_BANGLA_DIGITS, jvmBanglaDigitsOverride); }

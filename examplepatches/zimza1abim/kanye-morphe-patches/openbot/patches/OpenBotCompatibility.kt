@@ -12,9 +12,9 @@ import app.morphe.patcher.patch.Compatibility
  * scripts/compat/prune_versions.py keeps the three newest.
  */
 internal val OPENBOT_VERSIONS = listOf(
-    "1.4.14",
     "1.4.15",
     "1.4.18",
+    "1.4.19",
 )
 
 internal val OPENBOT_COMPATIBILITY = Compatibility(

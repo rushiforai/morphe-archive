@@ -15,12 +15,12 @@ fun disableTLSVerificationPatch(architecturesProvider: () -> List<CpuArchitectur
         val architectures = architecturesProvider()
         val logger = Logger.getLogger(this::class.java.name)
 
-        logger.info("[+] Pattern version: Jun 17 2026")
-        logger.info("[+] Platform: android")
-
         dependsOn(
             extractMetadataPatch,
             maskedHexPatch(ignoreMissingReplacements = true) {
+                logger.info("[+] Pattern version: Jun 17 2026")
+                logger.info("[+] Platform: android")
+
                 @Suppress("ConvertArgumentToSet")
                 (cpuArchitectures intersect architectures).forEach { arch ->
                     val lib = "$NATIVE_LIBRARY_DIRECTORY/${arch.arch}/libflutter.so"

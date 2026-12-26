@@ -259,4 +259,25 @@ public class DrawEditTest {
         while ((o = u.undo("p", o)) != null) n++;
         assertEquals(50, n);
     }
+
+    /** The place a first edit saved goes back with it, unless the window was moved since. */
+    @Test
+    public void undoTakesThePlaceBackUnlessItWasMoved() {
+        for (double moved : new double[]{0, 0.01}) {
+            MixOverride placed = new MixOverride();
+            placed.preset = "custom";
+            placed.bars = 8;
+            placed.out = new MixOverride.Position(90, 0, 0, 178.5);
+            placed.in = new MixOverride.Position(4, 0, 0, 7.68);
+            DrawEdit.Undo u = new DrawEdit.Undo();
+            u.push("a|b", null, 8, placed);
+            MixOverride now = placed.copy();
+            now.in.sec += moved;
+            MixOverride back = u.undo("a|b", now);
+            assertNull(back.preset);
+            assertEquals(0, back.bars);
+            assertEquals(moved > 0, back.out != null);
+            assertEquals(moved > 0, back.in != null);
+        }
+    }
 }

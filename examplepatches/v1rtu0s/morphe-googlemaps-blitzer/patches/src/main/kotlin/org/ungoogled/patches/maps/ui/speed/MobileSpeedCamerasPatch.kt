@@ -17,6 +17,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -29,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.ungoogled.patches.maps.saved.mapMarkersPatch
 import org.ungoogled.patches.maps.ui.activityContextHookPatch
 import org.ungoogled.patches.maps.ui.markPatched
@@ -39,6 +43,7 @@ import org.ungoogled.patches.shared.addInstructionsAtLabel
 import org.w3c.dom.Element
 
 private const val MOBILE_CAMERAS = "Lorg/ungoogled/ui/MobileSpeedCameras;"
+private const val GPS_SPOOFER = "Lorg/ungoogled/ui/GpsSpoofer;"
 private const val CAMERA_POSITION = "Lbjow;"
 private const val CAMERA_READER_DEFAULT = "Lblyw;"
 private const val BOUNDS_CONVERTER = "Laoqa;"
@@ -48,6 +53,12 @@ private const val LAT_LNG_TYPE = "Lbjaw;"
 
 private const val HEART_ICON = 0x7f080824
 private const val SUITCASE_ICON = 0x7f080879
+
+private class LmHookSpec(
+    val hookName: String,
+    val paramTypes: List<String>,
+    val returnType: String,
+)
 
 private fun MutableMethod.parameterRegister(index: Int): Int {
     val receiver = if (AccessFlags.STATIC.isSet(accessFlags)) emptyList() else listOf(1)
@@ -1272,6 +1283,251 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                                 modeReg,
                                 "$steerType->onModeUpdated(Ljava/lang/Object;Ljava/lang/Object;)V",
                             )?.let { insn -> m.addInstruction(0, insn) }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 8. Wire in-process GPS Mock Spoofer (GpsSpoofer):
+        //    a) Redirect Android LocationManager calls across Maps & extension classes -> GpsSpoofer.lm*(...)
+        //    b) Guard all LocationListener.onLocationChanged / onProviderDisabled implementations so real GPS
+        //       never overrides synthetic spoofed fixes while spoofing is active
+        //    c) Defense-in-depth guard on GMS LocationListener / LocationResult if Play Services was bound early
+        run {
+            val lmType = "Landroid/location/LocationManager;"
+            val lmMappings = mapOf(
+                Triple("getLastKnownLocation", listOf("Ljava/lang/String;"), "Landroid/location/Location;") to
+                    LmHookSpec("lmGetLastKnownLocation", listOf(lmType, "Ljava/lang/String;"), "Landroid/location/Location;"),
+                Triple("getLastKnownLocation", listOf("Ljava/lang/String;", "Landroid/location/LastLocationRequest;"), "Landroid/location/Location;") to
+                    LmHookSpec("lmGetLastKnownLocationReq", listOf(lmType, "Ljava/lang/String;", "Ljava/lang/Object;"), "Landroid/location/Location;"),
+                Triple("requestLocationUpdates", listOf("Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;"), "V") to
+                    LmHookSpec("lmRequestUpdates", listOf(lmType, "Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;"), "V"),
+                Triple("requestLocationUpdates", listOf("Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V") to
+                    LmHookSpec("lmRequestUpdatesLooper", listOf(lmType, "Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V"),
+                Triple("requestLocationUpdates", listOf("Ljava/lang/String;", "J", "F", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V") to
+                    LmHookSpec("lmRequestUpdatesExecutor", listOf(lmType, "Ljava/lang/String;", "J", "F", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V"),
+                Triple("requestLocationUpdates", listOf("J", "F", "Landroid/location/Criteria;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V") to
+                    LmHookSpec("lmRequestUpdatesCriteria", listOf(lmType, "J", "F", "Landroid/location/Criteria;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V"),
+                Triple("requestLocationUpdates", listOf("J", "F", "Landroid/location/Criteria;", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V") to
+                    LmHookSpec("lmRequestUpdatesCriteriaExec", listOf(lmType, "J", "F", "Landroid/location/Criteria;", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V"),
+                Triple("requestLocationUpdates", listOf("Ljava/lang/String;", "Landroid/location/LocationRequest;", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V") to
+                    LmHookSpec("lmRequestUpdatesReqExecutor", listOf(lmType, "Ljava/lang/String;", "Ljava/lang/Object;", "Ljava/util/concurrent/Executor;", "Landroid/location/LocationListener;"), "V"),
+                Triple("requestSingleUpdate", listOf("Ljava/lang/String;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V") to
+                    LmHookSpec("lmRequestSingleUpdateLooper", listOf(lmType, "Ljava/lang/String;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V"),
+                Triple("requestSingleUpdate", listOf("Landroid/location/Criteria;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V") to
+                    LmHookSpec("lmRequestSingleUpdateCriteria", listOf(lmType, "Landroid/location/Criteria;", "Landroid/location/LocationListener;", "Landroid/os/Looper;"), "V"),
+                Triple("getCurrentLocation", listOf("Ljava/lang/String;", "Landroid/os/CancellationSignal;", "Ljava/util/concurrent/Executor;", "Ljava/util/function/Consumer;"), "V") to
+                    LmHookSpec("lmGetCurrentLocation", listOf(lmType, "Ljava/lang/String;", "Landroid/os/CancellationSignal;", "Ljava/util/concurrent/Executor;", "Ljava/util/function/Consumer;"), "V"),
+                Triple("getCurrentLocation", listOf("Ljava/lang/String;", "Landroid/location/LocationRequest;", "Landroid/os/CancellationSignal;", "Ljava/util/concurrent/Executor;", "Ljava/util/function/Consumer;"), "V") to
+                    LmHookSpec("lmGetCurrentLocationReq", listOf(lmType, "Ljava/lang/String;", "Ljava/lang/Object;", "Landroid/os/CancellationSignal;", "Ljava/util/concurrent/Executor;", "Ljava/util/function/Consumer;"), "V"),
+                Triple("removeUpdates", listOf("Landroid/location/LocationListener;"), "V") to
+                    LmHookSpec("lmRemoveUpdates", listOf(lmType, "Landroid/location/LocationListener;"), "V"),
+                Triple("isProviderEnabled", listOf("Ljava/lang/String;"), "Z") to
+                    LmHookSpec("lmIsProviderEnabled", listOf(lmType, "Ljava/lang/String;"), "Z"),
+                Triple("isLocationEnabled", emptyList<String>(), "Z") to
+                    LmHookSpec("lmIsLocationEnabled", listOf(lmType), "Z"),
+            )
+            val lmRefCache = lmMappings.mapValues { (_, spec) ->
+                ImmutableMethodReference(GPS_SPOOFER, spec.hookName, spec.paramTypes, spec.returnType)
+            }
+
+            val allClasses = HashMap<String, ClassDef>(32768)
+            classDefForEach { c -> allClasses[c.type] = c }
+
+            val androidListenerCache = HashMap<String, Boolean>(4096)
+            val gmsListenerCache = HashMap<String, Boolean>(4096)
+
+            fun implementsTarget(
+                type: String,
+                targetIface: String,
+                cache: HashMap<String, Boolean>,
+                visiting: HashSet<String>,
+            ): Boolean {
+                cache[type]?.let { return it }
+                if (!visiting.add(type)) return false
+                val def = allClasses[type] ?: return false
+                var matched = targetIface in def.interfaces
+                if (!matched) {
+                    val sup = def.superclass
+                    if (sup != null && sup != "Ljava/lang/Object;" && implementsTarget(sup, targetIface, cache, visiting)) {
+                        matched = true
+                    }
+                }
+                if (!matched) {
+                    for (iface in def.interfaces) {
+                        if (implementsTarget(iface, targetIface, cache, visiting)) {
+                            matched = true
+                            break
+                        }
+                    }
+                }
+                visiting.remove(type)
+                cache[type] = matched
+                return matched
+            }
+
+            val androidListenerIface = "Landroid/location/LocationListener;"
+            val gmsListenerIface = "Lcom/google/android/gms/location/LocationListener;"
+            val gmsLocationResultType = "Lcom/google/android/gms/location/LocationResult;"
+
+            for (c in allClasses.values) {
+                if (c.type == GPS_SPOOFER || c.type.startsWith("Lorg/ungoogled/ui/GpsSpoofer$")) continue
+
+                val isAndroidListener = !AccessFlags.INTERFACE.isSet(c.accessFlags) &&
+                    implementsTarget(c.type, androidListenerIface, androidListenerCache, HashSet())
+                val isGmsListener = !AccessFlags.INTERFACE.isSet(c.accessFlags) &&
+                    implementsTarget(c.type, gmsListenerIface, gmsListenerCache, HashSet())
+                val isGmsResult = c.type == gmsLocationResultType
+
+                var hasLmCall = false
+                for (m in c.methods) {
+                    val impl = m.implementation ?: continue
+                    for (insn in impl.instructions) {
+                        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                        if (ref.definingClass == lmType) {
+                            val key = Triple(ref.name, ref.parameterTypes.map { it.toString() }, ref.returnType)
+                            if (lmRefCache.containsKey(key)) {
+                                hasLmCall = true
+                                break
+                            }
+                        }
+                    }
+                    if (hasLmCall) break
+                }
+
+                if (!hasLmCall && !isAndroidListener && !isGmsListener && !isGmsResult) continue
+
+                val mc = mutableClassDefBy(c.type)
+                for (m in mc.methods) {
+                    val impl = m.implementation ?: continue
+
+                    // a) Rewrite LocationManager virtual calls -> GpsSpoofer.lm* static calls
+                    if (hasLmCall) {
+                        val insns = impl.instructions.toList()
+                        for (idx in insns.indices) {
+                            val insn = insns[idx]
+                            if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                            if (ref.definingClass != lmType) continue
+                            val key = Triple(ref.name, ref.parameterTypes.map { it.toString() }, ref.returnType)
+                            val targetRef = lmRefCache[key] ?: continue
+                            val replacement = when (insn) {
+                                is Instruction35c -> BuilderInstruction35c(
+                                    Opcode.INVOKE_STATIC,
+                                    insn.registerCount,
+                                    insn.registerC,
+                                    insn.registerD,
+                                    insn.registerE,
+                                    insn.registerF,
+                                    insn.registerG,
+                                    targetRef,
+                                )
+                                is Instruction3rc -> BuilderInstruction3rc(
+                                    Opcode.INVOKE_STATIC_RANGE,
+                                    insn.startRegister,
+                                    insn.registerCount,
+                                    targetRef,
+                                )
+                                else -> null
+                            }
+                            if (replacement != null) {
+                                impl.replaceInstruction(idx, replacement)
+                            }
+                        }
+                    }
+
+                    // b) Guard LocationListener callbacks against real GPS leaking during spoof
+                    val isStatic = AccessFlags.STATIC.isSet(m.accessFlags)
+                    if (!isStatic && impl.registerCount <= 255) {
+                        val pTypes = m.parameterTypes.map { it.toString() }
+                        val alreadyGuarded = impl.instructions.any { insn ->
+                            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == GPS_SPOOFER
+                        }
+                        if (!alreadyGuarded && isAndroidListener) {
+                            if (m.name == "onLocationChanged" && pTypes == listOf("Landroid/location/Location;") && m.returnType == "V") {
+                                val thisReg = m.parameterRegister(0)
+                                val argReg = m.parameterRegister(1)
+                                m.addInstructions(
+                                    0,
+                                    """
+                                        invoke-static/range { v$thisReg .. v$argReg }, $GPS_SPOOFER->filterLocation(Ljava/lang/Object;Landroid/location/Location;)Landroid/location/Location;
+                                        move-result-object v$argReg
+                                        if-nez v$argReg, :ua_allow
+                                        return-void
+                                        :ua_allow
+                                    """,
+                                )
+                            } else if (m.name == "onLocationChanged" && pTypes == listOf("Ljava/util/List;") && m.returnType == "V") {
+                                val thisReg = m.parameterRegister(0)
+                                val argReg = m.parameterRegister(1)
+                                m.addInstructions(
+                                    0,
+                                    """
+                                        invoke-static/range { v$thisReg .. v$argReg }, $GPS_SPOOFER->filterLocationList(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
+                                        move-result-object v$argReg
+                                        if-nez v$argReg, :ua_allow
+                                        return-void
+                                        :ua_allow
+                                    """,
+                                )
+                            } else if (m.name == "onProviderDisabled" && pTypes == listOf("Ljava/lang/String;") && m.returnType == "V" && impl.registerCount - 2 >= 1) {
+                                val thisReg = m.parameterRegister(0)
+                                val argReg = m.parameterRegister(1)
+                                m.addInstructions(
+                                    0,
+                                    """
+                                        invoke-static/range { v$thisReg .. v$argReg }, $GPS_SPOOFER->shouldSuppressProviderDisabled(Ljava/lang/Object;Ljava/lang/String;)Z
+                                        move-result v0
+                                        if-eqz v0, :ua_allow
+                                        return-void
+                                        :ua_allow
+                                    """,
+                                )
+                            }
+                        } else if (!alreadyGuarded && isGmsListener) {
+                            if (m.name == "onLocationChanged" && pTypes == listOf("Landroid/location/Location;") && m.returnType == "V") {
+                                val argReg = m.parameterRegister(1)
+                                m.addInstructions(
+                                    0,
+                                    """
+                                        invoke-static/range { v$argReg .. v$argReg }, $GPS_SPOOFER->filterGmsLocation(Landroid/location/Location;)Landroid/location/Location;
+                                        move-result-object v$argReg
+                                        if-nez v$argReg, :ua_allow
+                                        return-void
+                                        :ua_allow
+                                    """,
+                                )
+                            }
+                        } else if (!alreadyGuarded && isGmsResult) {
+                            if (m.name == "getLastLocation" && pTypes.isEmpty() && m.returnType == "Landroid/location/Location;") {
+                                val insns = impl.instructions.toList()
+                                val retIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+                                for (retIdx in retIndices.asReversed()) {
+                                    val retReg = (insns[retIdx] as OneRegisterInstruction).registerA
+                                    m.addInstructionsAtLabel(
+                                        retIdx,
+                                        """
+                                            invoke-static/range { v$retReg .. v$retReg }, $GPS_SPOOFER->filterGmsLocation(Landroid/location/Location;)Landroid/location/Location;
+                                            move-result-object v$retReg
+                                        """,
+                                    )
+                                }
+                            } else if (m.name == "getLocations" && pTypes.isEmpty() && m.returnType == "Ljava/util/List;") {
+                                val insns = impl.instructions.toList()
+                                val retIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+                                for (retIdx in retIndices.asReversed()) {
+                                    val retReg = (insns[retIdx] as OneRegisterInstruction).registerA
+                                    m.addInstructionsAtLabel(
+                                        retIdx,
+                                        """
+                                            invoke-static/range { v$retReg .. v$retReg }, $GPS_SPOOFER->filterGmsLocationList(Ljava/util/List;)Ljava/util/List;
+                                            move-result-object v$retReg
+                                        """,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

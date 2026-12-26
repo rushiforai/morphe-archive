@@ -52,8 +52,21 @@ public final class StreamCache {
 
     /** The cache key of a row: the addon's host and the row (the same row is the same file). */
     public static String key(String host, String rowId) {
-        String k = (host == null ? "" : host) + "_" + (rowId == null ? "" : rowId);
-        return k.replaceAll("[^A-Za-z0-9._-]", "_");
+        return plain(host == null ? "" : host) + "_" + plain(rowId == null ? "" : rowId);
+    }
+
+    /** As a file name; one that is too long, or holds other characters, gets its hash, so no two ids share a file. */
+    private static String plain(String s) {
+        String p = s.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (p.equals(s) && s.length() <= 80) return p;
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder(p.substring(0, Math.min(40, p.length()))).append('-');
+            for (int i = 0; i < 8; i++) b.append(String.format(java.util.Locale.ROOT, "%02x", h[i]));
+            return b.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** One file being streamed: its bytes, the chunks in, and where to fetch the rest. */
@@ -113,14 +126,6 @@ public final class StreamCache {
             return true;
         }
 
-        /** Fetches the chunks covering [from, to) that are missing. */
-        public void warm(long from, long to) throws IOException {
-            for (long c = from / CHUNK; c * CHUNK < to; c++) {
-                chunk((int) c);
-                if (length >= 0 && (c + 1) * CHUNK >= length) break;
-            }
-        }
-
         /** Up to len bytes at pos, fetching their chunk when it is missing; -1 at the end. */
         public int read(long pos, byte[] b, int off, int len) throws IOException {
             if (len == 0) return 0;
@@ -173,8 +178,21 @@ public final class StreamCache {
             }
         }
 
-        private synchronized void chunk(int c) throws IOException {
-            if (have.get(c)) return;
+        /** One fetch at a time. Not the entry's own lock: lost() is asked on the main thread and must not wait for the network. */
+        private final Object fetching = new Object();
+        /** Counts forget(): a fetch that began before one doesn't list its chunk. */
+        private int forgotten;
+
+        private void chunk(int c) throws IOException {
+            synchronized (fetching) {
+                chunkNow(c);
+            }
+        }
+
+        private void chunkNow(int c) throws IOException {
+            synchronized (this) {
+                if (have.get(c)) return;
+            }
             if (length >= 0 && (long) c * CHUNK >= length) return;
             try {
                 fetch(c);
@@ -207,6 +225,10 @@ public final class StreamCache {
             String u = url;
             if (u == null) throw new IOException("no stream for the missing part");
             long from = (long) c * CHUNK, to = from + CHUNK - 1;
+            int began;
+            synchronized (this) {
+                began = forgotten;
+            }
             Protocol.Request q = Protocol.audio(u, headers, "bytes=" + from + "-" + to);
             HttpURLConnection h = HttpTransport.open(q);
             h.setConnectTimeout(15_000);
@@ -271,9 +293,12 @@ public final class StreamCache {
                     forget();
                     throw new IOException("audio: an HLS or DASH manifest, not a file; not kept");
                 }
-                fetched += got;
-                have.set(c);
-                save();
+                synchronized (this) {
+                    if (forgotten != began) throw new IOException("audio: the kept file went away during the fetch");
+                    fetched += got;
+                    have.set(c);
+                    save();
+                }
             } finally {
                 h.disconnect();
             }
@@ -290,7 +315,8 @@ public final class StreamCache {
         }
 
         /** This entry's bytes and chunk list gone (a manifest found in it, or another file). */
-        private void forget() {
+        private synchronized void forget() {
+            forgotten++;
             //noinspection ResultOfMethodCallIgnored
             data.delete();
             //noinspection ResultOfMethodCallIgnored
@@ -389,11 +415,11 @@ public final class StreamCache {
 
     /**
      * A streamed row's key: the row, the quality asked (tier and the picked option) and the codec, so
-     * a Lossless copy is never served when Hi-Res was asked. Starts with key(host, rowId + "_"), the
+     * a Lossless copy is never served when Hi-Res was asked. Starts with key(host, rowId) + "_", the
      * prefix "Upgrade quality" drops.
      */
     static String rowKey(String host, String rowId, String tier, String quality, String codec) {
-        return key(host, rowId + "_" + (tier == null ? "" : tier) + "_" + (quality == null ? "" : quality) + "_" + codec);
+        return key(host, rowId) + "_" + plain((tier == null ? "" : tier) + "_" + (quality == null ? "" : quality) + "_" + codec);
     }
 
     /** The entry for key, opened for use (release it when done). */
@@ -403,6 +429,9 @@ public final class StreamCache {
             trim(c);
             e = new Entry(dir(c), key);
             open.put(key, e);
+            // played again: trim takes the least recently played (protocol.md 8.1.6)
+            if (e.data.exists()) //noinspection ResultOfMethodCallIgnored
+                e.data.setLastModified(System.currentTimeMillis());
         }
         e.users++;
         return e;

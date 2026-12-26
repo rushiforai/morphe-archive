@@ -13,6 +13,10 @@ public class KickLockTest {
 
     /** 40 s of a 60 Hz kick (50 ms decay) every [beat] s from [offset]. */
     private static float[][] kicks(double beat, double offset) {
+        return kicks(beat, offset, SR);
+    }
+
+    private static float[][] kicks(double beat, double offset, int SR) {
         float[] x = new float[40 * SR];
         for (double k = offset; k < 40; k += beat) {
             int a = (int) Math.round(k * SR);
@@ -44,6 +48,16 @@ public class KickLockTest {
         assertNotNull(r);
         assertNull(r.toString(), r.none);
         assertEquals(r.toString(), 0.03, r.shift, 0.004);
+    }
+
+    @Test
+    public void songsOf44And48kHzLockToo() {
+        for (int[] r : new int[][]{{44100, 48000}, {48000, 44100}, {48000, 48000}}) {
+            KickLock.Result k = KickLock.kickLock(blend(0.5), KickLock.kickSource(kicks(0.5, 0, r[0]), r[0], 0, 0, 40),
+                    KickLock.kickSource(kicks(0.5, 0.03, r[1]), r[1], 0, 0, 40));
+            assertNull(r[0] + " into " + r[1] + ": " + k, k.none);
+            assertEquals(r[0] + " into " + r[1] + ": " + k, 0.03, k.shift, 0.002);
+        }
     }
 
     @Test
@@ -85,8 +99,6 @@ public class KickLockTest {
     @Test
     public void glideBlendOnBothDecks() {
         Planner.Plan p = blend(0.6);
-        p.v2 = true;
-        p.v3 = true;
         p.bars = 4;
         p.bpm = 100;
         p.glide = new Planner.Glide(0.94, 16, 0.6);
@@ -103,6 +115,17 @@ public class KickLockTest {
         assertEquals(1, m.in.rateAt(m.t0 + g.total + 0.2), 1e-9);
         assertEquals(20 + 16 * 0.6, m.out.trackAt(m.t0 + g.total), 1e-9);
         assertEquals(10 + 16 * 0.6 / 0.94, m.in.trackAt(m.t0 + g.total), 1e-9);
+    }
+
+    /** The weaker the match, the more it has to gain. */
+    @Test
+    public void whenTheKickLockMoves() {
+        assertTrue(KickLock.moves(0.5, 0.2));
+        assertTrue(KickLock.moves(0.488, 0.48));
+        assertTrue(KickLock.moves(0.35, 0.35));
+        assertFalse(KickLock.moves(0.45, 0.24));
+        assertFalse(KickLock.moves(0.34, 0.6));
+        assertFalse(KickLock.moves(0.9, 0.19));
     }
 
     @Test

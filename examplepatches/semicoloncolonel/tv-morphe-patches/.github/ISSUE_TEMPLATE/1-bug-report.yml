@@ -53,6 +53,7 @@ body:
       description: The app you patched.
       options:
         - "ABC News"
+        - "AMC+"
         - "Apple TV"
         - "CBS News"
         - "CNBC"

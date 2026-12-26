@@ -1,6 +1,6 @@
 # HuddleFM data channel
 
-Client mods, like the [Taut](../clients/taut/) and [Slick](../clients/slick/) plugins and the [Morphe patch](../clients/morphe/) for Slack on Android, talk to the bot over the huddle's Amazon Chime data channel, on the topic `huddlefm`. Chime stamps each message with its sender's attendee and external user id, so the bot knows which Slack user sent it without any token. Everyone in the huddle receives every message on the topic, so nothing secret goes over it.
+The [Taut](../clients/taut/) and [Slick](../clients/slick/) plugins and the [Morphe patch](../clients/morphe/) use the `huddlefm` topic on the huddle’s Amazon Chime data channel. Chime attaches the sender’s attendee and external user IDs, so the bot can identify the Slack user without a token. Everyone in the huddle receives every message. Keep secrets off the channel.
 
 Every message is JSON, `{ "v": 1, "type": "…", … }`. Messages with another `v` or no `type` are ignored.
 
@@ -36,11 +36,11 @@ Sent when the bot connects to the huddle.
 }
 ```
 
-A client checks `protocol` and `features` before relying on anything here, and answers with `sync`. A client that doesn't support the bot's `protocol` says so and leaves the Slack controls alone.
+Check `protocol` and `features` before replying with `sync`. If the protocol is unsupported, tell the user and leave Slack’s controls alone.
 
 ### `state`
 
-The whole session, sent after every change (merged, at most every 250 ms) and after each `sync`. `seq` grows by one with each `state`, so a client can tell an old one from a new one.
+The full session follows each `sync` and each change. The bot batches changes into at most one update every 250 ms. Each `state` increments `seq` by one so clients can discard older updates.
 
 ```json
 {
@@ -105,11 +105,11 @@ The whole session, sent after every change (merged, at most every 250 ms) and af
 
 ## Bot to one user
 
-These carry `to`, the Slack user they are for. Other clients ignore them, but everyone in the huddle hears them, so they come [sealed](#sealed) to a client that sent a key with its `sync`.
+`to` identifies the intended Slack user. All clients receive these messages, but other clients ignore them. Clients that send a key with `sync` get [sealed](#sealed) replies.
 
 ### `you`
 
-What one user may do, and their own settings. Sent after that user's `sync`, after they change any setting, after they link, unlink or lose a Jellyfin server, and to everyone who has synced after the host or permissions change.
+The user’s permissions and settings. Sent on `sync`, after a settings change and when the user links, unlinks or loses a Jellyfin server. Host or permission changes trigger updates for all synced users.
 
 ```json
 {
@@ -145,11 +145,11 @@ The answer to a `command` or `setting`, with its `id`.
 }
 ```
 
-It names what it answers in `command` (the command's type) or `setting` (the field id). On success, `ok` is `true`, and some commands add what they found, as their rows below say. A failure carries `message`, what the player would have told the user in Slack, and an `error` code where there is one.
+`command` gives the command type, or `setting` gives the field ID. On success, `ok` is `true` and some commands return extra data as listed below. Failures include the Slack player’s `message` and an `error` code when available.
 
 ### `sealed`
 
-What's for one user, sealed for one of their clients. Search results, saved sessions, recent songs and a Jellyfin library are theirs alone, so `you` and `result` come sealed to every client of that user that sent a key with its `sync`, in the order they were sent. They come plainly only while one of that user's clients synced without a key, or with one that isn't a P-256 point, as an older client. To a user the bot has no client for, as one it took to have left the huddle, it sends [`resync`](#resync) instead.
+Personal replies can include search results, saves, recent songs and Jellyfin libraries. The bot seals `you` and `result` for each of the user’s clients that sent a key with `sync`, preserving message order. It also sends plaintext while any of that user’s clients has synced without a valid P-256 point, as older clients do. If the bot knows no client for that user, it sends [`resync`](#resync) instead.
 
 ```json
 {
@@ -166,7 +166,7 @@ What's for one user, sealed for one of their clients. Search results, saved sess
 
 ### `resync`
 
-Asks the client to send `sync` again: the bot has something for this user but doesn't know their client, so it has no key to seal it with. What it had is dropped, and the client's request goes unanswered.
+The bot has no client key on record for this user. It drops the pending reply and asks the client to send `sync` again. The original request goes unanswered.
 
 ```json
 { "v": 1, "type": "resync", "to": "U123" }
@@ -176,7 +176,7 @@ Asks the client to send `sync` again: the bot has something for this user but do
 
 ### `sync`
 
-Asks for the session. The bot broadcasts `state` and answers the sender with `you`. `key`, the client's P-256 public key, raw and in base64, has what's for this user come [sealed](#sealed).
+Requests the session. The bot broadcasts `state` and replies to the sender with `you`. Pass the client’s raw P-256 public key as base64 in `key` for [sealed](#sealed) replies.
 
 `client` names the client mod: `taut`, `slick` or `morphe`, and `version` its version, if it has one: up to 32 letters, digits, `.`, `+` or `-`. The bot keeps them for the sender's attendee, and its analytics count what each client mod does by them: the first `sync` from an attendee records `plugin.connected`, and each `command` and `setting` records `plugin.request`, with its type and how it went, by error code. A name the bot doesn't know counts as `other`, and a client that gives none as `unknown`.
 
@@ -186,7 +186,7 @@ Asks for the session. The bot broadcasts `state` and answers the sender with `yo
 
 ### `command`
 
-Does what one of the player's buttons or dialogs does, as the sender: the bot runs the same code as for a click in Slack, with the sender's permissions, so it counts as theirs. The audit log notes `via: "data_channel"` on what it records, with `client` and `clientVersion` as the sender's `sync` gave them. What the player would have said in an ephemeral notice is the `result`'s `message` instead. A client picks `id`, at most 64 characters; a message without a valid `id` gets no answer.
+Runs a player action with the sender’s Slack permissions. Audit entries record `via: "data_channel"` and the `client` and `clientVersion` from `sync`. The bot returns `message` in the `result` in place of an ephemeral Slack notice. The client supplies an `id` of up to 64 characters. Invalid or missing IDs get no reply.
 
 ```json
 { "v": 1, "type": "command", "id": "r7", "command": { "type": "skip" } }

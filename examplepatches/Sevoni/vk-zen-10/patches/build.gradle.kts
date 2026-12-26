@@ -15,9 +15,10 @@ group = "app.morphe"
 patches {
     about {
         name = "VK 10 Patches"
-        description = "Fork of VK-Zen patches for VKontakte 10.0 (com.vkontakte.android): " +
-            "fixes file upload hang, restores the Services menu, hides chat list banners and " +
-            "keeps ad/telemetry removal, music unlocks and push notification fixes."
+        description = "Fork of VK-Zen patches for VKontakte 10.4 (com.vkontakte.android): " +
+            "removes feed/clips/video/audio ads and telemetry, unlocks background music and " +
+            "offline downloads, fixes push notifications, restores the Services menu and hides " +
+            "chat list banners."
         source = "https://github.com/Sevoni/vk-zen-10"
         author = "VK-Zen fork contributors"
         contact = "na"
@@ -124,7 +125,7 @@ tasks {
 }
 
 tasks.register<JavaExec>("patchVk") {
-    description = "Applies Morphe patches to the VK 10.0 APK and signs the result"
+    description = "Applies Morphe patches to the VK 10.4 APK and signs the result"
     group = "verification"
     dependsOn("build", "buildAndroid")
 

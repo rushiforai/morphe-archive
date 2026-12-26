@@ -1,0 +1,17 @@
+phoenix:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'phoenix/**'
+          - 'extensions/diag/src/main/kotlin/app/bettercord/phoenix/**'
+
+i18n:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'patches/src/main/resources/bettercord/i18n/**'
+          - 'scripts/i18n*'
+
+discord-update:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'scripts/hbc/**'
+          - 'patches/src/main/resources/bettercord/bootstrap.js'

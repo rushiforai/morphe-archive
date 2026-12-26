@@ -12,9 +12,6 @@ import java.util.regex.Pattern;
  * The YT Music Extension's automix planner (src/automix/automix.js: plan, filterMix, fallback,
  * the AutoDJ v2 additions, planLoopMix and loopSchedule), ported line by line. Times are song
  * seconds. Pure Java: it runs the same on a desktop JVM, where it is checked against automix.js.
- *
- * Version 1 is the extension's "Original AutoDJ" (upstream web), version 2 its "Advanced
- * AutoDJ" (plus the upstream phone's ideas); the loop mix is the same in both.
  */
 public final class Planner {
     private Planner() {
@@ -22,10 +19,6 @@ public final class Planner {
 
     /** The extension's automix settings. */
     public static final class Settings {
-        /** 3: Automix v2, the only one the app plays (Automix.ENGINE). 1 and 2: the retired Original and Classic, for tests only. */
-        public int version = 3;
-        /** Advanced AutoDJ's key-aware blend length. */
-        public boolean keyAware;
         /** 0: Auto; else "Up to N bars". */
         public int bars;
         /** bars is a length the user picked for this pair: played as picked, whatever move plays it (editor.md §6). */
@@ -68,9 +61,6 @@ public final class Planner {
         public List<String> warnings;
         /** The mix-in was placed in the editor: Automix v2's kick lock leaves it (editor.md §6). */
         public boolean windowIn;
-        public boolean v2;
-        /** Automix v2's blend (its evidence fields below are set). */
-        public boolean v3;
         /** Automix v2's hand-over (the boundary switch) or beatless bridge, both crossfades. */
         public boolean handoff, bridge;
         /** The fallback ladder's shape: dropin | muffle, or null. */
@@ -82,9 +72,9 @@ public final class Planner {
         public Harmonic harmonic;
         public Trim trim;
         public double clash;
-        public String rerouted, vocalsBy, keyClash;
-        /** Automix v2's curator blend (analysis-cases.md "The curator blend", plan.schema.json). */
-        public boolean curator;
+        public String vocalsBy, keyClash;
+        /** Where the search put Auto's own blend, or null. */
+        BlendSearch.Spot spot;
         public double mixOutTrackTime, durationSec, mixInTrackTime;
         /** B's late entry (mix-file.md rule 2, plan.schema.json): silent and unstarted this long into the mix, then from mixInTrackTime; 0: with the mix. */
         public double inDelaySec;
@@ -112,7 +102,7 @@ public final class Planner {
         /** Each song's playlist speed (spotify-mixes.md rule 10, plan.schema.json), NaN: none. */
         public double speedOut = Double.NaN, speedIn = Double.NaN;
         public int bars;
-        public double swapDb, barSec, bpm = Double.NaN, outBpm = Double.NaN, inBpm = Double.NaN;
+        public double barSec, bpm = Double.NaN, outBpm = Double.NaN, inBpm = Double.NaN;
         public LoopPlan loop;
         /** What each deck does over the transition (spec/automix/plan.schema.json "curves"). */
         public Curves curves;
@@ -147,7 +137,8 @@ public final class Planner {
             if (shape != null) b.append(", ").append(shape);
             if (echo != null) b.append(String.format(Locale.US, " (%d beats, delay %.3f s, feedback %.2f)", echo.beats, echo.delaySec, echo.feedback));
             if (anchor != null) b.append(String.format(Locale.US, ", anchored on the %s at %.2f s (score %.3f)", anchor.kind, anchor.sec, anchor.score));
-            if (curator) b.append(", the curator's (8 bars, 31 s before the music ends)");
+            // (a build-up moves the entry: the search's numbers aren't what plays then)
+            if (spot != null && Math.abs(spot.mixIn - mixInTrackTime) < 0.2) b.append(", ").append(spot);
             if (glide != null) b.append(String.format(Locale.US, ", glide x%.4f over %d beats", glide.q, glide.beats));
             if (trim != null && (trim.outDb != 0 || trim.inDb != 0)) b.append(String.format(Locale.US, ", trim out %.1f / in %.1f dB", trim.outDb, trim.inDb));
             if (reason != null) b.append(" (").append(reason).append(')');
@@ -158,11 +149,10 @@ public final class Planner {
                 if (warnings != null) for (String w : warnings) b.append("; ").append(w);
                 b.append(']');
             }
-            if (v2 && !style.equals("crossfade")) {
+            if (!style.equals("crossfade")) {
                 b.append(String.format(Locale.US, " [AutoDJ: both sing %d%%", Math.round(clash * 100)));
                 if (vocalsBy != null) b.append(" (").append(vocalsBy).append(')');
-                if (rerouted != null) b.append("; ").append(rerouted);
-                if (keyClash != null) b.append("; keys clash (").append(keyClash).append("), short blend");
+                if (keyClash != null) b.append("; keys clash (").append(keyClash).append(')');
                 b.append(']');
             }
             return b.toString();
@@ -223,7 +213,7 @@ public final class Planner {
     }
 
     // ───────── Auto blend length (upstream phone, TransitionPlanner.kt) ─────────
-    static final int[] AUTO_BAR_CHOICES = {32, 16, 8, 4};
+    static final int[] AUTO_BAR_CHOICES = {16, 8, 4};
     static final int AUTO_BEATS = 16;
     static final double AUTO_MAX_SEC = 12, AUTO_CALM_MAX_SEC = 16, AUTO_FILTER_MAX_SEC = 8;
     static final double CALM_ENERGY = 0.7;
@@ -242,23 +232,18 @@ public final class Planner {
         return sum / (i1 - i0 + 1) / a.energy;
     }
 
-    /** Automix v2's long intro (versions.md "Auto's tools" rule 7): 16 of B's bars or more; the caps 12 s -> 16 s, 16 s -> 32 s. */
+    /** A long intro: 16 of B's bars or more. A picked preset with no length of its own plays twice as long over one (the caps 12 s -> 16 s, 16 s -> 32 s). */
     static final int LONG_INTRO_BARS = 16;
     static final double LONG_MAX_SEC = 16, LONG_CALM_MAX_SEC = 32;
 
-    static int autoBars(Analysis cur, Analysis next, Grid g, double entrySec, boolean filter) {
-        return autoBars(cur, next, g, entrySec, filter, 2);
-    }
-
-    static int autoBars(Analysis cur, Analysis next, Grid g, double entrySec, boolean filter, int version) {
+    static int autoBars(Analysis cur, Analysis next, Grid g, double entrySec, boolean filter, boolean picked) {
         double window = ENERGY_WINDOW_BEATS * g.beatSec;
         double exit = cur.durationSec - g.barSec;
         double out = energyShare(cur, exit - window, exit);
         double into = energyShare(next, entrySec, entrySec + window);
         boolean calm = !Double.isNaN(out) && !Double.isNaN(into) && out < CALM_ENERGY && into < CALM_ENERGY;
-        // Automix v2: an intro of 16 or more of B's bars past its first downbeat holds a window twice as long
         double inBar = next.beatIntervalSec > 0 ? next.beatIntervalSec * 4 : 0;
-        boolean longIntro = version == 3 && !filter && inBar > 0 && next.introEndSec > 0 && next.introEndSec - entrySec >= LONG_INTRO_BARS * inBar - 1e-6;
+        boolean longIntro = picked && !filter && inBar > 0 && next.introEndSec > 0 && next.introEndSec - entrySec >= LONG_INTRO_BARS * inBar - 1e-6;
         int beats = AUTO_BEATS * (calm ? 2 : 1) * (longIntro ? 2 : 1);
         double cap = Math.min(Math.min(beats * g.beatSec, filter ? AUTO_FILTER_MAX_SEC
                         : longIntro ? (calm ? LONG_CALM_MAX_SEC : LONG_MAX_SEC) : calm ? AUTO_CALM_MAX_SEC : AUTO_MAX_SEC),
@@ -267,15 +252,12 @@ public final class Planner {
         return AUTO_BAR_CHOICES[AUTO_BAR_CHOICES.length - 1];
     }
 
-    static int requestedBars(Settings s, Analysis cur, Analysis next, Grid g, double entrySec, boolean filter) {
-        return s.bars <= 0 ? autoBars(cur, next, g, entrySec, filter, s.version) : s.bars;
+    static int filterBars(Settings s, Analysis cur, Analysis next, Grid g, Grid toGrid) {
+        return s.bars <= 0 ? autoBars(cur, next, g, toGrid != null ? toGrid.downbeatSec : 0, true, false) : s.bars;
     }
 
     // ───────── transition planner (upstream engine/transition-scheduler.ts) ─────────
     static final double MIN_GRID_CONFIDENCE = 0.2;
-    static final double KILL_DB = -12, SHORT_BLEND_KILL_DB = -6;
-    static final int FULL_SWAP_MIN_BARS = 8;
-    static final double MAX_SLOW_DOWN = 0.1, MAX_SPEED_UP = 0.25;
     public static final double TEMPO_STEP_PER_BEAT = 0.0075;
     /** Sync's glide back after the window, a rate a second (Spotify's, measured 2026-12-08: about 0.5%). */
     static final double SYNC_BACK_PER_SEC = 0.005;
@@ -312,10 +294,6 @@ public final class Planner {
         if (conf >= 0.6) return requested;
         if (conf >= 0.45) return Math.min(requested, 8);
         return Math.min(requested, 4);
-    }
-
-    static boolean stretchAllowed(double rate) {
-        return rate >= 1 ? rate - 1 <= MAX_SPEED_UP : 1 - rate <= MAX_SLOW_DOWN;
     }
 
     static double foldRate(double raw) {
@@ -363,16 +341,6 @@ public final class Planner {
      */
     public static Plan plan(Settings s, String fromId, String toId, Analysis from, Analysis to, double durationSec,
                             double pos, double earliest, Sung sung, MixOverride ov, double speedOut, double speedIn) {
-        return plan(s, fromId, toId, from, to, durationSec, pos, earliest, sung, ov, speedOut, speedIn, false);
-    }
-
-    /**
-     * [curator]: Automix v2's blend placed the curator's way (analysis-cases.md "The curator blend"),
-     * asked for once Auto picked the blend over the loop mix; the plan falls back to the usual blend
-     * (no `curator` flag) where it doesn't fit.
-     */
-    public static Plan plan(Settings s, String fromId, String toId, Analysis from, Analysis to, double durationSec,
-                            double pos, double earliest, Sung sung, MixOverride ov, double speedOut, double speedIn, boolean curator) {
         final Settings asked = s;
         final MixOverride saved = ov;
         double sOut = speedOut > 0 ? speedOut : 1, sIn = speedIn > 0 ? speedIn : 1;
@@ -398,8 +366,6 @@ public final class Planner {
         int pinned = ov != null ? ov.pinnedBars() : 0;
         if (pinned > 0) {
             Settings p = new Settings();
-            p.version = s.version;
-            p.keyAware = s.keyAware;
             p.bars = pinned;
             p.userBars = true;
             p.noHistory = s.noHistory;
@@ -412,7 +378,7 @@ public final class Planner {
         SPEED_OUT.set(sp != null ? sp[0] : 1.0);
         Plan p;
         try {
-            p = planFor(s, fromId, toId, from, to, durationSec, pos, earliest, sung, ov, warnings, sp, curator);
+            p = planFor(s, fromId, toId, from, to, durationSec, pos, earliest, sung, ov, warnings, sp);
         } finally {
             PINNED.set(pinnedBefore);
             SPEED_OUT.set(speedBefore);
@@ -422,7 +388,7 @@ public final class Planner {
         if (from != null && to != null && ov != null && !ov.loop() && RollEdit.isRoll(ov.cuesOut) && !RollEdit.fits(ov, p)) {
             MixOverride rest = saved.copy();
             RollEdit.toAuto(rest);
-            Plan again = plan(asked, fromId, toId, from, to, durationSec, pos, earliest, sung, rest, speedOut, speedIn, curator);
+            Plan again = plan(asked, fromId, toId, from, to, durationSec, pos, earliest, sung, rest, speedOut, speedIn);
             note(again, "the saved build-up doesn't fit here any more: Auto's mix instead");
             return again;
         }
@@ -497,10 +463,10 @@ public final class Planner {
         }
         // Auto's tools (versions.md "Auto's tools" rule 1): Automix v2's own plain blend, nothing of the
         // editor picked but a length
-        boolean own = s.version == 3 && from != null && to != null && (ov == null || (!ov.forced() && ov.family == null
+        boolean own = from != null && to != null && (ov == null || (!ov.forced() && ov.family == null
                 && (ov.preset == null || "auto".equals(ov.preset)) && (ov.beatMatch == null || "auto".equals(ov.beatMatch))
                 && (ov.cuesIn == null || ov.cuesIn.length == 0) && (ov.cuesOut == null || ov.cuesOut.length == 0) && !(ov.in != null && ov.in.delaySec > 0)));
-        if (own && p.v2 && "blend".equals(p.style) && p.shape == null && !p.fallback && !p.handoff && !p.bridge && !p.unanalysed
+        if (own && "blend".equals(p.style) && p.shape == null && !p.fallback && !p.handoff && !p.bridge && !p.unanalysed
                 && p.preset == null && p.cuesIn == null && p.cuesOut == null && !(p.inDelaySec > 0) && p.curves != null) {
             Analysis f = from.copy();
             f.durationSec = durationSec;
@@ -542,7 +508,7 @@ public final class Planner {
 
     /** What buildUp found: B's mix-in, A's cues, the beat and the roll's start in mix seconds. */
     static final class Build {
-        double mixIn, clash, dropSec, beat, rollAt;
+        double mixIn, clash, beat, rollAt;
         double[][] cues;
         Trim trim;
         String why;
@@ -581,6 +547,8 @@ public final class Planner {
         double[] drop = dropOf(next, tg, inSpan, uB);
         if (drop == null) return null;
         double mixIn = drop[0] - inSpan;
+        // (a beat of its own under the roll: with none, the thinning song leaves a hole before the drop)
+        if (!(bassMean(next, mixIn, drop[0]) >= TOOL_BEAT)) return null;
         // (the phone keeps a long song decoded at its head and tail only, with room to hand B over: undecoded's rule)
         if (!kept(next.durationSec, mixIn - 1, drop[0] + 3)) return null;
         double[][] sOut = sung != null ? sung.out : null, sIn = sung != null ? sung.in : null;
@@ -606,7 +574,6 @@ public final class Planner {
         Build u = new Build();
         u.mixIn = mixIn;
         u.clash = clash;
-        u.dropSec = drop[0];
         u.beat = b;
         u.rollAt = t0;
         u.cues = new double[][]{{r3(t0), r3(from), r3(beat)}, {r3(t0 + n / 2.0 * b), r3(from), r3(beat / 2)}, {r3(t0 + n * 0.75 * b), r3(from), r3(beat / 4)}};
@@ -723,7 +690,7 @@ public final class Planner {
         double aBass = bassMean(cur, o, o + outSpan), bBass = bassMean(next, i, i + tg.barSec);
         if (!Double.isNaN(aBass) && !Double.isNaN(bBass) && aBass < TOOL_BEAT && bBass >= 0.5)
             fits.add(new String[]{"bassStart", "no beat in the playing song, the next one's from its first bar: the bass swaps at the start"});
-        if (bars >= 4 && keys && clash > 0.1 && clash <= V2_CLASH_MAX)
+        if (bars >= 4 && keys && midSwap && clash > 0.1 && clash <= V2_CLASH_MAX)
             fits.add(new String[]{"blend", "both sing " + Math.round(clash * 100) + "%: a 3-band fade"});
         if (bars >= 4 && keys && clash <= 0.1 && midSwap && steady(aRise) && steady(bRise))
             fits.add(new String[]{"wave", "both songs steady: a wave"});
@@ -963,10 +930,6 @@ public final class Planner {
     }
 
     /**
-     * Beat match Off (or Sync/Glide out of range): both songs at their own speed, overlapping over
-     * the window and length asked for; with neither asked for, the plain crossfade at the song's end.
-     */
-    /**
      * Why the phone can't play a placed window, or null: each song's opening (Analyzer.HEAD_SEC) and
      * end (TAIL_SEC) are kept decoded, so a window in the middle of a longer song has no audio here,
      * and B's player needs about 2 s of B after the mix to take over. Morphe's crossfade then plays.
@@ -1029,6 +992,10 @@ public final class Planner {
         return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
     }
 
+    /**
+     * Beat match Off (or Sync/Glide out of range): both songs at their own speed, overlapping over
+     * the window and length asked for; with neither asked for, the plain crossfade at the song's end.
+     */
     static Plan overlap(Analysis cur, Analysis next, Grid fromGrid, MixOverride ov, double earliest, String reason, List<String> warnings) {
         Plan base = fallback(cur, next, earliest, reason);
         MixOverride.Resolved outW = ov != null ? MixOverride.resolveWindow(ov.out, null) : null;
@@ -1093,23 +1060,13 @@ public final class Planner {
         return String.format(Locale.US, "the mix-out at %.1f s has already played: Auto's mix-out instead", sec);
     }
 
-    /** The curator's fallback: the usual blend, the notes of the curator's pass dropped. */
-    private static Plan planAgain(Settings s, String fromId, String toId, Analysis from, Analysis to, double durationSec,
-                                  double pos, double earliest, Sung sung, MixOverride pick, List<String> warnings, int notesBefore, double[] sp) {
-        warnings.subList(notesBefore, warnings.size()).clear();
-        return planFor(s, fromId, toId, from, to, durationSec, pos, earliest, sung, pick, warnings, sp, false);
-    }
-
     /** May Automix v2's kick lock move this plan's mix-in (automix.js kickLockAllowed): a blend not placed in the editor, not an echo out. */
     public static boolean kickLockAllowed(Plan p) {
         return p != null && "blend".equals(p.style) && !p.windowIn && !"echo".equals(p.shape) && !(p.inDelaySec > 0);
     }
 
     private static Plan planFor(Settings s, String fromId, String toId, Analysis from, Analysis to, double durationSec,
-                                double pos, double earliest, Sung sung, MixOverride pick, List<String> warnings, double[] sp, boolean curatorAsk) {
-        final Sung sungAsked = sung;
-        // (the curator's fallback plans again from here: what this pass noted goes, not twice)
-        final int notesBefore = warnings.size();
+                                double pos, double earliest, Sung sung, MixOverride pick, List<String> warnings, double[] sp) {
         boolean both = from != null && to != null;
         Analysis cur;
         if (both) {
@@ -1139,14 +1096,13 @@ public final class Planner {
         if (bm.equals("off") && both) {
             return overlap(cur, next, fromGrid, pick, earliest, family != null || pick.migrated ? "picked in the overview" : "beat match off", warnings);
         }
-        boolean v3 = s.version == 3;
         if (fromGrid == null || cur.gridConfidence < MIN_GRID_CONFIDENCE) {
             if (forced && both) {
                 warnings.add("no beat grid at this song's end: plays without beat match");
                 return overlap(cur, next, null, pick, earliest, "this song has no beat grid at its end", warnings);
             }
-            if (v3 && both) return handoff(cur, next, earliest, "this song has no beat grid at its end", sung);
-            return fallback(cur, next, earliest, both ? "this song has no beat grid at its end" : "songs not analysed in time");
+            if (both) return handoff(cur, next, earliest, "this song has no beat grid at its end", sung);
+            return fallback(cur, next, earliest, "songs not analysed in time");
         }
         boolean toWeak = toGrid == null || next.gridConfidence < MIN_GRID_CONFIDENCE;
         if (forced && both && toWeak) {
@@ -1161,23 +1117,17 @@ public final class Planner {
         if ("filter".equals(family)) {
             if (pick.out != null || pick.in != null) warnings.add("a Filter mix places itself: the saved window isn't used (pick a preset to use it)");
             Grid g = !toWeak ? toGrid : null;
-            return filterMix(s, cur, next, fromGrid, g, requestedBars(s, cur, next, fromGrid, toGrid != null ? toGrid.downbeatSec : 0, true), pos, earliest,
+            return filterMix(s, cur, next, fromGrid, g, filterBars(s, cur, next, fromGrid, toGrid), pos, earliest,
                     "picked in the overview", sung);
         }
         boolean speeds = spOut != 1 || spIn != 1;
         // v2, the next song with no beat grid: the "Tempo too far apart" ladder (2026-12-01; was the hand-over)
-        if (v3 && toWeak) return unmatchedMix(s, cur, next, fromGrid, null, pos, earliest, "next song has no beat grid", sung, speeds);
-        if (toWeak) {
-            return filterMix(s, cur, next, fromGrid, null, requestedBars(s, cur, next, fromGrid, 0, true), pos, earliest, "next song has no beat grid", sung);
-        }
-
+        if (toWeak) return unmatchedMix(s, cur, next, fromGrid, null, pos, earliest, "next song has no beat grid", sung, speeds);
         double ratio = foldRate(fromGrid.bpm / toGrid.bpm);
         // as the two songs play (the same as ratio without playlist speeds)
         double played = sp != null ? foldRate(fromGrid.bpm * spOut / (toGrid.bpm * spIn)) : ratio;
-        // v2: never more than V2_MAX_STRETCH of speed-up, never two 808 styles at once, never
-        // keys that clash badly; it can't beatmatch those, so it hands over instead (an override
-        // is the user's choice: the style gates warn instead)
-        if (v3 && !userMatch && stretchOf(played) > V2_MAX_STRETCH) {
+        // v2 never speeds a song up by more than V2_MAX_STRETCH: such a pair mixes without beat match
+        if (!userMatch && stretchOf(played) > V2_MAX_STRETCH) {
             String why = "tempos " + Math.round(stretchOf(played) * 100) + "% apart (v2 stretches at most " + Math.round(V2_MAX_STRETCH * 100) + "%)";
             // (a length alone isn't the user's beat choice: the filter mix, PC audit 2026-12-16)
             if (!forced) return unmatchedMix(s, cur, next, fromGrid, toGrid, pos, earliest, why, sung, speeds);
@@ -1186,23 +1136,10 @@ public final class Planner {
             return overlap(cur, next, fromGrid, pick, earliest, why, warnings);
         }
         double contrast = subBassContrast(cur, next);
-        if (v3 && contrast >= V2_SUB_BASS_VETO) {
-            if (!forced) return echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, "different sub-bass styles (" + String.format(Locale.US, "%.2f", contrast) + " apart)", sung, speeds);
-            warnings.add("the productions clash (sub-bass " + String.format(Locale.US, "%.2f", contrast) + " apart)");
-        }
-        Harmonic harmonic = v3 ? harmonicEvidence(cur, next) : null;
-        if (harmonic != null && harmonic.severeClash) {
-            if (!forced) return echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, "the keys clash (" + cur.keyName + " → " + next.keyName + ", " + js(harmonic.score) + ")", sung, speeds);
-            warnings.add("the keys clash (" + cur.keyName + " → " + next.keyName + ")");
-        }
-        // (Classic's limits: +25%, -10%. Automix v2's is V2_MAX_STRETCH above, either way: over 4% its glide
-        // slows a song only at its quiet end, so -10% to -12% plays as its glide too)
-        if (!userMatch && !v3 && !stretchAllowed(played)) {
-            String why = "tempos " + Math.round(Math.abs(played - 1) * 100) + "% apart";
-            if (!forced) return filterMix(s, cur, next, fromGrid, toGrid, requestedBars(s, cur, next, fromGrid, toGrid.downbeatSec, true), pos, earliest, why, sung);
-            warnings.add(why + ": too far to stretch, plays without beat match");
-            return overlap(cur, next, fromGrid, pick, earliest, why, warnings);
-        }
+        boolean styles = contrast >= V2_SUB_BASS_VETO;
+        Harmonic harmonic = harmonicEvidence(cur, next);
+        if (forced && styles) warnings.add("the productions clash (sub-bass " + String.format(Locale.US, "%.2f", contrast) + " apart)");
+        if (forced && harmonic.severeClash) warnings.add("the keys clash (" + cur.keyName + " → " + next.keyName + ")");
         // Tempo only moves up: the next song faster, the playing one is brought up to it before the
         // blend; slower, it is sped up. Automix v2: over 4% apart, a glide on both songs instead
         // (glideSteps). The editor's Sync: always the speed-up; Glide: always the glide.
@@ -1211,7 +1148,7 @@ public final class Planner {
         // may slow a song)
         double glideQ = sp != null || bm.equals("sync") ? Double.NaN
                 : bm.equals("glide") ? (Math.abs(ratio - 1) > 1e-4 ? 1 / ratio : Double.NaN)
-                : v3 && stretchOf(ratio) > V2_MAX_CONSTANT ? 1 / ratio : Double.NaN;
+                : stretchOf(ratio) > V2_MAX_CONSTANT ? 1 / ratio : Double.NaN;
         boolean gliding = !Double.isNaN(glideQ);
         // Sync picked (an imported mix plays as Sync): Spotify's way (DJ club Mixes, editor.md §4, ruled
         // 2026-12-08 [all]): A at its own tempo through the window, B at A's tempo, slowed or sped up, then
@@ -1221,41 +1158,33 @@ public final class Planner {
         double outRate = sp != null ? sp[0] : gliding ? 1 : sync || ratio >= 1 ? 1 : 1 / ratio;
         int rampBeats = sp == null && outRate > 1.0001 ? (int) Math.ceil((outRate - 1) / TEMPO_STEP_PER_BEAT) : 0;
         double rampSongSec = rampBeats * fromGrid.beatSec;
-        // AutoDJ's key-aware length (its own toggle); Automix v2: its own key score, always on
-        String keyClash = v3 ? (harmonic.shortBlend ? cur.keyName + " → " + next.keyName + ", " + js(harmonic.score) : null)
-                : s.version >= 2 && s.keyAware ? keysClash(cur, next) : null;
-        boolean pinnedBars = pick != null && pick.pinnedBars() > 0;
-        // the curator blend: only Auto's own blend on Automix v2, nothing picked or set for its length,
-        // keys both trusted and not clashing, a song of 2 min or more (fallbacks 1 and 3; 2 is below)
-        boolean curator = curatorAsk && v3 && !forced && !pinnedBars && s.bars == 0 && (pick == null || (pick.out == null && pick.in == null))
-                && keyClash == null && harmonic != null && harmonic.confidence >= TRUSTED_KEY && musicEnd(cur).durationSec >= CURATOR_MIN_SONG_SEC;
-        int bars = curator ? CURATOR_BARS : keyClash != null && !pinnedBars ? keyClashBars(fromGrid) : requestedBars(s, cur, next, fromGrid, toGrid.downbeatSec, false);
+        String keyClash = harmonic.shortBlend ? cur.keyName + " → " + next.keyName + ", " + js(harmonic.score) : null;
         // a length picked on a grid too weak to beat-match that many bars (effectiveBlendBars would cut it):
         // the length kept, played without beat match, as for no grid (editor.md §6, ruled 2026-11-26)
-        if (s.userBars && effectiveBlendBars(bars, cur.gridConfidence, next.gridConfidence) < bars) {
-            String why = "the beat grid is too weak to beat-match " + bars + " bars";
+        if (s.userBars && effectiveBlendBars(s.bars, cur.gridConfidence, next.gridConfidence) < s.bars) {
+            String why = "the beat grid is too weak to beat-match " + s.bars + " bars";
             warnings.add(why + ": plays without beat match");
             return overlap(cur, next, fromGrid, pick, earliest, why, warnings);
         }
+        double inPerOut = gliding ? 1 / glideQ : rate / outRate, first = earliest + rampSongSec, soonest = Math.max(first, pos + rampSongSec);
+        // one search places the blend (versions.md "Where the blend sits"): Auto's own, or a picked
+        // preset with no window saved, at its one length; never a mix the user drew. Without the curves it reads: 4 bars at the end
+        boolean canSearch = BlendSearch.canRun(cur, next), search = canSearch && !forced;
+        // the listener's length first (this pair's, else the setting), whatever the keys
+        int bars = s.bars > 0 ? s.bars : !forced && !canSearch ? PLAIN_BARS : keyClash != null ? keyClashBars(fromGrid)
+                : autoBars(cur, next, fromGrid, toGrid.downbeatSec, false, forced);
+        BlendSearch.Spot spot = canSearch && (pick == null || pick.out == null && pick.in == null && !"custom".equals(pick.preset))
+                ? BlendSearch.best(cur, next, fromGrid, toGrid, inPerOut, soonest, keyClash != null || styles, forced ? bars : s.bars, sung) : null;
+        if (spot != null) bars = spot.bars;
         int effBars = s.userBars ? bars : effectiveBlendBars(bars, cur.gridConfidence, next.gridConfidence);
         double outSpan = effBars * fromGrid.barSec;
         GlideSteps glide = gliding ? glideSteps(glideQ, effBars * 4, fromGrid.beatSec) : null;
         double dur = glide != null ? glide.total : outSpan / outRate;
-        double inPerOut = glide != null ? 1 / glideQ : rate / outRate;
-
-        double first = earliest + rampSongSec;
-        boolean v2 = s.version >= 2;
-        double mixOut = naturalMixOut(fromGrid, v2 ? musicEnd(cur) : cur, outSpan);
-        // Automix v2: where the blend sits, from the playing song's own shape (versions.md "Where the blend sits")
-        Anchor anchor = v3 && !forced && !curator ? anchoredMixOut(cur, fromGrid, outSpan, Math.max(first, pos + rampSongSec), sung.out) : null;
-        if (anchor != null) mixOut = anchor.mixOut;
-        if (curator) {
-            // the downbeat (on the song's end grid) nearest 31 s before its music ends; too early to reach: the usual blend
-            double t = musicEnd(cur).durationSec - CURATOR_LEAD_SEC;
-            mixOut = fromGrid.downbeatSec + Math.round((t - fromGrid.downbeatSec) / fromGrid.barSec) * fromGrid.barSec;
-            if (mixOut < Math.max(first, pos + rampSongSec))
-                return planAgain(s, fromId, toId, from, to, durationSec, pos, earliest, sungAsked, pick, warnings, notesBefore, sp);
-        }
+        double mixOut = naturalMixOut(fromGrid, musicEnd(cur), outSpan);
+        // no spot found: the ladder, where the playing song's own shape ends it (versions.md "Where the blend sits")
+        Anchor anchor = search && spot == null ? anchoredMixOut(cur, fromGrid, outSpan, soonest, sung.out) : null;
+        if (spot != null) mixOut = spot.mixOut;
+        else if (anchor != null) mixOut = anchor.mixOut;
         if (mixOut < pos + rampSongSec) mixOut = phraseAtOrAfter(fromGrid, first);
         if (mixOut < first) mixOut = downbeatAtOrAfter(fromGrid, first);
         // the editor's window (editor.md §6): A's mix-out on A's end grid, clamped to what can still play
@@ -1276,17 +1205,15 @@ public final class Planner {
                 warnings.add("too close to the end for the window asked for");
                 return overlap(cur, next, fromGrid, pick, earliest, "too close to the end for a blend", warnings);
             }
-            if (v3) return echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, "too close to the end for a blend", sung, speeds);
-            return filterMix(s, cur, next, fromGrid, toGrid, bars, pos, earliest, "too close to the end for a blend", sung);
+            return echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, "too close to the end for a blend", sung, speeds);
         }
 
-        double introEnd = Double.isNaN(next.introEndSec) ? 0 : next.introEndSec;
-        double fullEnergyPhrase = phraseAtOrAfter(toGrid, Math.max(introEnd, toGrid.downbeatSec));
-        double mixIn = fullEnergyPhrase - outSpan * inPerOut;
+        double mixIn = fullEnergyPhrase(next, toGrid) - outSpan * inPerOut;
         boolean introShort = mixIn < toGrid.downbeatSec - 1e-6;
         if (mixIn < toGrid.downbeatSec) mixIn = toGrid.downbeatSec;
 
-        Reroute dj = null;
+        String vocalsBy = (sung.out != null ? "lyrics" : "mask") + "/" + (sung.in != null ? "lyrics" : "mask");
+        double djClash = 0;
         MixOverride.Resolved wIn = pick != null ? MixOverride.resolveWindow(pick.in, toGrid) : null;
         if (wIn != null) {
             // (B's cue jumps: B plays straight only up to its first cue; B's song seconds, a cue's mix seconds
@@ -1295,51 +1222,36 @@ public final class Planner {
             mixIn = clampWindow(wIn.sec, 0, Math.max(0, next.durationSec - 0.3 - Math.min(run, cue * rate)), "the mix-in", warnings, toGrid);
             if (wIn.moved) warnings.add("the mix-in moved with a new beat grid");
         }
-        if (curator) {
-            // B comes in as the planner places it (its cue, at most a quarter in); both singing over more
-            // than V2_CLASH_MAX of the 8 bars, or no intro to blend over: the usual blend (fallback 2)
+        if (spot != null) {
+            mixIn = spot.mixIn;
+            djClash = spot.clash;
+        } else if (wIn == null) {
             mixIn = capIncomingSkip(next, toGrid, mixIn);
-            double o = vocalOverlap(cur, next, mixOut, outSpan, mixIn, inPerOut, sung);
-            double clash = Double.isNaN(o) ? 0 : o;
-            if (introShort || clash > V2_CLASH_MAX)
-                return planAgain(s, fromId, toId, from, to, durationSec, pos, earliest, sungAsked, pick, warnings, notesBefore, sp);
-            dj = new Reroute();
-            dj.clash = clash;
-            dj.mixOut = mixOut;
-            dj.mixIn = mixIn;
-        } else if (v2 && wIn == null && wOut == null) {
-            mixIn = capIncomingSkip(next, toGrid, mixIn);
-            dj = rerouteForVocals(s.version, cur, next, fromGrid, toGrid, mixOut, mixIn, outSpan, inPerOut, Math.max(first, pos + rampSongSec), sung);
-            mixOut = dj.mixOut;
-            mixIn = dj.mixIn;
+            djClash = or0(vocalOverlap(cur, next, mixOut, outSpan, mixIn, inPerOut, sung));
         }
         // v2: the bass changes hands on a bar where the playing song isn't mid-line
-        Swap swap = v3 && effBars >= 2 ? vocalSafeSwap(cur, mixOut, outSpan, effBars, sung.out) : null;
+        Swap swap = effBars >= 2 ? vocalSafeSwap(cur, mixOut, outSpan, effBars, sung.out) : null;
 
         // v2's fallback ladder for a pair that beatmatches but can't blend: a drop-in, then a
         // muffle, else the hand-over (an override plays as asked, with the reason as a warning)
         String shape = null, shapeWhy = null;
         double muffleLead = Double.NaN;
-        double djClash = dj != null ? dj.clash : 0;
-        if (forced && v3) {
-            if (dj == null) {
-                double bothSing = vocalOverlap(cur, next, mixOut, outSpan, mixIn, inPerOut, sung);
-                djClash = Double.isNaN(bothSing) ? 0 : bothSing;
-            }
+        if (forced) {
+            if (wIn != null || wOut != null) djClash = or0(vocalOverlap(cur, next, mixOut, outSpan, mixIn, inPerOut, sung));
             if (djClash > V2_CLASH_MAX) warnings.add("both sing over " + Math.round(djClash * 100) + "% of the window");
-            if (introShort && wIn == null) warnings.add("no intro in the next song to blend over");
         }
-        if (v3 && !forced && (introShort || djClash > V2_CLASH_MAX)) {
-            String why = introShort ? "no intro in the next song to blend over" : "both would sing " + Math.round(djClash * 100) + "% of a blend";
+        if (!forced && spot == null && (search || djClash > V2_CLASH_MAX)) {
+            String why = djClash > V2_CLASH_MAX ? "both would sing " + Math.round(djClash * 100) + "% of a blend"
+                    : "no clean spot for a blend";
             String avoid = s.noHistory ? null : avoidedMove();   // an effect heard twice running isn't picked a third time
             // a drop-in plays at the user's length when one was picked
             int dBars = s.userBars ? effBars : DROP_IN_BARS;
             double dSpan = dBars * fromGrid.barSec;
             GlideSteps dGlide = gliding ? glideSteps(glideQ, dBars * 4, fromGrid.beatSec) : null;
-            double lo = Math.max(first, pos + rampSongSec);
+            double lo = soonest;
             double natural = naturalMixOut(fromGrid, musicEnd(cur), dSpan);
             final Sung sg = sung;
-            final Reroute djv = dj;
+            final String heardBy = vocalsBy;
             // the drop-in's exit k bars before its natural one, from kFrom bars while within [reach] s of music
             // (at most 12 s earlier; 24 s once no muffle fits either, V2_LAST_REACH_SEC)
             DropIn dropIn = (kFrom, reach) -> {
@@ -1356,10 +1268,8 @@ public final class Planner {
                 p.style = "blend";
                 p.shape = "dropin";
                 p.reason = why + ": a drop-in on the next song's first beat" + (k > 0 ? " (exit " + k + " bar" + (k == 1 ? "" : "s") + " earlier, off a sung line)" : "");
-                p.v2 = v2;
-                p.v3 = true;
                 p.clash = Double.isNaN(bothSing) ? 0 : bothSing;
-                p.vocalsBy = djv != null ? djv.by : null;
+                p.vocalsBy = heardBy;
                 p.keyClash = keyClash;
                 p.subBassContrast = contrast;
                 p.glide = dGlide != null ? new Glide(glideQ, dBars * 4, fromGrid.beatSec) : null;
@@ -1374,7 +1284,6 @@ public final class Planner {
                 p.rampSongSec = rampSongSec;
                 p.beatSec = fromGrid.beatSec;
                 p.bars = dBars;
-                p.swapDb = SHORT_BLEND_KILL_DB;
                 p.barSec = dGlide != null ? dDur / dBars : fromGrid.barSec / outRate;
                 p.bpm = dGlide != null ? fromGrid.bpm * Math.sqrt(glideQ) : fromGrid.bpm * outRate;
                 p.outBpm = fromGrid.bpm;
@@ -1388,23 +1297,36 @@ public final class Planner {
             // muffle: the playing song keeps its level while a low-pass closes over it, the next
             // fades in over the bars before the bass swap and takes the bass on it
             int B = effBars * 4;
-            double at = swap != null ? swap.at : 0.5;
+            // both sing at the swap: it moves to the bar nearest the middle where they don't (versions.md "The muffle's swap")
+            double usual = swap != null ? swap.at : 0.5, at = usual;
+            boolean clear = !bothSungAt(cur, next, mixOut, outSpan, mixIn, inPerOut, usual, sung);
+            if (!clear) {
+                double f = clearSwap(cur, next, mixOut, outSpan, mixIn, inPerOut, effBars, sung);
+                if (!Double.isNaN(f)) {
+                    at = f;
+                    clear = true;
+                }
+            }
             int leadBeats = (int) Math.min(MUFFLE_LEAD_BEATS, Math.round(at * B));
             double lead = leadBeats / (double) B;
-            double inAtSwap = mixIn + at * outSpan * inPerOut, inAtLead = mixIn + (at - lead) * outSpan * inPerOut;
+            double inAtLead = mixIn + (at - lead) * outSpan * inPerOut;
             double body = bassMean(cur, mixOut, mixOut + at * outSpan);
-            double outRisk = voiceRisk(cur, mixOut + at * outSpan - 0.5, mixOut + at * outSpan + 0.5, sung.out);
-            double inRisk = voiceRisk(next, inAtSwap - 0.5, inAtSwap + 0.5, sung.in);
-            boolean swapsSingers = (Double.isNaN(outRisk) ? 0 : outRisk) >= 0.5 && (Double.isNaN(inRisk) ? 0 : inRisk) >= 0.7;
-            if (!"muffle".equals(avoid) && !introShort && leadBeats >= MUFFLE_MIN_LEAD_BEATS && at + MUFFLE_EXIT_BEATS / (double) B <= 1 + 1e-6
-                    && (Double.isNaN(body) || body >= MUFFLE_MIN_BODY) && inAtLead >= MUFFLE_MIN_OPENING_SEC && !swapsSingers) {
-                shape = "muffle";
-                muffleLead = lead;
-                shapeWhy = why + ": a muffle (the playing song closes behind a low-pass)";
-            } else {
+            boolean muffleFits = !"muffle".equals(avoid) && !introShort && leadBeats >= MUFFLE_MIN_LEAD_BEATS && at + MUFFLE_EXIT_BEATS / (double) B <= 1 + 1e-6
+                    && (Double.isNaN(body) || body >= MUFFLE_MIN_BODY) && inAtLead >= MUFFLE_MIN_OPENING_SEC;
+            if (!muffleFits || !clear) {
                 // v2's last reach (V2_LAST_REACH_SEC): a drop-in up to 24 s back, then an echo out
                 Plan far = dropIn.at((int) Math.floor(MAX_DISCARD_SEC / fromGrid.barSec) + 1, V2_LAST_REACH_SEC);
-                return far != null ? far : echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, why + " and no drop-in or muffle fits", sung, speeds);
+                Plan e = far != null ? far : echoOrHandoff(s, cur, next, fromGrid, toGrid, pos, earliest, why + " and no drop-in or muffle fits", sung, speeds);
+                // both sing on every bar: the muffle after all, before a straight hand-over
+                if (!muffleFits || !e.handoff) return e;
+            }
+            shape = "muffle";
+            muffleLead = lead;
+            shapeWhy = why + ": a muffle (" + (clear ? "the playing song closes behind a low-pass" : "the last resort: both sing on every bar") + ")";
+            if (swap != null && at != usual) {
+                long by = Math.round((at - usual) * effBars);
+                swap.at = at;
+                swap.moved = "off a bar both sing on, " + (by > 0 ? "+" : "") + by + " bar" + (Math.abs(by) == 1 ? "" : "s");
             }
         }
 
@@ -1413,23 +1335,17 @@ public final class Planner {
         p.reason = shapeWhy;
         p.shape = shape;
         p.muffleLead = muffleLead;
-        p.v2 = v2;
-        p.v3 = v3;
         p.clash = djClash;
-        p.rerouted = dj != null ? dj.rerouted : null;
-        p.vocalsBy = dj != null ? dj.by : null;
+        p.vocalsBy = vocalsBy;
+        p.spot = spot;
         p.keyClash = keyClash;
-        p.anchor = anchor;
-        p.curator = curator;
-        // every blend carries its glide: Classic's too, when the editor's Glide asks for one
+        // every blend carries its glide
         p.glide = glide != null ? new Glide(glideQ, effBars * 4, fromGrid.beatSec) : null;
-        if (v3) {
-            p.subBassContrast = contrast;
-            p.swapAt = swap != null ? swap.at : Double.NaN;
-            p.swapMoved = swap != null ? swap.moved : null;
-            p.harmonic = harmonic;
-            p.trim = loudnessTrim(cur, mixOut, outSpan, next, mixIn, outSpan * inPerOut);
-        }
+        p.subBassContrast = contrast;
+        p.swapAt = swap != null ? swap.at : Double.NaN;
+        p.swapMoved = swap != null ? swap.moved : null;
+        p.harmonic = harmonic;
+        p.trim = loudnessTrim(cur, mixOut, outSpan, next, mixIn, outSpan * inPerOut);
         p.mixOutTrackTime = mixOut;
         p.durationSec = dur;
         p.mixInTrackTime = mixIn;
@@ -1440,7 +1356,6 @@ public final class Planner {
         p.beatSec = fromGrid.beatSec;
         if (sync && glide == null && Math.abs(p.rate - 1) >= 0.002) p.glideBackPerSec = SYNC_BACK_PER_SEC;
         p.bars = effBars;
-        p.swapDb = effBars >= FULL_SWAP_MIN_BARS ? KILL_DB : SHORT_BLEND_KILL_DB;
         p.barSec = glide != null ? dur / effBars : fromGrid.barSec / outRate;
         p.bpm = glide != null ? fromGrid.bpm * Math.sqrt(glideQ) : fromGrid.bpm * outRate;
         p.outBpm = fromGrid.bpm;
@@ -1471,8 +1386,7 @@ public final class Planner {
         // the 8-bar cap is Automix's own: a length the user picked plays as picked
         int bars = picked ? requested : Math.min(requested, FILTER_MAX_BARS);
         double dur = bars * fromGrid.barSec;
-        boolean v2 = s.version >= 2;
-        double mixOut = naturalMixOut(fromGrid, v2 ? musicEnd(cur) : cur, dur);
+        double mixOut = naturalMixOut(fromGrid, musicEnd(cur), dur);
         Anchor anchor = Double.isNaN(at) && !Double.isNaN(anchorLo) ? anchoredMixOut(cur, fromGrid, dur, anchorLo, sung.out) : null;
         if (anchor != null) mixOut = anchor.mixOut;
         if (!Double.isNaN(at)) mixOut = at;   // unmatchedMix's search: a set exit
@@ -1485,15 +1399,10 @@ public final class Planner {
         }
         if (room < fromGrid.barSec) return fallback(cur, next, earliest, reason);
         double mixIn = toGrid != null ? toGrid.downbeatSec : Math.min(Double.isNaN(next.introEndSec) ? 0 : next.introEndSec, 1);
-        double clash = 0;
-        if (v2) {
-            double o = vocalOverlap(cur, next, mixOut, dur, mixIn, 1, sung);
-            clash = Double.isNaN(o) ? 0 : o;
-        }
+        double clash = or0(vocalOverlap(cur, next, mixOut, dur, mixIn, 1, sung));
         Plan p = new Plan();
         p.style = "filter";
         p.reason = reason;
-        p.v2 = v2;
         p.clash = clash;
         p.anchor = anchor;
         p.mixOutTrackTime = mixOut;
@@ -1501,37 +1410,24 @@ public final class Planner {
         p.mixInTrackTime = mixIn;
         p.rate = 1;
         p.bars = bars;
-        p.swapDb = KILL_DB;
         p.barSec = fromGrid.barSec;
         p.bpm = fromGrid.bpm;
         p.inBpm = toGrid != null ? toGrid.bpm : Double.NaN;
         return p;
     }
 
-    // ───────── AutoDJ (Automix version 2): upstream phone ideas ─────────
+    // ───────── AutoDJ: upstream phone ideas ─────────
     static final double VOCAL_SUNG = 0.25;
-    static final double REROUTE_OVERLAP = 0.3;
-    static final double REROUTE_GAIN = 0.5;
     static final double MAX_DISCARD_SEC = 12;
     // Automix v2's last reach (2026-12-01): Spotify's mixes leave the playing song a median 28 s before its
     // music ends; where every exit within 12 s has both songs singing (or no unsung beat to echo), v2 looks
     // up to 24 s back before it gives up a move
     static final double V2_LAST_REACH_SEC = 24;
     static final double MAX_IN_SKIP = 0.25;
-    static final int[] ENTRY_SHIFTS = {0, -4, 4, -8, 8};
-    static final double KEY_MIN_CONFIDENCE = 0.5;
 
-    static String keysClash(Analysis a, Analysis b) {
-        if (a.camelotNum <= 0 || b.camelotNum <= 0 || !(a.keyConfidence >= KEY_MIN_CONFIDENCE) || !(b.keyConfidence >= KEY_MIN_CONFIDENCE)) return null;
-        int step = ((a.camelotNum - b.camelotNum) % 12 + 12) % 12;
-        boolean ok = a.camelotNum == b.camelotNum || (a.camelotLetter == b.camelotLetter && (step == 1 || step == 11));
-        if (ok) return null;
-        return (a.keyName != null ? a.keyName : a.camelotNum + "" + a.camelotLetter) + " → "
-                + (b.keyName != null ? b.keyName : b.camelotNum + "" + b.camelotLetter);
-    }
-
+    /** 2 bars, 4 where that is under 4 s. */
     static int keyClashBars(Grid g) {
-        return 2 * g.barSec >= (g.bpm >= 140 ? 6 : 4) ? 2 : 4;
+        return 2 * g.barSec >= 4 ? 2 : 4;
     }
 
     /**
@@ -1570,6 +1466,11 @@ public final class Planner {
         return o;
     }
 
+    /** The next song's first phrase at full energy: where a blend into it should end. */
+    static double fullEnergyPhrase(Analysis next, Grid tg) {
+        return phraseAtOrAfter(tg, Math.max(or0(next.introEndSec), tg.downbeatSec));
+    }
+
     static double capIncomingSkip(Analysis next, Grid toGrid, double mixIn) {
         double cap = next.durationSec > 0 ? next.durationSec * MAX_IN_SKIP : Double.POSITIVE_INFINITY;
         if (mixIn <= cap) return mixIn;
@@ -1602,96 +1503,6 @@ public final class Planner {
         return steps > 0 && n >= steps * 0.5 ? both / (double) n : Double.NaN;
     }
 
-    static final class Reroute {
-        double mixOut, mixIn, clash;
-        String rerouted, by;
-    }
-
-    static Reroute rerouteForVocals(Analysis cur, Analysis next, Grid fromGrid, Grid toGrid, double mixOut, double mixIn,
-                                    double outSpan, double inPerOut, double earliestOut, Sung sung) {
-        return rerouteForVocals(2, cur, next, fromGrid, toGrid, mixOut, mixIn, outSpan, inPerOut, earliestOut, sung);
-    }
-
-    /**
-     * [version] 3 (Automix v2): none within 12 s bringing the two under V2_CLASH_MAX, the nearest that
-     * does up to 24 s back (V2_LAST_REACH_SEC, 2026-12-01).
-     */
-    static Reroute rerouteForVocals(int version, Analysis cur, Analysis next, Grid fromGrid, Grid toGrid, double mixOut, double mixIn,
-                                    double outSpan, double inPerOut, double earliestOut, Sung sung) {
-        String by = (sung.out != null ? "lyrics" : "mask") + "/" + (sung.in != null ? "lyrics" : "mask");
-        double reach = version == 3 ? V2_LAST_REACH_SEC : MAX_DISCARD_SEC;
-        double primary = vocalOverlap(cur, next, mixOut, outSpan, mixIn, inPerOut, sung);
-        Reroute keep = new Reroute();
-        keep.mixOut = mixOut;
-        keep.mixIn = mixIn;
-        keep.clash = Double.isNaN(primary) ? 0 : primary;
-        keep.by = by;
-        if (Double.isNaN(primary) || primary <= REROUTE_OVERLAP) return keep;
-        double inCap = next.durationSec > 0 ? next.durationSec * MAX_IN_SKIP : Double.POSITIVE_INFINITY;
-        double bestO = Double.NaN, bestCost = 0, bestMo = 0, bestMi = 0;
-        int bestK = 0, bestJ = 0;
-        // the nearest beyond 12 s (up to [reach]) that brings them under V2_CLASH_MAX
-        double farO = Double.NaN, farCost = 0, farMo = 0, farMi = 0;
-        int farK = 0, farJ = 0;
-        for (int k = 0; k * fromGrid.barSec <= reach; k++) {
-            boolean isFar = k * fromGrid.barSec > MAX_DISCARD_SEC;
-            for (int j : ENTRY_SHIFTS) {
-                if (k == 0 && j == 0) continue;
-                double mi = mixIn + j * toGrid.barSec;
-                if (mi < toGrid.downbeatSec - 1e-6 || mi > inCap) continue;
-                double mo = mixOut - k * fromGrid.barSec;
-                double o = vocalOverlap(cur, next, mo, outSpan, mi, inPerOut, sung);
-                if (Double.isNaN(o)) continue;
-                if (mo < earliestOut) continue;   // the playhead is past where its ramp would start
-                double cost = k + Math.abs(j) / 2.0;
-                if (isFar) {
-                    if (o <= V2_CLASH_MAX && (Double.isNaN(farO) || cost < farCost)) {
-                        farO = o;
-                        farCost = cost;
-                        farMo = mo;
-                        farMi = mi;
-                        farK = k;
-                        farJ = j;
-                    }
-                    continue;
-                }
-                if (Double.isNaN(bestO) || o < bestO - 1e-9 || (Math.abs(o - bestO) < 1e-9 && cost < bestCost)) {
-                    bestO = o;
-                    bestCost = cost;
-                    bestMo = mo;
-                    bestMi = mi;
-                    bestK = k;
-                    bestJ = j;
-                }
-            }
-        }
-        // v2: none within 12 s keeps them under V2_CLASH_MAX: the nearest that does, up to 24 s back
-        if (version == 3 && (Double.isNaN(bestO) ? primary : bestO) > V2_CLASH_MAX && !Double.isNaN(farO)) {
-            bestO = farO;
-            bestCost = farCost;
-            bestMo = farMo;
-            bestMi = farMi;
-            bestK = farK;
-            bestJ = farJ;
-        }
-        if (Double.isNaN(bestO) || bestO > primary * REROUTE_GAIN) {
-            keep.rerouted = "both sing " + pct(primary) + " of it, no cleaner point";
-            return keep;
-        }
-        Reroute r = new Reroute();
-        r.mixOut = bestMo;
-        r.mixIn = bestMi;
-        r.clash = bestO;
-        r.by = by;
-        r.rerouted = "both sang " + pct(primary) + " of it, moved to " + pct(bestO) + " (exit " + bestK + " bars earlier, cue "
-                + (bestJ >= 0 ? "+" : "") + bestJ + " bars)";
-        return r;
-    }
-
-    private static String pct(double x) {
-        return Math.round(x * 100) + "%";
-    }
-
     /** AutoMix's fallback: a plain 12 s equal-power fade that ends with the song. */
     static Plan fallback(Analysis cur, Analysis next, double earliest, String reason) {
         double picked = pinnedSec(cur);   // a length picked: the crossfade runs it
@@ -1708,7 +1519,6 @@ public final class Planner {
         p.mixInTrackTime = Double.isNaN(next.introEndSec) ? 0 : next.introEndSec;
         p.rate = 1;
         p.bars = 0;
-        p.swapDb = 0;
         p.barSec = 0;
         return p;
     }
@@ -1717,7 +1527,7 @@ public final class Planner {
         return gridOf(a) != null && a.gridConfidence >= MIN_GRID_CONFIDENCE;
     }
 
-    // ───────── Automix v2 (version 3): versions.md, automix.js `version === 3` ─────────
+    // ───────── Automix v2: versions.md ─────────
     // 12% (8% until 2026-12-01: too many pairs unmatched): over 4% the glide plays it, each song at x1.0 at its
     // loud end. The loop mix keeps 8% (planLoopMix): both loops are heard at the ramped tempo
     static final double V2_MAX_STRETCH = 0.12, V2_LOOP_MAX_STRETCH = 0.08, V2_MAX_CONSTANT = 0.04;
@@ -1727,9 +1537,8 @@ public final class Planner {
     /** Not final only so analysis-cases' threshold test (AnalysisCases.layer2) can move it by 5%; nothing else writes it. */
     static double SWAP_CLEAR = 0.3;
     static final double V2_CLASH_MAX = 0.3;
-    /** The curator blend: 8 bars from the downbeat nearest 31 s before the music ends, songs of 2 min or more. */
-    static final int CURATOR_BARS = 8;
-    static final double CURATOR_LEAD_SEC = 31, CURATOR_MIN_SONG_SEC = 120;
+    /** The blend of a pair without the curves the search reads. */
+    static final int PLAIN_BARS = 4;
     static final int DROP_IN_BARS = 2;
     static final int MUFFLE_LEAD_BEATS = 8, MUFFLE_MIN_LEAD_BEATS = 4, MUFFLE_EXIT_BEATS = 2;
     static final double MUFFLE_MIN_BODY = 0.3, MUFFLE_MIN_OPENING_SEC = 2;
@@ -1737,7 +1546,6 @@ public final class Planner {
     static final double TRUSTED_KEY = 0.65;
     static final double CLASH_CORRELATION = -0.3, CLASH_CONFIDENCE = 0.5, KEY_CONTEXT_SEC = 24;
     static final double TRIM_TOLERANCE_DB = 1, TRIM_MAX_DB = 6;
-    static final double LOOP_MARGIN = 0.02;
 
     /** The speed-up a pair needs, however it is split. */
     static double stretchOf(double ratio) {
@@ -1992,7 +1800,7 @@ public final class Planner {
         return s / (i1 - i0);
     }
 
-    private static double or0(double x) {
+    static double or0(double x) {
         return Double.isNaN(x) ? 0 : x;
     }
 
@@ -2006,6 +1814,13 @@ public final class Planner {
         if (xs.isEmpty()) return Double.NaN;
         Collections.sort(xs);
         return xs.get(Math.min(xs.size() - 1, (int) Math.floor(xs.size() * 0.85)));
+    }
+
+    /** The last half second at a tenth of the usual level, within the music. */
+    static double audibleEnd(Analysis a, double level) {
+        double t = Math.min(musicEnd(a).durationSec, a.durationSec - 0.3);
+        while (t > a.durationSec / 2 && or0(ampMean(a, t - ANCHOR_STEP_SEC, t)) < AUDIBLE_SHARE * level) t -= ANCHOR_STEP_SEC;
+        return t;
     }
 
     private static double meanOf(double[] xs, int from, int to) {
@@ -2070,9 +1885,7 @@ public final class Planner {
         double level = usualLevel(cur);
         if (!(level > 0)) return out;
         double dur = cur.durationSec;
-        // the audible end: the last half second at a tenth of the usual level, within the music
-        double audible = Math.min(musicEnd(cur).durationSec, dur - 0.3);
-        while (audible > dur / 2 && or0(ampMean(cur, audible - ANCHOR_STEP_SEC, audible)) < AUDIBLE_SHARE * level) audible -= ANCHOR_STEP_SEC;
+        double audible = audibleEnd(cur, level);
         double from = Math.max(dur / 2, audible - Math.min(ANCHOR_SEARCH_SEC, ANCHOR_SEARCH_SHARE * dur));
         java.util.function.DoubleBinaryOperator E = (x, y) -> Math.min(1.5, or0(ampMean(cur, x, y)) / level);
         java.util.function.DoubleBinaryOperator L = (x, y) -> Math.min(1.5, or0(bassMean(cur, x, y)));
@@ -2166,7 +1979,7 @@ public final class Planner {
         double lo = Math.max(earliest, pos);
         String avoid = s.noHistory ? null : avoidedMove();
         String fWhy = why + ": a filter mix (no beat match)";
-        Plan f = filterMix(s, cur, next, fromGrid, toGrid, requestedBars(s, cur, next, fromGrid, toGrid != null ? toGrid.downbeatSec : 0, true), pos, earliest,
+        Plan f = filterMix(s, cur, next, fromGrid, toGrid, filterBars(s, cur, next, fromGrid, toGrid), pos, earliest,
                 fWhy, sung, lo);
         if ("filter".equals(f.style) && f.clash <= V2_CLASH_MAX && !"filter".equals(avoid)) return f;
         boolean search = "filter".equals(f.style) && !"filter".equals(avoid) && !s.userBars;
@@ -2266,7 +2079,7 @@ public final class Planner {
         return "crossfade";
     }
 
-    /** A mix heard (at its hand-over; one aborted before doesn't count): kept in order, the last 16. */
+    /** A mix heard (to its real end, ended()): kept in order, the last 16. */
     public static synchronized void heard(String move) {
         heard(move, null);
     }
@@ -2309,6 +2122,11 @@ public final class Planner {
      */
     static void ended(String move, boolean ok, boolean handedOver) {
         ended(move, null, ok, handedOver);
+    }
+
+    /** A loop mix has no tools: those of the blend planned for the pair weren't heard. */
+    static void ended(Plan p, boolean loop, boolean ok, boolean handedOver) {
+        ended(loop ? "loop" : moveOf(p), !loop && p != null && p.tools != null ? p.tools.moves : null, ok, handedOver);
     }
 
     static void ended(String move, List<String> tools, boolean ok, boolean handedOver) {
@@ -2568,12 +2386,12 @@ public final class Planner {
         }
     }
 
-    /** Each side's spans carved by its own song's mask. */
+    /** Each side's spans carved by its own song's mask. None for a music video, whose audio rarely runs on the song's lyric times: its mask. */
     static Sung carved(Sung sung, Analysis cur, Analysis next) {
         Sung c = new Sung();
         if (sung == null) return c;
-        c.out = carveSung(sung.out, cur);
-        c.in = carveSung(sung.in, next);
+        c.out = cur != null && cur.musicVideo ? null : carveSung(sung.out, cur);
+        c.in = next != null && next.musicVideo ? null : carveSung(sung.in, next);
         return c;
     }
 
@@ -2610,8 +2428,6 @@ public final class Planner {
             p.style = "blend";
             p.shape = "echo";
             p.reason = reason + (k != 0 ? " (" + Math.abs(k) + " bar" + (Math.abs(k) == 1 ? "" : "s") + " " + (k > 0 ? "earlier" : "later") + ", off a sung beat)" : "");
-            p.v2 = true;
-            p.v3 = true;
             p.anchor = a;
             p.echo = new Echo();
             p.echo.beats = beats;
@@ -2625,7 +2441,6 @@ public final class Planner {
             p.outRate = 1;
             p.beatSec = beat;
             p.bars = beats / 4;
-            p.swapDb = 0;
             p.barSec = g.barSec;
             p.bpm = g.bpm;
             p.outBpm = g.bpm;
@@ -2735,6 +2550,25 @@ public final class Planner {
         return n > 0 ? sum / n : Double.NaN;
     }
 
+    /** Both songs sung (the playing one 0.5 or more, the next 0.7 or more) within half a second of [f] of the blend. */
+    private static boolean bothSungAt(Analysis cur, Analysis next, double mixOut, double outSpan, double mixIn, double inPerOut, double f, Sung sung) {
+        double o = mixOut + f * outSpan, i = mixIn + f * outSpan * inPerOut;
+        // (NaN, unknown, isn't sung)
+        return voiceRisk(cur, o - 0.5, o + 0.5, sung.out) >= 0.5 && voiceRisk(next, i - 0.5, i + 0.5, sung.in) >= 0.7;
+    }
+
+    /** The bar nearest the middle, a quarter to three quarters into the blend, where not both are sung; NaN: none. */
+    private static double clearSwap(Analysis cur, Analysis next, double mixOut, double outSpan, double mixIn, double inPerOut, int bars, Sung sung) {
+        int best = 0;
+        for (int b = 1; b < bars; b++) {
+            double f = b / (double) bars;
+            if (f < 0.25 || f > 0.75 || bothSungAt(cur, next, mixOut, outSpan, mixIn, inPerOut, f, sung)) continue;
+            // (the distance to the middle in half bars, whole numbers: a tie is a tie)
+            if (best == 0 || Math.abs(2 * b - bars) < Math.abs(2 * best - bars)) best = b;
+        }
+        return best == 0 ? Double.NaN : best / (double) bars;
+    }
+
     static final class Swap {
         double at;
         String moved;
@@ -2766,41 +2600,6 @@ public final class Planner {
         s.at = moves.get(0);
         s.moved = "off a sung line, " + (by > 0 ? "+" : "") + by + " bar" + (Math.abs(by) == 1 ? "" : "s");
         return s;
-    }
-
-    /** What plays: the loop mix or the blend (automix.js loopOrBlend), with why under Automix v2. */
-    public static final class Choice {
-        public final boolean loop;
-        public final String why;
-
-        Choice(boolean loop, String why) {
-            this.loop = loop;
-            this.why = why;
-        }
-
-        /** The editor's Loop preset: the loop mix whenever one was found (crossfade.js loopPicked). */
-        static Choice picked(boolean found) {
-            return new Choice(found, "Loop picked for these two");
-        }
-    }
-
-    /**
-     * Loop mix or blend. Before Automix v2 a loop mix that found bars always plays. Under v2 a blend
-     * that fell back never beats it; otherwise both are scored on what differs
-     * (both singing, the keys, the length) and the blend has to win by LOOP_MARGIN.
-     */
-    public static Choice loopOrBlend(int version, Plan blend, LoopPlan loop) {
-        if (version != 3 || loop == null || loop.none != null) return new Choice(loop != null && loop.none == null, null);
-        if (blend == null || blend.fallback || !"blend".equals(blend.style) || blend.shape != null) return new Choice(true, "the blend fell back");
-        double b = choiceScore(blend.clash, blend.harmonic != null ? blend.harmonic.score : 0.5, blend.bars * 4);
-        double l = choiceScore(Math.min(loop.out.vocal, loop.in.vocal), 1, loop.totalBars * 4);
-        return new Choice(b < l + LOOP_MARGIN, "loop " + js(r4(l)) + " vs blend " + js(r4(b)) + " (the blend needs " + js(LOOP_MARGIN) + " more)");
-    }
-
-    private static double choiceScore(double clash, double keys, int beats) {
-        double vocal = 1 - Math.min(1, clash * 1.15) * 0.72;
-        double length = beats == 16 ? 1 : beats == 8 ? 0.85 : beats == 32 ? 0.75 : 0.65;
-        return 0.82 * (0.15 * vocal + 0.13 * keys + 0.02 * length);
     }
 
     static double clamp(double x, double lo, double hi) {
@@ -2839,12 +2638,10 @@ public final class Planner {
     static final double MAX_SUNG_SHARE = 0.03;
     static final double MAX_SUNG_RUN_SEC = 0.2;
     static final double LYRIC_GUARD_SEC = 0.3;
-    public static final double LYRIC_LEAD_SEC = 0.15, LYRIC_TAIL_SEC = 0.35;
     static final double MIN_LOUDNESS = 0.6;
     static final double OUT_SEARCH_SEC = 60, IN_SEARCH_SEC = 45;
     public static final double OUT_REGION_SEC = OUT_SEARCH_SEC + 5, IN_REGION_SEC = IN_SEARCH_SEC + 40;
     public static final double LOOP_SETUP_SEC = 15;
-    public static final double HANDOVER_SEC = 0.025;
     public static final double BASS_CUT_DB = -18;
 
     /** A decoded song for the loop search: its loudness (channel 0, the extension's rms) and length. */
@@ -2884,11 +2681,6 @@ public final class Planner {
 
     /** null when there is no usable grid; a plan with [none] when a side has no instrumental bars. */
     public static LoopPlan planLoopMix(Analysis out, Audio outBuffer, Analysis inn, Audio inBuffer, double earliestOutSec, Sung sung) {
-        return planLoopMix(1, out, outBuffer, inn, inBuffer, earliestOutSec, sung);
-    }
-
-    /** The same for an engine version: Automix v2 (3) adds its gates (tempo cap, sub-bass, keys). */
-    public static LoopPlan planLoopMix(int version, Analysis out, Audio outBuffer, Analysis inn, Audio inBuffer, double earliestOutSec, Sung sung) {
         if (!(out.beatIntervalSec > 0) || Double.isNaN(out.firstDownbeatSec) || !(out.bpm > 0)) return null;
         if (!(inn.beatIntervalSec > 0) || Double.isNaN(inn.firstDownbeatSec) || !(inn.bpm > 0)) return null;
         // A music video (2026-12-01): its analysis is of its own audio, so its beats and vocal mask are the
@@ -2928,13 +2720,13 @@ public final class Planner {
         double target = inBpm / fold;
         // v2: the loop ramps the tempo over its bars, both loops heard at the ramped tempo, so it keeps the
         // 8% cap (a wider gap: a blend or filter mix instead; Stereo Love -> Midnight Sun, 11%, is never a loop)
-        if (version == 3 && stretchOf(target / outBpm) > V2_LOOP_MAX_STRETCH) {
+        if (stretchOf(target / outBpm) > V2_LOOP_MAX_STRETCH) {
             return none("tempos " + Math.round(stretchOf(target / outBpm) * 100) + "% apart (a v2 loop mix stretches at most " + Math.round(V2_LOOP_MAX_STRETCH * 100) + "%)");
         }
         double contrast = subBassContrast(out, inn);
-        if (version == 3 && contrast >= V2_SUB_BASS_VETO) return none("different sub-bass styles (" + String.format(Locale.US, "%.2f", contrast) + " apart)");
-        Harmonic harmonic = version == 3 ? harmonicEvidence(out, inn) : null;
-        if (harmonic != null && harmonic.severeClash) return none("the keys clash (" + out.keyName + " → " + inn.keyName + ", " + js(harmonic.score) + ")");
+        if (contrast >= V2_SUB_BASS_VETO) return none("different sub-bass styles (" + String.format(Locale.US, "%.2f", contrast) + " apart)");
+        Harmonic harmonic = harmonicEvidence(out, inn);
+        if (harmonic.severeClash) return none("the keys clash (" + out.keyName + " → " + inn.keyName + ", " + js(harmonic.score) + ")");
         int rampBars = (int) Math.min(MAX_RAMP_BARS, Math.max(MIN_RAMP_BARS, Math.ceil(Math.abs(target - outBpm) / MAX_BPM_PER_BAR)));
         double inLoopOutBars = inPick.bars / fold;
         double totalBars = Math.ceil((ENTER_BARS + rampBars + 2) / inLoopOutBars) * inLoopOutBars;

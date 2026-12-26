@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-24T21:50:50",
-  "description": "## [0.2.1](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.0...v0.2.1) (2026-12-24)\n\n### Bug Fixes\n\n* improve SD playback, PiP, dark mode and YI Home 7.0.5 support ([126eab2](https://github.com/prat89/Yi-Home-Patches/commit/126eab2d3917c81f78c545d60220d0d78ac2a98d))",
-  "download_url": "https://github.com/prat89/Yi-Home-Patches/releases/download/v0.2.1/patches-0.2.1.mpp",
+  "created_at": "2026-12-25T17:13:43",
+  "description": "## [0.2.3](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.2...v0.2.3) (2026-12-25)\n\n### Bug Fixes\n\n* improve Activity SD playback, recording navigation and header transitions ([274694b](https://github.com/prat89/Yi-Home-Patches/commit/274694b62775652d2cecad02f82c096d92d7b139))",
+  "download_url": "https://github.com/prat89/Yi-Home-Patches/releases/download/v0.2.3/patches-0.2.3.mpp",
   "signature_download_url": "",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "public_key": "iOKExECFY29eGd1SE1o9t0/m8lW92YJcvQto9hzVNKI="
 }

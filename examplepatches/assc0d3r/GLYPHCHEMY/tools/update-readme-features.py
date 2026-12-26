@@ -44,12 +44,14 @@ GROUPS = [
     "Disable One-Handed Mode on Long-Press Enter", "Enable cursor trackpad mode", "Modern Keypress Haptics",
     "Long Press Quick Actions Pointer Owner", "Selection Caps Cycling", "Swipe Left Delete Pointer Owner",
     "Circle to Search Enter Key", "Cursor Magnifier", "Shift Case Cycling", "Typing Statistics & Typo Analyze", "WhatsApp Enter Key",
+        "Shift Recase Guard Selection Hook", "Smart Space Commit Hook",
     ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
         "Rambler stop after silence", "Rambler voice typing", "Rambler Custom Endpoint", "Advanced Voice Typing",
         "Use Bluetooth Microphone", "Auto unblock microphone", "Dictation filler cleaner", "Rambler Waveform Animation", "Rambler Contact Names",
         "Rambler Bangla Phonetic & Multilingual Engine", "Mic During Call",
+        "Full Transcript Chip", "Verbatim Mode",
     ]),
     ("✍️ Writing, language & text tools", "Writing assistance, scan-to-text, autofill, grammar, smart suggestions and translation behaviour.", [
         "AI Writing Tools", "Enable OCR / Scan Text", "Enable Inline Autofill Suggestions", "Grammar Checker",

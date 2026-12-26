@@ -249,6 +249,12 @@ class TvRepositoryTest(unittest.TestCase):
         self.assertEqual(problem["app"], "Apple TV (Android TV)")
         self.assertEqual(problem["kind"], "version")
 
+    def test_issue_63_a_beta_description_is_not_a_build(self):
+        apps = {"Plex": {"2026.22.0": {"codes": set(), "descriptions": set()},
+                         "2026.23.0": {"codes": set(), "descriptions": {"Beta"}}}}
+        fields = {"App": "Plex", "App version": "2026.23.0", "App version code": None}
+        self.assertIsNone(t.evaluate(fields, apps))
+
 
 class TvRedirectTest(unittest.TestCase):
     """This repository sends Android TV reports for apps with a TV target to the TV source (issue 80)."""

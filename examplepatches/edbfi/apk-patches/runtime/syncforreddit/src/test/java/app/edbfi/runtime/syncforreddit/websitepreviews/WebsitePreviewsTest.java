@@ -122,11 +122,50 @@ public final class WebsitePreviewsTest {
         assertEquals("text/html,application/xhtml+xml", sync.sent.get(0).header("Accept"));
     }
 
-    @Test
-    public void readsTwitterImages() throws IOException {
-        Client sync = new Client(site("<head><meta name=\"twitter:image\" content=\"https://cdn.example.org/t.jpg\"></head>"));
+    /** What the preview of a page at {@code page}, after redirects, asks for as its image. */
+    private static String image(String page, String tags) throws IOException {
+        Client sync = new Client(request -> request.url().toString().equals(LINK)
+                ? answer(request.newBuilder().url(page).build(), 200, "text/html", tags)
+                : answer(request, 200, "image/png", "png"));
         assertEquals(200, sync.get(WebsitePreviews.PREFIX + LINK));
-        assertEquals("https://cdn.example.org/t.jpg", sync.sent.get(1).url().toString());
+        return sync.sent.get(1).url().toString();
+    }
+
+    @Test
+    public void resolvesTheImageAgainstThePageAfterRedirects() throws IOException {
+        String[][] images = {
+            {"/img/card.png", "https://www.example.org/img/card.png"},
+            {"card.png", "https://www.example.org/news/card.png"},
+            {"//cdn.example.org/card.png", "https://cdn.example.org/card.png"},
+            {"//[2606:4700::1111]/card.png", "https://[2606:4700::1111]/card.png"},
+            {"https://cdn.example.org/a b.png", "https://cdn.example.org/a%20b.png"},
+            {"http://cdn.example.org/a.png", "https://cdn.example.org/a.png"},
+            {"http://cdn.example.org:80/a.png", "https://cdn.example.org/a.png"},
+        };
+        for (String[] image : images) {
+            assertEquals(image[1], image("https://www.example.org/news/story.html", "<meta property=og:image content=\"" + image[0] + "\">"));
+        }
+        assertEquals("https://sub_domain.example.org/card.png",
+                image("https://sub_domain.example.org/story?utm=a|b", "<meta property=og:image content=/card.png>"));
+    }
+
+    @Test
+    public void takesTheFirstImageItMayLoad() throws IOException {
+        for (String refused : new String[] {"data:image/png;base64,AAAA", "javascript:alert(1)", "ftp://cdn.example.org/a.png",
+            "https://user:pass@cdn.example.org/a.png"}) {
+            assertEquals(refused, "https://cdn.example.org/t.jpg", image(LINK, "<meta property=og:image content=\"" + refused
+                    + "\"><meta name=twitter:image content=https://cdn.example.org/t.jpg>"));
+        }
+    }
+
+    @Test
+    public void asksForThePageOfAnyOtherHttpsLink() throws IOException {
+        for (String link : new String[] {"https://sub_domain.example.org/a?b=c|d", "https://example.org/media/card[1].jpg?filter[id]=1",
+            "https://example.org/100%-real#s1#s2", "https://[2606:4700::1111]/", "https://example.org/gfycat.com-shuts-down"}) {
+            Client sync = new Client(request -> answer(request, 200, "text/html", ""));
+            sync.fails(WebsitePreviews.PREFIX + link);
+            assertEquals(link, 1, sync.sent.size());
+        }
     }
 
     @Test
@@ -169,13 +208,6 @@ public final class WebsitePreviewsTest {
     }
 
     @Test
-    public void remembersALinkOkHttpRefuses() {
-        Client sync = new Client(request -> null);
-        assertTrue(WebsitePreviews.worthRemembering(sync.fails(WebsitePreviews.PREFIX + "https://example.org:99999/")));
-        assertEquals(0, sync.sent.size());
-    }
-
-    @Test
     public void asksNothingOfSyncsServers() {
         for (String image : new String[] {ImageServer.PREFIX + "https://example.org/x.png", "https://ap.syncforreddit.com/x.png",
             "https://AP%2Esyncforreddit.com/x.png", "//syncforreddit.com./x.png"}) {
@@ -205,8 +237,9 @@ public final class WebsitePreviewsTest {
     public void failsImageServerLinksItDoesNotAnswer() {
         Client sync = new Client(site("<meta property=og:image content=/card.png>"));
         for (String link : new String[] {"imgur-album-AbC1234", "https://tenor.com/view/cat-gif-1", "gfycat-x",
-            "https://gfycat.com/SomeName", "https://user:pass@example.org/", "https://[bad]/", "http://example.org/",
-            "http://example.org/tenor.com"}) {
+            "https://media.tenor.com/cat.gif", "https://thumbs.gfycat.com/x.jpg", "https://GFYCAT.com/a",
+            "https://user:pass@example.org/", "https://[bad]/",
+            "https://example.org:99999/", "http://example.org/", "http://example.org/tenor.com"}) {
             IOException failure = sync.fails(WebsitePreviews.PREFIX + link);
             // Failing again costs nothing: not remembered.
             assertFalse(link, WebsitePreviews.worthRemembering(failure));

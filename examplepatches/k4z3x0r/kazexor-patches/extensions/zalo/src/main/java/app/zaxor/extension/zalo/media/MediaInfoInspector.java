@@ -81,7 +81,8 @@ public final class MediaInfoInspector {
     public static String bakedMessageAttachField() { return "F1"; }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_ENABLED, false);
+        return context != null && !ZaxorPrefs.isMasterPaused(context)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_ENABLED, false);
     }
 
     public static boolean isViewerBadgeEnabled(Context context) {
@@ -308,24 +309,29 @@ public final class MediaInfoInspector {
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
                 if (itemId != MENU_ITEM_ID) return false;
                 if (context != null && message != null) {
-                    inspectMessageAsync(context.getApplicationContext(), message);
+                    String conversation = MessageMenuRegistry.extractConvId(message, chatSession);
+                    if (conversation != null && !conversation.isEmpty()) inspectMessageAsync(context, message, conversation);
                 }
                 return true;
             }
         });
     }
 
-    private static void inspectMessageAsync(Context appContext, Object message) {
+    private static void inspectMessageAsync(Context context, Object message, String conversation) {
+        ReportScope scope = new ReportScope(context, conversation);
+        if (!scope.current()) return;
+        Context appContext = scope.appContext;
         final String localPath = MessageMenuRegistry.extractLocalMediaPath(message);
         final int msgType = MessageMenuRegistry.extractMessageType(message);
         EXECUTOR.execute(() -> {
             try {
+                if (!scope.accountAllowed()) return;
                 MediaReport report = inspectLocalFile(appContext, localPath, msgType, 0, 0);
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    Activity activity = ZaloEnv.topActivity(appContext);
-                    if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                    Activity activity = scope.activity.get();
+                    if (activity != null && scope.current()) {
                         Hits.mediaInfo();
-                        showReportDialog(activity, report);
+                        showReportDialog(activity, report, scope::current);
                     }
                 });
             } catch (Throwable failure) {
@@ -485,7 +491,7 @@ public final class MediaInfoInspector {
         try { return Long.parseLong(s.trim()); } catch (NumberFormatException ignored) { return 0L; }
     }
 
-    private static void showReportDialog(Activity activity, MediaReport r) {
+    private static void showReportDialog(Activity activity, MediaReport r, java.util.function.BooleanSupplier canCopy) {
         boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         boolean vi = ZaloEnv.isVietnamese(Patch.MEDIA_INFO, activity);
@@ -569,6 +575,7 @@ public final class MediaInfoInspector {
         copy.setTypeface(Typeface.DEFAULT_BOLD);
         copy.setPadding(ZaloUi.px(activity, 14), ZaloUi.px(activity, 8), ZaloUi.px(activity, 14), ZaloUi.px(activity, 8));
         copy.setOnClickListener(v -> {
+            if (!canCopy.getAsBoolean()) { d.dismiss(); return; }
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 ClipData clip = ClipData.newPlainText("Media info", finalSummary);
@@ -607,11 +614,49 @@ public final class MediaInfoInspector {
 
     // ---- Full-screen Image/Video Viewer Live Badge (BaseImageViewer) ----
 
+    private static final class ReportScope {
+        final WeakReference<Activity> activity;
+        final Context appContext;
+        final android.os.IBinder window;
+        final String account, conversation;
+
+        ReportScope(Context context, String conversation) {
+            Activity host = ZaloEnv.activityOf(context);
+            activity = new WeakReference<>(host);
+            appContext = host == null ? null : host.getApplicationContext();
+            window = host == null || host.getWindow() == null ? null
+                : host.getWindow().getDecorView().getWindowToken();
+            account = ZaloEnv.currentAccount(Patch.MEDIA_INFO);
+            this.conversation = conversation;
+        }
+
+        boolean accountAllowed() {
+            return isEnabled(appContext) && ImageOcrTool.sameOcrAccount(account, ZaloEnv.currentAccount(Patch.MEDIA_INFO))
+                && !app.zaxor.extension.zalo.passcode.BiometricLock.isChatCurrentlyLocked(appContext, account, conversation);
+        }
+
+        boolean current() {
+            Activity host = activity.get();
+            return host != null && window != null && accountAllowed() && host == ZaloEnv.resumedActivity(appContext)
+                && host.getWindow() != null && window == host.getWindow().getDecorView().getWindowToken()
+                && (host.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) == 0;
+        }
+    }
+
+    private static final class BadgeResult {
+        final MediaReport report;
+        final java.util.function.BooleanSupplier current;
+        BadgeResult(MediaReport report, java.util.function.BooleanSupplier current) {
+            this.report = report;
+            this.current = current;
+        }
+    }
+
     private static final class ViewerBadgeHost {
         final WeakReference<Object> viewerRef;
         final WeakReference<ViewGroup> rootRef;
         final WeakReference<TextView> badgeRef;
-        volatile MediaReport lastReport;
+        BadgeResult result;
         final AtomicInteger generation = new AtomicInteger(0);
         boolean listenerAttached;
 
@@ -641,7 +686,8 @@ public final class MediaInfoInspector {
     public static void onImageViewerPageChanged(Object viewer) {
         if (viewer == null) return;
         try {
-            updateViewerBadge(viewer);
+            // This hook runs on entry. Read the selected item after the host refresh returns.
+            new Handler(Looper.getMainLooper()).post(() -> updateViewerBadge(viewer));
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.MEDIA_INFO, TAG, "onImageViewerPageChanged failed", failure);
         }
@@ -715,11 +761,11 @@ public final class MediaInfoInspector {
             }
         }
         badge.setOnClickListener(v -> {
-            MediaReport r = host.lastReport;
-            Activity act = ZaloEnv.topActivity(context);
-            if (r != null && act != null && !act.isFinishing() && !act.isDestroyed()) {
+            BadgeResult result = host.result;
+            Activity act = ZaloEnv.activityOf(context);
+            if (result != null && act != null && result.current.getAsBoolean()) {
                 Hits.mediaInfo();
-                showReportDialog(act, r);
+                showReportDialog(act, result.report, result.current);
             }
         });
         if (attachListener && !host.listenerAttached) {
@@ -729,20 +775,43 @@ public final class MediaInfoInspector {
                 @Override public void onViewAttachedToWindow(View v) {
                     Object vw = weakViewer.get();
                     if (vw != null) {
-                        synchronized (VIEWER_LOCK) { VIEWER_HOSTS.put(vw, host); }
+                        synchronized (VIEWER_LOCK) {
+                            if (!VIEWER_HOSTS.containsKey(vw)) VIEWER_HOSTS.put(vw, host);
+                        }
+                        onImageViewerPageChanged(vw);
                     }
                 }
                 @Override public void onViewDetachedFromWindow(View v) {
+                    invalidateBadge(host, host.badgeRef.get());
                     Object vw = weakViewer.get();
                     if (vw != null) {
-                        synchronized (VIEWER_LOCK) { VIEWER_HOSTS.remove(vw); }
+                        synchronized (VIEWER_LOCK) {
+                            if (VIEWER_HOSTS.get(vw) == host) VIEWER_HOSTS.remove(vw);
+                        }
                     }
                 }
             });
         }
     }
 
+    private static int invalidateBadge(ViewerBadgeHost host, TextView badge) {
+        int next = host.generation.incrementAndGet();
+        host.result = null;
+        if (badge != null) badge.setVisibility(View.GONE);
+        return next;
+    }
+
+    static boolean sameBadgeTarget(int generation, int currentGeneration, Object item, Object currentItem,
+            String path, String currentPath) {
+        return generation == currentGeneration && item != null && item == currentItem
+            && java.util.Objects.equals(path, currentPath);
+    }
+
     private static void updateViewerBadge(Object viewer) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            new Handler(Looper.getMainLooper()).post(() -> updateViewerBadge(viewer));
+            return;
+        }
         final ViewerBadgeHost host;
         synchronized (VIEWER_LOCK) {
             host = VIEWER_HOSTS.get(viewer);
@@ -750,16 +819,13 @@ public final class MediaInfoInspector {
         if (host == null) return;
         final TextView badge = host.badgeRef.get();
         if (badge == null) return;
+        int gen = invalidateBadge(host, badge);
         final Context ctx = badge.getContext();
-        if (ctx == null || !isViewerBadgeEnabled(ctx)) {
-            badge.post(() -> badge.setVisibility(View.GONE));
-            return;
-        }
+        if (!isViewerBadgeEnabled(ctx)) return;
+        ReportScope scope = new ReportScope(ctx, null);
+        if (!scope.current()) return;
         Object item = readFieldObject(viewer, bakedViewerItemField());
-        if (item == null) {
-            badge.post(() -> badge.setVisibility(View.GONE));
-            return;
-        }
+        if (item == null) return;
         int initW = 0;
         int initH = 0;
         Object sizeObj = readFieldObject(item, bakedItemSizeField());
@@ -770,22 +836,34 @@ public final class MediaInfoInspector {
         String localPath = extractItemLocalPath(item);
         final int w0 = initW;
         final int h0 = initH;
-        final int gen = host.generation.incrementAndGet();
-        final Context appCtx = ctx.getApplicationContext();
+        final Context appCtx = scope.appContext;
+        WeakReference<Object> expectedItem = new WeakReference<>(item);
+        java.util.function.BooleanSupplier current = () -> {
+            TextView currentBadge = host.badgeRef.get();
+            Object currentViewer = host.viewerRef.get();
+            if (currentBadge == null || currentViewer == null || !scope.current()
+                    || !isViewerBadgeEnabled(appCtx) || !currentBadge.isAttachedToWindow()) return false;
+            synchronized (VIEWER_LOCK) {
+                if (VIEWER_HOSTS.get(currentViewer) != host) return false;
+            }
+            Object shown = readFieldObject(currentViewer, bakedViewerItemField());
+            return sameBadgeTarget(gen, host.generation.get(), expectedItem.get(), shown, localPath, extractItemLocalPath(shown));
+        };
         final boolean vi = ZaloEnv.isVietnamese(Patch.MEDIA_INFO, appCtx);
         EXECUTOR.execute(() -> {
             try {
+                if (host.generation.get() != gen || !scope.accountAllowed()) return;
                 MediaReport report = inspectLocalFile(appCtx, localPath, -1, w0, h0);
                 if (host.generation.get() != gen) return;
-                host.lastReport = report;
                 String label = formatBadgeText(report.width, report.height, report.sizeBytes,
                     "video".equals(report.mediaKind), vi);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     TextView b = host.badgeRef.get();
-                    if (b == null || host.generation.get() != gen) return;
+                    if (b == null || !current.getAsBoolean()) return;
                     if (label.isEmpty()) {
                         b.setVisibility(View.GONE);
                     } else {
+                        host.result = new BadgeResult(report, current);
                         Hits.mediaInfo();
                         b.setText(label);
                         b.setVisibility(View.VISIBLE);

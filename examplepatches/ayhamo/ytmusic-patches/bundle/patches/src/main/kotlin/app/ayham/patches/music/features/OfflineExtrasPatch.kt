@@ -4,6 +4,7 @@ import app.ayham.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.mutableClassDefByOrNull
@@ -21,6 +22,8 @@ private const val MORPHE_LYRICS = "Lapp/ayham/extension/music/features/MorpheLyr
 private const val OFFLINE_INDEX = "Lapp/ayham/extension/music/features/OfflineIndex;"
 private const val MORPHE_IN_APP_DOWNLOADS = "Lapp/morphe/extension/shared/patches/BaseInAppDownloadsPatch;"
 private const val MORPHE_DOWNLOADS = "Lapp/morphe/extension/music/patches/DownloadsPatch;"
+private const val MORPHE_SPOOF = "Lapp/morphe/extension/shared/spoof/SpoofVideoStreamsPatch;"
+private const val AUDIO_STREAM = "Lapp/ayham/extension/music/features/AudioStream;"
 private const val MORPHE_LYRICS_SYNC = "Lapp/morphe/extension/music/patches/lyrics/DownloadLyricsSync;"
 private const val MORPHE_SPONSORBLOCK = "Lapp/morphe/extension/music/sponsorblock/MusicSponsorBlockConfig;"
 
@@ -123,6 +126,32 @@ val offlineExtrasPatch = patch(
                 log.info("OfflineExtras: hooked Morphe's lyrics $name")
             } ?: log.warning("OfflineExtras: Morphe's lyrics $name not found; it saves or deletes them unasked")
         }
+
+        // Morphe (2.8.0) looks for the missing lyrics of downloads again later: not for the songs saved
+        // without them on purpose. /range: the parameter can sit past v15.
+        mutableClassDefByOrNull(MORPHE_LYRICS_SYNC)?.methods?.firstOrNull {
+            it.name == "enqueuePlaylistBatch" && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+        }?.let { method ->
+            val register = method.implementation!!.registerCount - 1
+            method.addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, $DOWNLOAD_CHOICE->lyricsWanted(Ljava/util/List;)Ljava/util/List;
+                    move-result-object v$register
+                """
+            )
+            log.info("OfflineExtras: hooked Morphe's search for missing lyrics")
+        } ?: log.warning("OfflineExtras: Morphe's enqueuePlaylistBatch not found; it can add lyrics saved without")
+
+        // With "Spoof video streams" off (MicroG's tokens, 2.8.0's default) Morphe no longer keeps the app's
+        // request headers, and its download clients would ask signed out.
+        mutableClassDefByOrNull(MORPHE_SPOOF)?.methods?.firstOrNull {
+            it.name == "fetchStreams" && it.parameterTypes.map(CharSequence::toString).take(2) == listOf("Ljava/lang/String;", "Ljava/util/Map;")
+        }?.let { method ->
+            method.addInstruction(0, "invoke-static/range { p0 .. p1 }, $AUDIO_STREAM->onAppRequest(Ljava/lang/String;Ljava/util/Map;)V")
+            log.info("OfflineExtras: hooked Morphe's request headers")
+        } ?: log.warning("OfflineExtras: Morphe's fetchStreams not found; its download clients can ask signed out")
 
         // A song removed from YT's downloads (Morphe's SponsorBlock hook of the removal): its things go too.
         mutableClassDefByOrNull(MORPHE_SPONSORBLOCK)?.methods?.firstOrNull {

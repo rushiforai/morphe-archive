@@ -535,34 +535,21 @@ public final class TdtuSkillsModels {
         if (segment.indexOf('%') < 0) {
             return segment;
         }
-        int len = segment.length();
-        byte[] buf = new byte[len];
+        byte[] utf8 = segment.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         int out = 0;
-        for (int i = 0; i < len; i++) {
-            char c = segment.charAt(i);
-            if (c == '%' && i + 2 < len) {
-                int hi = hexDigit(segment.charAt(i + 1));
-                int lo = hexDigit(segment.charAt(i + 2));
+        for (int i = 0; i < utf8.length; i++) {
+            byte value = utf8[i];
+            if (value == '%' && i + 2 < utf8.length) {
+                int hi = hexDigit((char) utf8[i + 1]);
+                int lo = hexDigit((char) utf8[i + 2]);
                 if (hi >= 0 && lo >= 0) {
-                    buf[out++] = (byte) ((hi << 4) | lo);
+                    value = (byte) ((hi << 4) | lo);
                     i += 2;
-                    continue;
                 }
             }
-            if (c < 0x80) {
-                buf[out++] = (byte) c;
-            } else {
-                byte[] utf8 = String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                if (out + utf8.length > buf.length) {
-                    byte[] grown = new byte[Math.max(buf.length * 2, out + utf8.length)];
-                    System.arraycopy(buf, 0, grown, 0, out);
-                    buf = grown;
-                }
-                System.arraycopy(utf8, 0, buf, out, utf8.length);
-                out += utf8.length;
-            }
+            utf8[out++] = value;
         }
-        return new String(buf, 0, out, java.nio.charset.StandardCharsets.UTF_8);
+        return new String(utf8, 0, out, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static String encodePathSegment(String segment) {

@@ -1,11 +1,13 @@
 package duskdream
 
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -25,7 +27,7 @@ internal const val EXT = "Lio/github/daydreamfix/ext/"
 internal const val EXTENSION = "extensions/duskdream.mpe"
 
 /** Every method [name] of [type], optionally only the ones with these parameters. */
-internal fun BytecodePatchContext.methods(type: String, name: String, params: List<String>? = null): List<MutableMethod> {
+internal fun methods(type: String, name: String, params: List<String>? = null): List<MutableMethod> {
     val cls = mutableClassDefByOrNull(type) ?: throw PatchException("$type not found. Unsupported app version?")
     val found = cls.methods.filter { m ->
         m.name == name && (params == null || m.parameterTypes.map { it.toString() } == params)
@@ -34,7 +36,7 @@ internal fun BytecodePatchContext.methods(type: String, name: String, params: Li
     return found
 }
 
-internal fun BytecodePatchContext.method(type: String, name: String, params: List<String> = emptyList()) =
+internal fun method(type: String, name: String, params: List<String> = emptyList()) =
     methods(type, name, params).single()
 
 internal fun MutableMethod.returnConstant(value: Boolean) = addInstructions(
@@ -78,7 +80,7 @@ private fun MutableMethod.extParams(): String =
  * the parameters. [body] gets the invoke of the original and the invoke of the extension.
  */
 private fun MutableMethod.wrap(cls: MutableClass, locals: Int, body: (callOrig: String, args: String) -> String) {
-    val inputs = parameterTypes.sumOf { (if (wide(it.toString())) 2 else 1).toInt() } + if (isStatic()) 0 else 1
+    val inputs = parameterTypes.sumOf { if (wide(it.toString())) 2 else 1 } + if (isStatic()) 0 else 1
     val originalName = name
     val originalFlags = accessFlags
     val keep = AccessFlags.STATIC.value or AccessFlags.SYNCHRONIZED.value or AccessFlags.DECLARED_SYNCHRONIZED.value
@@ -103,11 +105,11 @@ private fun MutableMethod.wrap(cls: MutableClass, locals: Int, body: (callOrig: 
     val last = locals + inputs - 1
     val args = if (inputs == 0) "{}" else "{v$first .. v$last}"
     val kind = if (isStatic()) "invoke-static/range" else "invoke-direct/range"
-    wrapper.addInstructionsWithLabels(0, body("$kind $args, $definingClass->$name${signature()}", args))
+    wrapper.addInstructions(0, body("$kind $args, $definingClass->$name${signature()}", args))
 }
 
 /** Runs `boolean ext(this, args)` first; it returns true to skip the original. Void methods only. */
-internal fun BytecodePatchContext.hookBefore(method: MutableMethod, ext: String) {
+internal fun hookBefore(method: MutableMethod, ext: String) {
     require(method.returnType == "V")
     method.wrap(mutableClassDefBy(method.definingClass), 1) { callOrig, args ->
         val extArgs = method.extParams()
@@ -123,7 +125,7 @@ internal fun BytecodePatchContext.hookBefore(method: MutableMethod, ext: String)
 }
 
 /** Runs `void ext(this, args)` after the original. Only `void ext` is called, so the result passes through. */
-internal fun BytecodePatchContext.hookAfter(method: MutableMethod, ext: String) {
+internal fun hookAfter(method: MutableMethod, ext: String) {
     val ret = method.returnType
     val isWide = wide(ret)
     method.wrap(mutableClassDefBy(method.definingClass), 2) { callOrig, args ->
@@ -144,7 +146,7 @@ internal fun BytecodePatchContext.hookAfter(method: MutableMethod, ext: String) 
 }
 
 /** Runs `void ext(result, this, args)` after the original, for an object-returning method. */
-internal fun BytecodePatchContext.hookResult(method: MutableMethod, ext: String) {
+internal fun hookResult(method: MutableMethod, ext: String) {
     require(method.returnType.startsWith("L") || method.returnType.startsWith("["))
     method.wrap(mutableClassDefBy(method.definingClass), 2) { callOrig, args ->
         val extArgs = "Ljava/lang/Object;" + method.extParams()
@@ -158,7 +160,7 @@ internal fun BytecodePatchContext.hookResult(method: MutableMethod, ext: String)
 }
 
 /** Runs `Result ext(this, args)` first; a non-null result replaces the original call. */
-internal fun BytecodePatchContext.hookOverride(method: MutableMethod, ext: String) {
+internal fun hookOverride(method: MutableMethod, ext: String) {
     val ret = method.returnType
     require(ret.startsWith("Landroid/") || ret.startsWith("Ljava/"))
     method.wrap(mutableClassDefBy(method.definingClass), 2) { callOrig, args ->
@@ -177,7 +179,7 @@ internal fun BytecodePatchContext.hookOverride(method: MutableMethod, ext: Strin
 }
 
 /** Replaces the body with a call to `ext(this, args)`; the extension reaches the original through `name$orig`. */
-internal fun BytecodePatchContext.hookReplace(method: MutableMethod, ext: String, returnType: String = method.returnType) {
+internal fun hookReplace(method: MutableMethod, ext: String, returnType: String = method.returnType) {
     val ret = method.returnType
     method.wrap(mutableClassDefBy(method.definingClass), 2) { _, args ->
         val extArgs = method.extParams()
@@ -208,7 +210,7 @@ internal class Redirect(
  * with the same registers. With [Redirect.classes] null any defining class matches, which also
  * catches calls made through an app subclass such as `SomeActivity.setVrModeEnabled`.
  */
-internal fun BytecodePatchContext.redirectCalls(redirects: List<Redirect>): Map<String, Int> {
+internal fun redirectCalls(redirects: List<Redirect>): Map<String, Int> {
     val counts = HashMap<String, Int>()
     val byName = redirects.groupBy { it.name }
 
@@ -286,7 +288,7 @@ internal val SESSION_QUERY_REDIRECTS = listOf(
 
 /** Registers the activity tracking first thing when the app starts. */
 /** No drawing on the displayed buffer, see VrCore.swapMode. */
-internal fun BytecodePatchContext.queueFrames() {
+internal fun queueFrames() {
     method("Lcom/google/vr/ndk/base/GvrSurfaceView;", "setSwapMode", listOf("I")).addInstructions(
         0,
         """
@@ -296,7 +298,7 @@ internal fun BytecodePatchContext.queueFrames() {
     )
 }
 
-internal fun BytecodePatchContext.hookApplication(type: String) {
+internal fun hookApplication(type: String) {
     method(type, "onCreate").addInstructions(0, "invoke-static/range {p0 .. p0}, ${EXT}Daydream;->onApplicationCreate(Landroid/app/Application;)V")
 }
 
@@ -314,8 +316,8 @@ internal class ByteEdit(val offset: Long, expected: String, replacement: String)
  * instead of leaving a half patched one. Only arm64 is patched, so the 32 bit libraries are dropped:
  * otherwise a device could load the unpatched ones.
  */
-internal fun ResourcePatchContext.patchLibrary(path: String, edits: List<ByteEdit>) {
-    val library = get(path)
+internal fun patchLibrary(path: String, edits: List<ByteEdit>) {
+    val library = resourceFile(path)
     if (!library.isFile) throw PatchException("$path not found. Patch the arm64-v8a build of the app.")
     RandomAccessFile(library, "rw").use { file ->
         fun read(edit: ByteEdit) = ByteArray(edit.expected.size).also { file.seek(edit.offset); file.readFully(it) }
@@ -330,7 +332,7 @@ internal fun ResourcePatchContext.patchLibrary(path: String, edits: List<ByteEdi
             file.write(edit.replacement)
         }
     }
-    delete("lib/armeabi-v7a/")
+    deleteResource("lib/armeabi-v7a/")
 }
 
 /**
@@ -338,11 +340,11 @@ internal fun ResourcePatchContext.patchLibrary(path: String, edits: List<ByteEdi
  * whatever uses them isn't drawn, but other drivers compile them as ES 2, where the line is needed.
  * "enable" only warns when the extension is absent. The trailing space keeps the file's layout.
  */
-internal fun ResourcePatchContext.fixShaders(vararg paths: String) {
+internal fun fixShaders(vararg paths: String) {
     val required = "#extension GL_OES_standard_derivatives : require".toByteArray(Charsets.US_ASCII)
     val optional = "#extension GL_OES_standard_derivatives : enable ".toByteArray(Charsets.US_ASCII)
     paths.forEach { path ->
-        val file = get(path)
+        val file = resourceFile(path)
         if (!file.isFile) throw PatchException("$path not found. Unsupported app version?")
         val data = file.readBytes()
         var start = 0

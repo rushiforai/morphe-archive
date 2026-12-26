@@ -64,6 +64,9 @@ val modMenuResources =
             document("res/values/strings.xml").use { d ->
                 d.documentElement.add("string", "name" to "slick_settings_title", text = "Slick settings")
                 d.documentElement.add("string", "name" to "slick_cache_title", text = "Cache cleaner")
+                for ((page, title) in mapOf("log" to "Message log", "revisions" to "Revision history", "storage" to "Local storage", "activity" to "Observed activity")) {
+                    d.documentElement.add("string", "name" to "slick_${page}_title", text = title)
+                }
             }
             document("res/values/styles.xml").use { d ->
                 val root = d.documentElement

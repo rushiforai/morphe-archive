@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T23:40:50",
-  "description": "## Dual VoT Patches 2.7.0-dualvot.8.6.1\n\nBug-fix release based on Morphe Patches 2.7.0.\n\n### Fixes\n\n- Reload the Google/other voice-over translation when the same video is reopened after leaving the player. The player button no longer stays active with no translated audio.\n- Keep the existing behavior of stopping translation when a different video starts.\n\n### Validation\n\n- Android patch bundle compiled successfully.\n- Both translation patches are present in generated metadata.\n- Existing voice-over and automation tests passed.\n\nAndroid device confirmation is pending.",
-  "download_url": "https://github.com/sashade8-ship-it/dual-vot-patches/releases/download/v2.7.0-dualvot.8.6.1/patches-2.7.0-dualvot.8.6.1.mpp",
+  "created_at": "2026-12-25T12:55:54",
+  "description": "## Dual VoT Patches 2.8.0-dualvot.8.6.1\n\nStable automated update based on Morphe Patches 2.8.0.\n\n### Included\n\n- Google/other and Yandex voice-over translation in one patch bundle.\n- Separate player controls with mutual exclusion.\n- Dual VoT volume controls and automatic reset when the video changes.\n- Requests for previously untranslated Yandex videos.\n\n### Validation\n\n- Android patch bundle compiled successfully.\n- Both translation patches are present in generated metadata.\n- Required Dual VoT integration sources and bundle manifest were verified.\n\nThis release was produced automatically. Runtime regressions that cannot be\ndetected by compilation should be reported in this repository.",
+  "download_url": "https://github.com/sashade8-ship-it/dual-vot-patches/releases/download/v2.8.0-dualvot.8.6.1/patches-2.8.0-dualvot.8.6.1.mpp",
   "signature_download_url": "",
-  "version": "2.7.0-dualvot.8.6.1"
+  "version": "2.8.0-dualvot.8.6.1"
 }

@@ -29,7 +29,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 val spaceAvatarPulsePatch = patch(
     name = "Speaker avatar pulse",
     description = "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
-    default = false
+    default = true
 ) {
     category("Spaces")
     compatibleWith(COMPATIBILITY_X)

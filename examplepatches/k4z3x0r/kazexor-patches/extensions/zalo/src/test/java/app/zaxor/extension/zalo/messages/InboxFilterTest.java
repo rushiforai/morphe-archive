@@ -4,9 +4,27 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.EnumSet;
 import org.junit.Test;
 
 public class InboxFilterTest {
+    @Test
+    public void partialBindingHidesStatusChoicesWithoutRewritingSavedModes() {
+        EnumSet<InboxFilter.Mode> saved = EnumSet.of(InboxFilter.Mode.GROUPS, InboxFilter.Mode.UNREAD, InboxFilter.Mode.OA);
+        assertEquals(EnumSet.of(InboxFilter.Mode.GROUPS), InboxFilter.supportedModes(saved, false));
+        assertEquals(3, saved.size());
+        assertEquals(saved, InboxFilter.supportedModes(saved, true));
+    }
+    @Test
+    public void identityBindingAloneCannotEnableStatusFilters() {
+        for (InboxFilter.Mode mode : InboxFilter.Mode.values()) {
+            assertEquals(mode == InboxFilter.Mode.ALL || mode == InboxFilter.Mode.GROUPS,
+                    InboxFilter.canApplyFilter(mode, false, false));
+            assertTrue(InboxFilter.canApplyFilter(mode, true, false));
+            assertTrue(InboxFilter.canApplyFilter(mode, false, true));
+        }
+    }
+
     @Test
     public void matchesAllSixModesAccurately() {
         // Direct unread friend

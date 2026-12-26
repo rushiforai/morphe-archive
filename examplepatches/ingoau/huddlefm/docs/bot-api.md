@@ -1,14 +1,14 @@
 # HuddleFM bot API
 
-Allowlisted Slack users and bots can control a HuddleFM session by sending JSON in a DM to the HuddleFM **user**. The session host must approve each request. Other Slack apps must be able to DM that user.
+Slack users and apps can request control of a session by sending JSON in a DM to the HuddleFM **user**. Apps need permission to DM that user.
 
-Set `INTEGRATION_USER_IDS` to a comma- or space-separated list of Slack user IDs. Senders who are not on the list are ignored with no reply. Set it to `*` to let any Slack user or app integrate; the host still approves each request.
+List allowed Slack user IDs in `INTEGRATION_USER_IDS`, separated by commas or spaces. HuddleFM ignores other senders. Set `*` to allow requests from anyone. Each request still needs approval.
 
-When `SLACK_CANVAS_ID` is also set, the stats canvas lists each integration by name and user ID, without mentioning it (a `*` entry is not listed). Leave `integrations` out of `CANVAS_SECTIONS` to hide the list.
+With `SLACK_CANVAS_ID` set, the stats canvas lists each integration by name and user ID without tagging it. It omits `*`. Remove `integrations` from `CANVAS_SECTIONS` to hide the list.
 
 ## Request control
 
-Send a top-level DM:
+Send a top-level DM.
 
 ```json
 {

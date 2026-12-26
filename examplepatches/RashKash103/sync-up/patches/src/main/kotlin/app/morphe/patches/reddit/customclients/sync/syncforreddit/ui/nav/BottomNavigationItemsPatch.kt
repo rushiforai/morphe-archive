@@ -14,6 +14,9 @@ import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.shar
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syncUpActionsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 
+private const val BUTTONS_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/nav/NavButtons;"
+
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/nav/BottomNavigationItems;"
 
@@ -39,10 +42,8 @@ private val REACHED_ON_THE_BAR = mapOf(
 @Suppress("unused")
 val bottomNavigationItemsPatch = bytecodePatch(
     name = "Choose what the bottom bar shows",
-    description = "Lets each item on the bottom navigation bar — Posts, Actions, Explore and " +
-            "Inbox — be left alone, taken off, or replaced with one of the actions from Sync's " +
-            "own actions sheet, and adds one further button beside them. Covers the navigation " +
-            "rail used in tablet mode as well.",
+    description = "Lets the bottom bar and the tablet side bar show any of Sync's own tabs " +
+            "and actions, in any order, chosen and dragged into place under Settings > General.",
     default = true,
 ) {
     category("5. Interface")
@@ -52,6 +53,19 @@ val bottomNavigationItemsPatch = bytecodePatch(
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        // The rows choosing the bars' buttons, wired as any settings screen finishes loading.
+        Fingerprint(
+            definingClass = "Lpa/d;",
+            name = "t3",
+            parameters = listOf("I"),
+            returnType = "V",
+        ).method.apply {
+            addInstructions(
+                instructions.count() - 1,
+                "invoke-static { p0 }, $BUTTONS_CLASS_DESCRIPTOR->settle(Lpa/d;)V",
+            )
+        }
+
         REACHED_ON_THE_BAR.forEach { (what, fingerprint: Fingerprint) ->
             if (fingerprint.method.accessFlags and AccessFlags.PUBLIC.value == 0) {
                 throw PatchException("The navigation bar's $what cannot be reached from outside Material")

@@ -50,7 +50,10 @@ public final class HarpyActivity extends Activity
         ArticleReaderPage.Host, NotificationsSettingsPage.Host,
         PrivacyAccessibilityPage.Host, OfflineCenterPage.Host, ExplorePage.Host {
 
+    private static final String TAG = "F4THarpy";
     private static final String PREFS = "f4t_harpy";
+    private android.net.ConnectivityManager.NetworkCallback networkCallback;
+    private boolean networkCallbackRegistered;
     private static final String STATE_CURRENT_INDEX = "harpy_state_index";
     private static final String STATE_LIST_TAB_ID = "harpy_state_list_tab";
     private static final String STATE_SETTINGS_SECTION = "harpy_state_settings_section";
@@ -355,6 +358,7 @@ public final class HarpyActivity extends Activity
         setContentView(rootView);
         applySystemBars();
         installImeInsetListener();
+        registerNetworkCallback();
 
         boolean hasSession = HarpyAccount.readActiveUserId(this) > 0L;
         timelinePage = new TimelinePage(this, this, theme, getTopInsetPx());
@@ -1307,9 +1311,47 @@ public final class HarpyActivity extends Activity
         }
     }
 
+    private void registerNetworkCallback() {
+        if (networkCallbackRegistered) return;
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            networkCallback = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(android.net.Network network) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing() && !isDestroyed()) {
+                                DurableActionsQueue.flush(HarpyActivity.this);
+                            }
+                        }
+                    });
+                }
+            };
+            cm.registerDefaultNetworkCallback(networkCallback);
+            networkCallbackRegistered = true;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void unregisterNetworkCallback() {
+        if (!networkCallbackRegistered || networkCallback == null) return;
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm != null) cm.unregisterNetworkCallback(networkCallback);
+        } catch (Throwable ignored) {
+        }
+        networkCallbackRegistered = false;
+        networkCallback = null;
+    }
+
     @Override
     protected void onDestroy() {
         InlineMediaPlayer.pauseAll();
+        unregisterNetworkCallback();
         dismissTabletDrawer();
         if (activeInstance == this) activeInstance = null;
         PageActionFab.destroyActive(this);

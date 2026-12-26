@@ -34,6 +34,30 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Rebuild lg_helpers_dec20.mpe from Java sources
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar | sort -V | tail -n 1)
+          D8_BIN=$(ls -d "$SDK"/build-tools/*/d8 | sort -V | tail -n 1)
+          echo "Using ANDROID_JAR=$ANDROID_JAR"
+          echo "Using D8_BIN=$D8_BIN"
+          TMP_CLS=$(mktemp -d)
+          TMP_DEX=$(mktemp -d)
+          javac -source 11 -target 11 \
+            -classpath "$ANDROID_JAR:extensions/extension/libs/compile_only_stubs.jar" \
+            -d "$TMP_CLS" \
+            extensions/extension/src/main/java/com/crunchyroll/player/presentation/controls/*.java
+          find "$TMP_CLS" -name '*.class' > "$TMP_CLS/classes.txt"
+          "$D8_BIN" --min-api 26 \
+            --lib "$ANDROID_JAR" \
+            --classpath extensions/extension/libs/compile_only_stubs.jar \
+            --output "$TMP_DEX" \
+            $(cat "$TMP_CLS/classes.txt")
+          cp "$TMP_DEX/classes.dex" patches/src/main/resources/extensions/lg_helpers_dec20.mpe
+          ls -lh patches/src/main/resources/extensions/lg_helpers_dec20.mpe
+          rm -rf "$TMP_CLS" "$TMP_DEX"
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release

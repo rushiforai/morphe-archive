@@ -4,7 +4,9 @@ import app.hushmessenger.patches.controls.controlHooks
 import app.hushmessenger.patches.controls.controlTitles
 import app.hushmessenger.patches.controls.fixtureClass
 import app.hushmessenger.patches.controls.fixtureMethod
+import app.hushmessenger.patches.StockFixtureCache
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -98,7 +100,9 @@ class CompatReportTest {
     @Tag("native") @Test fun everyProfilesStockApkReportsCompatibleWithItsRecord() {
         for (apk in stockApksByProfile()) {
             val lines = mutableListOf<String>()
-            val exit = CompatTool.run(listOf("report", apk.toString(), root.toString()), { lines += it }, { lines += it })
+            // The cached build and its walk, which the other native tests share.
+            val exit = CompatTool.run(listOf("report", apk.toString(), root.toString()), { lines += it }, { lines += it },
+                load = { StockFixtureCache.classes(it.toPath()) }) { classes, _ -> stockControls(classes) }
             val output = lines.joinToString("\n")
             assertEquals(0, exit, output)
             assertContains(output, "PROFILE: matches scripts/profiles/")

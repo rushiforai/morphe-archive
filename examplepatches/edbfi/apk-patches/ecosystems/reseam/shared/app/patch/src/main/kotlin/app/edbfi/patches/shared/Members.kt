@@ -17,15 +17,14 @@ fun AppMethod.target(): MethodTarget = methodTarget(toString()) {
     val problem = problem(object : AppMethod.Code {
         override fun sourceFile() = method.classDef.sourceFile
 
-        override fun literals() = method.literals()
-
-        override fun classLiterals() = method.classDef.methods.flatMap { it.literals() }
+        override fun literals(inClass: Boolean) = (if (inClass) method.classDef.methods.asSequence() else sequenceOf(method))
+            .flatMap { it.literals() }.asIterable()
     })
     check(problem == null) { "$problem" }
     method
 }
 
-private fun Method.literals() = instructions.mapNotNull { it.stringValue }
+private fun Method.literals() = instructions.asSequence().mapNotNull { it.stringValue }
 
 /** The app's field, checked to be there when a patch first uses it. */
 fun AppField.target(): FieldTarget = fieldTarget(toString()) {

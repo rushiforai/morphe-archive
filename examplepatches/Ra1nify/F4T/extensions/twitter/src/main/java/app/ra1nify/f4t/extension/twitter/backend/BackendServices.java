@@ -501,5 +501,15 @@ public final class BackendServices {
 
         /** Disables a group invite link via GraphQL DisableGroupInviteMutation. */
         void disableGroupInvite(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Deletes one message for the current user or for everyone via GraphQL DeleteMessageMutation. */
+        void deleteMessage(String conversationId, long sequenceNumber, boolean forAll,
+                           BackendTypes.Callback<Boolean> callback);
+
+        /** Deletes/leaves a conversation for the current user via GraphQL ConversationDeleteMutation. */
+        void deleteConversation(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Leaves a group by removing the active user via GraphQL RemoveFromGroupMutation. */
+        void leaveGroup(String conversationId, BackendTypes.Callback<Boolean> callback);
     }
 }

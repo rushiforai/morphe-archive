@@ -28,7 +28,7 @@ private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll38/kb
  * Cronet to the blocklist-aware OkHttp stack. Returning false keeps
  * calls on the default engine.
  */
-private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li61/bd;", name = "B",
+private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li60/bc_;", name = "B",
     parameters = emptyList(), returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
@@ -50,7 +50,7 @@ val claudeBypassTlsExposureCheckPatch = patch(
         TlsExposureGateFingerprint.match().method.addInstructions(
             0,
             """
-                sget-object v0, Ll38/k9;->CK:Ll38/k9;
+                sget-object v0, Ll38/k9;->CL:Ll38/k9;
                 return-object v0
             """.trimIndent(),
         )

@@ -15,19 +15,24 @@ package app.morphe.patches.pinterest.privacy
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
+import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
+import app.morphe.patches.pinterest.misc.extension.requireStub
+import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -52,17 +57,55 @@ import org.w3c.dom.Element
 
 private const val PATCH = "GmsCore support"
 
-/** microG-RE's package, which stands in for Google Play services. */
-internal const val GMS_CORE_PACKAGE = "app.revanced.android.gms"
-
-/** The vendor prefix microG-RE answers to wherever Play services would answer to com.google. */
-internal const val GMS_CORE_VENDOR = "app.revanced"
 private const val GOOGLE_VENDOR = "com.google"
 private const val PLAY_SERVICES = "com.google.android.gms"
 
-/** Firebase Cloud Messaging's manifest names, and the ones microG-RE delivers to instead. */
+/** Firebase Cloud Messaging's manifest names. microG-RE delivers to [MicroG.c2dm] instead. */
 internal const val GOOGLE_C2DM = "com.google.android.c2dm."
-internal const val GMS_CORE_C2DM = "app.revanced.android.c2dm."
+
+/** The option that picks which [MicroG] a build talks to. */
+internal const val MICRO_G_OPTION = "microG"
+
+/**
+ * The microG-RE a build talks to, by the [vendor] prefix it answers to wherever Play services would
+ * answer to com.google. MicroG 8 goes by another vendor than the versions before it, so a phone can
+ * hold both, and a build only ever reaches the one it was patched for. Every name the reroute writes
+ * is built from [vendor], here and nowhere else.
+ */
+internal enum class MicroG(val vendor: String) {
+    SEVEN("app.revanced"),
+    EIGHT("app.morphe"),
+    ;
+
+    /** Its package, which stands in for Google Play services. */
+    val gmsPackage = "$vendor.android.gms"
+
+    /** What its Firebase Cloud Messaging names start with. */
+    val c2dm = "$vendor.android.c2dm."
+
+    /** Each exact text the reroute rewrites, and what it becomes. */
+    val texts: Map<String, String> by lazy {
+        (GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES + GOOGLE_VENDOR + PLAY_SERVICES).associateWith(::renamed)
+    }
+
+    /**
+     * What [text] becomes under this microG-RE, or null when it stays. An exact name from the lists,
+     * or a content:// address whose authority is one of [GMS_AUTHORITIES], followed by nothing or a path.
+     */
+    fun text(text: String): String? {
+        texts[text]?.let { return it }
+        if (!text.startsWith("content://")) return null
+        val rest = text.removePrefix("content://")
+        val authority = GMS_AUTHORITIES.firstOrNull { rest == it || rest.startsWith("$it/") } ?: return null
+        return "content://" + renamed(authority) + rest.removePrefix(authority)
+    }
+
+    private fun renamed(name: String) = vendor + name.removePrefix(GOOGLE_VENDOR)
+
+    companion object {
+        fun of(vendor: String?): MicroG? = entries.firstOrNull { it.vendor == vendor }
+    }
+}
 
 private const val CONTEXT = "Landroid/content/Context;"
 private const val CREDENTIAL_MANAGER = "Landroid/credentials/CredentialManager;"
@@ -72,6 +115,11 @@ private const val EXCEPTION = "Ljava/lang/Exception;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val LIST = "Ljava/util/List;"
 private const val STRING = "Ljava/lang/String;"
+
+/** The extension's record of which microG-RE this build talks to, and the stub in it the patch fills. */
+internal const val MICRO_G_TARGET = "$EXTENSION_PACKAGE/settings/MicroGTarget;"
+internal const val MICRO_G_VENDOR_STUB = "patchedVendor"
+
 private const val SIGN_IN_READINESS = "$EXTENSION_PACKAGE/settings/GoogleSignInReadiness;"
 internal const val SIGN_IN_FAILURE_HOOK = "$SIGN_IN_READINESS->requestFailed($EXCEPTION)V"
 
@@ -344,13 +392,6 @@ internal val GMS_AUTHORITIES = setOf(
     "com.google.settings",
 )
 
-/** Each exact text the reroute rewrites, and what it becomes. */
-internal val GMS_CORE_TEXTS: Map<String, String> = buildMap {
-    put(GOOGLE_VENDOR, GMS_CORE_VENDOR)
-    put(PLAY_SERVICES, GMS_CORE_PACKAGE)
-    for (text in GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES) put(text, GMS_CORE_VENDOR + text.removePrefix(GOOGLE_VENDOR))
-}
-
 /**
  * Texts Pinterest has to name for the reroute to mean anything: Play services itself, the Google
  * account type, Firebase Cloud Messaging's registration, and the sign-in services Google sign-in
@@ -360,18 +401,6 @@ internal val GMS_CORE_REQUIRED_TEXTS = listOf(
     PLAY_SERVICES, GOOGLE_VENDOR, "com.google.android.c2dm.intent.REGISTER", "com.google.iid.TOKEN_REQUEST",
     "com.google.android.gms.auth.api.identity.service.signin.START", "com.google.android.gms.identitycredentials.service.START",
 )
-
-/**
- * What [text] becomes under microG-RE, or null when it stays. An exact name from the lists, or a
- * content:// address whose authority is one of [GMS_AUTHORITIES], followed by nothing or a path.
- */
-internal fun gmsCoreText(text: String): String? {
-    GMS_CORE_TEXTS[text]?.let { return it }
-    if (!text.startsWith("content://")) return null
-    val rest = text.removePrefix("content://")
-    val authority = GMS_AUTHORITIES.firstOrNull { rest == it || rest.startsWith("$it/") } ?: return null
-    return "content://" + GMS_CORE_VENDOR + authority.removePrefix(GOOGLE_VENDOR) + rest.removePrefix(authority)
-}
 
 /** One const-string to rewrite: its method, its index, and the text it gets. */
 internal data class GmsCoreText(val method: Method, val index: Int, val text: String)
@@ -428,10 +457,10 @@ internal data class GmsCorePlan(
  *   turns any failed request into "no credential", and Pinterest shows nothing for that, so the
  *   button looks dead when microG-RE can't be reached. The extension says why first. Autologin at
  *   launch goes through the begin sign-in request instead and stays silent.
- * - Every const-string outside the extension that [gmsCoreText] rewrites, and every static String
- *   field value it rewrites (14.43.0 keeps Firebase messaging's receive action in one).
+ * - Every const-string outside the extension that [microG]'s [MicroG.text] rewrites, and every
+ *   static String field value it rewrites (14.43.0 keeps Firebase messaging's receive action in one).
  */
-internal fun resolveGmsCore(): GmsCorePlan {
+internal fun resolveGmsCore(microG: MicroG): GmsCorePlan {
     val availability = mutableListOf<Method>()
     val providers = mutableListOf<Method>()
     val signInFailures = mutableListOf<Method>()
@@ -442,7 +471,7 @@ internal fun resolveGmsCore(): GmsCorePlan {
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         for (field in owner.staticFields) {
             val text = (field.initialValue as? StringEncodedValue)?.value ?: continue
-            gmsCoreText(text)?.let { fields += GmsCoreField(owner.type, field.name, it) }
+            microG.text(text)?.let { fields += GmsCoreField(owner.type, field.name, it) }
         }
         val holdsCredentialManager = owner.fields.any { it.type == CREDENTIAL_MANAGER && !AccessFlags.STATIC.isSet(it.accessFlags) }
         for (method in owner.methods) {
@@ -452,7 +481,7 @@ internal fun resolveGmsCore(): GmsCorePlan {
                 val text = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ?: return@forEachIndexed
                 strings += text
                 if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) return@forEachIndexed
-                gmsCoreText(text)?.let { texts += GmsCoreText(method, index, it) }
+                microG.text(text)?.let { texts += GmsCoreText(method, index, it) }
             }
             if (method.returnType == "I" && method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "I") &&
                 "MetadataValueReader" in strings && "This should never happen." in strings && PLAY_SERVICES in strings
@@ -596,11 +625,13 @@ internal fun applyGmsCore(plan: GmsCorePlan) {
 /**
  * Sends Firebase Cloud Messaging's manifest names to microG-RE: the receive permission Pinterest
  * asks for, the send permission its Firebase receiver demands of a sender, and the receive action
- * that receiver listens for. microG-RE's package joins the first query block, which a manifest
- * without one gets, so Pinterest can see it on Android 11 and later. Everything is checked before
- * the first edit: a manifest with no c2dm name, or one already naming microG-RE, refuses unchanged.
+ * that receiver listens for. Both microG-RE packages join the first query block, which a manifest
+ * without one gets, [microG]'s first: on Android 11 and later Pinterest can only see the packages
+ * named there, and the settings say when the phone has just the other one. Everything is checked
+ * before the first edit: a manifest with no c2dm name, or one already naming either microG-RE,
+ * refuses unchanged.
  */
-internal fun rerouteManifestToGmsCore(document: Document) {
+internal fun rerouteManifestToGmsCore(document: Document, microG: MicroG) {
     val manifest = document.documentElement
     val elements = mutableListOf<Element>()
     fun walk(element: Element) {
@@ -616,16 +647,27 @@ internal fun rerouteManifestToGmsCore(document: Document) {
         it.getAttribute("android:name") == "com.google.android.c2dm.permission.RECEIVE" }
     if (!requested) throw PatchException("$PATCH: AndroidManifest.xml doesn't ask for Firebase Cloud Messaging's receive permission")
     elements.flatMap { element -> (0 until element.attributes.length).map { element.attributes.item(it) } }
-        .firstOrNull { it.nodeValue.startsWith(GMS_CORE_C2DM) || (it.nodeName == "android:name" && it.nodeValue == GMS_CORE_PACKAGE) }
+        .firstOrNull { MicroG.entries.any { known ->
+            it.nodeValue.startsWith(known.c2dm) || (it.nodeName == "android:name" && it.nodeValue == known.gmsPackage) } }
         ?.let { throw PatchException("$PATCH: AndroidManifest.xml already names ${it.nodeValue}") }
 
-    renamed.forEach { it.nodeValue = GMS_CORE_C2DM + it.nodeValue.removePrefix(GOOGLE_C2DM) }
+    renamed.forEach { it.nodeValue = microG.c2dm + it.nodeValue.removePrefix(GOOGLE_C2DM) }
     val queries = elements.firstOrNull { it.tagName == "queries" && it.parentNode === manifest }
         ?: document.createElement("queries").also { created ->
             val application = elements.firstOrNull { it.tagName == "application" && it.parentNode === manifest }
             manifest.insertBefore(created, application)
         }
-    queries.appendChild(document.createElement("package").apply { setAttribute("android:name", GMS_CORE_PACKAGE) })
+    for (known in listOf(microG) + (MicroG.entries - microG)) {
+        queries.appendChild(document.createElement("package").apply { setAttribute("android:name", known.gmsPackage) })
+    }
+}
+
+/** The microG-RE picked when patching, which the patches below read as they run. */
+private var microGOption: Option<String>? = null
+
+private fun pickedMicroG(): MicroG {
+    val vendor = microGOption?.value
+    return MicroG.of(vendor) ?: throw PatchException("$PATCH: no microG-RE goes by \"$vendor\"")
 }
 
 /** Checks the status flag and every bytecode edit first, so nothing refuses after the manifest changed. */
@@ -648,13 +690,14 @@ internal val gmsCorePreflightPatch = patch {
         }
         shape(option != null && AccessFlags.PUBLIC.isSet(option.accessFlags) && AccessFlags.STATIC.isSet(option.accessFlags),
             "the extension has no callable $GOOGLE_ID_OPTION_HOOK")
-        resolveGmsCore()
+        requireStub(MICRO_G_TARGET, MICRO_G_VENDOR_STUB)
+        resolveGmsCore(pickedMicroG())
     }
 }
 
 internal val gmsCoreManifestPatch = patch {
     dependsOn(gmsCorePreflightPatch)
-    execute { document("AndroidManifest.xml").use(::rerouteManifestToGmsCore) }
+    execute { document("AndroidManifest.xml").use { rerouteManifestToGmsCore(it, pickedMicroG()) } }
 }
 
 @Suppress("unused")
@@ -662,17 +705,33 @@ val gmsCoreSupportPatch = patch(
     name = PATCH,
     description = "Lets Google sign-in and push notifications go through microG-RE instead of Google Play services. " +
         "Pick it only if microG-RE is on your phone. Without microG-RE, Google sign-in and push notifications stop " +
-        "working in the patched app. It brings Spoof signature for Google sign-in along. It isn't selected by default. " +
-        "Works as soon as you patch it in, with no switch.",
+        "working in the patched app. MicroG 8 installs beside MicroG 7 under another name, so pick the one you have in " +
+        "the patch's MicroG version option. It brings Spoof signature for Google sign-in along. It isn't selected by " +
+        "default. Works as soon as you patch it in, with no switch.",
     default = false,
 ) {
     category("Privacy")
     dependsOn(settingsPatch, pinterestExtensionPatch, signatureSpoofManifestPatch, gmsCoreManifestPatch)
     compatibleWith(*AppCompatibilities.pinterest())
 
+    microGOption = stringOption(
+        key = MICRO_G_OPTION,
+        default = MicroG.SEVEN.vendor,
+        values = mapOf("MicroG 7" to MicroG.SEVEN.vendor, "MicroG 8" to MicroG.EIGHT.vendor),
+        title = "MicroG version",
+        description = "The microG-RE on your phone. The patched app only talks to the one you pick here.",
+        required = true,
+    ) { MicroG.of(it) != null }
+
     execute {
+        val microG = pickedMicroG()
         // Found again rather than carried over: patches that ran since may have edited these classes.
-        applyGmsCore(resolveGmsCore())
+        applyGmsCore(resolveGmsCore(microG))
+        writeStub(MICRO_G_TARGET, MICRO_G_VENDOR_STUB, 1, """
+            const-string v0, "${microG.vendor}"
+            return-object v0
+        """)
+        patchLog.info("$PATCH: Google sign-in and push go to ${microG.gmsPackage}.")
         enableCapability("signInFailure")
         enableStatus("gmsCoreSupport")
     }

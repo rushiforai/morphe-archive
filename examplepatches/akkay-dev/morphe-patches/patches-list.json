@@ -1,7 +1,66 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.3",
   "patches": [
+    {
+      "name": "Disable Update Check",
+      "description": "Disables periodic app update checking while keeping filter, DNS, and other background updates intact.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.adguard.android",
+          "name": "AdGuard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#67B279",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.17.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.adguard.android",
+          "name": "AdGuard TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#67B279",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "4.16.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Unlock Lifetime Premium",
       "description": "Unlocks AdGuard Lifetime Premium license status across all features without contacting the license backend.",
@@ -21,14 +80,39 @@
               "version": "4.17.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             },
             {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
-              "minSdk": null,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.adguard.android",
+          "name": "AdGuard TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#67B279",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "4.16.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -46,7 +130,7 @@
           "packageName": "com.paget96.batteryguru",
           "name": "Battery Guru",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#146478",
           "signatures": null,
           "formFactor": "MOBILE",
@@ -55,7 +139,21 @@
               "version": "2.5.1.1",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.5.1.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
               "description": null
             }
           ]

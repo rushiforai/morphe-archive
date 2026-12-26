@@ -1,0 +1,18 @@
+{
+  "patch": "Messenger Approximate Location Only",
+  "package": "com.facebook.orca",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Messenger 348119500 signed manifest inventory, engineering/messenger-591.md"
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Designed Messenger Approximate Location Only from the installed manifest and project resource patch conventions. No previous Messenger patch implementation imported.",
+    "third_party_source_viewed": false
+  },
+  "upstream": []
+}

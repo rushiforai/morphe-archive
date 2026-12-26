@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
 private const val FROM_PACKAGE_NAME = "com.google.android.youtube.tv"
-private const val TO_PACKAGE_NAME = "app.morphe.android.youtube.tv"
+private const val TO_PACKAGE_NAME = "app.tvstream.android.youtube.tv"
 private const val APP_NAME = "YT TV+"
 private const val LAUNCHER = "android.intent.category.LAUNCHER"
 
@@ -20,8 +20,10 @@ private fun Element.isLauncher(): Boolean {
 // Installs the patched app beside the stock YouTube for Android TV instead of replacing it, by
 // renaming its package (and the provider authorities and permissions that are derived from it),
 // and labels it "YT TV+". The manifest-rename approach is the same as the repo's GmsCore support
-// resource patch, but without the GmsCore/microG metadata: YouTube TV signs in with an activation
-// code (tv.youtube.com/start), which needs no Google Play services. A dependency of Skip ads.
+// resource patch, which follows Morphe's GmsCore support patch (GPL-3.0), hard forked from
+// ReVanced. See the NOTICE file. ALL CREDIT FOR THE APPROACH GOES TO MORPHE AND REVANCED.
+// Unlike that patch, this one runs without the GmsCore/microG metadata: YouTube TV signs in with
+// an activation code (tv.youtube.com/start), which needs no Google Play services. A dependency of Skip ads.
 val renamePatch = resourcePatch {
     execute {
         // Text replacements on the raw manifest rename the package and everything derived from it.

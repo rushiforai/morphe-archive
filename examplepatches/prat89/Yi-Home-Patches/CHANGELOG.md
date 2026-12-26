@@ -1,3 +1,15 @@
+## [0.2.3](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.2...v0.2.3) (2026-12-25)
+
+### Bug Fixes
+
+* improve Activity SD playback, recording navigation and header transitions ([274694b](https://github.com/prat89/Yi-Home-Patches/commit/274694b62775652d2cecad02f82c096d92d7b139))
+
+## [0.2.2](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.1...v0.2.2) (2026-12-25)
+
+### Bug Fixes
+
+* improve SD playback seeking, Morphe Settings, PiP and dark mode ([448a350](https://github.com/prat89/Yi-Home-Patches/commit/448a350fafa04df3b06a52df07dd179e8e4e7246))
+
 ## [0.2.1](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.0...v0.2.1) (2026-12-24)
 
 ### Bug Fixes

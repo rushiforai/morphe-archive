@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -451,7 +452,7 @@ class PinnedBarTest {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val classes = StockFixtureCache.classes(apk)
-            val found = findControls(classes)
+            val found = stockControls(classes)
             assertEquals(activeProfile.hooks.getValue(PINNED_BAR), found.getValue(PINNED_BAR).map { it.hookId() }.toSet(), code)
             validateControls(found, setOf(PINNED_BAR))
             val recipe = assertNotNull(pinnedBarRecipe, code)

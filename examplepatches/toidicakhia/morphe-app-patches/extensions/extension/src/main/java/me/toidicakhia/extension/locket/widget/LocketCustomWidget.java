@@ -188,7 +188,14 @@ public final class LocketCustomWidget {
      * {@code com.locket.Locket.Widget}).
      */
     public static void requestWidgetRefresh(Context context) {
-        if (context == null || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
+        if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
+            broadcastWidgetUpdate(context);
+        }
+    }
+
+    /** The broadcast itself, for features that work without the custom widget patch. */
+    static void broadcastWidgetUpdate(Context context) {
+        if (context == null) {
             return;
         }
         try {

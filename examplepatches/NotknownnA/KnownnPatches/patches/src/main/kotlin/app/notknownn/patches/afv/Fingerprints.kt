@@ -3,7 +3,7 @@ package app.notknownn.patches.afv
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 
-// Android File Viewer 5.2 is heavily R8-obfuscated, so classes and methods that are not part
+// Android File Viewer 5.2.1 is heavily R8-obfuscated, so classes and methods that are not part
 // of the PairIP runtime are version-locked. Where a unique literal identifies the class, the
 // class is anchored on the literal and only the method shape pins the target method; the class
 // and field names that remain in the patch code are asserted at patch time.
@@ -53,14 +53,14 @@ object VmInvokeCallerFingerprint : Fingerprint(
 // ============================================================
 
 // yl/x is the subscription state enum (Unknown / Subscribed / NotSubscribed / Pending).
-// "NotSubscribed" occurs only in this enum's <clinit> in 5.2, which anchors the class without
+// "NotSubscribed" occurs only in this enum's <clinit> in 5.2.1, which anchors the class without
 // the obfuscated name. The enum constants a/b/c/d are version-locked and asserted in the patch.
 object SubscriptionStatusEnumFingerprint : Fingerprint(
     strings = listOf("NotSubscribed"),
 )
 
 // wl/j is the billing/subscription manager. "remove_ads_annual" occurs only in this class in
-// 5.2, so the class resolves without its obfuscated name.
+// 5.2.1, so the class resolves without its obfuscated name.
 object BillingManagerClassFingerprint : Fingerprint(
     strings = listOf("remove_ads_annual"),
 )
@@ -91,12 +91,13 @@ object SubscriptionStateHolderFingerprint : Fingerprint(
 // PATCH C - Disable telemetry
 // ============================================================
 
-// ul/a is the FirebaseAnalytics wrapper. "adHoursOld" occurs only in this class in 5.2.
+// ul/a is the FirebaseAnalytics wrapper. "adHoursOld" occurs only in this class in 5.2.1.
 object AnalyticsClassFingerprint : Fingerprint(
     strings = listOf("adHoursOld"),
 )
 
-// ul/a.a(String, String, String, vl/b, Z)V - ad event.
+// ul/a.a(String, String, String, vl/c, Z)V - ad event. The adImplementation enum class was
+// renamed from Lvl/b; to Lvl/c; in 5.2.1.
 object AnalyticsAdEventFingerprint : Fingerprint(
     classFingerprint = AnalyticsClassFingerprint,
     returnType = "V",
@@ -104,7 +105,7 @@ object AnalyticsAdEventFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "Lvl/b;",
+        "Lvl/c;",
         "Z",
     ),
 )
@@ -148,14 +149,18 @@ object AnalyticsSessionFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-// ah/d is the Crashlytics facade. Its "component is not present" literal occurs only here.
-object CrashReporterClassFingerprint : Fingerprint(
-    strings = listOf("FirebaseCrashlytics component is not present."),
-)
-
 // ah/d.b(Throwable)V - the Crashlytics recordException bridge.
+// In 5.2.1 the facade's "component is not present" literal is installed by the PairIP VM (it is
+// not in the static DEX), so the method is anchored structurally instead: the only void method
+// taking a Throwable that schedules a Crashlytics task on Lfh/b and instantiates the La7/m
+// lambda trampoline. ah/d is the same class that was literal-anchored in 5.2.
 object CrashReporterRecordFingerprint : Fingerprint(
-    classFingerprint = CrashReporterClassFingerprint,
     returnType = "V",
     parameters = listOf("Ljava/lang/Throwable;"),
+    // Filters are an ordered sequence: each one must match AFTER the previous one.
+    // In the method the lambda trampoline is instantiated first, then scheduled on Lfh/b.
+    filters = listOf(
+        methodCall(smali = "La7/m;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V"),
+        methodCall(smali = "Lfh/b;->a(Ljava/lang/Runnable;)Lqd/o;"),
+    ),
 )

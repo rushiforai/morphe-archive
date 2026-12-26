@@ -26,11 +26,11 @@ public final class TenorThumbnails {
      */
     public interface Transport {
         /**
-         * The reply, whatever its status; a redirect not followed is the reply. Throws IOException only when there is
+         * The reply, whatever its status; a redirect is never followed. Throws IOException only when there is
          * none, such as a lost connection. A body over {@link #MAX_BODY_BYTES} is Tenor's answer, not a lost
          * connection, so it throws another exception for it, such as IllegalStateException.
          */
-        Http.Reply send(String method, String url, boolean followRedirects) throws IOException;
+        Http.Reply send(String method, String url) throws IOException;
     }
 
     private TenorThumbnails() {}
@@ -50,8 +50,7 @@ public final class TenorThumbnails {
             page = TenorLinks.page(redirect(share, transport));
             if (page == null) throw new IllegalStateException("No Tenor GIF behind " + link);
         }
-        // Not followed: a redirect is Tenor's answer, and the transport checks only the host it is given.
-        Http.Reply reply = transport.send("GET", OEMBED + encode(page), false);
+        Http.Reply reply = transport.send("GET", OEMBED + encode(page));
         if (reply.status != 200) throw new IllegalStateException("Tenor answered " + reply.status + " for " + page);
         String image;
         try {
@@ -63,9 +62,9 @@ public final class TenorThumbnails {
         return image;
     }
 
-    /** Where a share link redirects, read without following it, so the page itself is never loaded. */
+    /** Where a share link redirects, so the page itself is never loaded. */
     private static String redirect(String share, Transport transport) throws IOException {
-        Http.Reply reply = transport.send("HEAD", share, false);
+        Http.Reply reply = transport.send("HEAD", share);
         String location = reply.header("Location");
         if (reply.status / 100 != 3 || location == null) {
             throw new IllegalStateException("Tenor answered " + reply.status + " for " + share);

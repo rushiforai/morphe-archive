@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-21T21:57:35",
-  "description": "## [0.1.8](https://github.com/sunbird-tools/morphe-patches/compare/v0.1.7...v0.1.8) (2026-12-21)\n\n### 🚀 Updated App Support\n\n* bundle the Sunbird 2026.12.21.2130-8e0c24c29 loader ([1319d31](https://github.com/sunbird-tools/morphe-patches/commit/1319d316393e80120235d8db43749a5f159dd0aa))",
-  "download_url": "https://github.com/sunbird-tools/morphe-patches/releases/download/v0.1.8/patches-0.1.8.mpp",
+  "created_at": "2026-12-26T01:37:39",
+  "description": "## [0.1.9](https://github.com/sunbird-tools/morphe-patches/compare/v0.1.8...v0.1.9) (2026-12-26)\n\n### 🚀 Updated App Support\n\n* bundle the Sunbird 2026.12.26.0103-836e0fd0b loader ([b97d16b](https://github.com/sunbird-tools/morphe-patches/commit/b97d16b719e6ee2b3b15c410977a5f5722b4e180))",
+  "download_url": "https://github.com/sunbird-tools/morphe-patches/releases/download/v0.1.9/patches-0.1.9.mpp",
   "signature_download_url": "",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "public_key": "O5jenkPPEogFz8vsQIjy77oTcNbem5jymeq5JXHU/68="
 }

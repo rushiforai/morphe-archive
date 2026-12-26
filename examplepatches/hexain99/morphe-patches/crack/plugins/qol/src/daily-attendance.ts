@@ -48,8 +48,8 @@ function needsVerification(error: unknown): boolean {
   return codes.includes('PASS_VERIFICATION_REQUIRED');
 }
 
-/** Has the shop, when it is open, show the new status and balance. */
-function refreshShop() {
+/** Has the shop, when it is open, show the new status, balance, and products. */
+export function refreshShop() {
   return crackExport<QueryClient>('queryClient')?.invalidateQueries({ queryKey: ['@superChat'] });
 }
 

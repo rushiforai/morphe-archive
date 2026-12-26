@@ -307,6 +307,64 @@ def index_row(index, app_name, package_name, count, labels):
     return f"| {index} | {app_cell} | {count} | {version_cell} | {package_cell} |"
 
 
+# Keep editorial summaries in both languages, keyed by package in display order.
+# New packages get a localized link and patch count until a summary is added.
+HIGHLIGHTS = {
+    "com.zing.zalo": {
+        "en": "Floating **Liquid Glass** navigation bar · Keep recalled messages · Hide read receipts & typing indicator · View online status privately · Peek & Pop chat preview · Bypass conversation protection · Drive backup via microG · Block Feed, Message & Video ads · Original-quality photos · ZCloud, zStyle & call recording · Foldable two-column UI · Custom app icons",
+        "vi": "Thanh điều hướng **Liquid Glass** nổi · Giữ tin nhắn đã thu hồi · Ẩn đã xem & đang nhập · Xem trạng thái online kín đáo · Xem trước tin nhắn kiểu Peek & Pop · Bỏ chặn bảo vệ cuộc trò chuyện · Sao lưu Google Drive qua microG · Chặn quảng cáo Nhật ký, Tin nhắn & Video · Gửi ảnh gốc · ZCloud, zStyle & ghi âm cuộc gọi · Giao diện 2 cột máy gập · Đổi biểu tượng app"
+    },
+    "com.facebook.orca": {
+        "en": "Floating **Liquid Glass** navigation bar · Keep unsent messages · Appear offline · Anonymous Story viewing & Story hold · Hide read receipts & typing indicator · Disable screenshot detection & `FLAG_SECURE` · Original-quality videos · Confirm before calling · Hide ads, Stories tray & Meta AI · External browser with clean links",
+        "vi": "Thanh điều hướng **Liquid Glass** nổi · Giữ tin nhắn đã thu hồi · Chế độ ngoại tuyến (Appear offline) · Xem Story ẩn danh & giữ dừng Story · Ẩn đã xem & đang nhập · Tắt phát hiện chụp màn hình & bỏ `FLAG_SECURE` · Gửi video chất lượng gốc · Xác nhận trước khi gọi · Ẩn quảng cáo, khay Story & Meta AI · Mở link ngoài & xóa tham số theo dõi"
+    },
+    "com.facebook.katana": {
+        "en": "Floating **Liquid Glass** navigation bar · One-tap HD media downloader (Photos, Videos, Reels & Stories) · Bypass Profile Picture Guard & screenshots · Anonymous Story viewing & Story hold · Hide ads, Reels, suggestions & Meta AI · Disable feed auto-refresh · Hide nav tabs · Custom app icon · External browser with tracking cleaner",
+        "vi": "Thanh điều hướng **Liquid Glass** nổi · Tải ảnh/video/Reels/Story HD 1 chạm · Chụp màn hình & vượt khiên bảo vệ ảnh đại diện · Xem Story ẩn danh & giữ dừng Story · Ẩn quảng cáo, Reels, gợi ý & Meta AI · Tắt tự làm mới Bảng tin · Ẩn các tab điều hướng · Đổi biểu tượng app · Mở link ngoài & xóa tham số theo dõi"
+    },
+    "com.locket.Locket": {
+        "en": "Unlock Gold & Pro features · 60s video recording with mic toggle · GLES2 live film filters & offline portrait beauty · Photobooth & **363 WebP frames** + **5 animated themes** · No-crop photo fit · Ghost mode · Keep deleted Lockets · Remove watermarks, ads, telemetry & EXIF metadata",
+        "vi": "Mở khóa Gold & Pro · Quay video 60 giây kèm bật/tắt micro · Bộ lọc film GLES2 trực tiếp & làm đẹp chân dung offline · Photobooth, **363 khung WebP** & **5 chủ đề động** · Ảnh không cắt xén · Chế độ ẩn danh (Ghost mode) · Giữ Locket đã xóa · Xóa watermark, quảng cáo, telemetry & dữ liệu EXIF"
+    },
+    "com.google.android.inputmethod.latin": {
+        "en": "**ColorOS 17** UI & frosted glass theme · Custom clipboard character limit · Signature bypass · Optional package rename",
+        "vi": "Giao diện **ColorOS 17** & kính mờ (Glass) · Tùy chỉnh giới hạn ký tự bộ nhớ tạm · Bỏ qua kiểm tra chữ ký · Đổi tên gói (tùy chọn)"
+    },
+    "com.block.juggle": {
+        "en": "Remove ads · Unlock VIP",
+        "vi": "Xóa quảng cáo · Mở khóa VIP"
+    },
+    "com.xiaomi.smarthome": {
+        "en": "Show Mainland China devices in other regions · Dismiss region warnings · Prevent startup crashes after re-signing",
+        "vi": "Hiển thị thiết bị nội địa Trung Quốc ở các khu vực khác · Ẩn cảnh báo vùng · Tránh tự thoát khi mở ứng dụng đã ký lại"
+    }
+}
+
+
+def update_highlights(readme):
+    order = {pkg: index for index, pkg in enumerate(HIGHLIGHTS)}
+    entries = sorted(sorted_packages, key=lambda e: order.get(e["package"], len(order)))
+    for lang, header in (("en", "| App | Key Features |"), ("vi", "| Ứng dụng | Tính năng chính |")):
+        start = f"<!-- HIGHLIGHTS_{lang.upper()}_START -->"
+        end = f"<!-- HIGHLIGHTS_{lang.upper()}_END -->"
+        if start not in readme and end not in readme:
+            continue
+        if readme.count(start) != 1 or readme.count(end) != 1 or readme.index(start) > readme.index(end):
+            raise ValueError(f"Invalid highlight markers for {lang}")
+        rows = [start, header, "| :--- | :--- |"]
+        for entry in entries:
+            pkg, name = entry["package"], entry["name"]
+            count = len(entry["patches"])
+            label = count_label(count, "patch", "patches") if lang == "en" else f"{count} bản vá"
+            link = f"[{label}](PATCHES.md#{app_anchor(name, pkg)})"
+            summary = HIGHLIGHTS.get(pkg, {}).get(lang)
+            details = f"{markdown_cell(summary)} · {link}" if summary else link
+            rows.append(f"| **{markdown_cell(escape(name))}** | {details} |")
+        rows.append(end)
+        readme = readme[:readme.index(start)] + "\n".join(rows) + readme[readme.index(end) + len(end):]
+    return readme
+
+
 def build_readme_section():
     """Build the compact app index table for the README."""
     lines = [
@@ -400,6 +458,8 @@ readme = readme.replace(
     f"https://morphe.software/add-source?github={repo_full}",
 )
 readme = readme.replace("https://github.com/xyz-user/xyz-patches", f"https://github.com/{repo_full}")
+
+readme = update_highlights(readme)
 
 icons = (
     resolve_icons(

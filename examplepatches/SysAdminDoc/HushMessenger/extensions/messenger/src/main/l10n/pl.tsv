@@ -24,7 +24,7 @@ settings	Ustawienia HushMessenger
 preview_title	Podgląd interfejsu HushMessenger
 preview_notice	Podgląd interfejsu. Te ustawienia nie zmieniają Messengera.
 mounted_build_mismatch	Ta kopia została spatchowana z Messengera %1$d, a Android ma zainstalowaną wersję %2$d. Spatchuj %2$d dla Root Mount, bo inaczej dymki czatu i inne ekrany mogą się zawieszać.
-gmscore_without_microg	Obsługa GmsCore jest wgrana, ale microG-RE nie jest zainstalowany albo jest wyłączony, więc Messenger nie dostaje powiadomień przez usługę push Google. Zainstaluj microG-RE albo spatchuj ponownie bez obsługi GmsCore.
+gmscore_without_microg	Obsługa GmsCore jest wgrana, ale %1$s nie jest zainstalowany albo jest wyłączony, więc Messenger nie dostaje powiadomień przez usługę push Google. Zainstaluj %1$s albo spatchuj ponownie bez obsługi GmsCore.
 open_messenger	Otwórz Messengera
 back	Wstecz
 page_up	Strona w górę
@@ -159,6 +159,9 @@ call_recording_notify	Powiadom o zapisaniu połączenia
 call_recording_notify_help	Powiadomienie z nazwą pliku, gdy nagranie zostanie zapisane. Stuknij je, żeby odtworzyć nagranie, Wyślij w czacie, żeby dodać je do własnego czatu, albo Udostępnij, żeby wysłać je gdzie indziej.
 call_recording_hide_buttons	Ukryj Wstrzymaj i Zatrzymaj podczas nagrywania
 call_recording_hide_buttons_help	Wstrzymaj i Zatrzymaj znikają z ekranu połączenia, gdy połączenie jest nagrywane. Zatrzymaj nagranie z jego powiadomienia albo rozłączając się. Jeśli Messenger nie może pokazywać powiadomień albo odsuniesz to powiadomienie, przyciski wrócą.
+call_recording_video	Nagrywaj też ekran
+call_recording_video_help	Gdy zaczyna się nagrywanie, Android jest też proszony o nagranie ekranu. Jeśli się zgodzisz, połączenie zostanie zapisane jako jeden film z dźwiękiem obu stron, w Movies/Messenger Calls albo w wybranym folderze, zamiast pliku dźwiękowego. Android pyta za każdym razem, a od Androida 14 nic nie może pominąć tego pytania. Jeśli odmówisz albo filmu nie da się utworzyć, dostaniesz plik dźwiękowy jak zwykle. Nagrywa się wszystko, co jest na ekranie, także powiadomienia. Połączenie, które nagrywa się samo, gdy Messenger działa w tle, zapisuje tylko dźwięk.
+call_recording_video_on	Nagrywanie ekranu
 call_recording_saved_channel	Zapisane nagrania połączeń
 call_recording_saved_title	Nagranie połączenia zapisane
 call_recording_share	Udostępnij
@@ -204,7 +207,7 @@ copy_transcript_failed	Nie udało się skopiować transkrypcji
 local_pin_kept	Przypięty na tym telefonie
 local_pin_removed	Odpięty
 pinned_chats_by_activity	Sortuj przypięte czaty według ostatniej wiadomości
-pinned_chats_by_activity_help	Układa przypięte czaty według ich ostatniej wiadomości, od najnowszej, zarówno te, które trzyma Messenger, jak i te przypięte na tym telefonie. Pozostałe czaty zostają na swoim miejscu.
+pinned_chats_by_activity_help	Układa przypięte czaty według ich ostatniej wiadomości, od najnowszej, zarówno te, które trzyma Messenger, jak i te przypięte na tym telefonie. Pozostałe czaty zostają na swoim miejscu. Działa też przy wyłączonej opcji Przypinaj więcej czatów i wtedy układa te, które trzyma Messenger.
 hidden_chats_hide	Ukryj na liście czatów
 hidden_chats_show	Pokaż na liście czatów
 hidden_chats_hidden	Ukryty na Twojej liście czatów
@@ -302,6 +305,85 @@ chat_export_header	Wyeksportowano %1$s z wiadomości zapisanych przez Messengera
 chat_export_cut	W tym pliku zmieściło się tylko %1$d najnowszych wiadomości.
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	Czat
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Dodaj do folderu
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Zmień foldery
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Foldery czatu: %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Nie ma jeszcze folderów. Utwórz folder tutaj albo przytrzymaj czat na liście czatów i stuknij Dodaj do folderu.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Nie ma jeszcze folderów. Nazwij folder poniżej, a ten czat do niego trafi.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Nazwa folderu, np. Rodzina albo Praca
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Nowy folder
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Folder utworzony
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d czat
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d czatów
+# context: chat_folders_count_few, the same line for the numbers Polish counts apart (2 to 4, 22 to 24 and so on), %d
+chat_folders_count_few	%d czaty
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d czat, teraz widoczny na liście czatów
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d czatów, teraz widocznych na liście czatów
+# context: chat_folders_count_shown_few, the same line for the folder the chat list shows now, for the numbers Polish counts apart (2 to 4, 22 to 24 and so on), %d
+chat_folders_count_shown_few	%d czaty, teraz widoczne na liście czatów
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Pokaż
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Pokaż wszystkie czaty
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Czaty
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Czaty w tym folderze. Czat usunięty stąd zostaje w innych folderach.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	W tym folderze nie ma jeszcze czatów. Przytrzymaj czat na liście czatów i stuknij Dodaj do folderu.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Usuń
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Zmień nazwę
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Zmień nazwę folderu
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Usuń
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Usunięto %1$s
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Zapisz
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Anuluj
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Gotowe
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Pokaż na liście czatów
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Wybierz folder albo Wszystkie czaty, żeby znowu widzieć wszystko.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Wszystkie czaty
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (teraz)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Ustawienia HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Widoczny folder: %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Widoczne są wszystkie czaty
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Wpisz nazwę folderu
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Folder o tej nazwie już istnieje
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Nie możesz mieć więcej folderów
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Nie zapisano. Najpierw otwórz listę czatów.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Foldery czatów
+chat_folders.description	Dodaje Dodaj do folderu do menu, które otwierasz przytrzymaniem czatu, żeby układać czaty we własnych folderach, takich jak Rodzina czy Praca. Przytrzymaj logo Messengera u góry listy czatów, żeby pokazać jeden folder, a jego nazwa zajmie miejsce logo, dopóki nie wybierzesz Wszystkie czaty. Foldery zostają na tym telefonie, a wyszukiwanie i powiadomienia dalej obejmują wszystkie czaty. Twórz foldery, zmieniaj ich nazwy i usuwaj je poniżej.
 message_actions_sent	Wysłane wiadomości
 message_actions_got	Otrzymane wiadomości
 message_actions_empty_sent	Przytrzymaj wysłaną wiadomość, a jej opcje pojawią się tutaj.
@@ -771,7 +853,7 @@ message_log_restore_failed	Nie udało się przywrócić dziennika
 message_log_now	Przed chwilą
 message_log_ago	%s temu
 message_log_quiet_chats	Zapisuj czaty bez powiadomień
-message_log_quiet_chats_help	Zapisuje też wiadomości z wyciszonych czatów i czatów, które ograniczyłeś, bez powiadomienia. Ograniczone czaty szyfrowane nic nie wysyłają na telefon, więc te nadal widać tylko wtedy, gdy wyszukasz tę osobę.
+message_log_quiet_chats_help	Zapisuje też wiadomości z wyciszonych czatów i czatów, które ograniczyłeś, bez powiadomienia. Gdy powiadomienia Messengera są wyłączone w ustawieniach Androida, mówi Facebookowi, że są włączone, więc wiadomości dalej docierają na telefon do dziennika, a Android nadal nic nie pokazuje. Ograniczone czaty szyfrowane nic nie wysyłają na telefon, więc te nadal widać tylko wtedy, gdy wyszukasz tę osobę.
 message_log_save_expiring	Zapisuj wiadomości, zanim znikną
 message_log_save_expiring_help	Tuż przed usunięciem wiadomości z dziennika trafia ona do pliku tekstowego w Download/Messenger, jeden plik na miesiąc. Ten plik nie jest zaszyfrowany, więc aplikacje, które mogą czytać Twoje pliki, mogą go przeczytać.
 message_log_search	Szukaj wiadomości i nazw

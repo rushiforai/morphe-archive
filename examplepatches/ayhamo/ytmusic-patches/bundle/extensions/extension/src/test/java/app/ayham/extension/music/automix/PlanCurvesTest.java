@@ -34,10 +34,9 @@ public class PlanCurvesTest {
     public void aLateEntrysCurvesKeepAWhileBIsHeld() {
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 200, 0.9);
         Planner.Settings s = new Planner.Settings();
-        s.version = 2;
-        Planner.Plan base = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0}}}"), 1, 1, false);
-        Planner.Plan p = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0,\"delaySec\":3.2}}}"), 1, 1, false);
-        assertTrue(p.toString(), p.v2 && "blend".equals(p.style) && p.shape == null && p.preset == null);
+        Planner.Plan base = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0}}}"), 1, 1);
+        Planner.Plan p = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0,\"delaySec\":3.2}}}"), 1, 1);
+        assertTrue(p.toString(), "blend".equals(p.style) && p.shape == null && p.preset == null);
         assertEquals(3.2, p.inDelaySec, 0);
         double[][] late = p.curves.out.get("gain"), now = base.curves.out.get("gain");
         // A alone: its own curve with no trim, which a delay past the mix's end gives
@@ -56,7 +55,6 @@ public class PlanCurvesTest {
         p.style = "blend";
         p.durationSec = 16;
         p.barSec = 2;
-        p.swapDb = -26;
         p.rate = rate;
         p.speedOut = 1;
         p.speedIn = speedIn;

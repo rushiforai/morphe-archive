@@ -7,9 +7,7 @@ import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 
 import androidx.annotation.Nullable;
 
-import android.graphics.Matrix;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -49,8 +47,6 @@ public final class NativeCaptionBridge {
     private static long revision;
     private static long outputRevision;
     private static boolean readingCatalog;
-    private static final Matrix nativeToHost = new Matrix();
-    private static final RectF nativeBounds = new RectF();
     private static Applied applied;
     private static NativeTrack publishedCarrier;
 
@@ -161,18 +157,36 @@ public final class NativeCaptionBridge {
         });
     }
 
-    // A committed caption grants this session ownership through cue gaps and PiP transitions.
-    private static long drawnGeneration = -1;
+    // Grants survive ordinary cue gaps on one surface. A new surface needs a real commit.
+    private static long drawnVisit = -1, drawnGeneration = -1;
+    private static int drawnSurface = CaptionPlayer.UNKNOWN;
 
     static void onCaptionDrawn() {
-        drawnGeneration = CaptionRuntimePorts.liveGeneration();
+        if (CaptionPlayer.displayPermitted()) {
+            drawnVisit = CaptionPlayer.ownerEpoch();
+            drawnSurface = CaptionPlayer.state();
+            drawnGeneration = CaptionRuntimePorts.liveGeneration();
+        }
         syncDrawOwnership();
     }
 
     public static void syncDrawOwnership() {
         setOverlayOwnsDraw(CaptionSession.displayAllowed() && CaptionPlayer.maskPermitted()
                 && !communityOwnsDisplay && CaptionRuntimePorts.sessionOwnsDisplay()
+                && drawnVisit == CaptionPlayer.ownerEpoch() && drawnSurface == CaptionPlayer.maskSurface()
                 && drawnGeneration >= 0 && drawnGeneration == CaptionRuntimePorts.liveGeneration());
+    }
+
+    public static String drawState() {
+        int attached = 0, masked = 0;
+        for (var entry : renderers.entrySet()) {
+            View view = entry.getKey();
+            if (view == null || !view.isAttachedToWindow()) continue;
+            attached++;
+            if (entry.getValue().masked && RendererMask.alpha(view) == 0f) masked++;
+        }
+        return ";generation=" + CaptionRuntimePorts.liveGeneration() + ";mask=" + suppressNativeDraw()
+                + ";masked=" + masked + "/" + attached + ";community=" + communityOwnsDisplay;
     }
 
     public static void releaseFailedLayout() {
@@ -182,6 +196,11 @@ public final class NativeCaptionBridge {
     }
 
     static void setOverlayOwnsDraw(boolean ownsDraw) {
+        // PiP temporarily suspends the same Watch surface. Entering a different drawing
+        // surface invalidates the old grant even if it never commits a frame.
+        int surface = CaptionPlayer.state();
+        if (!ownsDraw && (surface == CaptionPlayer.REGULAR || surface == CaptionPlayer.MINIPLAYER))
+            drawnGeneration = -1;
         updateDrawOwnership(ownsDraw, true);
     }
 
@@ -272,33 +291,6 @@ public final class NativeCaptionBridge {
                     active.getMeasuredWidth(), active.getMeasuredHeight(), percent, metrics);
         return app.yydarlinker.aicaptions.overlay.SubtitleStyleMetrics.officialSizePx(
                 video.width(), video.height(), percent, metrics);
-    }
-
-    /** Projects a bounded caption window observed for the current player visit. */
-    public static float nativeCaptionCenter(View host, Rect video) {
-        if (selection() == null || CaptionSession.video().isEmpty()
-                || host == null || !host.isAttachedToWindow()) return Float.NaN;
-        float center = Float.NaN;
-        long epoch = CaptionPlayer.ownerEpoch();
-        for (var entry : renderers.entrySet()) {
-            View view = entry.getKey();
-            RendererMask mask = entry.getValue();
-            if (view == null || mask.epoch != epoch || !CaptionSession.video().equals(mask.video)
-                    || !view.isAttachedToWindow() || !view.isShown() || !view.isLaidOut()
-                    || view.isLayoutRequested() || view.getRootView() != host.getRootView()) continue;
-            nativeToHost.reset();
-            view.transformMatrixToGlobal(nativeToHost);
-            host.transformMatrixToLocal(nativeToHost);
-            nativeBounds.set(0, 0, view.getWidth(), view.getHeight());
-            nativeToHost.mapRect(nativeBounds);
-            nativeBounds.offset(host.getScrollX(), host.getScrollY());
-            if (nativeBounds.height() <= 0 || nativeBounds.height() > video.height() / 2f
-                    || nativeBounds.width() <= 0 || !video.contains((int) nativeBounds.centerX(),
-                            (int) nativeBounds.centerY())) continue;
-            if (Float.isFinite(center)) return Float.NaN;
-            center = nativeBounds.centerY();
-        }
-        return center;
     }
 
     /**

@@ -65,21 +65,29 @@ val modernizeResourcesPatch = resourcePatch(
             // port: min 14 / target 34). The target bump is also what lets
             // the app install at all on current Android, which refuses
             // packages targeting below SDK 24.
-            val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as Element
-            usesSdk.setAttribute("android:minSdkVersion", "14")
-            usesSdk.setAttribute("android:targetSdkVersion", "34")
+            val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as? Element
+                ?: throw PatchException("No uses-sdk element in AndroidManifest.xml")
 
-            // Remove the two ad-era permissions.
-            val permissions = document.getElementsByTagName("uses-permission")
-            val toRemove = (0 until permissions.length)
-                .map { permissions.item(it) as Element }
-                .filter {
-                    it.getAttribute("android:name") in
-                        setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
-                }
-            toRemove.forEach { it.parentNode?.removeChild(it) }
-
-            val application = document.getElementsByTagName("application").item(0) as Element
+            // Remove the two ad-era permissions, under either tag form.
+            // Both must be present in stock; a missing one means the
+            // manifest shape changed and removal would silently no-op.
+            val deadPermissions = setOf(
+                "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+            )
+            val toRemove = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+                val permissions = document.getElementsByTagName(tag)
+                (0 until permissions.length)
+                    .map { permissions.item(it) as Element }
+                    .filter { it.getAttribute("android:name") in deadPermissions }
+            }
+            val removedNames = toRemove.map { it.getAttribute("android:name") }.toSet()
+            if (removedNames != deadPermissions) {
+                throw PatchException(
+                    "Expected permissions $deadPermissions in the manifest, found $removedNames"
+                )
+            }
+            val application = document.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("No application element in AndroidManifest.xml")
             // The port points the icon at @mipmap/ic_launcher, but this app's
             // resource table has no mipmap type and the resource coder cannot
             // resolve a reference into a type that does not exist in the
@@ -87,7 +95,6 @@ val modernizeResourcesPatch = resourcePatch(
             // existing drawable type (@drawable/ic_launcher resolves to the
             // new anydpi-v26 adaptive XML on API 26+, PNGs below it) and the
             // manifest points there instead. Same icon on device.
-            application.setAttribute("android:icon", "@drawable/ic_launcher")
             // No android:roundIcon: the port sets it, but the resource coder
             // cannot encode that API-25 attribute name into this app. Without
             // it the launcher falls back to android:icon (the same adaptive
@@ -103,7 +110,30 @@ val modernizeResourcesPatch = resourcePatch(
             val splashChildren = (0 until splash.childNodes.length).map { splash.childNodes.item(it) }
             val launcherFilter = splashChildren.firstOrNull { it.nodeName == "intent-filter" }
                 ?: throw PatchException("SplashScreen has no intent-filter to move")
+            // The splash activity must exist exactly once to be removed
+            // (a duplicate would survive the removal below), the game
+            // activity to receive the launcher filter, and the AdActivity
+            // to be removed; any missing or duplicated means the manifest
+            // shape changed.
+            listOf(
+                "com.dotgears.flappy.SplashScreen",
+                "com.dotgears.GameActivity",
+                "com.google.ads.AdActivity",
+            ).forEach { name ->
+                val count = activityList.count { it.getAttribute("android:name") == name }
+                if (count != 1) {
+                    throw PatchException("Expected one $name activity in the manifest, found $count")
+                }
+            }
 
+            // Every anchor above has passed; only now mutate, so a
+            // failed check leaves the manifest untouched.
+            usesSdk.setAttribute("android:minSdkVersion", "14")
+            usesSdk.setAttribute("android:targetSdkVersion", "34")
+            toRemove.forEach { it.parentNode?.removeChild(it) }
+            application.setAttribute("android:icon", "@drawable/ic_launcher")
+
+            var launcherMoved = false
             activityList.forEach { activity ->
                 when (activity.getAttribute("android:name")) {
                     "com.dotgears.flappy.SplashScreen", "com.google.ads.AdActivity" ->
@@ -121,8 +151,12 @@ val modernizeResourcesPatch = resourcePatch(
                         // into this app. The port's shortEdges mode is set at
                         // runtime by the onCreate window block instead.
                         activity.appendChild(launcherFilter.cloneNode(true))
+                        launcherMoved = true
                     }
                 }
+            }
+            if (!launcherMoved) {
+                throw PatchException("Launcher intent-filter was not moved to GameActivity")
             }
         }
 
@@ -137,10 +171,22 @@ val modernizeResourcesPatch = resourcePatch(
                 .map { styles.item(it) as Element }
                 .firstOrNull { it.getAttribute("name") == "AppTheme" }
                 ?: throw PatchException("AppTheme style not found")
-            val item = document.createElement("item")
-            item.setAttribute("name", "android:windowFullscreen")
-            item.textContent = "true"
-            appTheme.appendChild(item)
+            // Update in place if a future build already sets it; appending a
+            // duplicate item would leave the effective value ambiguous.
+            // Update every duplicate, so no stale entry can win.
+            val items = appTheme.getElementsByTagName("item")
+            val matches = (0 until items.length)
+                .map { items.item(it) as Element }
+                .filter { it.getAttribute("name") == "android:windowFullscreen" }
+            if (matches.isEmpty()) {
+                document.createElement("item").also {
+                    it.setAttribute("name", "android:windowFullscreen")
+                    it.textContent = "true"
+                    appTheme.appendChild(it)
+                }
+            } else {
+                matches.forEach { it.textContent = "true" }
+            }
         }
 
         // Colors: drop the Google sign-in palette, add the adaptive icon background.
@@ -151,15 +197,20 @@ val modernizeResourcesPatch = resourcePatch(
                 .filter { it.getAttribute("name").startsWith("common_signin") }
                 .forEach { it.parentNode?.removeChild(it) }
             // Update in place if a future build already defines the color;
-            // appending a duplicate would fail resource encoding.
-            val background = (0 until colors.length)
+            // appending a duplicate would fail resource encoding. Update
+            // every duplicate, so no stale entry can win.
+            val backgrounds = (0 until colors.length)
                 .map { colors.item(it) as Element }
-                .firstOrNull { it.getAttribute("name") == "ic_launcher_background" }
-                ?: document.createElement("color").also {
-                    it.setAttribute("name", "ic_launcher_background")
-                    document.documentElement.appendChild(it)
+                .filter { it.getAttribute("name") == "ic_launcher_background" }
+                .ifEmpty {
+                    listOf(
+                        document.createElement("color").also {
+                            it.setAttribute("name", "ic_launcher_background")
+                            document.documentElement.appendChild(it)
+                        }
+                    )
                 }
-            background.textContent = "#ff4ec0ca"
+            backgrounds.forEach { it.textContent = "#ff4ec0ca" }
         }
 
         // Strings: drop the sign-in button texts (default values and every locale).

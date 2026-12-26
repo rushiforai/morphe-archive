@@ -95,6 +95,7 @@ public final class TdtuWidgetConfigActivity extends Activity {
     private ScheduleSnapshot shown;
 
     private PreviewStage stage;
+    private TextView previewStatus;
     private SegmentedListContainer appearance;
     private SegmentedListContainer content;
     /** All rows of each list in order, also those not shown now. */
@@ -191,6 +192,7 @@ public final class TdtuWidgetConfigActivity extends Activity {
         if (shown == null) {
             return;
         }
+        previewStatus.setText(TdtuM3eStrings.get(shown == own ? "widget_preview" : "widget_sample_preview"));
         stage.widget.removeAllViews();
         stage.widget.addView(TdtuWidgetRenderer.render(this, kind, widgetId, options, shown,
                 stage.widthDp, stage.heightDp, true).apply(this, stage.widget));
@@ -258,7 +260,13 @@ public final class TdtuWidgetConfigActivity extends Activity {
                 ? TdtuWidgets.landscapeSize(this, kind, widgetId)
                 : TdtuWidgets.portraitSize(this, kind, widgetId);
         stage = new PreviewStage(this, size[0], size[1]);
-        stage.setContentDescription(TdtuM3eStrings.get(kind.nameKey));
+        previewStatus = M3eTypography.text(this, TdtuM3eStrings.get("loading"), Role.LABEL_MEDIUM, scheme.onSurface);
+        previewStatus.setGravity(Gravity.CENTER);
+        previewStatus.setPadding(dp(16), dp(6), dp(16), dp(6));
+        previewStatus.setBackground(M3eShapes.pill(scheme.surfaceContainerHigh));
+        previewStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        FrameLayout.LayoutParams statusLp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        stage.addView(previewStatus, statusLp);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setId(android.R.id.list); // With an id it restores its position after a rotation.
@@ -352,7 +360,7 @@ public final class TdtuWidgetConfigActivity extends Activity {
                     v -> options.style = v);
             dayLabelsRow = addChoice(appearance, Icon.CALENDAR, "widget_labels",
                     TdtuWidgetOptions.DAY_LABELS, options.dayLabels, v -> options.dayLabels = v);
-            invertRow = addSwitch(appearance, Icon.SUN, "widget_invert", options.invertText,
+            invertRow = addSwitch(appearance, Icon.SUN, "widget_invert_appearance", options.invertText,
                     v -> options.invertText = v);
         }
         if (rows) {
@@ -432,7 +440,7 @@ public final class TdtuWidgetConfigActivity extends Activity {
     private View addChoice(
             SegmentedListContainer list, Icon icon, String key, String[] values, String initial, OnValue onValue
     ) {
-        View row = buildValueRow(icon, key, TdtuM3eStrings.get(key + "_" + initial), false);
+        View row = buildValueRow(icon, key, TdtuM3eStrings.get(key + "_" + initial), true);
         String[] current = {initial};
         list.addRow(row, v -> {
             List<SheetOption> choices = new ArrayList<>();
@@ -607,8 +615,10 @@ public final class TdtuWidgetConfigActivity extends Activity {
 
     private void openTargetSheet() {
         List<SheetOption> choices = new ArrayList<>();
-        choices.add(new SheetOption(NEXT_EVENT, TdtuM3eStrings.get("widget_target_next"), null));
-        for (Map.Entry<String, String> course : upcomingCourses().entrySet()) {
+        Map<String, String> courses = upcomingCourses();
+        choices.add(new SheetOption(NEXT_EVENT, TdtuM3eStrings.get("widget_target_next"), courses.isEmpty()
+                ? TdtuM3eStrings.get(own == null ? "loading" : "widget_no_targets") : null));
+        for (Map.Entry<String, String> course : courses.entrySet()) {
             choices.add(new SheetOption(course.getKey(), course.getValue(), course.getKey()));
         }
         openSheet("widget_target", choices, options.target.isEmpty() ? NEXT_EVENT : options.target, picked -> {
@@ -681,7 +691,11 @@ public final class TdtuWidgetConfigActivity extends Activity {
             boolean fill = MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY;
             int maxHeight = fill ? room : Math.min(M3eComponents.dp(getContext(), 280), room * 45 / 100);
             int paddingX = getPaddingLeft() + getPaddingRight();
-            int paddingY = getPaddingTop() + getPaddingBottom();
+            View status = getChildAt(1);
+            measureChild(status, widthSpec, heightSpec);
+            int labelSpace = status.getMeasuredHeight() + M3eComponents.dp(getContext(), 8);
+            widget.setTranslationY(labelSpace / 2f);
+            int paddingY = getPaddingTop() + getPaddingBottom() + labelSpace;
             ViewGroup.LayoutParams size = widget.getLayoutParams();
             float scale = Math.max(0f, Math.min(1f, Math.min(
                     (MeasureSpec.getSize(widthSpec) - paddingX) / (float) size.width,

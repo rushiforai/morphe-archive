@@ -41,12 +41,6 @@ val weatherMasterBroadcastPatch = patch(
             manifest.allowPackageVisibility(NIAGARA_PACKAGE)
         }
 
-        // DIAGNOSTICS: log why and when the update worker reports a failure.
-        UpdateFailedNotificationFingerprint.method.addInstructions(
-            0,
-            "invoke-static { p1, p2 }, $EXTENSION->onUpdateFailed(Ljava/lang/String;Landroid/content/Context;)V"
-        )
-
         // Runs for every refresh of the default location. The extension builds the payload
         // off the calling thread and never throws.
         WidgetUpdateFingerprint.method.addInstructions(

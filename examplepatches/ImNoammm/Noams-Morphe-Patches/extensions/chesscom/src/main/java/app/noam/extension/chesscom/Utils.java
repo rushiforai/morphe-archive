@@ -143,7 +143,7 @@ public final class Utils {
             try {
                 Recolor.onActivityCreated(activity);
             } catch (Throwable throwable) {
-                logError("Recolouring failed", throwable);
+                logError("Recoloring failed", throwable);
             }
         }
 

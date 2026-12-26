@@ -136,10 +136,12 @@ public class SettingsBackupTest {
      * static that loads Settings here would load it before the rule sets a context, and that
      * poisons the sandbox for every class after this one (SettingsContextRule).
      */
-    private static final Map<String, String> STAYS_OUT = Collections.singletonMap(
+    private static final Map<String, String> STAYS_OUT = Map.of(
             "hushpinterest_check_releases",
             "It puts the phone online. A shared settings file mustn't opt this phone into a release "
-                    + "check, so it's switched on from the phone's own screen.");
+                    + "check, so it's switched on from the phone's own screen.",
+            "hushpinterest_keep_backup",
+            "It's on only where a backup file was picked on this phone, and an import brings none.");
 
     /**
      * Text settings anywhere in the extension that stay out of a settings file, each with the
@@ -162,6 +164,8 @@ public class SettingsBackupTest {
                 + "files, kept under board ids of the account signed in here.");
         out.put("hushpinterest_opening_board", "Names a board on the account signed in here, so it stays out of "
                 + "exported settings files.");
+        out.put("hushpinterest_backup_file", granted);
+        out.put("hushpinterest_backup_written", "What was last written to that file, which goes with it.");
         String release = "What this phone's own release check last found online, which only the check writes.";
         out.put("hushpinterest_release_result", release);
         out.put("hushpinterest_release_newest", release);
@@ -186,6 +190,7 @@ public class SettingsBackupTest {
     private static final String EXPORT_ROW = "action_export_settings";
     private static final String IMPORT_ROW = "action_import_settings";
     private static final String UNDO_ROW = "action_undo_import";
+    private static final String BACKUP_ROW = "hushpinterest_keep_backup";
     /** The app behind every file the tests pick. */
     private static final String AUTHORITY = "settings-test";
 
@@ -212,8 +217,12 @@ public class SettingsBackupTest {
         ShadowLooper.idleMainLooper();
         for (BooleanSetting setting : SettingsBackup.ALLOWLIST) setting.resetToDefault();
         for (StringSetting setting : SettingsBackup.TEXTS) setting.resetToDefault();
-        // The release check stays out of every file, so the list above doesn't reach it.
+        // These stay out of every file, so the list above doesn't reach them.
         Settings.CHECK_FOR_RELEASES.resetToDefault();
+        Settings.KEEP_BACKUP.resetToDefault();
+        BackupFile.forget();
+        ReleaseCheck.versionForTests = null;
+        ReleaseCheck.pinterestForTests = null;
         BaseSettings.PAUSED.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         BaseSettings.DEBUG_LOG_FILTERS.resetToDefault();
@@ -294,22 +303,23 @@ public class SettingsBackupTest {
                 Collections.emptyList(), notSwitches);
         assertEquals(Arrays.asList(AiPins.LABEL, SeenPins.FOR, SeenPins.KEEP, LandingTab.TAB, PostedDate.SIZE_SHOWS,
                 PinPageArrows.PREVIOUS_SPOT, PinPageArrows.NEXT_SPOT, LoadAhead.PINS_AHEAD, SaveSound.VOLUME, SaveSound.STREAM,
-                BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE), SettingsBackup.CHOICES);
+                BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE,
+                LongPressMenuSetting.PICKED), SettingsBackup.CHOICES);
         List<StringSetting> texts = new ArrayList<>(Arrays.asList(Settings.MUTED_WORDS,
                 SaveButtonColorSetting.SAVE_BUTTON_COLOR, SaveButtonColorSetting.NAV_BADGE_COLOR));
         texts.addAll(SettingsBackup.CHOICES);
         assertEquals(texts, SettingsBackup.TEXTS);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_AI_PINS, Settings.HIDE_AI_SELF_DESCRIBED, Settings.AI_LABEL_FIRST, Settings.BLUR_AI_PINS,
                         Settings.HIDE_SHOPPING, Settings.HIDE_PAID_LINKS, Settings.HIDE_VIDEO_PINS, Settings.HIDE_SAVED_PINS, Settings.HIDE_SAVED_PINS_ELSEWHERE, Settings.HIDE_SEEN_PINS, Settings.HIDE_SEEN_PINS_SEARCH, Settings.HIDE_HOME_SUGGESTIONS, Settings.HIDE_REFINE_SEARCH, Settings.HIDE_BLOCKED_PEOPLE, Settings.BOARDS_OPEN_ON_SAVES, Settings.BLUR_MUTED_PINS, Settings.BLUR_BLOCKED_PINS, Settings.KEEP_HOME_FEED, Settings.BACK_LEAVES_HOME, Settings.HIDE_REFRESH_PILL, Settings.DISABLE_ANALYTICS, Settings.STRIP_LINK_TRACKING, Settings.PLAIN_PIN_LINKS,
-                        Settings.HIDE_ADVERTISING_ID, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
-                        Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_DELETE, Settings.LONG_PRESS_STAYS,
+                        Settings.HIDE_ADVERTISING_ID, Settings.HIDE_RECENTS_PREVIEW, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
+                        Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.BOARD_FOLDERS, Settings.SHUFFLE_BOARDS, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_DELETE, Settings.LONG_PRESS_STAYS,
                         Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
-                        Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE, Settings.LONG_PRESS_LIST,
+                        Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE,
                         Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
-                        Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_SEARCH_HISTORY,
+                        Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_AI_TIPS, Settings.HIDE_SEARCH_HISTORY,
                         Settings.BLANK_SEARCH_PAGE, Settings.HIDE_SEARCH_SUGGESTIONS,
                         Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH, Settings.HIDE_HEADER_BUTTONS,
-                        Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
+                        Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_BAR_TOP, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
                         Settings.MESSAGES_TAB,
                         Settings.BLACK_BOTTOM_BAR, Settings.BLACK_GESTURE_STRIP, Settings.BLACK_COMMENTS,
                         Settings.BLACK_PIN_MENU, Settings.BLACK_SAVE_SHEET, Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS, Settings.TRANSPARENT_GESTURE_BAR,
@@ -322,8 +332,8 @@ public class SettingsBackupTest {
                         Settings.HIDE_PIN_MENU_COLLAGE, Settings.HIDE_PIN_MENU_VISUAL_SEARCH,
                         Settings.HIDE_PIN_MENU_PIN_BOOST, Settings.HIDE_PIN_MENU_ROWS, Settings.HIDE_COMMENTS, Settings.HIDE_SUGGESTED_REPLIES, Settings.HIDE_COMMENT_PREVIEWS,
                         Settings.HIDE_TOPIC_SUGGESTIONS,
-                        Settings.HIDE_INBOX_UPDATES, Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT, Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT, Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS, Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES,
-                        Settings.SHOW_POSTED_DATE, Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
+                        Settings.HIDE_INBOX_UPDATES, Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT, Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.HIDE_HOLIDAY_ANIMATION, Settings.CUSTOM_FONT, Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS, Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES,
+                        Settings.SHOW_POSTED_DATE, Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_SEARCH, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
                         Settings.NO_PIN_VIDEO_AUTOPLAY, Settings.START_PIN_VIDEOS_MUTED, Settings.PINCH_TO_ZOOM_ONLY,
                         Settings.DISABLE_UPDATE_NAG, Settings.FIX_PUSH_NOTIFICATIONS),
                 SettingsBackup.ALLOWLIST);
@@ -1082,6 +1092,27 @@ public class SettingsBackupTest {
         assertFalse(Settings.EXTERNAL_BROWSER.savedValue());
     }
 
+    /**
+     * Custom font and Custom splash logo have no hook told apart, and the import preview said their
+     * patches weren't in builds that carry them. The holiday switch (#75) is there with its own hook.
+     */
+    @Test
+    public void wholePatchesInTheBuildAreNotNamedAsMissing() throws Exception {
+        String unavailable = "Your choice is saved, but this build doesn't include the patch for it.";
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(Settings.CUSTOM_SPLASH_LOGO, true,
+                Settings.HIDE_HOLIDAY_ANIMATION, true, Settings.CUSTOM_FONT, true));
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.CUSTOM_SPLASH_LOGO, PatchFamily.CUSTOM_FONT);
+        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.HOLIDAY_LAUNCH);
+        String complete = SettingsBackupPreference.previewMessage(snapshot);
+        assertTrue(complete, complete.contains("Hide holiday animation (Off to On)"));
+        assertFalse(complete, complete.contains(unavailable));
+
+        PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
+        String withoutTheCheck = SettingsBackupPreference.previewMessage(snapshot);
+        assertTrue(withoutTheCheck, withoutTheCheck.contains("Hide holiday animation (Off to On)\n" + unavailable));
+        assertEquals(withoutTheCheck, withoutTheCheck.indexOf(unavailable), withoutTheCheck.lastIndexOf(unavailable));
+    }
+
     @Test
     public void namedReviewUsesEachCatalogForNamesValuesAndUnavailableChoices() throws Exception {
         PatchFamily.inBuildForTests = Collections.emptySet();
@@ -1585,6 +1616,7 @@ public class SettingsBackupTest {
         picked.put(BoardTabCovers.DIMMING, BoardTabCovers.LIGHT);
         picked.put(PinMenuRows.PICKED, "reason,share,download_pin");
         picked.put(BoardSheet.SIZE, BoardSheet.SIZES[1]);
+        picked.put(LongPressMenuSetting.PICKED, LongPressMenuSetting.ROUND);
         return picked;
     }
 
@@ -1710,11 +1742,14 @@ public class SettingsBackupTest {
         wrong.put(BoardTabCovers.DIMMING, new String[]{"dark", "50%"});
         wrong.put(PinMenuRows.PICKED, new String[]{"share,not_a_row", "reason;share"});
         wrong.put(BoardSheet.SIZE, new String[]{"half", ""});
+        wrong.put(LongPressMenuSetting.PICKED, new String[]{"List", "true", ""});
         assertEquals(SettingsBackup.CHOICES, new ArrayList<>(wrong.keySet()));
         for (Map.Entry<StringSetting, String[]> choice : wrong.entrySet()) {
             List<Object> values = new ArrayList<>(Arrays.asList(choice.getValue()));
-            values.addAll(Arrays.asList(true, 3, JSONObject.NULL, new JSONArray().put(choice.getKey().defaultValue),
+            values.addAll(Arrays.asList(3, JSONObject.NULL, new JSONArray().put(choice.getKey().defaultValue),
                     new JSONObject()));
+            // The long-press menu was a switch once, so true and false still read there.
+            if (choice.getKey() != LongPressMenuSetting.PICKED) values.add(true);
             for (Object value : values) {
                 assertEquals(choice.getKey().key + " = " + value, SettingsBackup.Reason.VALUE,
                         reasonFor(fileWith(Settings.HIDE_ADS, false, choice.getKey(), value)));
@@ -1736,6 +1771,20 @@ public class SettingsBackupTest {
         SettingsBackup.apply(SettingsBackup.parse(fileWith(SeenPins.KEEP, SeenPins.UNLIMITED, PinMenuRows.PICKED, "")));
         assertEquals(SeenPins.UNLIMITED, SeenPins.KEEP.savedValue());
         assertEquals("", PinMenuRows.PICKED.savedValue());
+    }
+
+    /** A file from when the long-press menu was a switch: on meant the list, off Pinterest's own pick. */
+    @Test
+    public void aFilesLongPressListSwitchReadsAsTheMenuItMeant() throws Exception {
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        SettingsBackup.Snapshot on = SettingsBackup.parse(fileWith(LongPressMenuSetting.PICKED, true));
+        assertEquals(0, on.unknown);
+        assertEquals("1 choice will change.\n\nLong-press menu (Pinterest's choice to List of buttons)",
+                SettingsBackupPreference.previewMessage(on));
+        SettingsBackup.apply(on);
+        assertEquals(LongPressMenuSetting.LIST, LongPressMenuSetting.PICKED.savedValue());
+        SettingsBackup.apply(SettingsBackup.parse(fileWith(LongPressMenuSetting.PICKED, false)));
+        assertEquals(LongPressMenuSetting.OWN, LongPressMenuSetting.PICKED.savedValue());
     }
 
     /**
@@ -1998,6 +2047,8 @@ public class SettingsBackupTest {
     @Config(sdk = {29, 30, 33, 36})
     public void exportWritesTheFileThroughTheSystemPicker() throws Exception {
         Settings.HIDE_ADS.save(false);
+        ReleaseCheck.versionForTests = "0.7.0";
+        ReleaseCheck.pinterestForTests = "14.47.0";
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
             HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
@@ -2007,7 +2058,8 @@ public class SettingsBackupTest {
             assertEquals("application/json", started.intent.getType());
             assertTrue(started.intent.hasCategory(Intent.CATEGORY_OPENABLE));
             String name = started.intent.getStringExtra(Intent.EXTRA_TITLE);
-            assertTrue("the picker would suggest " + name, name.matches("hushpinterest-settings-\\d{8}-\\d{6}\\.json"));
+            assertTrue("the picker would suggest " + name, name.matches(
+                    "hushpinterest-settings-0\\.7\\.0-pinterest-14\\.47\\.0-\\d{8}-\\d{6}\\.json"));
 
             Uri uri = SettingsFileProvider.put(AUTHORITY, "export.json", new byte[0]);
             shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
@@ -2607,6 +2659,81 @@ public class SettingsBackupTest {
             export(activity, page, SettingsFileProvider.put(AUTHORITY, "next.json", new byte[0]));
             assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
         }
+    }
+
+    // ---- Keep a backup file --------------------------------------------------------------------
+
+    @Test
+    public void aFilePickedOnceIsWrittenAgainAfterEachChangeAndImportsLikeAnExport() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            Uri uri = keepBackup(activity, page);
+            assertEquals("Backup file saved. It updates when you change a setting.", ShadowToast.getTextOfLatestToast());
+            assertTrue(((SwitchPreference) page.findPreference(BACKUP_ROW)).isChecked());
+            assertEquals(SettingsBackup.create(), textOf(uri));
+
+            boolean ads = Settings.HIDE_ADS.savedValue();
+            Settings.HIDE_ADS.save(!ads);
+            settleAfter(BackupFile.SETTLE_MS);
+            assertEquals(!ads, SettingsBackup.parse(textOf(uri)).values.get(Settings.HIDE_ADS));
+            assertEquals("a later write says nothing", 1, ShadowToast.shownToastCount());
+
+            // The process ended before the next change was written, so the next start catches up.
+            Settings.HIDE_ADS.save(ads);
+            BackupFile.forgetTheWaitForTests();
+            BackupFile.onPinterestStart();
+            settleAfter(BackupFile.SETTLE_MS);
+            assertEquals(ads, SettingsBackup.parse(textOf(uri)).values.get(Settings.HIDE_ADS));
+        }
+    }
+
+    @Test
+    public void aBackupFileThatCantBeWrittenTurnsItsSwitchOffAndSaysSoOnce() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            keepBackup(activity, page);
+            ShadowToast.reset();
+
+            SettingsFileProvider.writeFailure = new SecurityException("The file is gone");
+            Settings.HIDE_ADS.save(!Settings.HIDE_ADS.savedValue());
+            settleAfter(BackupFile.SETTLE_MS);
+            assertTrue("one failure gets another try", Settings.KEEP_BACKUP.savedValue());
+            settleAfter(BackupFile.RETRY_MS);
+            assertFalse(Settings.KEEP_BACKUP.savedValue());
+            assertFalse(((SwitchPreference) page.findPreference(BACKUP_ROW)).isChecked());
+            assertEquals("Couldn't update the backup file, so Keep a backup file is off.", ShadowToast.getTextOfLatestToast());
+            assertEquals("the grant is handed back", Collections.emptyList(),
+                    activity.getContentResolver().getPersistedUriPermissions());
+
+            Settings.HIDE_ADS.save(!Settings.HIDE_ADS.savedValue());
+            settleAfter(BackupFile.SETTLE_MS + BackupFile.RETRY_MS);
+            assertEquals("said once", 1, ShadowToast.shownToastCount());
+        }
+    }
+
+    /** Turns Keep a backup file on through its row, the picker and the file it answers with. */
+    private static Uri keepBackup(Activity activity, HushPinterestPreferenceFragment page) throws Exception {
+        SwitchPreference row = (SwitchPreference) page.findPreference(BACKUP_ROW);
+        assertFalse("it's on only once a file is picked", row.getOnPreferenceChangeListener().onPreferenceChange(row, true));
+        ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+        assertNotNull("no picker opened", started);
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, started.intent.getAction());
+        assertEquals(BackupFile.PICK, started.requestCode);
+        Uri uri = SettingsFileProvider.put(AUTHORITY, "kept.json", new byte[0]);
+        shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+        settle();
+        return uri;
+    }
+
+    private static String textOf(Uri uri) throws Exception {
+        return new String(SettingsFileProvider.get(uri), StandardCharsets.UTF_8);
+    }
+
+    private static void settleAfter(long milliseconds) throws Exception {
+        ShadowLooper.idleMainLooper(milliseconds, TimeUnit.MILLISECONDS);
+        settle();
     }
 
     // ---- Helpers -------------------------------------------------------------------------------

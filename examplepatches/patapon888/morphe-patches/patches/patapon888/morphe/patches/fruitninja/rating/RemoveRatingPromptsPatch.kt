@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.rating
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.RET
@@ -8,7 +8,7 @@ import patapon888.morphe.patches.fruitninja.native.arm64OnlyPatch
 import patapon888.morphe.patches.fruitninja.native.patchGameLibrary
 
 @Suppress("unused")
-val removeRatingPromptsPatch = resourcePatch(
+val removeRatingPromptsPatch = patch(
     name = "Remove rating prompts",
     description = "Removes the \"rate this app\" and review pop-ups. Only the arm64-v8a library is kept."
 ) {

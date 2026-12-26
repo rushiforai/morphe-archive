@@ -203,10 +203,6 @@ public final class Pick {
         return ordered.size() > max ? new ArrayList<>(ordered.subList(0, max)) : ordered;
     }
 
-    public static Choice rowsToOpen(List<?> raws, TrackMatcher.Target target) {
-        return rowsToOpen(raws, target, 5, false);
-    }
-
     private static boolean near(Row r, Double song) {
         return r.durationSec != null && song != null && Math.abs(r.durationSec - song) <= PREFER_SEC;
     }

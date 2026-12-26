@@ -154,7 +154,7 @@ Measure `xMax - advance` over the letters of any font before adding it, and mark
   tablet mode hides whole categories there. *Base font size*, Sync's own row, was moved into it
   with its key unchanged.
 
-**A style can hold the app font** (`StyleLocks`; Expressive holds it at Google Sans while *Use the
+**A style can hold the app font** (`StyleLocks`; Expressive holds it at Google Sans Flex while *Use the
 style's choices* is on). While it does, every number is drawn in the style's family: Sync's own
 numbers already follow the app font, and a family picked for one part (`card_font_title` and the
 rest, 1000 and up), the earlier build's 100 to 109, and Sync's Slab, Condensed, and Mono are all
@@ -181,6 +181,12 @@ as `<key>-OFL.txt`, copied into the app with the font.
 "Lora", so it ships unmodified, and `normalize_fonts.py` reads each font's license and skips any
 font whose family name is reserved. Lexend's reserved name is "RevReading Lexend", not "Lexend",
 so Lexend is scaled. Check the copyright line of every license for `with Reserved Font Name`.
+
+**A font's name can be restricted by a trademark instead.** Google Sans Flex reserves no name in
+its license, but its `TRADEMARKS.md` lets "Google Sans Flex" name only the font as published, so it
+ships unmodified too: `normalize_fonts.py` lists it in `AS_PUBLISHED`. Read a font's
+`TRADEMARKS.md` as well as its license. It measured 0.993 of Roboto's size, so leaving it as
+published costs nothing there; its lines are about 6% taller.
 
 Each family is credited in the *Licenses* part of the README.
 

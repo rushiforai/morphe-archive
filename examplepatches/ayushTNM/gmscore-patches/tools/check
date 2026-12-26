@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Builds the bundle, patches three selections and checks the results.
+#   tools/check OUT [quick]
+# APK is one of the supported releases. OUT is a new directory for the APKs and logs. "quick" leaves out the unit tests and the audit's own self test.
+set -euo pipefail
+umask 077
+
+[[ $# == 1 || $# == 2 && "$2" == quick ]] || { echo "usage: tools/check OUT [quick]" >&2; exit 2; }
+: "${JAVA_HOME:?}" "${DESKTOP:?}" "${APK:?APK must point to the official microG APK}"
+mkdir -- "$1"
+out=$(cd -- "$1" && pwd)
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+case $(sha256sum <"$APK" | cut -d' ' -f1) in
+  1094fa60ace2367ac52bd08d1bd4f33fa8144ba930e355121b28234b8ebbf382) inventory=inventory/0.3.18 ;;
+  9538d04e2a9dec0d4bc6bf1fdc6f10fa1d538633b5c2bef828f4225ab3fe2390) inventory=inventory/0.3.19 ;;
+  *) echo "APK is not a supported microG release" >&2; exit 2 ;;
+esac
+
+step() {
+  local name=$1 start=$SECONDS
+  shift
+  if "$@" >"$out/$name.log" 2>&1; then
+    echo "ok   $name ($((SECONDS - start)) s)"
+  else
+    echo "FAIL $name, see $out/$name.log" >&2
+    tail -5 "$out/$name.log" >&2
+    exit 1
+  fi
+}
+
+tasks=(:patches:buildAndroid)
+[[ $# == 2 ]] || tasks+=(:patches:check :patches:formatCheck)
+# GRADLE_ARGS may hold extra arguments, such as --offline.
+step build ./gradlew ${GRADLE_ARGS-} "${tasks[@]}"
+version=$(sed -n 's/^version = //p' gradle.properties)
+cp "patches/build/libs/patches-$version.mpp" "$out/patches.mpp"
+for selection in base full huawei; do
+  step "patch-$selection" tools/phase1 patch "$out/patches.mpp" "$APK" "$out/$selection.apk" "$selection"
+  step "audit-$selection" tools/audit verify "$APK" "$out/$selection.apk" "$inventory/changes.txt" jvm "$selection"
+done
+types() { tools/audit types "$APK" "$out/full.apk" | diff "$inventory/types.txt" -; }
+step types types
+[[ $# == 2 ]] || step selftest tools/audit selftest "$APK" "$out/full.apk" "$inventory/changes.txt"
+echo "all checks passed; bundle $(sha256sum <"$out/patches.mpp" | cut -d' ' -f1)"

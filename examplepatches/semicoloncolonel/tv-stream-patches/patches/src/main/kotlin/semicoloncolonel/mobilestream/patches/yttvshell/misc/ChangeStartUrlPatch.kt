@@ -11,6 +11,10 @@ private const val YOUTUBE_TV_URL = "https://www.youtube.com/tv/upg"
 // engine as --url=). Regular YouTube for Android TV sets it to https://www.youtube.com/tv; this
 // repoints it at the YouTube TV living-room web app. A dependency of Skip ads, so it is always
 // applied with it.
+//
+// Ported from ysamjo's CobaltStartupUrlPatch in ysamjo/morphe-patches (GPLv3):
+// https://github.com/ysamjo/morphe-patches. See the NOTICE file.
+// ALL CREDIT FOR THE APPROACH GOES TO ysamjo.
 val changeStartUrlPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->

@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 
 // -------------------------------------------------------------------------------------
-// MicroG-RE (MorpheApp/MicroG-RE, pkg app.revanced.android.gms) support — Google sign-in.
+// Morphe MicroG (MorpheApp/MicroG-RE, pkg app.morphe.android.gms) support — Google sign-in.
 //
 // Raid Party signs in with the legacy com.google.android.gms.auth.api.signin GoogleSignIn
 // client: LoginActivity.setUpGoogle() builds GoogleSignInOptions with
@@ -27,17 +27,17 @@ import org.w3c.dom.Element
 // registered in goraidparty's Google project, so real Play Services refuses to mint the token
 // -> ApiException -> "Authentication Failed." A self-OAuth project (DeFit-style) does NOT help
 // here: that would change the token audience and goraidparty's server would reject it. The only
-// fix is to present Raid Party's ORIGINAL signing cert to Google, which MicroG-RE does.
+// fix is to present Raid Party's ORIGINAL signing cert to Google, which Morphe MicroG does.
 //
 // Unlike Poke Genie there is no Credential Manager and no web-fallback toggle, so no app-side
 // sign-in pinning is needed -- only the generic GMS routing + cert spoof below.
 //
 // This patch:
 //   1. Rewrites GMS package / action / authority / permission / capability strings
-//      "com.google[...]" -> "app.revanced[...]" app-wide so the legacy sign-in bind
-//      (com.google.android.gms.auth.api.signin.service.START) resolves to MicroG-RE, and adds
+//      "com.google[...]" -> "app.morphe[...]" app-wide so the legacy sign-in bind
+//      (com.google.android.gms.auth.api.signin.service.START) resolves to Morphe MicroG, and adds
 //      the signature-verifier / availability bypasses.
-//   2. Adds <queries> for MicroG-RE and the SPOOFED_PACKAGE_SIGNATURE metadata so MicroG-RE
+//   2. Adds <queries> for Morphe MicroG and the SPOOFED_PACKAGE_SIGNATURE metadata so Morphe MicroG
 //      reports Raid Party's ORIGINAL package + cert to Google.
 //
 // Does NOT fix Facebook login (Facebook checks the app key hash server-side) and does NOT set
@@ -46,18 +46,18 @@ import org.w3c.dom.Element
 //
 // Credit: string tables adapted from Morphe's GmsCoreSupportPatch (via hoo-dles/morphe-patches).
 //
-// REQUIRES: MicroG-RE (app.revanced.android.gms) installed, your Google account added INSIDE
+// REQUIRES: Morphe MicroG 8.0+ (app.morphe.android.gms) installed, your Google account added INSIDE
 // it, and device registration/checkin enabled there.
 // -------------------------------------------------------------------------------------
-private const val VENDOR         = "app.revanced"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val VENDOR         = "app.morphe"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
 private const val STOCK_PACKAGE  = "net.tinywhale.remote"
 private const val STOCK_CERT_SHA1 = "462beec8ca8ec98ea5e774421a5da5be9a5d7e73"
 
 private const val SIGNATURE_VERIFIER = "Lcom/google/android/gms/common/GoogleSignatureVerifier;"
 private const val AVAILABILITY_LIGHT = "Lcom/google/android/gms/common/GoogleApiAvailabilityLight;"
 
-// GMS strings that MicroG-RE answers under the app.revanced.* vendor prefix. Adapted from
+// GMS strings that Morphe MicroG answers under the app.morphe.* vendor prefix. Adapted from
 // Morphe's GmsCore-support Constants (hoo-dles/morphe-patches).
 private val GMS_CAPABILITIES = setOf(
     "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
@@ -339,7 +339,8 @@ private val gmsCoreManifestPatch = patch {
             )
             meta("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", STOCK_PACKAGE)
             meta("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", STOCK_CERT_SHA1)
-            meta("$VENDOR.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
+            // This key kept its old prefix: MicroG 8 reads it to tell which apps still need MicroG 7.
+            meta("app.revanced.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
             meta("$MICROG_PACKAGE.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
         }
     }
@@ -349,8 +350,8 @@ private val gmsCoreManifestPatch = patch {
 val googleLoginFixPatch = patch(
     name = "Google Login Fix (microG-RE)",
     description = "Fixes \"Authentication Failed\" after re-signing by routing Google Play Services " +
-        "to MicroG-RE (app.revanced.android.gms), which presents Raid Party's original signing " +
-        "certificate so Google issues a valid ID token. Install MicroG-RE and add your Google " +
+        "to Morphe MicroG 8.0+ (app.morphe.android.gms), which presents Raid Party's original signing " +
+        "certificate so Google issues a valid ID token. Install Morphe MicroG and add your Google " +
         "account there. Login only; no Facebook, no push/FCM.",
     default = true,
 ) {
@@ -359,7 +360,7 @@ val googleLoginFixPatch = patch(
 
     execute {
         // 1. Rewrite GMS package / action / authority / permission / capability strings to the
-        //    app.revanced.* vendor so binds resolve to MicroG-RE. commonTransform mirrors
+        //    app.morphe.* vendor so binds resolve to Morphe MicroG. commonTransform mirrors
         //    Morphe's GmsCore-support patch; contentUrisTransform handles content:// authorities.
         fun commonTransform(s: String): String? = when (s) {
             "com.google",
@@ -423,7 +424,7 @@ val googleLoginFixPatch = patch(
             }
         }
 
-        // 2. Accept MicroG-RE as if it were Google-signed.
+        // 2. Accept Morphe MicroG as if it were Google-signed.
         mutableClassDefBy(SIGNATURE_VERIFIER).methods
             .filter {
                 it.returnType == "Z" && it.name in setOf(

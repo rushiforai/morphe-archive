@@ -112,13 +112,16 @@ final class Sketches {
         put(sketches, Settings.LONG_PRESS_HIDE_SEND_APP, (p, on) -> longPressMenu(p, on, 2));
         put(sketches, Settings.LONG_PRESS_HIDE_SEARCH, (p, on) -> longPressMenu(p, on, 3));
         put(sketches, Settings.LONG_PRESS_HIDE_SEE_MORE, Sketches::longPressSeeMore);
-        put(sketches, Settings.LONG_PRESS_LIST, Sketches::longPressList);
+        choice(sketches, "action_long_press_menu", () -> L10n.t("Round menu"),
+                () -> L10n.t("List of buttons"), Sketches::longPressList);
         put(sketches, Settings.HIDE_SCREENSHOT_SHARE, Sketches::screenshotShare);
         // Interface: search and the bars
         put(sketches, Settings.HIDE_ASSISTANT, Sketches::assistant);
+        put(sketches, Settings.HIDE_AI_TIPS, (p, on) -> pinPage(p, AI_TIP, !on));
         put(sketches, Settings.HIDE_SEARCH_HISTORY, Sketches::searchHistory);
         put(sketches, Settings.BLANK_SEARCH_PAGE, Sketches::blankSearch);
         put(sketches, Settings.HIDE_SEARCH_SUGGESTIONS, Sketches::searchSuggestions);
+        put(sketches, Settings.SEARCH_BAR_TOP, Sketches::searchBarTop);
         put(sketches, Settings.SEARCH_TAB_KEYBOARD, Sketches::searchKeyboard);
         put(sketches, Settings.HIDE_NAV_CREATE, (p, on) -> navButton(p, on, 2));
         put(sketches, Settings.HIDE_NAV_NOTIFICATIONS, (p, on) -> navButton(p, on, 3));
@@ -179,6 +182,7 @@ final class Sketches {
         put(sketches, Settings.FOLD_RELATED_PINS, (p, on) -> pinPage(p, FOLDED, on));
         // Interface: the look of the whole app
         put(sketches, Settings.CUSTOM_SPLASH_LOGO, Sketches::splashLogo);
+        put(sketches, Settings.HIDE_HOLIDAY_ANIMATION, Sketches::holidayAnimation);
         put(sketches, Settings.CUSTOM_FONT, Sketches::font);
         // Interface: board tabs on Home
         put(sketches, Settings.HIDE_BOARD_TAB_BUTTON, (p, on) -> boardTab(p, on, true));
@@ -212,6 +216,7 @@ final class Sketches {
         put(sketches, Settings.EXPAND_BOARD_LIST, Sketches::boardList);
         choice(sketches, "action_board_sheet_size", () -> L10n.t("Pinterest's own height"),
                 () -> L10n.t("Full screen"), Sketches::boardSheetHeight);
+        put(sketches, Settings.BOARD_SEARCH, Sketches::boardSearch);
         put(sketches, Settings.BOARD_ORDER_WHEN_SAVING, Sketches::boardOrder);
         // Notifications
         put(sketches, Settings.HIDE_INBOX_UPDATES, Sketches::inboxUpdates);
@@ -530,6 +535,16 @@ final class Sketches {
         }
     }
 
+    /** The Search page: its search bar is down by the bottom bar while off and at the top while on. */
+    private static void searchBarTop(PicturePair.Pen p, boolean on) {
+        float bar = on ? 0.03f : BAR - 0.075f;
+        ideas(p, on ? 0.12f : 0.04f, p.palette.quieter);
+        if (!on) p.box(0, BAR - 0.09f, 1, 0.09f, 0, p.palette.screen);
+        p.box(0.05f, bar, 0.9f, 0.055f, 0.1f, p.palette.changed);
+        p.ring(0.11f, bar + 0.0275f, 0.022f, p.palette.screen);
+        bottomBar(p, -1, 1, p.palette.screen);
+    }
+
     /** The Search page: a second tap on Search puts the cursor in the bar and opens the keyboard while on. */
     private static void searchKeyboard(PicturePair.Pen p, boolean on) {
         searchBar(p);
@@ -802,6 +817,7 @@ final class Sketches {
     private static final int TOPICS = 22;
     private static final int ARROWS = 23;
     private static final int SAVE = 24;
+    private static final int AI_TIP = 25;
 
     /**
      * A pin you opened: its picture, the buttons over and under it, who made it, its title and
@@ -871,6 +887,12 @@ final class Sketches {
             p.box(0.05f, y, 0.62f, 0.026f, 0.02f, color);
             p.text(0.05f, y + 0.04f, 0.88f, color);
             p.text(0.05f, y + 0.068f, 0.55f, color);
+            y += 0.1f;
+        }
+        if (has(part, shown, AI_TIP)) {
+            p.box(0.05f, y, 0.9f, 0.085f, 0.04f, accent);
+            p.text(0.09f, y + 0.02f, 0.2f, p.palette.screen);
+            p.text(0.09f, y + 0.048f, 0.7f, p.palette.screen);
             y += 0.1f;
         }
         boolean date = has(part, shown, DATE);
@@ -1035,6 +1057,26 @@ final class Sketches {
             p.dot(0.5f, 0.52f, 0.07f, p.palette.screen);
         } else {
             p.dot(0.5f, 0.52f, 0.16f, p.palette.mid);
+        }
+    }
+
+    /** Pinterest opening: a snowflake and falling snow over the whole screen while off, Home while on. */
+    private static void holidayAnimation(PicturePair.Pen p, boolean on) {
+        if (on) {
+            homeTabsRow(p, p.palette.quiet);
+            grid(p, 0.09f);
+            bottomBar(p, -1, -1, p.palette.screen);
+            return;
+        }
+        int accent = p.palette.changed;
+        p.box(0, 0, 1, 1, 0, p.palette.quieter);
+        // Three strokes crossing at the middle. The screen is about twice as tall as it's wide.
+        p.line(0.5f, 0.41f, 0.5f, 0.63f, accent);
+        p.line(0.31f, 0.465f, 0.69f, 0.575f, accent);
+        p.line(0.31f, 0.575f, 0.69f, 0.465f, accent);
+        for (float[] flake : new float[][] {{0.2f, 0.16f}, {0.66f, 0.1f}, {0.82f, 0.3f}, {0.14f, 0.38f},
+                {0.24f, 0.74f}, {0.78f, 0.7f}, {0.5f, 0.86f}}) {
+            p.dot(flake[0], flake[1], 0.03f, accent);
         }
     }
 
@@ -1223,7 +1265,7 @@ final class Sketches {
         p.line(0.575f, 0.345f, 0.625f, 0.375f, p.palette.screen);
     }
 
-    /** A grid pin held down: its round buttons while off, and a sheet of named ones while on. */
+    /** A grid pin held down: its round buttons first, and a sheet of named ones as the second picture. */
     private static void longPressList(PicturePair.Pen p, boolean on) {
         if (!on) {
             heldPin(p);
@@ -1302,6 +1344,17 @@ final class Sketches {
         p.box(0.66f, 0.29f, 0.26f, 0.045f, 0.1f, p.palette.screen);
         grid(p, 0.38f);
         bottomBar(p, -1, -1, p.palette.screen);
+    }
+
+    /** The Save to sheet, with a search box over your boards in the accent while on. */
+    private static void boardSearch(PicturePair.Pen p, boolean on) {
+        grid(p, 0.03f);
+        sheet(p, 0.3f, p.palette.screen);
+        if (on) {
+            p.box(0.07f, 0.35f, 0.86f, 0.055f, 0.1f, p.palette.changed);
+            p.ring(0.13f, 0.3775f, 0.022f, p.palette.screen);
+        }
+        sheetRows(p, on ? 0.43f : 0.35f, 10, p.palette.quiet);
     }
 
     /** The Save to sheet with the board your profile lists first down the list while off, and on top while on. */

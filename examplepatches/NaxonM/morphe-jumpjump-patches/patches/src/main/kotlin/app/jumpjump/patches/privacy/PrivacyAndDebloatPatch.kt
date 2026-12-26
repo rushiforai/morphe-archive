@@ -2,6 +2,7 @@ package app.jumpjump.patches.privacy
 
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
+import app.jumpjump.patches.shared.hexToBytes
 import app.jumpjump.patches.shared.methodRef
 import app.jumpjump.patches.shared.stringRefValue
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -14,6 +15,7 @@ import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.removeClasses
+import app.morphe.patcher.patch.resourceFile
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -78,6 +80,11 @@ private val STRIP_QUERY_ACTIONS = setOf(
     "com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND",
 )
 
+private val STRIP_FIREBASE_REGISTRARS = setOf(
+    "com.google.firebase.components:com.google.firebase.sessions.FirebaseSessionsRegistrar",
+    "com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar",
+)
+
 private val FIREBASE_DEACTIVATE_META = listOf(
     "firebase_analytics_collection_deactivated" to "true",
     "firebase_crashlytics_collection_enabled" to "false",
@@ -93,6 +100,8 @@ private val STUB_PLUGIN_CLASSES = listOf(
     "Lcom/yandex/mobile/ads/flutter/YandexMobileAdsPlugin;",
     "Lab/d;",
     "Lw0/a;",
+    "Ll1/l;", // FlutterPagPlugin (zero .pag assets in APK; removes libpag.so + libffavc.so)
+    "Lwg/i0;", // InAppPurchasePlugin
 )
 
 private val APPMETRICA_VOID_METHODS = setOf(
@@ -121,17 +130,7 @@ private val DEAD_CLASS_PREFIXES = listOf(
     "Lcom/ironsource/",
     "Lsg/bigo/",
     "Lio/bidmachine/",
-    "Lcom/yandex/mobile/ads/impl/",
-    "Lcom/yandex/mobile/ads/banner/",
-    "Lcom/yandex/mobile/ads/interstitial/",
-    "Lcom/yandex/mobile/ads/rewarded/",
-    "Lcom/yandex/mobile/ads/nativeads/",
-    "Lcom/yandex/mobile/ads/appopenad/",
-    "Lcom/yandex/mobile/ads/common/",
-    "Lcom/yandex/mobile/ads/core/",
-    "Lcom/yandex/mobile/ads/feed/",
-    "Lcom/yandex/mobile/ads/instream/",
-    "Lcom/yandex/mobile/ads/mediation/",
+    "Lcom/yandex/mobile/ads/",
     "Lcom/yandex/div/",
     "Lcom/yandex/div2/",
     "Lcom/yandex/varioqub/",
@@ -146,9 +145,50 @@ private val DEAD_CLASS_PREFIXES = listOf(
     "Lcom/google/android/gms/ads/",
     "Lcom/google/ads/",
     "Lcom/google/android/ads/",
+    "Lcom/google/android/gms/internal/ads/",
+    "Lcom/google/android/gms/internal/ads_identifier/",
+    "Lcom/google/android/gms/internal/consent_sdk/",
+    "Lcom/google/android/gms/internal/play_billing/",
+    "Lcom/google/android/ump/",
+    "Lcom/android/billingclient/",
+    "Lcom/iab/omid/",
+    "Landroidx/privacysandbox/ads/",
+    "Landroidx/media3/",
+    "Landroidx/compose/",
+    "Landroidx/activity/compose/",
+    "Landroidx/lifecycle/compose/",
+    "Landroidx/savedstate/compose/",
+    "Lio/appmetrica/analytics/adrevenue/",
+    "Lio/appmetrica/analytics/identifiers/",
+    "Lio/appmetrica/analytics/location/",
+    "Lio/appmetrica/analytics/locationapi/",
+    "Lio/appmetrica/analytics/network/",
+    "Lio/appmetrica/analytics/networkapi/",
+    "Lio/appmetrica/analytics/networkokhttp/",
+    "Lio/appmetrica/analytics/networktasks/",
+    "Lio/appmetrica/analytics/ndkcrashesapi/",
+    "Lio/appmetrica/analytics/remotepermissions/",
+    "Lio/appmetrica/analytics/billing/",
+    "Lio/appmetrica/analytics/billingv6/",
+    "Lio/appmetrica/analytics/billingv8/",
+    "Lio/appmetrica/analytics/billinginterface/",
+    "Lio/appmetrica/analytics/appsetid/",
+    "Lio/appmetrica/analytics/gpllibrary/",
+    "Lio/appmetrica/analytics/egress/",
+    "Lio/appmetrica/analytics/modulesapi/",
+    "Lio/appmetrica/analytics/protobuf/",
+    "Lio/appmetrica/analytics/screenshot/",
+    "Lio/appmetrica/analytics/idsync/",
+    "Lio/appmetrica/analytics/productflow/",
+    "Lio/appmetrica/analytics/internal/",
+    "Lorg/apache/tika/",
+    "Lio/ktor/",
+    "Lorg/libpag/",
+    "Lok/e;",
+    "Lok/e$",
 )
 
-// 6 R8-merged helper classes residing inside deleted ad SDK packages that core/VPN code still calls.
+// R8-merged synthetic/helper classes residing inside deleted SDK packages that core/VPN/Flutter/OkHttp/Gson/AndroidX code still calls.
 private val R8_KEEP_CLASSES = setOf(
     "Lcom/facebook/login/g;",
     "Lcom/appnext/banners/h;",
@@ -156,6 +196,45 @@ private val R8_KEEP_CLASSES = setOf(
     "Lcom/moloco/sdk/internal/utils/h;",
     "Lcom/moloco/sdk/xenoss/sdkdevkit/android/adrenderer/internal/o0;",
     "Lcom/fyber/inneractive/sdk/network/u1;",
+    "Landroidx/privacysandbox/ads/adservices/topics/a;",
+    "Lcom/google/android/gms/ads/internal/util/e;",
+    "Lcom/mbridge/msdk/thrid/okhttp/internal/platform/h;",
+    "Lcom/mbridge/msdk/thrid/okhttp/internal/platform/i;",
+    "Lcom/mbridge/msdk/thrid/okhttp/internal/platform/j;",
+    "Lcom/mbridge/msdk/thrid/okhttp/internal/platform/k;",
+    "Landroidx/compose/animation/core/a;",
+    "Landroidx/compose/foundation/layout/a;",
+    "Landroidx/compose/foundation/layout/b;",
+    "Landroidx/compose/foundation/layout/c;",
+    "Landroidx/compose/foundation/layout/d;",
+    "Landroidx/compose/foundation/layout/f;",
+    "Landroidx/compose/foundation/layout/h;",
+    "Landroidx/compose/foundation/layout/i;",
+    "Landroidx/compose/foundation/layout/j;",
+    "Landroidx/compose/ui/graphics/a1;",
+    "Landroidx/compose/ui/graphics/e0;",
+    "Landroidx/compose/ui/graphics/f0;",
+    "Landroidx/compose/ui/graphics/q;",
+    "Landroidx/compose/ui/graphics/s0;",
+    "Landroidx/compose/ui/graphics/u0;",
+    "Landroidx/compose/ui/graphics/y0;",
+    "Landroidx/compose/ui/platform/a;",
+    "Landroidx/compose/ui/platform/b;",
+    "Landroidx/compose/ui/platform/m;",
+    "Landroidx/compose/ui/text/font/d;",
+    "Landroidx/media3/common/util/n;",
+    "Landroidx/media3/common/util/r;",
+    "Landroidx/media3/common/util/x;",
+    "Landroidx/media3/exoplayer/dash/offline/b;",
+    "Landroidx/media3/exoplayer/hls/playlist/d;",
+    "Landroidx/media3/exoplayer/scheduler/a;",
+    "Lcom/android/billingclient/api/a;",
+    "Lcom/google/android/gms/internal/ads/m;",
+    "Lcom/google/android/gms/internal/ads/p;",
+    "Lcom/google/android/gms/internal/ads/q;",
+    "Lcom/google/android/gms/internal/ads/r;",
+    "Lcom/google/android/gms/internal/ads/v;",
+    "Lcom/google/android/gms/internal/consent_sdk/a;",
 )
 
 private val DEAD_ASSET_PREFIXES = listOf(
@@ -171,13 +250,30 @@ private val DEAD_ASSET_PREFIXES = listOf(
     "assets/mraid",
     "assets/network_debug_",
     "assets/rv_binddatas.xml",
+    "explorestack/",
+    "org/apache/tika/",
     "lib/arm64-v8a/libunitycoherencenative.so",
+    "lib/arm64-v8a/libpag.so",
+    "lib/arm64-v8a/libffavc.so",
+)
+
+private val DEAD_AD_RES_PREFIXES = listOf(
+    "secmtp_", "mbridge_", "bigo_", "com_facebook_", "moloco_",
+    "ia_", "fyb_", "inmobi_", "omsdk_", "apnxt_", "monetization_",
+    "yandex_", "div_", "vungle_", "unity_", "ironsource_",
+    "bidmachine_", "startapp_", "sdm_",
+)
+
+// Valid 1x1 transparent RGBA PNG (67 bytes) to stub dead ad drawables while keeping resources.arsc valid.
+private val TINY_PNG_BYTES = hexToBytes(
+    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489" +
+        "0000000d4944415478da6364f8cf500f00038601805a347d6b0000000049454e44ae426082"
 )
 
 @Suppress("unused")
 val privacyAndDebloatPatch = patch(
     name = "Remove ads & telemetry",
-    description = "Strips ad, billing, Age Signals, and analytics components/permissions from the manifest, spoofs device IDs, disables AppMetrica/Play Integrity/DataTransport/Firebase collection, and removes dead ad SDK assets and classes (~16 MB smaller).",
+    description = "Strips ad, billing, Age Signals, and analytics components/permissions from the manifest, spoofs device IDs, disables AppMetrica/Play Integrity/DataTransport/Firebase/Tencent Beacon collection, and removes dead ad/media/billing SDK assets, drawables, native libs, and 57.9k+ classes (~32 MB total APK reduction with Iran rules).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -207,6 +303,7 @@ private fun patchManifest() {
                 val name = node.getAttribute("android:name")
 
                 val remove = when {
+                    tag == "meta-data" && name in STRIP_FIREBASE_REGISTRARS -> true
                     tag == "meta-data" && name.startsWith("com.google.firebase.components:") -> false
                     tag in STRIP_COMPONENT_TAGS && MANIFEST_STRIP_PREFIXES.any { name.contains(it) } -> true
                     tag == "uses-library" && name == "com.amazon.privacypass" -> true
@@ -509,7 +606,25 @@ private fun patchThirdPartyTelemetry() {
         )
     }
 
-    // 6. Non-Pigeon ad / review / referrer Flutter plugin bridges -> no-op lifecycle methods
+    // 6. Remove dead ad/analytics/billing/review/pag plugin registrations from GeneratedPluginRegistrant
+    val skipPlugins = STUB_PLUGIN_CLASSES.toSet()
+    runCatching {
+        val gpr = mutableClassDefBy("Lio/flutter/plugins/GeneratedPluginRegistrant;")
+        val reg = gpr.methods.firstOrNull { it.name == "registerWith" }
+        val insns = reg?.implementation?.instructions?.toList()
+        if (reg != null && insns != null) {
+            for (i in insns.indices.reversed()) {
+                val tr = (insns[i] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference
+                if (tr != null && tr.type in skipPlugins && i + 2 < insns.size) {
+                    reg.replaceInstruction(i + 2, "nop")
+                    reg.replaceInstruction(i + 1, "nop")
+                    reg.replaceInstruction(i, "nop")
+                }
+            }
+        }
+    }
+
+    // 6b. Non-Pigeon ad / review / referrer Flutter plugin bridges -> no-op lifecycle methods
     val pluginMethods = setOf(
         "onAttachedToEngine",
         "onDetachedFromEngine",
@@ -560,15 +675,26 @@ private fun patchThirdPartyTelemetry() {
 }
 
 private fun debloatAssetsAndClasses() {
-    // 1. Delete dead ad SDK assets and unused native lib
+    // 1. Delete dead ad SDK assets & unused native libs, and stub dead ad PNG/JS resources
     val allEntries = listApkEntries()
     for (entry in allEntries) {
         if (DEAD_ASSET_PREFIXES.any { entry.startsWith(it) }) {
             deleteResource(entry)
+            continue
+        }
+        if (entry.startsWith("res/drawable") || entry.startsWith("res/raw")) {
+            val fileName = entry.substringAfterLast('/')
+            if (DEAD_AD_RES_PREFIXES.any { fileName.startsWith(it) }) {
+                if (fileName.endsWith(".png") && !fileName.endsWith(".9.png")) {
+                    resourceFile(entry, copy = false).writeBytes(TINY_PNG_BYTES)
+                } else if (fileName.endsWith(".js")) {
+                    resourceFile(entry, copy = false).writeBytes(ByteArray(0))
+                }
+            }
         }
     }
 
-    // 2. Remove dead ad SDK classes while preserving 6 R8-merged helper classes
+    // 2. Remove dead ad/analytics/media/billing SDK classes while preserving R8-merged helper classes
     val classesToRemove = mutableListOf<String>()
     classDefForEach { classDef ->
         val t = classDef.type

@@ -37,7 +37,7 @@ public final class VietExtrasSettingsFeature implements GboardPatchesSettingsCon
         return GboardPatchesFeatureAvailability.hasAnyFeature(context,
                 ExtrasSettings.FEATURE_STICKERS, ExtrasSettings.FEATURE_SWIPE,
                 ExtrasSettings.FEATURE_SHORTCUTS, ExtrasSettings.FEATURE_SHAKE,
-                ExtrasSettings.FEATURE_LANGUAGE_KEY);
+                ExtrasSettings.FEATURE_LANGUAGE_KEY, ExtrasSettings.FEATURE_TRACKPAD);
     }
 
     @Override

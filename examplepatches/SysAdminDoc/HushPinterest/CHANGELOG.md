@@ -4,24 +4,51 @@ Every HushPinterest release, newest first.
 
 ## Unreleased
 
+* New `Shuffle boards` switch (Pin actions, under Download board, starts off) adds Shuffle to a board's menu. It mixes up the pins loaded so far, and the same row then reads Original order and puts them back. Nothing is sent to Pinterest.
+* New `Switches Pinterest can see` row on the Privacy page lists every switch with the red ! and whether it's on. You can turn them off there one at a time, or tap `Turn them all off` and get an Undo. A Restart Pinterest button shows up when a change needs it.
+* New `Hide recent apps preview` patch adds a switch under Privacy that keeps Pinterest's picture off Android's recent apps screen, so your boards and searches don't show there. Screenshots still work. It needs Android 13 or newer and starts off.
+* `GmsCore support` has a new option when you patch, `MicroG version`. Pick MicroG 8 if that's the microG-RE on your phone. MicroG 7 stays the default, and the settings page tells you when the phone only has the other one.
+* `Muted words` takes websites too. Add one like example.com and pins that link to it or its subdomains are hidden, or blurred with `Blur muted pins` on.
+* With `Blur muted pins` on, a muted account's pins stay blurred on Home and in Search after you've opened that account's page. Visiting the page used to take the blur off any of their pins still showing elsewhere.
+* The `Pinterest's own settings` page now lists Autoplay videos on Wi-Fi next to the cellular one, with where to find it.
+* New `Keep a backup file` switch under Pause, backup and diagnostics. Pick a file once and your settings are saved to it again a few seconds after each change, ready to import after a reinstall. It starts off. Exported settings files now carry the HushPinterest and Pinterest versions in their names.
+* New `Board search box` switch under Interface adds Pinterest's own search box to the list Save to sheet, so you can find a board by typing its name. Pinterest shows it once you have more than 10 boards. It starts off.
+* New `Hide AI tips on pins` switch under Interface leaves out the box marked AI tip that Pinterest writes on some pins. It starts off.
+* `Hide shopping and product pins` now also takes the Deal Board tab off the top of Home. Your own board tabs stay.
+* New `Search bar at the top` switch under Interface puts the search bar back at the top for accounts where Pinterest moved it to the bottom, where the keyboard can cover it. The usual bottom bar buttons come back with it. It starts off and needs a restart.
+* A streamed video whose clock restarts partway through now saves as one video that plays in order, instead of a file that stalls or jumps.
+* A long-press menu held open by `Keep the long-press menu open` also closes with Back on Android 13 and newer when Pinterest hands Back to the app the newer way.
+* New `Board folders` switch under Pin actions puts each board's pins in a folder named after the board when you use `Download board`. Two boards with the same name get a folder each. It starts off.
+* `Download pin` on a pin with several pictures now asks whether you want the one on screen or all of them. A pin with one picture still saves on the tap.
+* `Show image size` now names the file type too: JPEG, PNG, WebP or GIF.
+* **Tooling:** The notes on why the build forces Bouncy Castle 1.87 now list all nine advisories it steps around, with GitHub's current ranges, and a fresh dependency scan finds nothing known against the 206 libraries the build resolves.
+* **Tooling:** The README's Help section now says what happens when HushPinterest pauses itself after three crashed starts, how to turn it back on, and where the `hushpinterest-safe-mode` file goes when Pinterest won't open far enough to reach the settings.
+* Pinterest 14.47.0's second build, version code 14478020, is supported beside 14478010. APKMirror has offered it since December 18, and Manager refused it before.
 * Hide pins you've already seen no longer loses pins when its sorted file can't be swapped in (storage that can't rename in one step falls back to a plain replace, and any other failure keeps every pin for the next save), and its count on the settings page reads no files.
 * Settings created on a background thread no longer race the settings screen or a backup reading the list, and exporting settings no longer reorders them.
 * Sharing a video caps generated preview frames at 2048 pixels on the longer side, and leftover share preview frames and stream download parts from a crash are swept automatically after an hour instead of accumulating.
 * Pin filters only read JSON names from Gson's own annotation shape so unrelated annotations on a model field cannot hide a field, and network-type checks no longer crash when no connectivity service is available.
 * The bundle is built with Morphe patcher 2.9.1, so it needs Morphe Manager 2.12.0 or newer (morphe-desktop 2.8.0 for desktop patching).
 * Fix opened-pin downloads saving a low-resolution `235x`/`236x` copy when the pin's closeup model carries only a small size or query-parameterized media links: `Download pins` now preserves the highest known resolution across feed and closeup for the same pin image, strips query parameters when checking `/originals/`, falls back to `736x` when `/originals/` is absent, and counts fallback outcomes in diagnostics. (#71)
-* `Board list height`'s `Fit your boards` now shrinks back to the measured rows when every board fits and the search box is empty, closing the gap above `Create board`. (#67)
+* `Board list height`'s `Fit your boards` now shrinks back to the measured rows when every board fits and the search box is empty, closing the gap above `Create board`. The grid Save to sheet ends right under your last board too. (#67)
 * `Show image size` now marks the original upload as `Original` and adds an `Original` choice under `Image size shows` that checks the original file Download pin would save. (#67)
 * New `Opening board` choice under `Opening tab` (Interface) lets a start on Home tap a named board tab automatically instead of staying on All. (#67)
 * New `Board cover dimming` choice under `Choose board tab covers` (Interface) lets you lighten or remove the dark shade over Home board tab covers. (#67)
 * `Transparent gesture bar` clears the dark gradient scrim behind the floating bottom bar so no shadow band stays behind the gesture handle. (#70)
 * `Transparent status bar` re-lays out moved pin pages in place instead of skipping a frame, stopping the brief status-bar band flash on pin pages and transitions. (#56)
 * `Transparent status bar` covers Home and Search now too. Pins scroll up behind the clock there, the way an open pin already did, and the tabs and search box stay where you can tap them. (#56)
+* The strip behind the gesture handle gets its color back when a black sheet closes. It sometimes stayed black after you went back to Home, when the page you left held two black sheets or Pinterest only hid the sheet. (#56)
 * `Black Save to sheet` now paints the `Create board` row pinned at the bottom of the list Save to sheet pure black. (#67)
 * `Plain arrows` under Interface now styles the arrow buttons in full-screen View mode too. (#67)
 * New `Load pins ahead` switch and `Pins loaded ahead` choice (2, 3 or 5 pins on each side) under Interface keep more neighboring pins ready while swiping through open pins. (#67)
+* New `Hide holiday animation` switch under Interface skips the seasonal animation Pinterest plays when it opens and keeps Pinterest's own logo. `Custom splash logo` already skipped it, but only if you changed the logo too. (#75)
+* `Import settings` no longer lists `Custom splash logo` and `Custom font` as missing from your build when they're in it.
+* `Download board` now loads the whole board for you, so you don't have to scroll to the end first. It shows how many pins it's found, you can stop it early and take what's there, and it saves up to 5,000 pins instead of 500. Pins inside a section are included once you've opened that section. (#74)
+* `Download board` now shows up in your own boards' menu too, the one you open from the board's page. Only other people's boards had it there before. `Shuffle boards` adds its row there as well. (#74)
+* The HushPinterest settings screen keeps the clock, status icons and navigation buttons light when your phone is in light mode. They used to turn dark against the black page.
+* The diagnostics report now lists the last five times Pinterest closed. After a freeze or a crash in native code it includes the trace Android kept, so one report says where the app was stuck.
 * New `Hide See more and See less in the long-press menu` switch under Pin actions takes the heart and the crossed-out eye out of a grid pin's long-press menu. Pinterest started adding them on 14.47.0 for some accounts. (#69)
-* New `Long-press menu as a list` switch under Pin actions opens Pinterest's list of named buttons when you long-press a grid pin, instead of the round menu. Download, View and the hide switches work there too. (#69)
+* New `Long-press menu` row under Pin actions picks the menu a long-pressed grid pin opens: Pinterest's choice, the round menu or the list of named buttons. The round one comes back on accounts Pinterest moved to the list, and Download, View and the hide switches work in both. If you'd turned on the list before, you stay on the list. With the list picked, `Keep the long-press menu open` keeps it up after you lift your finger until you tap a button or outside it. (#69)
 * New `Long-press copy` switch under Pin actions adds a Copy button to the menu you get when you hold a pin in a grid, the round one and the list. Let go on it and the full-size picture is on your clipboard, ready to paste into another app. It works with `Download pins` off, and videos don't get it. (#72)
 * New `Long-press delete` switch under Pin actions adds a button to the menu you get when you hold a pin of yours in a grid. It says Delete on a pin you made and Unsave Pin on one you saved, and Pinterest asks before anything goes. Other people's pins don't get it. The idea comes from [Wagg13Patch](https://github.com/WaggBR/Wagg13Patch_Morphe), which has a Delete button there.
 * New `Swipe between pins` switch under Interface brings back the sideways swipe to the next and previous pin. Pinterest takes it away from accounts that are new or just came back after a break, and from a few test groups, so pins opened one at a time there. `Arrows on pin pages` and `Volume buttons change pins` had nothing to move to on those accounts, and now turn it on themselves. (#67)

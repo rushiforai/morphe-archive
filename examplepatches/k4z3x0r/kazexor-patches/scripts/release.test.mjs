@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import release from '@semantic-release/core';
 import { loadRelease, requireReleaseJob } from './release.mjs';
-import { recordRelease, success, SupersededRelease, verifyReleaseHead } from './release-bundle.mjs';
+import { appVersions, recordRelease, success, SupersededRelease, verifyReleaseHead, vietnameseNotes } from './release-bundle.mjs';
 
 test('reject PR, tag and local publishing attempts', () => {
   const env = {
@@ -99,6 +99,17 @@ test('stop before publication if dev moves during preparation, but fail on inval
   git('push', '-q', 'origin', '--delete', 'dev');
   assert.throws(() => verifyReleaseHead(ctx), error => !(error instanceof SupersededRelease));
   assert.equal(git('tag', '--list'), '');
+});
+
+test('track the last version per app and collect Vietnamese notes', () => {
+  const previous = appVersions(null, [], '1.0.0');
+  const next = appVersions(previous, ['extensions/locket/src/main/java/A.java',
+    'patches/src/main/kotlin/app/zaxor/patches/photos/B.kt', 'extensions/zalo/src/test/java/C.java',
+    'docs/x.md'], '1.1.0');
+  assert.deepEqual(next, { zalo: '1.0.0', locket: '1.1.0', photos: '1.1.0', netflix: '1.0.0', capcut: '1.0.0', core: '1.0.0' });
+  assert.equal(appVersions(next, ['patches/src/main/kotlin/app/zaxor/patches/shared/D.kt'], '1.2.0').core, '1.2.0');
+  assert.deepEqual(vietnameseNotes([{ message: 'fix(zalo): a\n\nChangelog-vi: Sửa lỗi A' }, { message: 'fix: b' }]),
+    ['### Tiếng Việt', '', '* **zalo:** Sửa lỗi A', '']);
 });
 
 test('publish the manifest after success and backmerge without losing dev work', t => {

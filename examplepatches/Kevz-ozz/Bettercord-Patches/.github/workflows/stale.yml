@@ -1,0 +1,31 @@
+name: Stale Needs-Logs Triage
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          only-labels: 'needs-logs'
+          exempt-issue-labels: 'enhancement,pinned,security'
+          days-before-issue-stale: 14
+          days-before-issue-close: 16
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-message: >
+            Friendly bump — this report is still waiting on a Troubleshooting / Phoenix log snapshot
+            from **Discord Settings → Bettercord → Troubleshooting**. If you can still reproduce on
+            the latest release, please paste or attach it here; otherwise this issue will close
+            automatically in 16 days.
+          close-issue-message: >
+            Closing for now due to missing log details. Feel free to reopen or open a fresh report
+            with a Troubleshooting snapshot anytime!
+          stale-issue-label: 'stale'

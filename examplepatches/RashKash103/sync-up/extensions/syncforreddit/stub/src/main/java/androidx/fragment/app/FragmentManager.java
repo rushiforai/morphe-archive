@@ -10,4 +10,9 @@ public class FragmentManager {
     public Fragment j0(String tag) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** beginTransaction. */
+    public o m() {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

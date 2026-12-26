@@ -81,7 +81,7 @@ private const val ANIMATION = "Landroid/view/animation/Animation;"
  * Accounts with Tumblr's side menu have no Communities tab in the bar, and the menu's Home,
  * Communities and Activity rows carry the counts instead. One method of the menu builder's class
  * answers each row's count, so the same switches hand it zero there, which draws no count. Found
- * by reading Tumblr 47.6.0.109 (2026-12-22).
+ * by reading Tumblr 47.7.0.108 (2026-12-25).
  */
 @Suppress("unused")
 val hideUnreadDotsPatch = bytecodePatch(

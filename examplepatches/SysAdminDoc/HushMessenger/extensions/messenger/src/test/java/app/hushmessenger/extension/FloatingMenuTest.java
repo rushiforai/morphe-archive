@@ -422,6 +422,67 @@ public class FloatingMenuTest {
         assertEquals("Under the message, as with nothing under the row", (int) (466 + FloatingMenu.GAP_DP * density) - 75, params.topMargin);
     }
 
+    /**
+     * #424 (Galaxy S23, 591): with a reaction already on the message, the message rose for the card but the emoji row
+     * stayed where Messenger put it, under the card. Something small hanging under the row was taken for the row and
+     * moved instead of it.
+     */
+    @Test public void somethingSmallUnderTheTaggedRowIsNeverTakenForTheRow() {
+        ViewGroup reactions = (ViewGroup) panel.getChildAt(0);
+        reactions.setTag(FloatingMenu.ROW_TAG);
+        reactions.addView(at(new View(app), 274, 340, 364, 390));
+
+        assertSame(panel, FloatingMenu.emojiRow(overlay, actions, new Rect(0, 75, 1080, 2274)));
+    }
+
+    /** The same with no tag on the row: a short thing lower in the menu that's nowhere near as wide as the row. */
+    @Test public void somethingSmallUnderAnUntaggedRowIsNeverTakenForTheRow() {
+        overlay.addView(at(new View(app), 900, 470, 1000, 520));
+
+        assertSame(panel, FloatingMenu.emojiRow(overlay, actions, new Rect(0, 75, 1080, 2274)));
+    }
+
+    /**
+     * #424: on 591 the bar of actions sits in a strip with its own dark background. Only the bar went, so the strip stayed
+     * across the bottom of the screen behind the card.
+     */
+    @Test public void theStripHoldingTheBarOfActionsGoesWithIt() {
+        overlay.removeView(actions);
+        FrameLayout strip = at(new FrameLayout(app), 0, 1900, 1080, 2274);
+        strip.setBackgroundColor(0xFF242526);
+        strip.addView(actions);
+        overlay.addView(strip);
+
+        FloatingMenu.dress(overlay, host);
+
+        assertNotNull(card());
+        assertEquals(View.GONE, actions.getVisibility());
+        assertNotEquals(View.VISIBLE, strip.getVisibility());
+        assertEquals(View.VISIBLE, panel.getVisibility());
+        card().getChildAt(0).performClick();
+        assertEquals("Reply", pressed.get(0).getText().toString());
+    }
+
+    /**
+     * #424: a sent "test" is small enough to be taken for an avatar, so the press came back as its whole row, as wide as
+     * the chat. The card then lined up with the emoji row in the middle and went to the left edge, away from the message.
+     */
+    @Test public void aShortMessageOnTheRightKeepsTheCardOnTheRight() {
+        host.removeAllViews();
+        androidx.recyclerview.widget.RecyclerView list = at(new androidx.recyclerview.widget.RecyclerView(app), 0, 75, 1080, 2274);
+        com.facebook.litho.LithoView row = at(new com.facebook.litho.LithoView(app), 0, 380, 1080, 470);
+        View test = at(new View(app), 1010, 385, 1057, 420);
+        test.setClickable(true);
+        row.addView(test);
+        list.addView(row);
+        host.addView(list);
+
+        FloatingMenu.dress(overlay, host);
+
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) card().getLayoutParams();
+        assertEquals("Lined up with the message's right edge", 1057 - (int) (FloatingMenu.WIDTH_DP * density), params.leftMargin);
+    }
+
     @Test public void withNoWordOnWhereTheMessageIsTheCardGoesUnderTheEmojiRow() {
         Rect placed = FloatingMenu.place(new Rect(112, 196, 969, 374), null,
             new Rect(0, 75, 1080, 2274), 600, 200, 20, 12);

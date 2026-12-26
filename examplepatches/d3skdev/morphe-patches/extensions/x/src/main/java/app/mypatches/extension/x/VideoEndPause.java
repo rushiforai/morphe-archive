@@ -51,6 +51,11 @@ public final class VideoEndPause {
         return repeatMode != REPEAT_MODE_OFF ? 1 : 0;
     }
 
+    /** Whether the MediaItem is an X GIF (a silent, endlessly looping mp4). */
+    static boolean isGif(Object mediaItem) {
+        return mediaItem != null && Boolean.TRUE.equals(mediaKind(mediaItem));
+    }
+
     private static Boolean mediaKind(Object mediaItem) {
         synchronized (LOCK) {
             if (MEDIA_KIND.containsKey(mediaItem)) return MEDIA_KIND.get(mediaItem);

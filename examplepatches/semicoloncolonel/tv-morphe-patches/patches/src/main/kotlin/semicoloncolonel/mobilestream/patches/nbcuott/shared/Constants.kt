@@ -15,7 +15,7 @@ object Constants {
     val CNBC = Compatibility(
         name = "CNBC",
         packageName = "com.cnbc.client",
-        description = "The Android TV app. Patch the Android TV build: version code 15050 for 7.10.0.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x005594,
         targets = listOf(AppTarget("7.10.0", versionCode = 15050)),
@@ -25,7 +25,7 @@ object Constants {
     val NBC_NEWS = Compatibility(
         name = "NBC News",
         packageName = "com.zumobi.msnbc",
-        description = "The Android TV app. Patch the Android TV build: version code 1720220050 for 7.9.1.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0A0A0A,
         targets = listOf(AppTarget("7.9.1", versionCode = 1720220050)),
@@ -35,12 +35,12 @@ object Constants {
     val MS_NOW = Compatibility(
         name = "MS NOW",
         packageName = "com.nbcnews.msnbc.mobile",
-        description = "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+        description = "The Android TV app. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0A2240,
-        // 7.10.2 is a "beta" build type, likely from Google Play's beta track.
-        // Move to the public version once it is confirmed.
-        targets = listOf(AppTarget("7.10.2", versionCode = 220050, isExperimental = true)),
+        // 7.10.2 has a "beta" build type, but it is the version Google Play
+        // serves to a TV with no beta enrollment.
+        targets = listOf(AppTarget("7.10.2", versionCode = 220050)),
         formFactor = FormFactor.TV,
     )
 

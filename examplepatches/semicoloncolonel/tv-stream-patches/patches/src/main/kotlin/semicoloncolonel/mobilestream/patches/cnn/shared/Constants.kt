@@ -9,11 +9,11 @@ object Constants {
     val COMPATIBILITY = Compatibility(
         name = "CNN",
         packageName = "com.cnn.mobile.android.tv",
-        description = "The Android TV app. Patch the Android TV build: version code 10894 for 26.10.1.",
+        description = "The Android TV app, a separate app from the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xCC0000,
         // The phone app is a different package, com.cnn.mobile.android.phone.
-        targets = listOf(AppTarget("26.10.1", versionCode = 10894)),
+        targets = listOf(AppTarget("26.10.1", versionCode = 10894), AppTarget("26.11.0", versionCode = 11029)),
         formFactor = FormFactor.TV,
     )
 }

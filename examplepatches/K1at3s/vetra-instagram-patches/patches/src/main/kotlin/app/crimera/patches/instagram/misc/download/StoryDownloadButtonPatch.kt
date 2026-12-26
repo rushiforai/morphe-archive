@@ -22,7 +22,6 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -123,29 +122,11 @@ private fun hookStoryToolbarBinder() {
         return-object p0
         """.trimIndent(),
     )
-    // 459 keeps the toolbar holder on a viewer parameter instead of passing it in directly.
-    val code = binder.implementation!!.instructions.toList()
-    val holderLoad = code.indexOfFirst { instruction ->
-        instruction.opcode == Opcode.IGET_OBJECT &&
-            instruction.getReference<FieldReference>()?.type == holder.originalClassDef.type
-    }
-    if (holderLoad < 0) throw PatchException("Unexpected story toolbar holder in $binder")
-    // Follow the holder back through register copies to the argument it starts in.
-    var holderSource = code[holderLoad].registersUsed.last()
-    var holderIndex = holderLoad
-    while (true) {
-        val writer = (holderIndex - 1 downTo 0).firstOrNull { index ->
-            code[index].opcode == Opcode.MOVE_OBJECT_FROM16 && code[index].registersUsed.firstOrNull() == holderSource
-        } ?: break
-        holderSource = code[writer].registersUsed[1]
-        holderIndex = writer
-    }
-    if (holderSource < binder.p0Register) throw PatchException("Story toolbar holder is not an argument in $binder")
     val (container, media, session, reel) = binder.reserveFreeRegisters(0, 4, 15)
     binder.addInstructions(
         0,
         """
-        ${moveObject(container, holderSource)}
+        ${moveObject(container, binder.parameterRegister(holder.originalClassDef.type))}
         iget-object v$container, v$container, $containerField
         ${moveObject(media, binder.parameterRegister(REEL_ITEM_DESCRIPTOR))}
         if-eqz v$media, :piko_story_media

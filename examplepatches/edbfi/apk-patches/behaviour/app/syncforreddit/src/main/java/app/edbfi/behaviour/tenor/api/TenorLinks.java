@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.tenor.api;
 
+import app.edbfi.behaviour.net.http.WebLinks;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,13 +21,12 @@ public final class TenorLinks {
 
     private TenorLinks() {}
 
-    /** Whether the link is on Tenor: http or https, tenor.com or any subdomain, no user info. */
+    /** Whether the link is a plain web link ({@link WebLinks#parse}) on tenor.com or a subdomain. */
     public static boolean handles(String link) {
-        URI uri = uri(link);
-        if (uri == null || uri.getHost() == null || uri.getRawUserInfo() != null) return false;
-        String scheme = lower(uri.getScheme());
-        String host = host(uri);
-        return (scheme.equals("https") || scheme.equals("http")) && (host.equals("tenor.com") || host.endsWith(".tenor.com"));
+        URI uri = WebLinks.parse(link);
+        if (uri == null) return false;
+        String host = WebLinks.host(uri);
+        return host.equals("tenor.com") || host.endsWith(".tenor.com");
     }
 
     /**
@@ -54,55 +52,25 @@ public final class TenorLinks {
      * https, without its fragment, or null for other links. Old comments link over http.
      */
     public static String mediaImage(String link) {
-        URI uri = plain(link);
-        if (uri == null || !MEDIA_HOST.matcher(lower(uri.getHost())).matches()) return null;
+        URI uri = WebLinks.parse(link);
+        if (uri == null || !MEDIA_HOST.matcher(WebLinks.host(uri)).matches()) return null;
         String path = uri.getRawPath();
         if (path == null || !IMAGE.matcher(path).matches()) return null;
         String query = uri.getRawQuery();
-        return "https://" + lower(uri.getHost()) + path + (query == null ? "" : "?" + query);
+        return "https://" + WebLinks.host(uri) + path + (query == null ? "" : "?" + query);
     }
 
     /** Whether an image URL Tenor gave is on its media hosts: https, the default port, no user info. */
     public static boolean isMediaUrl(String url) {
-        URI uri = plain(url);
-        return uri != null && "https".equals(lower(uri.getScheme())) && MEDIA_HOST.matcher(lower(uri.getHost())).matches();
+        URI uri = WebLinks.https(url);
+        return uri != null && MEDIA_HOST.matcher(WebLinks.host(uri)).matches();
     }
 
     /** A link on tenor.com or www.tenor.com itself, or null. */
     private static URI site(String link) {
-        URI uri = plain(link);
+        URI uri = WebLinks.parse(link);
         if (uri == null || uri.getRawPath() == null) return null;
-        String host = host(uri);
+        String host = WebLinks.host(uri);
         return host.equals("tenor.com") || host.equals("www.tenor.com") ? uri : null;
-    }
-
-    /** An http or https link with a host, no user info, and its scheme's default port, or null. */
-    private static URI plain(String link) {
-        URI uri = uri(link);
-        if (uri == null || uri.getHost() == null || uri.getRawUserInfo() != null) return null;
-        String scheme = lower(uri.getScheme());
-        int port = uri.getPort();
-        if (scheme.equals("https")) return port == -1 || port == 443 ? uri : null;
-        if (scheme.equals("http")) return port == -1 || port == 80 ? uri : null;
-        return null;
-    }
-
-    /** The host in lowercase, without the trailing dot of a fully qualified name ({@code tenor.com.}). */
-    private static String host(URI uri) {
-        String host = lower(uri.getHost());
-        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
-    }
-
-    private static String lower(String text) {
-        return text == null ? "" : text.toLowerCase(Locale.ROOT);
-    }
-
-    private static URI uri(String link) {
-        if (link == null) return null;
-        try {
-            return new URI(link);
-        } catch (URISyntaxException error) {
-            return null;
-        }
     }
 }

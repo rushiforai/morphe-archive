@@ -1,3 +1,26 @@
+## [2.1.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.1.0...v2.1.1) (2026-12-25)
+
+> **Supports Morphe Patches 2.7.0 and 2.8.0** with **Morphe Manager 2.11.0+** or **Morphe Desktop 2.7.0+** (Morphe Patcher 2.9.0).
+>
+> **Note:** YouTube `21.47.485` is supported with **Morphe Patches 2.7.0 only** (it was removed by official Morphe Patches `2.8.0`). For `2.8.0`, use YouTube `21.35.448`, `21.49.128`, or `21.50.524`.
+
+### 🐛 Fixed compared to v2.1.0
+
+* **No duplicate captions in the miniplayer**: Fixed an issue where both AI captions and YouTube's built-in captions could appear at the same time in the minimized player—especially when watching original subtitles or uploaded target-language tracks. Also fixed AI captions staying hidden in the miniplayer after exiting Shorts.
+* **Steady caption placement (including at 2× speed)**: Fixed captions briefly jumping up or down when switching lines, showing or hiding player controls in fullscreen and portrait video pages, or playing at higher speeds. Controls avoidance now stays smooth without dropping back or resetting between lines.
+* **Bilingual captions on original & uploaded tracks**: Turning on bilingual captions now also works when the main line displays the video's original track or an existing uploaded translation directly—using the matching original or uploaded subtitle track when available, or filling in a missing second language via Google Translate (with Microsoft Translate fallback, without using your AI API key).
+
+### 🔧 Improvements
+
+* **Morphe Patches 2.8.0 compatibility**: Verified with official Morphe Patches `2.8.0`, and added a clearer message if a selected YouTube version is missing the required official Captions patch.
+* **Clearer privacy notice & diagnostics**: Updated the README to explain free bilingual fallback for original/uploaded tracks, and made diagnostic exports cleaner and easier to read when troubleshooting layout or miniplayer issues.
+
+### 🎯 Verified compatibility
+
+* **Official companion**: Morphe Patches `2.7.0` / `2.8.0`
+* **YouTube**: `21.35.448` (stable), `21.47.485` (experimental, `2.7.0` only), `21.49.128` / `21.50.524` (experimental)
+* **Android**: Android 10 (API 29) or newer
+
 ## [2.1.0](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.0.3...v2.1.0) (2026-12-22)
 
 > **Requires Morphe Patches 2.7.0** with **Morphe Manager 2.11.0+** or **Morphe Desktop 2.7.0+** (Morphe Patcher 2.9.0; earlier versions are no longer supported).

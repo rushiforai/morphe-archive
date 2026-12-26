@@ -6,9 +6,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.util.Log;
-import android.view.ContextThemeWrapper;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -72,9 +69,11 @@ public final class NativeSettings {
       int id =
           Settings.identifier(
               activity,
-              activity.getIntent().getBooleanExtra("slick_cache", false)
-                  ? "slick_cache_title"
-                  : "slick_settings_title",
+              activity.getIntent().hasExtra(HistoryPage.PAGE)
+                  ? HistoryPage.title(activity.getIntent())
+                  : activity.getIntent().getBooleanExtra("slick_cache", false)
+                      ? "slick_cache_title"
+                      : "slick_settings_title",
               "string");
       return id == 0 ? original : id;
     } catch (ReflectiveOperationException e) {
@@ -116,11 +115,12 @@ public final class NativeSettings {
     }
   }
 
-  private static Object text(String value) throws ReflectiveOperationException {
+  private static Object text(CharSequence value) throws ReflectiveOperationException {
     return make("slack.uikit.text.CharSequenceResource", 1, value);
   }
 
-  private static final class Session {
+  static final class Session {
+    final HistoryPage history;
     final Activity activity;
     final Object toggleTemplate, actionTemplate, revision, events;
     final boolean cachePage;
@@ -139,6 +139,7 @@ public final class NativeSettings {
           Class.forName("androidx.compose.runtime.Updater")
               .getMethod("mutableStateOf$default", Object.class)
               .invoke(null, 0);
+      history = activity.getIntent().hasExtra(HistoryPage.PAGE) ? new HistoryPage(this) : null;
       Class<?> function = Class.forName("kotlin.jvm.functions.Function1");
       events =
           Proxy.newProxyInstance(
@@ -155,7 +156,9 @@ public final class NativeSettings {
                 if (event.getClass().getName().endsWith("$ChangeToggle")) {
                   String key = id.substring("slick_".length());
                   boolean enabled = (Boolean) Host.get(event, "enabled");
-                  if (cachePage) {
+                  if (history != null) {
+                    history.highlight = enabled;
+                  } else if (cachePage) {
                     if (!cacheBusy && cache != null)
                       for (CacheCleaner.Category c : cache.categories)
                         if (key.equals("cache_" + c.id) && c.clearable) {
@@ -166,7 +169,7 @@ public final class NativeSettings {
                     Restart.change(activity, key, enabled);
                   } else {
                     Settings.preferences.edit().putBoolean(key, enabled).apply();
-                    if (key.equals("who_reacted")) Reactors.refresh();
+                    if (key.equals("who_reacted") || key.equals("copy_reacted")) Reactors.refresh();
                     if (key.equals("message_logger")) InlineHistory.invalidate(null, null);
                   }
                   changed();
@@ -174,6 +177,7 @@ public final class NativeSettings {
                 return Class.forName("kotlin.Unit").getField("INSTANCE").get(null);
               });
       if (cachePage) scanCache();
+      if (history != null) history.start();
     }
 
     private void changed() throws ReflectiveOperationException {
@@ -187,6 +191,7 @@ public final class NativeSettings {
     }
 
     List<Object> items() throws ReflectiveOperationException {
+      if (history != null) return history.items();
       if (cachePage) return cacheItems();
       ArrayList<Object> items = new ArrayList<>();
       section(items, "Appearance");
@@ -225,7 +230,50 @@ public final class NativeSettings {
           "Who reacted",
           "Show the avatars of everyone who reacted next to each reaction",
           true);
+      row(
+          items,
+          "local_time",
+          "history",
+          "Local time",
+          "Show the sender’s current time when their UTC offset differs from yours.",
+          true);
+      row(
+          items,
+          "nicknames",
+          "user",
+          "Nicknames",
+          "Open a profile and choose Set nickname from the three-dot menu.",
+          true);
+      section(items, "Messages");
+      row(
+          items,
+          "copy_message",
+          "file",
+          "Copy message details",
+          "Tap a timestamp to copy raw text or Slack IDs.",
+          true);
+      row(
+          items,
+          "copy_reacted",
+          "add_reaction",
+          "Copy reacted",
+          "Long-press the reaction count to copy participant IDs or mentions.",
+          true);
+      row(
+          items,
+          "counter",
+          "keyboard",
+          "Character counter",
+          "Show the character count while composing a message.",
+          true);
       section(items, "Privacy");
+      row(
+          items,
+          "clear_urls",
+          "flag",
+          "Clear URLs",
+          "Remove known trackers from plain links pasted into messages.",
+          true);
       row(
           items,
           "block_telemetry",
@@ -275,7 +323,7 @@ public final class NativeSettings {
           "log",
           "file",
           "Message log",
-          "Text retained for this account and workspace",
+          "Search revisions, manage retention and exclude channels",
           false);
       row(
           items,
@@ -314,7 +362,7 @@ public final class NativeSettings {
       return items;
     }
 
-    private void section(List<Object> items, String label) {
+    void section(List<Object> items, String label) {
       pendingSection = label;
     }
 
@@ -337,26 +385,26 @@ public final class NativeSettings {
               1020));
     }
 
-    private void row(
+    void row(
         List<Object> items, String key, String icon, String title, String summary, boolean toggle)
         throws ReflectiveOperationException {
       if (!cachePage && !Settings.available(key)) return;
       row(items, key, icon, title, summary, toggle, Settings.enabled(key), true);
     }
 
-    private void row(
+    void row(
         List<Object> items,
         String key,
         String icon,
-        String title,
-        String summary,
+        CharSequence title,
+        CharSequence summary,
         boolean toggle,
         boolean selected,
         boolean enabled)
         throws ReflectiveOperationException {
       Object template = toggle ? toggleTemplate : actionTemplate;
       Object options = Host.get(template, "options");
-      if (toggle || !enabled) {
+      if (toggle || !enabled || history != null) {
         options =
             make(
                 options.getClass().getName(),
@@ -370,8 +418,8 @@ public final class NativeSettings {
                 Host.get(options, "iconBackgroundColor"),
                 Host.get(options, "imageResIsIcon"),
                 Host.get(options, "unreadType"),
-                Host.get(options, "maxLinesTitle"),
-                Host.get(options, "maxLinesSubtitle"),
+                history != null ? Integer.valueOf(3) : Host.get(options, "maxLinesTitle"),
+                history != null ? Integer.valueOf(6) : Host.get(options, "maxLinesSubtitle"),
                 Host.get(options, "combineTitleAndSubtitle"),
                 Host.get(options, "titleOverflow"));
       }
@@ -400,7 +448,7 @@ public final class NativeSettings {
               11,
               "slick_" + key,
               text(title),
-              text(summary),
+              summary == null ? null : text(summary),
               image,
               null,
               null,
@@ -481,7 +529,7 @@ public final class NativeSettings {
       if (cacheBusy) return false;
       cacheBusy = true;
       cacheNotice = notice;
-      cacheChanged();
+      refresh();
       return true;
     }
 
@@ -504,15 +552,15 @@ public final class NativeSettings {
           if (c.clearable && c.bytes > 0) available.add(c.id);
         session.selectedCaches.retainAll(available);
         if (first) session.selectedCaches.addAll(available);
-        session.cacheChanged();
+        session.refresh();
       });
     }
 
-    private void cacheChanged() {
+    void refresh() {
       try {
         changed();
       } catch (ReflectiveOperationException e) {
-        throw new IllegalStateException("Cache settings refresh failed", e);
+        throw new IllegalStateException("Settings refresh failed", e);
       }
     }
 
@@ -556,6 +604,10 @@ public final class NativeSettings {
 
     private void action(String id) {
       String scope = activity.getIntent().getStringExtra("scope");
+      if (history != null) {
+        history.action(id);
+        return;
+      }
       if (id.equals("slick_cache")) {
         try {
           activity.startActivity(
@@ -584,43 +636,33 @@ public final class NativeSettings {
         CrashReports.show(activity);
         return;
       }
-      Context context =
-          new ContextThemeWrapper(
-              activity,
-              Appearance.night(activity)
-                  ? android.R.style.Theme_Material_Dialog_Alert
-                  : android.R.style.Theme_Material_Light_Dialog_Alert);
+      Context context = activity;
       if (id.equals("slick_erase")) {
-        new AlertDialog.Builder(context)
-            .setTitle("Erase local history?")
-            .setMessage(
-                "This removes Slick's records for this account and workspace, not messages on"
-                    + " Slack's servers.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Erase", (d, which) -> Archive.clear(scope))
-            .show();
+        NativeDialogs.show(
+            context,
+            "Erase local history?",
+            "This removes Slick’s history and observed activity for this account and workspace."
+                + " Messages on Slack stay unchanged.",
+            null,
+            null,
+            "Erase",
+            (d, w) -> Archive.clear(scope),
+            "Cancel",
+            null);
       } else if (id.equals("slick_log") || id.equals("slick_activity")) {
-        boolean observed = id.equals("slick_activity");
-        TextView text =
-            textDialog(context, observed ? "Observed activity" : "Message log", "Loading…");
-        Archive.read(scope, observed, result -> activity.runOnUiThread(() -> text.setText(result)));
+        if (scope == null)
+          NativeDialogs.show(
+              activity,
+              "Local history",
+              "No workspace identity available.",
+              null,
+              null,
+              "Close",
+              null,
+              null,
+              null);
+        else HistoryPage.open(activity, scope, id.equals("slick_log") ? "log" : "activity", null);
       }
-    }
-
-    private static TextView textDialog(Context context, String title, String body) {
-      TextView t = new TextView(context);
-      t.setText(body);
-      t.setTextIsSelectable(true);
-      int p = Math.round(20 * context.getResources().getDisplayMetrics().density);
-      t.setPadding(p, p, p, p);
-      ScrollView s = new ScrollView(context);
-      s.addView(t);
-      new AlertDialog.Builder(context)
-          .setTitle(title)
-          .setView(s)
-          .setPositiveButton("Close", null)
-          .show();
-      return t;
     }
   }
 }

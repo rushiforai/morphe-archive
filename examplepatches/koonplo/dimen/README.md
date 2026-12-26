@@ -53,11 +53,11 @@ add it to Morphe Manager as a local source, or apply it with
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/koonplo/dimen/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/koonplo/dimen/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**シノネク**](PATCHES.md#シノネク-jphpgamesnexus) | 1 | — | [`jp.hpgames.Nexus`](https://play.google.com/store/apps/details?id=jp.hpgames.Nexus) |
+| 1 | [**シノネク**](PATCHES.md#シノネク-jphpgamesnexus) | 3 | — | [`jp.hpgames.Nexus`](https://play.google.com/store/apps/details?id=jp.hpgames.Nexus) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Building locally

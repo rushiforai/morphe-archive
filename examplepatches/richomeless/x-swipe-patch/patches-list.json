@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Ambient mode",
       "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
-      "default": true,
+      "default": false,
       "category": "Video & audio",
       "compatiblePackages": [
         {
@@ -145,7 +145,7 @@
     {
       "name": "Duck other audio",
       "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
-      "default": true,
+      "default": false,
       "category": "Video & audio",
       "compatiblePackages": [
         {
@@ -199,7 +199,7 @@
     {
       "name": "Hosts on their own row",
       "description": "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
-      "default": false,
+      "default": true,
       "category": "Spaces",
       "compatiblePackages": [
         {
@@ -280,7 +280,7 @@
     {
       "name": "Open mics first",
       "description": "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
-      "default": false,
+      "default": true,
       "category": "Spaces",
       "compatiblePackages": [
         {
@@ -361,7 +361,7 @@
     {
       "name": "Smooth video seek bar",
       "description": "Experimental: the seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
-      "default": false,
+      "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
         {
@@ -388,7 +388,7 @@
     {
       "name": "Speaker avatar pulse",
       "description": "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
-      "default": false,
+      "default": true,
       "category": "Spaces",
       "compatiblePackages": [
         {
@@ -415,7 +415,7 @@
     {
       "name": "Swipe video to dismiss",
       "description": "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
-      "default": true,
+      "default": false,
       "category": "Video & audio",
       "compatiblePackages": [
         {
@@ -442,7 +442,7 @@
     {
       "name": "Sync Spaces mic with audio",
       "description": "Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard.",
-      "default": false,
+      "default": true,
       "category": "Spaces",
       "compatiblePackages": [
         {

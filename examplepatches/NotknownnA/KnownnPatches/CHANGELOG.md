@@ -1,3 +1,39 @@
+## [1.15.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.14.0...v1.15.0) (2026-12-25)
+
+### ✨ New Features
+
+* **accuweather:** support 21.2.3-1-rc ([cd59b33](https://github.com/NotknownnA/KnownnPatches/commit/cd59b3399d97b3d72076e9ea73b4db41334052a9))
+* release AccuWeather 21.2.3 support ([d58ccda](https://github.com/NotknownnA/KnownnPatches/commit/d58ccda7b984705971feb8984f90ccf414638e25))
+
+## [1.15.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.14.0...v1.15.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* **accuweather:** support 21.2.3-1-rc ([cd59b33](https://github.com/NotknownnA/KnownnPatches/commit/cd59b3399d97b3d72076e9ea73b4db41334052a9))
+
+## [1.14.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.13.0...v1.14.0) (2026-12-25)
+
+### ✨ New Features
+
+* **afv:** support Android File Viewer 5.2.1 ([5e223cd](https://github.com/NotknownnA/KnownnPatches/commit/5e223cd7aee87aa997ab9c919c0522bbc11af014))
+* release Android File Viewer 5.2.1 support ([5db7c62](https://github.com/NotknownnA/KnownnPatches/commit/5db7c626b154e8cdbe051f55f7935412e925a313))
+
+### 🐛 Bug Fixes
+
+* **afv:** order crashlytics fingerprint filters for 5.2.1 ([ae0e8e9](https://github.com/NotknownnA/KnownnPatches/commit/ae0e8e92f50598348b1c51011b27dbfa2749a1b1))
+
+## [1.14.0-dev.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **afv:** order crashlytics fingerprint filters for 5.2.1 ([ae0e8e9](https://github.com/NotknownnA/KnownnPatches/commit/ae0e8e92f50598348b1c51011b27dbfa2749a1b1))
+
+## [1.14.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.13.0...v1.14.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* **afv:** support Android File Viewer 5.2.1 ([5e223cd](https://github.com/NotknownnA/KnownnPatches/commit/5e223cd7aee87aa997ab9c919c0522bbc11af014))
+
 ## [1.13.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.12.0...v1.13.0) (2026-12-23)
 
 ### ✨ New Features

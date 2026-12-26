@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/d3skdev/morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **X:** Let the screen turn off after a video stops ([b8f3ee7](https://github.com/d3skdev/morphe-patches/commit/b8f3ee786f545cb0f82a3e394c868f9a33003a22))
+
 ## 1.0.0 (2026-12-21)
 
 ### ✨ New Features

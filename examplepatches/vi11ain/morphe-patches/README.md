@@ -10,7 +10,7 @@ My personal patch arsenal 🥰
 
 1. Open the button above on Android, or add `https://github.com/vi11ain/morphe-patches` as a source in [Morphe Manager](https://morphe.software).
 2. Select an original **Moovit 5.207.1.1819** APKM (`com.tranzmate`, arm64-v8a). The patches target this exact version. No Moovit APK is distributed here.
-3. For the default maps configuration, install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases). The tested version is 7.6.2. Keep **Use MicroG-RE for maps only** enabled.
+3. Install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases). In **GmsCore support**, leave **MicroG package name** at `app.morphe.android.gms` for 8.x or select `app.revanced.android.gms` for 7.x. Maps-only mode is enabled by default.
 4. Review the selection, patch and install. The package ID stays `com.tranzmate`. Android may reject an update signed with a different key. Back up any data you need before removing an existing installation.
 
 For desktop patching, download the `.mpp` from the [latest release](https://github.com/vi11ain/morphe-patches/releases/latest). Keep the same signing key for subsequent updates.
@@ -18,14 +18,14 @@ For desktop patching, download the `.mpp` from the [latest release](https://gith
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.0.3](https://github.com/vi11ain/morphe-patches/releases/tag/v1.0.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/vi11ain/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Moovit**](PATCHES.md#moovit-comtranzmate) | 9 | `5.207.1.1819` | [`com.tranzmate`](https://play.google.com/store/apps/details?id=com.tranzmate) |
+| 1 | [**Moovit**](PATCHES.md#moovit-comtranzmate) | 8 | `5.207.1.1819` | [`com.tranzmate`](https://play.google.com/store/apps/details?id=com.tranzmate) |
 <!-- PATCHES_END -->
 
-The defaults enable modern Places autocomplete, Android location, GmsCore support, telemetry blocking, removal of rating prompts and Unlock Moovit+. The app name and icon are unchanged unless selected. The local Moovit+ changes do not create a subscription or grant server-side access.
+The defaults enable modern Places autocomplete, Android location, GmsCore support, telemetry blocking, removal of rating prompts and Unlock Moovit+. By default, the launcher shows **Moovit Morphe** and the blue and teal pin on black. In **Branding**, disable **Change app name** to keep the original label or **Change app icon** to keep the original icons. Disable **Change splash screen** to keep the orange launch screen. The local Moovit+ changes do not create a subscription or grant server-side access.
 
 ## Known issues
 

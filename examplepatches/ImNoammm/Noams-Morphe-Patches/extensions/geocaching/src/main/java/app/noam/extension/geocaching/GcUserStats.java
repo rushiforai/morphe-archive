@@ -65,16 +65,24 @@ public final class GcUserStats {
         finds = all;
         foundDates = dates;
         findsAt = System.currentTimeMillis();
+        Utils.prefs().edit().putString("found_dates", new JSONObject(dates).toString()).apply();
         return all;
     }
 
     /** When you found this cache (as the app's API dates it), or null; call off the main thread. */
     static String foundDate(String code) {
         try {
-            finds();
-            return foundDates.get(code);
+            if (GcOfflineListUi.isOnline()) finds();
         } catch (Throwable t) {
             Utils.logError("Finds list unavailable", t);
+        }
+        // Offline, the finds from the last time the list was read.
+        Map<String, String> dates = foundDates;
+        if (dates != null) return dates.get(code);
+        try {
+            String found = new JSONObject(Utils.prefs().getString("found_dates", "{}")).optString(code, "");
+            return found.isEmpty() ? null : found;
+        } catch (org.json.JSONException e) {
             return null;
         }
     }
@@ -94,12 +102,12 @@ public final class GcUserStats {
         return grid;
     }
 
-    /** Called in place of StatsApi.getUserStatistics; resumes the caller with an xk9 result. */
+    /** Called in place of StatsApi.getUserStatistics; resumes the caller with an gla result. */
     public static Object statsAsync(Object continuation) {
         new Thread(() -> {
             Object result;
             try {
-                result = Class.forName("xk9").getDeclaredConstructor(Object.class).newInstance(buildResponse());
+                result = Class.forName("gla").getDeclaredConstructor(Object.class).newInstance(buildResponse());
             } catch (Throwable t) {
                 Utils.logError("Statistics from finds failed", t);
                 result = Utils.offlineFailure();
@@ -155,8 +163,69 @@ public final class GcUserStats {
 
         Utils.log("Statistics from " + all.size() + " finds, " + days.size() + " caching days");
         return construct(PKG + "UserStatsResponse",
-            new Class<?>[]{int.class, dt.getClass(), boolean.class, streaks.getClass()},
-            7, dt, days.contains(today), streaks);
+            new Class<?>[]{int.class, dt.getClass(), boolean.class, streaks.getClass(), Class.forName(PKG + "FindHistoryStatistics")},
+            15, dt, days.contains(today), streaks, findHistory(all, today));
+    }
+
+    /** Total and first find, finds a day, finds by month and recent activity. */
+    private static Object findHistory(List<JSONObject> all, String today) throws Exception {
+        String weekAgo = shift(today, -6), monthAgo = shift(today, -29);
+        java.util.TreeMap<String, Integer> months = new java.util.TreeMap<>();
+        List<JSONObject> day = new ArrayList<>(), week = new ArrayList<>(), month = new ArrayList<>();
+        String first = null;
+        for (JSONObject cache : all) {
+            JSONObject caller = cache.optJSONObject("callerSpecific");
+            String found = caller == null ? "" : caller.optString("found", "");
+            if (found.length() < 10) continue;
+            found = found.substring(0, 10);
+            if (first == null || found.compareTo(first) < 0) first = found;
+            Integer count = months.get(found.substring(0, 7));
+            months.put(found.substring(0, 7), count == null ? 1 : count + 1);
+            if (found.compareTo(today) >= 0) day.add(cache);
+            if (found.compareTo(weekAgo) >= 0) week.add(cache);
+            if (found.compareTo(monthAgo) >= 0) month.add(cache);
+        }
+
+        ArrayList<Object> byMonth = new ArrayList<>();
+        int cumulative = 0;
+        for (Map.Entry<String, Integer> entry : months.entrySet()) {
+            int count = entry.getValue();
+            cumulative += count;
+            byMonth.add(construct(PKG + "MonthlyFindCount",
+                new Class<?>[]{int.class, int.class, int.class, int.class, int.class, int.class, int.class}, 63,
+                Integer.parseInt(entry.getKey().substring(0, 4)), Integer.parseInt(entry.getKey().substring(5)),
+                count, 0, count, cumulative));
+        }
+        Object recent = construct(PKG + "RecentActivityStatistics",
+            new Class<?>[]{int.class, int.class, int.class, int.class, Integer.class, Integer.class, Integer.class,
+                Integer.class, Integer.class, Integer.class},
+            511, day.size(), week.size(), month.size(), mostCommon(day, "typeId"), mostCommon(week, "typeId"),
+            mostCommon(month, "typeId"), mostCommon(day, "containerTypeId"), mostCommon(week, "containerTypeId"),
+            mostCommon(month, "containerTypeId"));
+
+        float rate = 0;
+        if (first != null) {
+            SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+            long days = Math.round((format.parse(today).getTime() - format.parse(first).getTime()) / 86_400_000d) + 1;
+            rate = (float) all.size() / Math.max(1, days);
+        }
+        return construct(PKG + "FindHistoryStatistics",
+            new Class<?>[]{int.class, int.class, String.class, float.class, List.class, recent.getClass()},
+            31, all.size(), first, rate, byMonth, recent);
+    }
+
+    /** The value of [key] most of the caches share, or null when there are none. */
+    private static Integer mostCommon(List<JSONObject> caches, String key) {
+        Map<Integer, Integer> counts = new HashMap<>();
+        Integer best = null;
+        for (JSONObject cache : caches) {
+            int value = cache.optInt(key, -1);
+            if (value < 0) continue;
+            Integer count = counts.get(value);
+            counts.put(value, count == null ? 1 : count + 1);
+            if (best == null || counts.get(value) > counts.get(best)) best = value;
+        }
+        return best;
     }
 
     /** {count, startDay, endDay} of the longest run of consecutive caching days. */
@@ -224,6 +293,8 @@ public final class GcUserStats {
 
     private static String get(String url, String token) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(10000);
         conn.setRequestProperty("Authorization", "bearer " + token);
         conn.setRequestProperty("Consumer-Key", consumerKey());
         conn.setRequestProperty("Accept", "application/json");
@@ -246,6 +317,8 @@ public final class GcUserStats {
         Object user = currentUser();
         String token = (String) user.getClass().getMethod("b").invoke(user);
         HttpURLConnection conn = (HttpURLConnection) new URL(API + path).openConnection();
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(10000);
         try {
             conn.setRequestProperty("Authorization", "bearer " + token);
             conn.setRequestProperty("Consumer-Key", consumerKey());

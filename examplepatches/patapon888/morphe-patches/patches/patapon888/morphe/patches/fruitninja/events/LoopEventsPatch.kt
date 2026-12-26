@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.events
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.arm64OnlyPatch
@@ -34,7 +34,7 @@ private const val EVENT_LOOP =
     "1f0c00f9 e00b41a9 e1031f2a e3031faa fd7bc2a8 e238f817"
 
 @Suppress("unused")
-val loopEventsPatch = resourcePatch(
+val loopEventsPatch = patch(
     name = "Loop events",
     description = "Events keep coming offline: once the event calendar the app came with is over, " +
         "it starts again from the first event, and each event starts with its points and rewards reset. " +

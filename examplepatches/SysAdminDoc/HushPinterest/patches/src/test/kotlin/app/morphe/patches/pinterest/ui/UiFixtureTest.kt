@@ -86,7 +86,8 @@ class UiFixtureTest {
         "hideNavigationButtons" to "searchKeyboard", "hidePinMenuItems" to "pinMenuRows",
         "hideSearchHistory" to "searchSuggestions", "hideHeaderButtons" to "creatorHub",
         "hideNavigationButtons" to "navBadge", "hideNavigationButtons" to "landingTab",
-        "hideNavigationButtons" to "messagesTab",
+        "hideNavigationButtons" to "messagesTab", "hideAssistant" to "aiTips",
+        "hideNavigationButtons" to "searchBarTop",
     )
 
     @Test fun `every interface family matches each supported vendor build without a warning`() {
@@ -960,6 +961,42 @@ class UiFixtureTest {
         }
     }
 
+    @Test fun `AI tips stay with Pinterest once nothing but the experiment list names theirs`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build).map { owner ->
+                if (owner.methods.none { AI_TIPS_EXPERIMENT in it.strings() }) owner
+                else ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations,
+                    owner.fields, owner.methods.filterNot { it.name != "<clinit>" && AI_TIPS_EXPERIMENT in it.strings() })
+            }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            hideAssistantPatch.execute(context)
+            assertFlag(context, "aiTips", false)
+            assertFlag(context, "assistantEntries", true)
+            assertFlag(context, "hideAssistant", true)
+        }
+    }
+
+    @Test fun `the search bar goes back up only while Pinterest checks the tests that move it down`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            for (experiment in BOTTOM_SEARCH_EXPERIMENTS) {
+                assertTrue("${build.name}: nothing checks $experiment", classes.any { owner ->
+                    owner.methods.any { it.name != "<clinit>" && experiment in it.strings() } })
+            }
+            val finished = classes.map { owner ->
+                fun moves(method: Method) = method.name != "<clinit>" && BOTTOM_SEARCH_EXPERIMENTS.any { it in method.strings() }
+                if (owner.methods.none(::moves)) owner
+                else ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations,
+                    owner.fields, owner.methods.filterNot(::moves))
+            }
+            val context = PatchContexts.of(ExtensionDex.classes() + finished)
+            hideNavigationButtonsPatch.execute(context)
+            assertFlag(context, "searchBarTop", false)
+            assertFlag(context, "navigationButtons", true)
+            assertFlag(context, "hideNavigationButtons", true)
+        }
+    }
+
     @Test fun `a second Assistant availability check refuses before any change`() {
         val classes = read(Fixtures.declaredBuilds().first())
         val owner = classes.single { candidate -> candidate.methods.any { asksForAssistant(it) } }
@@ -1283,7 +1320,8 @@ class UiFixtureTest {
         val anchors = setOf("sg_android_new_screenshot_api_14", "ai_fwd_android_assistant_ask_mode", "BottomNavTabModel(type=",
             "BottomNavBar tab insertion out of range", "confirmEmailButton", "inAppUpdateManager", PLAY_CORE_UPDATE_CHECK,
             "unifiedCommentsModulePresenterFactory", "CommentsZone(isVisible=", INBOX_UPDATES_FEED, ONE_BAR_MODULES,
-            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED, SECTION_PICKER_STATE, PENDING_TAB_KEPT)
+            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED, AI_TIPS_EXPERIMENT, SECTION_PICKER_STATE, PENDING_TAB_KEPT) +
+            BOTTOM_SEARCH_EXPERIMENTS
         val required = (SEARCH_HISTORY_VIEWS + TYPEAHEAD_ROW + COMMENT_PREVIEW + COMMENTS_IMAGES + COMMENTS_QUICK_REPLIES + HEADER_BAR + BOTTOM_BAR +
             BLUR_VIEW + PIN_MENU + "Lcom/pinterest/activity/pin/view/modules/PinCloseupVideoModule;" +
             BOARD_TOOL_BAR + PROFILE_PILL + PROFILE_FILTER_BAR + BOARD_HEADER_IMAGE + TOAST_CONTAINER + TAB_LAYOUT +

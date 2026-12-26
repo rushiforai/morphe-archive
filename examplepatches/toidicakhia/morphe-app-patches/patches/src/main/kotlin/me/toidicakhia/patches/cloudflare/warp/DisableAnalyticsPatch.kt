@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
+import me.toidicakhia.patches.util.addMetaData
 
 private const val ANALYTICS_SERVICE_PREFIX = "Lcom/cloudflare/app/domain/analytics/AnalyticsService\$"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
@@ -20,6 +21,79 @@ val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     compatibleWith(WARP_COMPATIBILITY)
 
     execute {
+        document("AndroidManifest.xml").use { manifest ->
+            manifest.addMetaData("firebase_data_collection_default_enabled", "false")
+            manifest.addMetaData("firebase_analytics_collection_enabled", "false")
+            manifest.addMetaData("firebase_performance_collection_enabled", "false")
+            manifest.addMetaData("google_analytics_adid_collection_enabled", "false")
+            manifest.addMetaData("google_analytics_automatic_screen_reporting_enabled", "false")
+            manifest.addMetaData("firebase_sessions_enabled", "false")
+        }
+
+        // Direct FirebaseAnalytics calls in screens go through FirebaseAnalytics.a (zzdq).
+        val measurementClass = mutableClassDefBy("Lcom/google/android/gms/internal/measurement/zzdq;")
+        var patchedMeasurement = 0
+        for (method in measurementClass.methods) {
+            val isCandidate = method.returnType == "V" && (
+                (method.name == "n" && method.parameterTypes.size == 4) ||
+                    (method.name == "m" && method.parameterTypes.size == 3) ||
+                    (method.name == "f" && method.parameterTypes.size == 3)
+                )
+            if (isCandidate) {
+                method.addInstructions(0, "return-void")
+                patchedMeasurement++
+            }
+        }
+        if (patchedMeasurement == 0) {
+            throw PatchException("Disable analytics / telemetry: zzdq entry points not found")
+        }
+
+        // Do not start the GMS measurement SDK from zzdq.<init>; it writes
+        // measurement/appid preferences and schedules background events.
+        val measurementCtor = measurementClass.methods.firstOrNull {
+            it.name == "<init>" && it.parameterTypes.size == 2 && it.returnType == "V"
+        } ?: throw PatchException("Disable analytics / telemetry: zzdq.<init> not found")
+        val ctorInstructions = measurementCtor.implementation!!.instructions
+        val superCallIndex = ctorInstructions.indexOfFirst { instruction ->
+            instruction is ReferenceInstruction &&
+                instruction.reference.toString().contains("Ljava/lang/Object;-><init>()V")
+        }
+        if (superCallIndex < 0) {
+            throw PatchException("Disable analytics / telemetry: zzdq.<init> super call not found")
+        }
+        measurementCtor.addInstructions(superCallIndex + 1, "return-void")
+
+        // Firebase data transport is used by Messaging/analytics reporting. Return
+        // an OK response without touching the network so nothing is uploaded.
+        val cctBackend = mutableClassDefBy("Lcom/google/android/datatransport/cct/CctTransportBackend;")
+        val sendMethod = cctBackend.methods.firstOrNull {
+            it.name == "a" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == "Lcom/google/android/datatransport/runtime/backends/BackendRequest;" &&
+                it.returnType == "Lcom/google/android/datatransport/runtime/backends/BackendResponse;"
+        } ?: throw PatchException("Disable analytics / telemetry: CctTransportBackend.a not found")
+        sendMethod.addInstructions(
+            0,
+            """
+                const-wide/16 v0, 0x0
+                invoke-static {v0, v1}, Lcom/google/android/datatransport/runtime/backends/BackendResponse;->e(J)Lcom/google/android/datatransport/runtime/backends/BackendResponse;
+                move-result-object v0
+                return-object v0
+            """.trimIndent(),
+        )
+
+        // Do not queue Firebase Messaging analytics events either.
+        val messagingAnalytics = mutableClassDefBy("Lcom/google/firebase/messaging/MessagingAnalytics;")
+        for (method in messagingAnalytics.methods) {
+            val isLogEvent = method.returnType == "V" && (
+                (method.name == "b" && method.parameterTypes.size == 1) ||
+                    (method.name == "c" && method.parameterTypes.size == 2)
+                )
+            if (isLogEvent) {
+                method.addInstructions(0, "return-void")
+            }
+        }
+
         // No-op the static bundle builder that enriches every telemetry event.
         AnalyticsServiceDispatchFingerprint.method.addInstructions(0, "return-void")
 

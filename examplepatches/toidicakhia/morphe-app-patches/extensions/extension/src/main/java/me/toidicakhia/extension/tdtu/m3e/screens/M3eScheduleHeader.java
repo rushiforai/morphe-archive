@@ -637,6 +637,17 @@ final class M3eScheduleHeader {
         return panel;
     }
 
+    void toggleHideAbsent() {
+        self.hideAbsent = !self.hideAbsent;
+        self.widgetShowCancelled = false; // An explicit choice applies to the opened day too.
+        self.persistHideAbsent(self.hideAbsent);
+        renderFilterChips();
+        self.renderBody(M3eScheduleScreen.ANIM_NONE);
+        if (self.gridFullscreen) {
+            self.fullscreenGrid.renderFullscreenOverlay();
+        }
+    }
+
     void renderFilterChips() {
         if (self.filterChipsRow == null) {
             return;
@@ -649,15 +660,7 @@ final class M3eScheduleHeader {
                     TdtuM3eStrings.get("schedule_filter_hide_absent"),
                     self.hideAbsent,
                     false,
-                    v -> {
-                        self.hideAbsent = !self.hideAbsent;
-                        self.persistHideAbsent(self.hideAbsent);
-                        renderFilterChips();
-                        self.renderBody(M3eScheduleScreen.ANIM_NONE);
-                        if (self.gridFullscreen) {
-                            self.fullscreenGrid.renderFullscreenOverlay();
-                        }
-                    }
+                    v -> toggleHideAbsent()
             );
         }
         addFilterChip(

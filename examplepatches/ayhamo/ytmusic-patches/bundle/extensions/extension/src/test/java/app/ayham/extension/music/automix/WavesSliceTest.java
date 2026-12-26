@@ -67,7 +67,7 @@ public class WavesSliceTest {
 
     /** Waves.bands as it was before the bulk slices (verbatim but for oldRead). */
     private static Waves.Seg oldBands(Analyzer.Pcm pcm) throws IOException {
-        int FR = Waves.FR, sr = pcm.rate, hop = Math.round(sr / (float) FR);
+        int FR = Waves.FR, sr = pcm.rate;
         double first = pcm.start();
         long firstCol = (long) Math.ceil(first * FR);
         int n = (int) Math.max(0, Math.floor(pcm.end() * FR) - firstCol);
@@ -94,7 +94,7 @@ public class WavesSliceTest {
                 h1 = x;
                 hy2 = hy1;
                 hy1 = hi;
-                int col = (base + i) / hop;
+                int col = (int) ((base + i) * (long) FR / sr);
                 if (col < 0 || col >= n) continue;
                 float al = (float) Math.abs(lo), ah = (float) Math.abs(hi), am = (float) Math.abs(x - lo - hi);
                 if (al > s.low[col]) s.low[col] = al;

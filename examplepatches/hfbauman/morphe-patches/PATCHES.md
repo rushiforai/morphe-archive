@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **50 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **51 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -39,6 +39,7 @@
 | **Alert distances** | Choose how early alerts sound. Also has a speed-bump switch.<br><sub>Options: Alert distance level, Speed bump (ramp) warnings, Police, +10 more</sub> |
 | **Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit.<br><sub>Options: Target refresh rate (Hz)</sub> |
 | **Any audio app as a Waze audio partner** | Add almost any music app to Waze's audio player from inside Waze. |
+| **Auto vehicle type from AARE** | Automatically sets Waze's vehicle type (Private / Motorcycle) based on the head unit connected in AARE. |
 | **Auto zoom** | Keeps your auto-zoom choice from being reset.<br><sub>Options: Auto-zoom mode</sub> |
 | **Bigger alert pins** | Makes alert pins bigger on the phone, car and map.<br><sub>Options: Pin size</sub> |
 | **Brief voice guidance** | Shorter spoken directions. |

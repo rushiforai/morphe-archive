@@ -13,6 +13,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.concurrent.CountDownLatch;
 import me.toidicakhia.extension.tdtu.TdtuRuntimeConfig;
 import me.toidicakhia.extension.tdtu.m3e.M3eColorScheme;
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
@@ -616,7 +617,8 @@ final class M3eCampusHub {
                     @Override
                     public void run() {
                         TdtuM3eApiClient api = TdtuM3eApiClient.getInstance(self.activity);
-                        api.logout(null);
+                        CountDownLatch logoutSent = new CountDownLatch(1);
+                        api.logout(result -> logoutSent.countDown());
                         try {
                             CookieManager cm = CookieManager.getInstance();
                             cm.removeAllCookies(null);
@@ -636,7 +638,7 @@ final class M3eCampusHub {
                         }
                         self.resetForAccountChange();
                         if (self.accountCallback != null) {
-                            self.accountCallback.onSignedOut();
+                            self.accountCallback.onSignedOut(logoutSent);
                         }
                     }
                 }

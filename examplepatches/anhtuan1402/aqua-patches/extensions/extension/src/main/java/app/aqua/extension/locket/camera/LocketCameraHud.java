@@ -1539,12 +1539,10 @@ public final class LocketCameraHud {
 
         final int[] shotState = { lastElingoShotFilter };
         final String[] catState = { lastElingoCategory };
-        final int[] pageLimit = { 24 };
         final List<TextView> shotChips = new ArrayList<>();
         final List<TextView> catChips = new ArrayList<>();
 
-        final Runnable[] renderGridRef = new Runnable[1];
-        renderGridRef[0] = () -> {
+        Runnable resetGrid = () -> {
             gridHost.removeAllViews();
             List<LocketElingoFrames.ElingoItem> filtered = LocketElingoFrames.filter(
                 activity, catState[0], shotState[0]);
@@ -1558,91 +1556,7 @@ public final class LocketCameraHud {
                 return;
             }
 
-            String activeFrameId = LocketSettings.getCameraFrameId();
-            String activePbTheme = LocketSettings.getPhotoboothFrameColor();
-            int showCount = Math.min(filtered.size(), pageLimit[0]);
-            final int cols = 4;
-            LinearLayout row = null;
-            for (int i = 0; i < showCount; i++) {
-                if (i % cols == 0) {
-                    row = new LinearLayout(activity);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setPadding(0, dp(activity, 2), 0, dp(activity, 6));
-                    gridHost.addView(row, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                }
-                LocketElingoFrames.ElingoItem item = filtered.get(i);
-                boolean sel = item.isSingleShot()
-                    ? item.id.equals(activeFrameId)
-                    : item.id.equals(activePbTheme);
-
-                LinearLayout cell = new LinearLayout(activity);
-                cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER_HORIZONTAL);
-                cell.setPadding(dp(activity, 3), dp(activity, 3), dp(activity, 3), dp(activity, 3));
-
-                View thumb = LocketElingoFrames.createThumbTile(activity, item, sel);
-                cell.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 72)));
-
-                TextView lbl = new TextView(activity);
-                lbl.setText(item.name);
-                lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-                lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
-                if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
-                lbl.setGravity(Gravity.CENTER);
-                lbl.setMaxLines(2);
-                lbl.setPadding(0, dp(activity, 3), 0, 0);
-                cell.addView(lbl, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                cell.setOnClickListener(v -> {
-                    if (item.isSingleShot()) {
-                        String next = sel ? LocketOverlayFrames.NONE_ID : item.id;
-                        LocketSettings.setCameraFrameId(next);
-                        parentDialog.dismiss();
-                        refreshHud(activity);
-                    } else if (LocketSettings.photoboothPatchRegistered()) {
-                        int shots = item.shotCount();
-                        LocketSettings.setPhotoboothCount(shots);
-                        LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, item.id);
-                        LocketElingoFrames.prefetchAsync(activity, item.id);
-                        parentDialog.dismiss();
-                        refreshHud(activity);
-                        LocketPhotobooth.startCaptureSession(activity, shots);
-                    }
-                });
-                row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
-            int rem = showCount % cols;
-            if (rem != 0 && row != null) {
-                for (int p = rem; p < cols; p++) {
-                    row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
-                }
-            }
-
-            if (showCount < filtered.size()) {
-                int remaining = filtered.size() - showCount;
-                TextView moreBtn = new TextView(activity);
-                moreBtn.setText("Xem thêm " + Math.min(24, remaining) + " / còn " + remaining + " khung ▾");
-                moreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-                moreBtn.setTypeface(Typeface.DEFAULT_BOLD);
-                moreBtn.setTextColor(0xFFFFB000);
-                moreBtn.setGravity(Gravity.CENTER);
-                moreBtn.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
-                GradientDrawable mBg = new GradientDrawable();
-                mBg.setColor(0x22FFB000);
-                mBg.setCornerRadius(dp(activity, 12));
-                mBg.setStroke(1, 0x44FFB000);
-                moreBtn.setBackground(mBg);
-                moreBtn.setOnClickListener(v -> {
-                    pageLimit[0] += 24;
-                    renderGridRef[0].run();
-                });
-                LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                mLp.setMargins(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 6));
-                gridHost.addView(moreBtn, mLp);
-            }
+            appendElingoPage(activity, parentDialog, gridHost, filtered, 0);
         };
 
         Object[][] shotTabs = {
@@ -1657,11 +1571,10 @@ public final class LocketCameraHud {
             chip.setOnClickListener(v -> {
                 shotState[0] = val;
                 lastElingoShotFilter = val;
-                pageLimit[0] = 24;
                 for (TextView other : shotChips) {
                     styleFilterChip(activity, other, Integer.valueOf(val).equals(other.getTag()));
                 }
-                renderGridRef[0].run();
+                resetGrid.run();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1687,12 +1600,11 @@ public final class LocketCameraHud {
             chip.setOnClickListener(v -> {
                 catState[0] = catVal;
                 lastElingoCategory = catVal;
-                pageLimit[0] = 24;
                 String matchTag = catVal == null ? "__ALL__" : catVal;
                 for (TextView other : catChips) {
                     styleFilterChip(activity, other, matchTag.equals(other.getTag()));
                 }
-                renderGridRef[0].run();
+                resetGrid.run();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1702,9 +1614,106 @@ public final class LocketCameraHud {
         catScroll.addView(catRow);
         section.addView(catScroll);
 
-        renderGridRef[0].run();
+        resetGrid.run();
         section.addView(gridHost);
         return section;
+    }
+
+    // Retain existing rows and thumbnail requests until the user changes filters.
+    private static void appendElingoPage(
+        Activity activity,
+        Dialog parentDialog,
+        LinearLayout gridHost,
+        List<LocketElingoFrames.ElingoItem> filtered,
+        int start
+    ) {
+        String activeFrameId = LocketSettings.getCameraFrameId();
+        String activePbTheme = LocketSettings.getPhotoboothFrameColor();
+        final int cols = 4;
+        final int pageSize = cols * 6;
+        int showCount = Math.min(filtered.size(), start + pageSize);
+        LinearLayout row = null;
+        for (int i = start; i < showCount; i++) {
+            if (i % cols == 0) {
+                row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(0, dp(activity, 2), 0, dp(activity, 6));
+                gridHost.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            LocketElingoFrames.ElingoItem item = filtered.get(i);
+            boolean sel = item.isSingleShot()
+                ? item.id.equals(activeFrameId)
+                : item.id.equals(activePbTheme);
+
+            LinearLayout cell = new LinearLayout(activity);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(dp(activity, 3), dp(activity, 3), dp(activity, 3), dp(activity, 3));
+
+            View thumb = LocketElingoFrames.createThumbTile(activity, item, sel);
+            cell.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 72)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText(item.name);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+            if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(2);
+            lbl.setPadding(0, dp(activity, 3), 0, 0);
+            cell.addView(lbl, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            cell.setOnClickListener(v -> {
+                if (item.isSingleShot()) {
+                    String next = sel ? LocketOverlayFrames.NONE_ID : item.id;
+                    LocketSettings.setCameraFrameId(next);
+                    parentDialog.dismiss();
+                    refreshHud(activity);
+                } else if (LocketSettings.photoboothPatchRegistered()) {
+                    int shots = item.shotCount();
+                    LocketSettings.setPhotoboothCount(shots);
+                    LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, item.id);
+                    LocketElingoFrames.prefetchAsync(activity, item.id);
+                    parentDialog.dismiss();
+                    refreshHud(activity);
+                    LocketPhotobooth.startCaptureSession(activity, shots);
+                }
+            });
+            row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        int rem = showCount % cols;
+        if (rem != 0 && row != null) {
+            for (int p = rem; p < cols; p++) {
+                row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+        }
+
+        if (showCount < filtered.size()) {
+            int remaining = filtered.size() - showCount;
+            TextView moreBtn = new TextView(activity);
+            moreBtn.setText("Xem thêm " + Math.min(pageSize, remaining) + " / còn " + remaining + " khung ▾");
+            moreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            moreBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            moreBtn.setTextColor(0xFFFFB000);
+            moreBtn.setGravity(Gravity.CENTER);
+            moreBtn.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
+            GradientDrawable mBg = new GradientDrawable();
+            mBg.setColor(0x22FFB000);
+            mBg.setCornerRadius(dp(activity, 12));
+            mBg.setStroke(1, 0x44FFB000);
+            moreBtn.setBackground(mBg);
+            moreBtn.setOnClickListener(v -> {
+                if (v.getParent() != gridHost) return;
+                gridHost.removeView(v);
+                appendElingoPage(activity, parentDialog, gridHost, filtered, showCount);
+            });
+            LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mLp.setMargins(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 6));
+            gridHost.addView(moreBtn, mLp);
+        }
     }
 
     private static TextView buildFilterChip(Context ctx, String text, boolean active) {

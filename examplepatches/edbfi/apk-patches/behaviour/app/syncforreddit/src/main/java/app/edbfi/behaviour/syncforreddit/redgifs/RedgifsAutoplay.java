@@ -2,6 +2,7 @@
 package app.edbfi.behaviour.syncforreddit.redgifs;
 
 import app.edbfi.behaviour.net.http.Http;
+import app.edbfi.behaviour.net.http.WebLinks;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
 import app.edbfi.behaviour.redgifs.api.RedgifsTokens;
@@ -74,10 +75,8 @@ public final class RedgifsAutoplay {
                 .getJSONObject("urls");
         String video = RedgifsTokens.string(urls, "hd");
         if (video == null || video.isEmpty()) video = RedgifsTokens.string(urls, "sd");
-        if (video == null) video = "";
-        String host = video.isEmpty() ? null : new URI(video).getHost();
-        if (host != null) host = host.toLowerCase(java.util.Locale.ROOT);
-        if (!video.startsWith("https://") || host == null || !host.endsWith(".redgifs.com")) {
+        URI uri = WebLinks.https(video);
+        if (uri == null || !WebLinks.host(uri).endsWith(".redgifs.com")) {
             throw new IllegalStateException("Redgifs has no video for " + id);
         }
         synchronized (videos) {

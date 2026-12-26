@@ -25,6 +25,8 @@ private const val PATCH = "Spoof signature for Google sign-in"
  * The application meta-data microG-RE reads for the package to show Google. Without it microG-RE
  * shows the running package, so a renamed copy reached Google as its own package with Pinterest's
  * certificate, a pair Google has never seen, and the account came back "Account abnormality" (#28).
+ * MicroG 8 goes by app.morphe elsewhere and still reads both of these under app.revanced, so they
+ * keep that name whichever [MicroG] GmsCore support is set to.
  */
 internal const val SPOOFED_PACKAGE_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_NAME"
 

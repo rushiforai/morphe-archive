@@ -7,8 +7,7 @@ import { HuddleFMMod } from "../core/mod.tsx";
 export default class HuddleFM extends TautPlugin<typeof HuddleFM> {
   static readonly id = "HuddleFM";
   static readonly pluginName = "HuddleFM";
-  static readonly description =
-    "HuddleFM in the huddle bar: the song playing, and a popover with the rest";
+  static readonly description = "Control HuddleFM from the huddle bar";
   static readonly authors = [
     { name: "Ingo Wolf", url: "https://github.com/ingoau" },
   ];
@@ -16,16 +15,16 @@ export default class HuddleFM extends TautPlugin<typeof HuddleFM> {
     enabled: false,
     collapsePlayer: opt(
       true,
-      "Shrink HuddleFM's message in the huddle thread while it's in the huddle bar",
+      "Shrink the thread player while HuddleFM is in the huddle bar",
     ),
-    hideTile: opt(false, "Hide HuddleFM's tile from the huddle"),
+    hideTile: opt(false, "Hide HuddleFM’s tile from the huddle"),
     hideCaptions: opt(
       true,
-      "Hide captions of HuddleFM's music, over the huddle and in its Captions tab",
+      "Hide music captions in the huddle overlay and Captions tab",
     ),
     mediaKeys: opt(
       true,
-      "Control HuddleFM with your keyboard's media keys, and show its song in your system's media controls",
+      "Use media keys and show the song in system media controls",
     ),
   };
 

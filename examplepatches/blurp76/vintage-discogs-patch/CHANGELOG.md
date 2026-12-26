@@ -1,3 +1,15 @@
+## [1.1.0](https://github.com/blurp76/vintage-discogs-patch/compare/v1.0.0...v1.1.0) (2026-12-25)
+
+### ✨ New Features
+
+* restore collection value sorting ([3b2dc67](https://github.com/blurp76/vintage-discogs-patch/commit/3b2dc6789f853ec92810e3e25a326e65704baff1))
+
+## [1.1.0-dev.1](https://github.com/blurp76/vintage-discogs-patch/compare/v1.0.0...v1.1.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* restore collection value sorting ([3b2dc67](https://github.com/blurp76/vintage-discogs-patch/commit/3b2dc6789f853ec92810e3e25a326e65704baff1))
+
 ## 1.0.0 (2026-12-16)
 
 ### ✨ New Features

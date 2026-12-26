@@ -6,6 +6,7 @@
 package app.fakh.patches.apkpure
 
 import app.fakh.patches.apkpure.shared.Constants.COMPATIBILITY_APKPURE
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -37,15 +38,16 @@ private fun Instruction.startsGoogleSignIn(): Boolean {
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Continue with Google\" work by signing in through microG RE (GmsCore) instead of Google " +
-        "Play services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes \"Continue with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google " +
+        "Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_APKPURE)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch("com.apkpure.aegon", APKPURE_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch("com.apkpure.aegon", APKPURE_SIGNATURE, provider))
 
     execute {
         val callers = mutableListOf<ClassDef>()

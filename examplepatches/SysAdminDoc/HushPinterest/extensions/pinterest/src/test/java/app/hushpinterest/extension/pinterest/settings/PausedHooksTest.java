@@ -77,6 +77,8 @@ import java.util.Set;
 import java.util.function.Function;
 
 import app.hushpinterest.extension.pinterest.actions.BoardDownloads;
+import app.hushpinterest.extension.pinterest.actions.BoardFolders;
+import app.hushpinterest.extension.pinterest.actions.BoardShuffle;
 import app.hushpinterest.extension.pinterest.actions.ExternalBrowser;
 import app.hushpinterest.extension.pinterest.actions.PinchZoom;
 import app.hushpinterest.extension.pinterest.actions.LongPressDownloadForTests;
@@ -96,6 +98,7 @@ import app.hushpinterest.extension.pinterest.ads.HomeFeed;
 import app.hushpinterest.extension.pinterest.ads.SavedPins;
 import app.hushpinterest.extension.pinterest.ads.SeenPins;
 import app.hushpinterest.extension.pinterest.ads.SeenPinsForTests;
+import app.hushpinterest.extension.pinterest.ads.Shopping;
 import app.hushpinterest.extension.pinterest.privacy.ActivityHistory;
 import app.hushpinterest.extension.pinterest.privacy.ActivityHistoryForTests;
 import app.hushpinterest.extension.pinterest.privacy.Analytics;
@@ -103,6 +106,7 @@ import app.hushpinterest.extension.pinterest.privacy.AdvertisingId;
 import app.hushpinterest.extension.pinterest.notifications.PushNotificationsTest;
 import app.hushpinterest.extension.pinterest.privacy.LinkTracking;
 import app.hushpinterest.extension.pinterest.privacy.PlainPinLinks;
+import app.hushpinterest.extension.pinterest.privacy.RecentsPreview;
 import app.hushpinterest.extension.pinterest.ui.AmoledBlack;
 import app.hushpinterest.extension.pinterest.ui.CloseupButtons;
 import app.hushpinterest.extension.pinterest.ui.CustomFontForTests;
@@ -172,6 +176,11 @@ public class PausedHooksTest {
         @Json("is_owned_by_viewer") Boolean owned;
     }
 
+    /** One of Home's extra tabs, a Deal Board. */
+    static final class ProbeDealTab {
+        @Json("tab_type") String type = "deal_ads_board";
+    }
+
     /** A pin with an ID, which Hide pins you've already seen notes by. */
     static final class ProbeSeenPin {
         @Json("id") String id = "5252";
@@ -215,13 +224,15 @@ public class PausedHooksTest {
         PatchFamily.capabilitiesForTests = null;
         PatchFamily.inBuildForTests = null;
         ReleaseCheckForTests.forget();
+        BackupFile.forget();
         Utils.setActivity(null);
         HookStatus.clear();
     }
 
     /**
      * The settings entry's own switches, which no family owns, one probe each, held to the same
-     * promise as a family's: paused, or before the settings are ready, a start makes no request.
+     * promise as a family's: paused, or before the settings are ready, a start makes no request and
+     * writes no file.
      */
     private static Map<BooleanSetting, Probe> entryProbes() {
         Map<BooleanSetting, Probe> probes = new LinkedHashMap<>();
@@ -230,6 +241,13 @@ public class PausedHooksTest {
         ReleaseCheck.Stored.CHECKED_AT.savedValue();
         // A Pinterest start a day after the last try asks GitHub for the newest release.
         probes.put(Settings.CHECK_FOR_RELEASES, ReleaseCheckForTests::aStartAsksGitHub);
+        // A start with a backup file picked has a write due.
+        BackupFile.Stored.FILE.savedValue();
+        probes.put(Settings.KEEP_BACKUP, () -> {
+            BackupFile.forgetTheWaitForTests();
+            BackupFile.onPinterestStart();
+            return BackupFile.isWaiting();
+        });
         return probes;
     }
 
@@ -423,7 +441,7 @@ public class PausedHooksTest {
         // Every hook is in this build, so the filter reads each family's switch.
         PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.DISABLE_ANALYTICS, PatchFamily.HIDE_ADVERTISING_ID,
-                PatchFamily.FIX_PUSH_NOTIFICATIONS, PatchFamily.FOLD_RELATED_PINS);
+                PatchFamily.FIX_PUSH_NOTIFICATIONS, PatchFamily.FOLD_RELATED_PINS, PatchFamily.HIDE_RECENTS_PREVIEW);
         Map<BooleanSetting, List<Probe>> probes = new LinkedHashMap<>();
         // A promoted pin leaves the page, and an ad-only view stays hidden and sizeless.
         probes.put(Settings.HIDE_ADS, Arrays.asList(
@@ -458,7 +476,8 @@ public class PausedHooksTest {
             ProbePin product = new ProbePin();
             product.shoppable = true;
             return filtersOut(product);
-        }, () -> UiHooks.closeupShoppingVisibility(View.INVISIBLE) != View.INVISIBLE,
+        }, () -> Shopping.withoutDealBoards(Collections.singletonList(new ProbeDealTab())).isEmpty(),
+                () -> UiHooks.closeupShoppingVisibility(View.INVISIBLE) != View.INVISIBLE,
                 () -> UiHooks.closeupShoppingMeasureSpec(MEASURE_SPEC) != MEASURE_SPEC));
         // A pin tagged Paid link leaves the page.
         probes.put(Settings.HIDE_PAID_LINKS, Collections.singletonList(() -> {
@@ -576,6 +595,7 @@ public class PausedHooksTest {
                 () -> !"real".equals(AdvertisingId.id("real")),
                 () -> AdvertisingId.limitTracking(false),
                 () -> AdvertisingId.skipBrowserId("pid")));
+        probes.put(Settings.HIDE_RECENTS_PREVIEW, Collections.singletonList(RecentsPreview::hidden));
         // A like, an unlike, a comment and a reply each change the list.
         probes.put(Settings.LIKE_COMMENT_HISTORY, Arrays.asList(
                 () -> ActivityHistoryForTests.notes(() -> ActivityHistory.likeSent(null, "4242", 1)),
@@ -593,6 +613,8 @@ public class PausedHooksTest {
         probes.put(Settings.SAVE_DOWNLOADED_PINS, Collections.singletonList(() -> withDownloadPins(() -> SaveAndDownloadForTests.savesADownload(PIN))));
         probes.put(Settings.DOWNLOAD_SAVED_PINS, Collections.singletonList(() -> withDownloadPins(() -> SaveAndDownloadForTests.downloadsASave(PIN))));
         probes.put(Settings.DOWNLOAD_BOARD, Collections.singletonList(() -> BoardDownloads.record(Collections.singletonList(BOARD_PIN))));
+        probes.put(Settings.BOARD_FOLDERS, Collections.singletonList(BoardFolders::on));
+        probes.put(Settings.SHUFFLE_BOARDS, Collections.singletonList(BoardShuffle::active));
         probes.put(Settings.LONG_PRESS_DOWNLOAD, Collections.singletonList(PausedHooksTest::addsLongPressDownload));
         probes.put(Settings.LONG_PRESS_VIEW, Collections.singletonList(LongPressDownloadForTests::addsViewButton));
         probes.put(Settings.VIEWER_ARROWS, Collections.singletonList(LongPressDownloadForTests::viewerHasArrows));
@@ -605,8 +627,6 @@ public class PausedHooksTest {
         probes.put(Settings.LONG_PRESS_HIDE_SEND_APP, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEND_APP)));
         probes.put(Settings.LONG_PRESS_HIDE_SEE_MORE, Collections.singletonList(
                 () -> Experiments.group("android_see_more_see_less_long_press") != null));
-        probes.put(Settings.LONG_PRESS_LIST, Collections.singletonList(
-                () -> Experiments.group("android_longpress_menu_v2") != null));
         probes.put(Settings.EXTERNAL_BROWSER, Collections.singletonList(() -> withActivity(activity -> {
             ResolveInfo browser = new ResolveInfo();
             browser.activityInfo = new ActivityInfo();
@@ -638,6 +658,8 @@ public class PausedHooksTest {
         })));
         probes.put(Settings.HIDE_SCREENSHOT_SHARE, Collections.singletonList(UiHooks::hideScreenshotShare));
         probes.put(Settings.HIDE_ASSISTANT, Collections.singletonList(UiHooks::hideAssistant));
+        probes.put(Settings.HIDE_AI_TIPS, Collections.singletonList(
+                () -> Experiments.group("android_closeup_genai_insights") != null));
         probes.put(Settings.HIDE_SEARCH_HISTORY, Arrays.asList(
                 () -> UiHooks.searchHistoryVisibility(View.INVISIBLE) != View.INVISIBLE,
                 () -> UiHooks.searchHistoryMeasureSpec(MEASURE_SPEC) != MEASURE_SPEC,
@@ -651,6 +673,8 @@ public class PausedHooksTest {
         // The dot on the bell at the top of Home is hidden as Pinterest's indicator shows it (#48).
         probes.put(Settings.HIDE_NAV_BADGE, Collections.singletonList(PausedHooksTest::hidesNotificationsDot));
         probes.put(Settings.MESSAGES_TAB, Collections.singletonList(MessagesBar::addsMessages));
+        probes.put(Settings.SEARCH_BAR_TOP, Collections.singletonList(
+                () -> Experiments.group("android_search_fos_parity_v3") != null));
         probes.put(Settings.SEARCH_TAB_KEYBOARD, Collections.singletonList(() -> {
             UiHooksForTests.SearchWindow window = new UiHooksForTests.SearchWindow();
             return window.press(window.searchTab, UiHooksForTests.Screen.SEARCH_LANDING) != 0;
@@ -766,6 +790,7 @@ public class PausedHooksTest {
         // #67: a save's taps lose their click only while running.
         probes.put(Settings.SILENT_SAVE_TAPS, Collections.singletonList(UiHooksForTests::silencesSaveTaps));
         probes.put(Settings.CUSTOM_SPLASH_LOGO, Collections.singletonList(UiHooksForTests::nextStartShowsPickedLogo));
+        probes.put(Settings.HIDE_HOLIDAY_ANIMATION, Collections.singletonList(UiHooksForTests::skipsHolidayAnimation));
         probes.put(Settings.CUSTOM_FONT, Collections.singletonList(CustomFontForTests::swaps));
         probes.put(Settings.HIDE_BOARD_TAB_BUTTON, Collections.singletonList(UiHooksForTests::foldsBoardTabButton));
         probes.put(Settings.HIDE_BOARD_TAB_SUBTITLE, Collections.singletonList(UiHooksForTests::foldsBoardTabSubtitle));
@@ -790,6 +815,8 @@ public class PausedHooksTest {
         probes.put(Settings.EXPAND_BOARD_LIST, Arrays.asList(() -> UiHooks.saveSheetHeight(73) != 73,
                 () -> UiHooks.boardSheetState(null, 4) != 4));
         probes.put(Settings.SAVE_RIGHT_AWAY, Collections.singletonList(() -> UiHooks.boardSavePause(800L) != 800L));
+        probes.put(Settings.BOARD_SEARCH, Collections.singletonList(
+                () -> Experiments.group("hfp_android_board_picker_searchbar") != null));
         probes.put(Settings.BOARD_ORDER_WHEN_SAVING, Collections.singletonList(() -> {
             UiHooks.profileBoardSort("custom");
             return !"alphabetical".equals(UiHooks.boardPickerSort("alphabetical"));

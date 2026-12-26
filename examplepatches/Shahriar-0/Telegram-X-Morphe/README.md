@@ -1,21 +1,20 @@
-# 👋🧩 Morphe Patches template
+# Low Mist Patches
 
-Template repository for Morphe Patches.
+A collection of custom patches for Android applications, built for use with Morphe.
 
 ## ❓ About
 
-Patches for apps I like.
+Custom patches for multiple Android applications.
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
 
 ### How to use these patches
 
-Click here to add these patches to Morphe: https://morphe.software/add-source?github=Shahriar-0/Telegram-X-Morphe
+Click here to add these patches to Morphe: https://morphe.software/add-source?github=Shahriar-0/low-mist-morphe
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.2](https://github.com/Shahriar-0/Telegram-X-Morphe/releases/tag/v1.1.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.1.3](https://github.com/Shahriar-0/low-mist-morphe/releases/tag/v1.1.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 Telegram X&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -45,4 +44,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+Low Mist Patches are licensed under the [GNU General Public License v3.0](LICENSE)

@@ -712,6 +712,7 @@ public final class M3eNavigationRail extends FrameLayout {
         }
         updateOverlayPosition();
         fabMenuOpen = true;
+        navArea.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         fabContainer.setContentDescription(TdtuM3eStrings.get("cd_close_quick_actions"));
         if (onFabMenuStateChanged != null) {
             onFabMenuStateChanged.onChanged(true);
@@ -760,6 +761,7 @@ public final class M3eNavigationRail extends FrameLayout {
         }
         boolean wasOpen = fabMenuOpen;
         fabMenuOpen = false;
+        navArea.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         fabContainer.setContentDescription(TdtuM3eStrings.get("cd_quick_actions"));
         if (wasOpen && onFabMenuStateChanged != null) {
             onFabMenuStateChanged.onChanged(false);

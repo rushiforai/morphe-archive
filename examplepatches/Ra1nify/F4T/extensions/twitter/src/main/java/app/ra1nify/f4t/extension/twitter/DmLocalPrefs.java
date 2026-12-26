@@ -181,6 +181,13 @@ final class DmLocalPrefs {
         writeSet(ctx, key, set);
     }
 
+    static void unmarkMessageDeleted(Context ctx, String convId, String msgId) {
+        if (ctx == null || !validId(convId) || !validId(msgId)) return;
+        String key = KEY_DELETED_MSGS_PREFIX + convId;
+        Set<String> set = readSet(ctx, key);
+        if (set.remove(msgId)) writeSet(ctx, key, set);
+    }
+
     static String getEditedText(Context ctx, String convId, String msgId) {
         if (ctx == null || !validId(convId) || !validId(msgId)) return null;
         return prefs(ctx).getString(scopedKey(ctx, KEY_EDITED_MSG_PREFIX + convId + "_" + msgId),
@@ -230,5 +237,27 @@ final class DmLocalPrefs {
         if (seconds < 3600) return (seconds / 60) + "m";
         if (seconds < 86400) return (seconds / 3600) + "h";
         return (seconds / 86400) + "d";
+    }
+
+    // ---- Local data accounting (Offline Center) ----
+
+    static int countActiveScopeEntries(Context ctx) {
+        if (ctx == null) return 0;
+        String suffix = "_" + HarpyAccount.activeScopeKey(ctx);
+        int count = 0;
+        for (String key : prefs(ctx).getAll().keySet()) {
+            if (key != null && key.endsWith(suffix)) count++;
+        }
+        return count;
+    }
+
+    static void clearActiveScope(Context ctx) {
+        if (ctx == null) return;
+        String suffix = "_" + HarpyAccount.activeScopeKey(ctx);
+        SharedPreferences.Editor editor = prefs(ctx).edit();
+        for (String key : prefs(ctx).getAll().keySet()) {
+            if (key != null && key.endsWith(suffix)) editor.remove(key);
+        }
+        editor.apply();
     }
 }

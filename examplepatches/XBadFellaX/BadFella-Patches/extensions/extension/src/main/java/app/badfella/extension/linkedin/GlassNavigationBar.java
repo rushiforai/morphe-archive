@@ -1,6 +1,8 @@
 package app.badfella.extension.linkedin;
 
 import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -8,6 +10,8 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 /** Draws LinkedIn's bottom bar as a floating, translucent capsule, using the {@link GlassCapsule}. */
 final class GlassNavigationBar {
@@ -20,6 +24,10 @@ final class GlassNavigationBar {
     /** How far the pill behind the selected tab is inset from the capsule. */
     private static final int PILL_INSET_DP = 4;
     private static final int PILL_GROW_DP = 4;
+    private static final String ICON = "slim_notification_badge_icon";
+    private static final String LABEL = "slim_notification_badge_label";
+    /** The gray of a tab at rest, used until one has been seen. */
+    private static final int REST_FALLBACK = 0xFF666666;
     /** The widest a tab gets, so the capsule stays compact on a wide screen. */
     private static final int MAX_TAB_DP = 96;
 
@@ -93,6 +101,8 @@ final class GlassNavigationBar {
         private final int[] given = {-1, -1, -1, -1};
         private GlassCapsule glass;
         private int selected = -1;
+        /** The label color of a tab at rest on a light page, kept to repaint tabs the app turned white (the video tab). */
+        private int restColor = REST_FALLBACK;
         private final int[] location = new int[2];
         /** The capsule's edges in the bar, set by {@link #capsule} for {@link #pill}. */
         private float left;
@@ -117,9 +127,32 @@ final class GlassNavigationBar {
                 View tab = tabs.getChildAt(now);
                 glass.slider().select(tab.getLeft(), tab.getRight());
             }
+            keepRestReadable(now);
             if (now == selected) return;
             selected = now;
             glass.invalidateSelf();
+        }
+
+        /**
+         * The video page turns the whole bar white to suit its dark backdrop, which vanishes on a light capsule, so
+         * a tab at rest whose label is white gets the gray of a tab at rest on any other page.
+         */
+        private void keepRestReadable(int now) {
+            if (!glass.isLight()) return;
+            for (int i = 0; i < tabs.getChildCount(); i++) {
+                if (i == now) continue;
+                View tab = tabs.getChildAt(i);
+                View icon = NavigationBar.child(tab, ICON);
+                View label = NavigationBar.child(tab, LABEL);
+                if (!(icon instanceof ImageView) || !(label instanceof TextView)) continue;
+                int color = ((TextView) label).getCurrentTextColor();
+                if (Color.alpha(color) > 0 && Color.luminance(color) < 0.7f) {
+                    restColor = color;
+                } else if (Color.alpha(color) > 0) {
+                    ((TextView) label).setTextColor(restColor);
+                    ((ImageView) icon).setColorFilter(new PorterDuffColorFilter(restColor, PorterDuff.Mode.SRC_IN));
+                }
+            }
         }
 
         /**

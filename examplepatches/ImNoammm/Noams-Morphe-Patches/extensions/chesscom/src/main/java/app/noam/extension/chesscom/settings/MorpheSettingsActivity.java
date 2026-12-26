@@ -184,6 +184,8 @@ public final class MorpheSettingsActivity extends Activity {
         if (Features.PAGE_ACCENT.equals(page)) return "Accent color";
         if (Features.PAGE_STOCKFISH.equals(page)) return "Stockfish analysis";
         if (Features.PAGE_PUZZLES.equals(page)) return "Lichess Puzzles";
+        if (Features.PAGE_PUZZLE_THEME.equals(page)) return "Theme";
+        if (Features.PAGE_PUZZLE_STRENGTHS.equals(page)) return "Strengths and weak spots";
         if (Features.PAGE_GAME_REVIEW.equals(page)) return "Game Review";
         if (Features.PAGE_WELCOME.equals(page)) return "Welcome";
         return TITLE;
@@ -223,6 +225,8 @@ public final class MorpheSettingsActivity extends Activity {
         else if (Features.PAGE_ACCENT.equals(page)) renderAccent();
         else if (Features.PAGE_STOCKFISH.equals(page)) renderStockfish();
         else if (Features.PAGE_PUZZLES.equals(page)) renderPuzzles();
+        else if (Features.PAGE_PUZZLE_THEME.equals(page)) renderPuzzleTheme();
+        else if (Features.PAGE_PUZZLE_STRENGTHS.equals(page)) renderPuzzleStrengths();
         else if (Features.PAGE_GAME_REVIEW.equals(page)) renderGameReview();
         else if (Features.PAGE_WELCOME.equals(page)) renderWelcome();
         else renderMain();
@@ -431,6 +435,14 @@ public final class MorpheSettingsActivity extends Activity {
         LinearLayout custom = card();
         list.addView(custom, cardParams());
         custom.addView(colorRow("Accent color", chosen, this::setAccent));
+        if (Build.VERSION.SDK_INT >= 31) {
+            custom.addView(divider(16));
+            custom.addView(switchRow("Match my wallpaper", "The color your phone takes from it (Material You).",
+                Accent.matchesWallpaper(), checked -> {
+                    Accent.matchWallpaper(checked);
+                    restartNeeded();
+                }));
+        }
 
         String note = "chess.com's green becomes this color, with its lighter and darker shades: "
             + "buttons, highlights, icons and text. It shows everywhere after a restart.";
@@ -543,6 +555,9 @@ public final class MorpheSettingsActivity extends Activity {
         record.setPadding(dp(16), dp(2), dp(16), dp(12));
         rating.addView(record);
         rating.addView(divider(16));
+        rating.addView(actionRow("Strengths and weak spots", "How often you solve each theme's puzzles",
+            () -> open(Features.PAGE_PUZZLE_STRENGTHS)));
+        rating.addView(divider(16));
         rating.addView(actionRow("Reset rating", "Start over from 1500 and let it settle again, as on a new Lichess account.",
             () -> {
                 LichessPuzzles.resetRating();
@@ -555,12 +570,108 @@ public final class MorpheSettingsActivity extends Activity {
             index -> LichessPuzzles.setTargetRating(index == 1 ? Math.max(target, LichessPuzzles.rating()) : 0)),
             cardParams());
         if (target > 0) list.addView(ratingSlider(target), cardParams(8));
+        LinearLayout theme = card();
+        list.addView(theme, cardParams(8));
+        theme.addView(actionRow("Theme", LichessPuzzles.themeTitle(LichessPuzzles.theme()),
+            () -> open(Features.PAGE_PUZZLE_THEME)));
 
         list.addView(header("Offline puzzles"));
         list.addView(offlinePuzzles(), cardParams());
         list.addView(caption("Puzzles come from Lichess's open puzzle database and are solved offline in "
             + "chess.com's own puzzle screen. Your rating is worked out on this phone the way Lichess "
             + "rates puzzles (Glicko-2); a ? means it is still settling. Nothing is sent to chess.com."));
+    }
+
+    /** What to practice: the mix, the puzzles answered wrong, a streak, the weak spots, or one of Lichess's themes. */
+    private void renderPuzzleTheme() {
+        String chosen = LichessPuzzles.theme();
+        LichessPuzzles.Counts counts = LichessPuzzles.counts(this::render);
+        String missed = LichessPuzzles.themeTitle(LichessPuzzles.MISSED)
+            + (counts == null ? "" : String.format(Locale.ROOT, " (%,d)", counts.missed));
+        int best = LichessPuzzles.streakBest();
+        String streak = LichessPuzzles.themeTitle(LichessPuzzles.STREAK) + (best == 0 ? "" : " (best " + best + ")");
+        list.addView(header("Recommended"));
+        list.addView(grid(2, Arrays.asList(
+            pill(LichessPuzzles.themeTitle(LichessPuzzles.MIX), chosen.equals(LichessPuzzles.MIX),
+                () -> setPuzzleTheme(LichessPuzzles.MIX)),
+            pill(missed, chosen.equals(LichessPuzzles.MISSED), () -> setPuzzleTheme(LichessPuzzles.MISSED)),
+            pill(streak, chosen.equals(LichessPuzzles.STREAK), () -> setPuzzleTheme(LichessPuzzles.STREAK)),
+            pill(LichessPuzzles.themeTitle(LichessPuzzles.WEAK_SPOTS), chosen.equals(LichessPuzzles.WEAK_SPOTS),
+                () -> setPuzzleTheme(LichessPuzzles.WEAK_SPOTS)))),
+            cardParams());
+        list.addView(caption("The healthy mix has a bit of everything. Puzzles you missed come back until you "
+            + "solve them, and don't change your rating again. In a streak every puzzle is harder than the last, "
+            + "until you miss one or take a hint. It's counted where your rating usually is, and your rating stays "
+            + "as it is. Weak spots mixes the three themes you solve least often."));
+        if (counts == null) return;
+        if (!counts.themed) {
+            list.addView(caption("The puzzles on this phone were downloaded without their themes. Download them "
+                + "again to practice one theme; the ones you solved stay solved."));
+            return;
+        }
+        for (String[] group : LichessPuzzles.themeGroups()) {
+            list.addView(header(group[0]));
+            List<View> themes = new ArrayList<>();
+            for (int i = 1; i < group.length; i += 2) {
+                String theme = group[i];
+                themes.add(pill(group[i + 1], theme.equals(chosen), () -> setPuzzleTheme(theme)));
+            }
+            list.addView(grid(2, themes), cardParams());
+        }
+    }
+
+    /** How the themes went, weakest first; a tap practices one. */
+    private void renderPuzzleStrengths() {
+        LichessPuzzles.Counts counts = LichessPuzzles.counts(this::render);
+        if (counts == null) return;
+        if (counts.strengths.isEmpty()) {
+            list.addView(caption(counts.themed
+                ? "Nothing here yet. A theme shows up once you've tried " + LichessPuzzles.ENOUGH_TRIES + " of its puzzles."
+                : "The puzzles on this phone were downloaded without their themes. Download them again to see how you do "
+                    + "in each one; the ones you solved stay solved."));
+            return;
+        }
+        list.addView(header("Weakest first"));
+        LinearLayout themes = card();
+        themes.addView(actionRow("Practice your weak spots", "A mix of the first three themes here",
+            () -> setPuzzleTheme(LichessPuzzles.WEAK_SPOTS)));
+        for (LichessPuzzles.Strength strength : counts.strengths) {
+            themes.addView(divider(16));
+            themes.addView(strengthRow(strength));
+        }
+        list.addView(themes, cardParams());
+        list.addView(caption("How many of a theme's puzzles you solved at the first try. Tap a theme to practice it. "
+            + "It takes " + LichessPuzzles.ENOUGH_TRIES + " puzzles for a theme to show up, and streaks don't count."));
+    }
+
+    private View strengthRow(LichessPuzzles.Strength strength) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(12), dp(16), dp(14));
+        row.setBackground(ripple());
+        LinearLayout names = new LinearLayout(this);
+        names.setGravity(Gravity.CENTER_VERTICAL);
+        names.addView(text(LichessPuzzles.themeTitle(strength.theme), 16, TEXT),
+            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        names.addView(text(strength.solved + " of " + strength.tried, 13, TEXT_SECONDARY));
+        TextView percent = text(strength.percent() + "%", 16, TEXT);
+        percent.setTypeface(Typeface.DEFAULT_BOLD);
+        percent.setGravity(Gravity.END);
+        percent.setMinWidth(dp(56));
+        names.addView(percent);
+        row.addView(names);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(strength.tried);
+        bar.setProgress(strength.solved);
+        bar.setProgressTintList(ColorStateList.valueOf(accent | 0xFF000000));
+        row.addView(bar);
+        row.setOnClickListener(view -> setPuzzleTheme(strength.theme));
+        return row;
+    }
+
+    private void setPuzzleTheme(String theme) {
+        LichessPuzzles.setTheme(theme);
+        finish();
     }
 
     /** What is on the phone, a download's progress, or the packs to download. */
@@ -570,12 +681,12 @@ public final class MorpheSettingsActivity extends Activity {
         boolean deleting = LichessPuzzles.deleting();
         if (deleting) progress = -1;
         // Counted in the background: the page shows again once they are.
-        int[] counts = progress == null ? LichessPuzzles.counts(this::render) : null;
+        LichessPuzzles.Counts counts = progress == null ? LichessPuzzles.counts(this::render) : null;
         String status = deleting ? "Deleting…"
             : progress != null ? "Downloading…" + (progress >= 0 ? " " + progress + "%" : "")
             : counts == null ? "Counting the puzzles on this phone…"
-            : counts[0] == 0 ? "None on this phone yet"
-            : String.format(Locale.ROOT, "%,d puzzles on this phone, %,d solved", counts[0], counts[1]);
+            : counts.all == 0 ? "None on this phone yet"
+            : String.format(Locale.ROOT, "%,d puzzles on this phone, %,d solved", counts.all, counts.solved);
         TextView statusText = text(status, 15, TEXT);
         statusText.setPadding(dp(16), dp(14), dp(16), dp(14));
         offline.addView(statusText);
@@ -602,7 +713,7 @@ public final class MorpheSettingsActivity extends Activity {
                     render();
                 }));
             }
-            if (counts != null && counts[0] > 0) {
+            if (counts != null && counts.all > 0) {
                 offline.addView(divider(16));
                 offline.addView(actionRow("Delete puzzles", "Frees the space; your rating stays.", () -> {
                     LichessPuzzles.deletePuzzles(this::render);
@@ -676,7 +787,7 @@ public final class MorpheSettingsActivity extends Activity {
         });
     }
 
-    /** Where the welcome screens are: a dot for each, the current one in the accent colour. */
+    /** Where the welcome screens are: a dot for each, the current one in the accent color. */
     private View stepDots(int count, int current) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
@@ -761,7 +872,7 @@ public final class MorpheSettingsActivity extends Activity {
         return row;
     }
 
-    /** Two ranks of a board in the given colours. */
+    /** Two ranks of a board in the given colors. */
     private View boardPreview(int dark, int light) {
         return new View(this) {
             private final Paint paint = new Paint();
@@ -789,7 +900,7 @@ public final class MorpheSettingsActivity extends Activity {
         };
     }
 
-    /** A 3×3 corner of a board, ringed in the accent colour when chosen. */
+    /** A 3×3 corner of a board, ringed in the accent color when chosen. */
     private View miniBoard(int dark, int light, boolean selected) {
         return new View(this) {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -920,7 +1031,7 @@ public final class MorpheSettingsActivity extends Activity {
         return column;
     }
 
-    /** Black or white, whichever reads better on the colour. */
+    /** Black or white, whichever reads better on the color. */
     private static int contrast(int color) {
         double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255;
         return luminance > 0.62 ? 0xFF262421 : TEXT;
@@ -941,25 +1052,29 @@ public final class MorpheSettingsActivity extends Activity {
         row.setPadding(dp(6), dp(6), dp(6), dp(6));
         for (int i = 0; i < names.length; i++) {
             int index = i;
-            boolean chosen = i == selected;
-            TextView pill = text(names[i], 14, chosen ? contrast(accent) : TEXT);
-            pill.setGravity(Gravity.CENTER);
-            pill.setPadding(dp(8), dp(10), dp(8), dp(10));
-            if (chosen) {
-                GradientDrawable shape = new GradientDrawable();
-                shape.setColor(accent | 0xFF000000);
-                shape.setCornerRadius(dp(10));
-                pill.setBackground(shape);
-            } else {
-                pill.setBackground(ripple());
-            }
-            pill.setOnClickListener(view -> {
+            row.addView(pill(names[i], i == selected, () -> {
                 onIndex.onIndex(index);
                 render();
-            });
-            row.addView(pill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         return row;
+    }
+
+    /** A choice's name, filled with the accent color when chosen. */
+    private View pill(String name, boolean chosen, Runnable onClick) {
+        TextView pill = text(name, 14, chosen ? contrast(accent) : TEXT);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(dp(8), dp(10), dp(8), dp(10));
+        if (chosen) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(accent | 0xFF000000);
+            shape.setCornerRadius(dp(10));
+            pill.setBackground(shape);
+        } else {
+            pill.setBackground(ripple());
+        }
+        pill.setOnClickListener(view -> onClick.run());
+        return pill;
     }
 
     private View featureRow(Features.Feature feature) {
@@ -1062,7 +1177,7 @@ public final class MorpheSettingsActivity extends Activity {
         return row;
     }
 
-    /** A colour with its hex value; tapping it opens the colour picker. */
+    /** A color with its hex value; tapping it opens the color picker. */
     private View colorRow(String title, int color, ColorPicker.Listener onColor) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1198,7 +1313,7 @@ public final class MorpheSettingsActivity extends Activity {
         return toolbar;
     }
 
-    /** The main title glows in the accent colour, softly pulsing. */
+    /** The main title glows in the accent color, softly pulsing. */
     private void glow(TextView title) {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         // Room around the text so the glow isn't cut off at the view's edges.

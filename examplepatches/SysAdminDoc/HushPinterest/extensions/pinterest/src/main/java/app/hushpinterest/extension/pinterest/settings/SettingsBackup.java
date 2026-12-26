@@ -79,7 +79,8 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * large, isn't JSON, names something twice, holds a value of the wrong type or comes from a newer
  * version changes nothing.
  * <p>The release check stays out of the file: it puts the phone online, so it's switched on
- * from the phone's own screen, never by a file.
+ * from the phone's own screen, never by a file. Keep a backup file stays out as well: it's only on
+ * where a file was picked on this phone.
  *
  * <p>Call the file and preference work on a worker thread.
  */
@@ -110,16 +111,16 @@ public final class SettingsBackup {
             Settings.BLUR_MUTED_PINS, Settings.BLUR_BLOCKED_PINS,
             Settings.KEEP_HOME_FEED, Settings.BACK_LEAVES_HOME, Settings.HIDE_REFRESH_PILL,
             Settings.DISABLE_ANALYTICS, Settings.STRIP_LINK_TRACKING, Settings.PLAIN_PIN_LINKS,
-            Settings.HIDE_ADVERTISING_ID, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
-            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_DELETE, Settings.LONG_PRESS_STAYS,
+            Settings.HIDE_ADVERTISING_ID, Settings.HIDE_RECENTS_PREVIEW, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
+            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.BOARD_FOLDERS, Settings.SHUFFLE_BOARDS, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_DELETE, Settings.LONG_PRESS_STAYS,
             Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
-            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE, Settings.LONG_PRESS_LIST,
+            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE,
             Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
-            Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_SEARCH_HISTORY,
+            Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_AI_TIPS, Settings.HIDE_SEARCH_HISTORY,
             Settings.BLANK_SEARCH_PAGE,
             Settings.HIDE_SEARCH_SUGGESTIONS,
             Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH, Settings.HIDE_HEADER_BUTTONS,
-            Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
+            Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_BAR_TOP, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
             Settings.MESSAGES_TAB,
             Settings.BLACK_BOTTOM_BAR, Settings.BLACK_GESTURE_STRIP, Settings.BLACK_COMMENTS, Settings.BLACK_PIN_MENU,
             Settings.BLACK_SAVE_SHEET, Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS, Settings.TRANSPARENT_GESTURE_BAR,
@@ -133,10 +134,10 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENTS, Settings.HIDE_SUGGESTED_REPLIES, Settings.HIDE_COMMENT_PREVIEWS,
             Settings.HIDE_TOPIC_SUGGESTIONS, Settings.HIDE_INBOX_UPDATES,
             Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT,
-            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT,
+            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.HIDE_HOLIDAY_ANIMATION, Settings.CUSTOM_FONT,
             Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS,
             Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES, Settings.SHOW_POSTED_DATE,
-            Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
+            Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_SEARCH, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
             Settings.NO_PIN_VIDEO_AUTOPLAY, Settings.START_PIN_VIDEOS_MUTED, Settings.PINCH_TO_ZOOM_ONLY, Settings.DISABLE_UPDATE_NAG,
             Settings.FIX_PUSH_NOTIFICATIONS));
 
@@ -159,7 +160,8 @@ public final class SettingsBackup {
     static final List<StringSetting> CHOICES = Collections.unmodifiableList(Arrays.asList(
             AiPins.LABEL, SeenPins.FOR, SeenPins.KEEP, LandingTab.TAB, PostedDate.SIZE_SHOWS,
             PinPageArrows.PREVIOUS_SPOT, PinPageArrows.NEXT_SPOT, LoadAhead.PINS_AHEAD, SaveSound.VOLUME, SaveSound.STREAM,
-            BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE));
+            BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE,
+            LongPressMenuSetting.PICKED));
 
     /**
      * The text settings a file carries beside the switches, in the same settings object: the muted
@@ -424,6 +426,7 @@ public final class SettingsBackup {
         if (setting == BoardTabs.POSITION) return BoardTabs.POSITIONS;
         if (setting == BoardTabCovers.DIMMING) return BoardTabCovers.DIMMINGS;
         if (setting == BoardSheet.SIZE) return BoardSheet.SIZES;
+        if (setting == LongPressMenuSetting.PICKED) return LongPressMenuSetting.MENUS;
         return null;
     }
 
@@ -555,6 +558,12 @@ public final class SettingsBackup {
             discardUndo();
             return UndoResult.UNDONE;
         }
+    }
+
+    /** Whether a file carries the setting under [key]. Null stands for all of them, as a cleared store reports it. */
+    static boolean carries(@Nullable String key) {
+        return key == null || ALLOWLIST.stream().anyMatch(setting -> setting.key.equals(key))
+                || TEXTS.stream().anyMatch(setting -> setting.key.equals(key));
     }
 
     /**
@@ -714,9 +723,13 @@ public final class SettingsBackup {
 
     /**
      * A choice as a file holds it, the string its row saves. A value the row doesn't offer, or one
-     * that isn't a string, refuses the file.
+     * that isn't a string, refuses the file. The long-press menu was a switch before it was a
+     * choice, so a file from then holds true or false for it, which reads as the choice it meant.
      */
     private static String choiceFrom(StringSetting setting, @Nullable Object value, String name) throws Rejected {
+        if (setting == LongPressMenuSetting.PICKED && value instanceof Boolean) {
+            return LongPressMenuSetting.fromSwitch((Boolean) value);
+        }
         String choice = value instanceof String ? cleaned(setting, (String) value) : null;
         if (choice == null) throw new Rejected(Reason.VALUE, "Not a choice its row offers: " + name);
         return choice;

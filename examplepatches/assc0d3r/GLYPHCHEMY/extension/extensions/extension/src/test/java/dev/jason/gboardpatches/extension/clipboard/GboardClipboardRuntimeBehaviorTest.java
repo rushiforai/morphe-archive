@@ -59,9 +59,8 @@ public final class GboardClipboardRuntimeBehaviorTest {
         Assert.assertEquals("fpn", handles.loaderCallableOwnerField.getDeclaringClass().getName());
         Assert.assertEquals("fpo", handles.loaderContextField.getDeclaringClass().getName());
         Assert.assertEquals("b", handles.loaderContextField.getName());
-        Assert.assertEquals("fqx", handles.dataHandlerContextField.getDeclaringClass().getName());
-        Assert.assertEquals("f", handles.dataHandlerDisabledField.getName());
-        Assert.assertEquals("g", handles.dataHandlerCountField.getName());
+        Assert.assertEquals("fsl", handles.dataHandlerContextField.getDeclaringClass().getName());
+        Assert.assertEquals("f", handles.dataHandlerCountField.getName());
         Assert.assertEquals("fqn", handles.adapterItemsField.getDeclaringClass().getName());
         Assert.assertEquals("n", handles.adapterItemsField.getName());
         Assert.assertEquals("o", handles.adapterRecentCountField.getName());

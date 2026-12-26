@@ -1,5 +1,6 @@
 package app.noam.extension.geocaching;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.lang.reflect.Constructor;
@@ -56,7 +57,7 @@ public final class GcLiveDetail {
         }
         if (cache == null) return Utils.offlineFailure();
         try {
-            return Class.forName("xk9").getDeclaredConstructor(Object.class).newInstance(cache);
+            return Class.forName("gla").getDeclaredConstructor(Object.class).newInstance(cache);
         } catch (Throwable t) {
             Utils.logError("Result wrapper unavailable", t);
             return Utils.offlineFailure();
@@ -110,7 +111,7 @@ public final class GcLiveDetail {
             boolean locked = saved != null ? saved.optBoolean("premiumOnly")
                 : page != null && page.contains("class=\"illustration lock-icon\"");
 
-            JSONObject cached = GcLiveSearch.cachedResult(code);
+            JSONObject cached = saved != null ? GcLiveSearch.cachedResult(code) : GcLiveSearch.result(code);
             String name = saved != null ? saved.optString("name", code) : firstGroup(PATTERN_NAME, page);
             if (name == null) name = cached != null ? cached.optString("name", code) : code;
             name = GcOfflineStore.decode(name);
@@ -193,13 +194,13 @@ public final class GcLiveDetail {
             if (hint != null && saved != null && !saved.optBoolean("hintDecoded", false))
                 hint = GcOfflineStore.decodeHint(hint);
 
-            Object stats = newInstance("k14",
+            Object stats = newInstance("ef4",
                 new Class<?>[]{float.class, int.class, int.class, float.class},
                 (float) difficulty, favoritePoints, trackableCount, (float) terrain);
-            Object callerSpecific = newInstance("qq0",
+            Object callerSpecific = newInstance("ev0",
                 new Class<?>[]{String.class, String.class, String.class, Class.forName(PKG + ".Coordinate"),
-                    boolean.class, boolean.class, Class.forName("dd4")},
-                GcUserStats.foundDate(code), null, null, null, false, true, null);
+                    boolean.class, boolean.class, Class.forName("lr4"), Boolean.class},
+                GcUserStats.foundDate(code), null, null, null, false, true, null, null);
             Object status = newInstance(PKG + ".LiteGeocache$GeocacheStatus",
                 new Class<?>[]{boolean.class, boolean.class, boolean.class, boolean.class, boolean.class, boolean.class},
                 false, false, premiumOnly, true, true, false);
@@ -207,26 +208,34 @@ public final class GcLiveDetail {
             Object owner = newInstance(PKG + ".GeocacheOwner",
                 new Class<?>[]{String.class, String.class, String.class, String.class},
                 ownerGuid, ownerCode, ownerUsername, "");
-            Object dates = newInstance("j14",
+            Object dates = newInstance("df4",
                 new Class<?>[]{String.class, String.class, String.class, String.class, String.class},
-                null, null, placedDate.isEmpty() ? null : placedDate, null, null);
+                null, null, placedDate, null, null);
+
+            JSONArray attributeIds = saved != null ? saved.optJSONArray("attributes")
+                : page != null ? GcOfflineStore.pageAttributes(page) : null;
+            java.util.ArrayList<Object> attributes = new java.util.ArrayList<>();
+            for (int i = 0; attributeIds != null && i < attributeIds.length(); i++) {
+                int id = attributeIds.getInt(i);
+                attributes.add(newInstance("d40", new Class<?>[]{int.class, boolean.class}, Math.abs(id), id > 0));
+            }
 
             Object result = newInstance(PKG + ".a",
                 new Class<?>[]{
-                    String.class, String.class, Class.forName("k14"), String.class,
+                    String.class, String.class, Class.forName("ef4"), String.class,
                     java.util.ArrayList.class, int.class, int.class,
-                    Class.forName("qq0"),
+                    Class.forName("ev0"),
                     Class.forName(PKG + ".GeocacheOwner"), String.class,
                     Class.forName(PKG + ".LiteGeocache$GeocacheStatus"), Class.forName(PKG + ".Coordinate"),
                     String.class, String.class, String.class,
-                    Class.forName("j14"),
+                    Class.forName("df4"),
                     Class.forName(PKG + ".GeoTourSummary"), java.util.List.class,
-                    Integer.class, Boolean.class, String.class,
+                    Integer.class, Boolean.class, String.class, String.class, Long.class,
                 },
-                code, name, stats, "UTC", new java.util.ArrayList<>(), typeId, containerTypeId,
+                code, name, stats, "UTC", attributes, typeId, containerTypeId,
                 callerSpecific, owner, ownerUsername, status, coordinate,
                 shortDescription, longDescription, hint, dates, null, new java.util.ArrayList<>(),
-                null, null, null);
+                null, null, null, null, null);
 
             if (saved == null && page != null && GcFeatures.offlineCacheCopies()) GcOfflineStore.remember(code, page);
             Utils.log("Full fetch " + code + (saved != null ? " from local list" : " from geocaching.com")

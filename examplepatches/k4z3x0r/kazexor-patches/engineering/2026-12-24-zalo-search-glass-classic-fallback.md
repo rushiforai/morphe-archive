@@ -37,3 +37,12 @@ background is still empty; preserve absolute or relative padding.
 The test models a host theme change and an override during teardown.
 Text/hint/icon colors and status-bar ownership are not restored by this
 change and must be validated separately.
+
+## Follow-up: search text and hint state
+
+Snapshot the complete state lists for the editor text, hint and light-mode
+tab labels. When the search strip is disabled or detaches, restore only
+colors still owned by the renderer. Refreshes and theme changes keep
+track of the most recent distinguishable host color list. The modeled
+regression checks a stateful original and a newer host theme override.
+Supportive icon tints and status-bar changes remain separate work.

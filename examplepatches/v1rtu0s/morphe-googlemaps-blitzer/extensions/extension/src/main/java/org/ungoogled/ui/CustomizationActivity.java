@@ -35,7 +35,7 @@ public final class CustomizationActivity extends Activity {
      * Misc Features); or a page with its own account sheet row (Power Saving Options, Waze & external data source).
      */
     static final String EXTRA_PAGE = "org.ungoogled.ui.page";
-    static final String PAGE_POWER = "power", PAGE_WAZE = "waze", PAGE_UI = "ui", PAGE_HIDE = "hide", PAGE_MISC = "misc";
+    static final String PAGE_POWER = "power", PAGE_WAZE = "waze", PAGE_UI = "ui", PAGE_HIDE = "hide", PAGE_MISC = "misc", PAGE_SPOOF = "spoof";
 
     private static String title(String page) {
         if (PAGE_POWER.equals(page)) return I18n.tr("Power Saving Options", "Energiesparoptionen");
@@ -43,6 +43,7 @@ public final class CustomizationActivity extends Activity {
         if (PAGE_UI.equals(page)) return I18n.tr("Appearance & Display", "Darstellung & Anzeige");
         if (PAGE_HIDE.equals(page)) return I18n.tr("Hide Clutter & Telemetry", "Elemente & Telemetrie ausblenden");
         if (PAGE_MISC.equals(page)) return I18n.tr("Navigation & System", "Navigation & System");
+        if (PAGE_SPOOF.equals(page)) return I18n.tr("GPS Mock Spoof", "GPS-Simulation");
         return I18n.tr("Customization", "Anpassung");
     }
     private boolean dark, black;
@@ -56,9 +57,6 @@ public final class CustomizationActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (Shapes.mobileSpeedCamerasPatched()) {
-            MobileSpeedCameras.stopDebugNav();
-        }
         if (proxySub != null) proxySub.setText(proxySummary());
         if (playingMediaSub != null) playingMediaSub.setText(playingMediaSummary(Screens.declared(this, MediaListener.class)));
     }
@@ -134,6 +132,7 @@ public final class CustomizationActivity extends Activity {
         else if (PAGE_UI.equals(page)) buildUiPage(body);
         else if (PAGE_HIDE.equals(page)) buildHidePage(body);
         else if (PAGE_MISC.equals(page)) buildMiscPage(body);
+        else if (PAGE_SPOOF.equals(page)) buildSpoofPage(body);
         else buildMainPage(body);
 
         ScrollView sv = new ScrollView(this);
@@ -162,7 +161,8 @@ public final class CustomizationActivity extends Activity {
                 Shapes.mapRegionPatched(), I18n.tr("Map region", "Kartenregion"),
                 Shapes.proxyPatched(), "Proxy",
                 Shapes.playingMediaPatched(), I18n.tr("Follow playing media", "Laufenden Medien folgen"),
-                Shapes.anyMediaPatched(), I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation")));
+                Shapes.anyMediaPatched(), I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation"),
+                Shapes.mobileSpeedCamerasPatched(), I18n.tr("GPS mock spoof", "GPS-Simulation")));
         LinearLayout langRow = rowBase(I18n.tr("Language", "Sprache"), I18n.languageSummary(this));
         langRow.setOnClickListener(v -> choose(
                 I18n.tr("Language", "Sprache"),
@@ -449,6 +449,17 @@ public final class CustomizationActivity extends Activity {
             });
             body.addView(appsRow);
         }
+
+        if (Shapes.mobileSpeedCamerasPatched()) {
+            GpsSpoofer.ensureLoaded(this);
+            LinearLayout spoofRow = rowBase(
+                    I18n.tr("GPS mock spoof", "GPS-Simulation"),
+                    spoofEntrySummary());
+            TextView spoofSub = (TextView) ((LinearLayout) spoofRow.getChildAt(0)).getChildAt(1);
+            spoofRow.setOnClickListener(v -> startActivity(Screens.intent(this, CustomizationActivity.class).putExtra(EXTRA_PAGE, PAGE_SPOOF)));
+            body.addView(spoofRow);
+            live(() -> spoofSub.setText(spoofEntrySummary()));
+        }
     }
 
     private String mediaAppsSummary() {
@@ -684,30 +695,14 @@ public final class CustomizationActivity extends Activity {
 
             sectionHeader(body, I18n.tr("Preview & diagnostics", "Vorschau & Diagnose"), true);
 
-            LinearLayout testNavRow = rowBase(
-                    I18n.tr("Test drive (real alerts)", "Testfahrt (Echte Warnungen)"),
-                    I18n.tr("Drive around virtually with real Blitzer warning logic, steering, sound, and Android Auto",
-                            "Virtuell mit echter Blitzer-Warnlogik, Lenkung, Ton und Android Auto herumfahren"));
-            testNavRow.setOnClickListener(v -> {
-                if (!MobileSpeedCameras.enabled(this)) {
-                    MobileSpeedCameras.setEnabled(this, true);
-                }
-                if (!MobileSpeedCameras.onNav(this)) {
-                    MobileSpeedCameras.setOnNav(this, true);
-                }
-                if (MobileSpeedCameras.mobileSound(this) != Chime.SOUND_SILENT) {
-                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                    if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
-                        Toast.makeText(this,
-                                I18n.tr("Turn up media volume to hear preview sound",
-                                        "Medienlautst\u00E4rke erh\u00F6hen, um den Vorschauton zu h\u00F6ren"),
-                                Toast.LENGTH_SHORT).show();
-                    }
-                }
-                MobileSpeedCameras.requestStartDebugNav();
-                finish();
-            });
-            body.addView(testNavRow);
+            GpsSpoofer.ensureLoaded(this);
+            LinearLayout spoofRow = rowBase(
+                    I18n.tr("GPS mock spoof", "GPS-Simulation"),
+                    spoofEntrySummary());
+            TextView spoofSub = (TextView) ((LinearLayout) spoofRow.getChildAt(0)).getChildAt(1);
+            spoofRow.setOnClickListener(v -> startActivity(Screens.intent(this, CustomizationActivity.class).putExtra(EXTRA_PAGE, PAGE_SPOOF)));
+            body.addView(spoofRow);
+            live(() -> spoofSub.setText(spoofEntrySummary()));
 
             LinearLayout mobileNow = rowBase(I18n.tr("Live status", "Live-Status"), MobileSpeedCameras.status());
             TextView mobileNowSub = (TextView) ((LinearLayout) mobileNow.getChildAt(0)).getChildAt(1);
@@ -950,6 +945,387 @@ public final class CustomizationActivity extends Activity {
             body.addView(wazeNow);
             live(() -> wazeNowSub.setText(WazeAlerts.status()));
         }
+    }
+
+    private String spoofEntrySummary() {
+        return GpsSpoofer.isSpoofEnabled()
+                ? GpsSpoofer.detailedSummary()
+                : I18n.tr("Mock GPS route, speed, loops & live controls for real Maps navigation testing",
+                        "GPS-Route, Tempo, Rundkurse & Live-Steuerung f\u00FCr echte Maps-Navigation");
+    }
+
+    /** GPS Mock Spoofer configuration: route presets, P2P roads/loop/free-steer/static, speed & telemetry. */
+    private void buildSpoofPage(LinearLayout body) {
+        GpsSpoofer.ensureLoaded(this);
+
+        LinearLayout restartRow = rowBase(
+                I18n.tr("Restart recommended", "Neustart empfohlen"),
+                I18n.tr("Tap to restart Maps once so fused Play/microG GPS hands over cleanly to the mock GPS provider",
+                        "Antippen, um Maps einmal neu zu starten, damit Play/microG-GPS sauber auf den Mock-Anbieter wechselt"));
+        restartRow.setVisibility(GpsSpoofer.needsRestartForLocationSource() ? View.VISIBLE : View.GONE);
+        restartRow.setOnClickListener(this::restartSoon);
+        body.addView(restartRow);
+
+        Switch master = new Switch(this);
+        master.setChecked(GpsSpoofer.isSpoofEnabled());
+        body.addView(toggleRow(
+                I18n.tr("Enable GPS mock spoof", "GPS-Simulation aktivieren"),
+                I18n.tr("Override GPS updates across Google Maps, turn-by-turn nav, speedometer, and traps",
+                        "GPS-Positionen f\u00FCr Google Maps, Turn-by-Turn-Navigation, Tacho und Blitzer simulieren"),
+                master));
+
+        sectionHeader(body, I18n.tr("Route & coordinates", "Route & Koordinaten"), true);
+
+        final String[] presets = GpsSpoofer.presetLabels();
+        LinearLayout presetRow = rowBase(
+                I18n.tr("Quick route preset", "Routen-Vorlage"),
+                GpsSpoofer.presetIndex(this) >= 0 && GpsSpoofer.presetIndex(this) < presets.length
+                        ? presets[GpsSpoofer.presetIndex(this)]
+                        : I18n.tr("Custom coordinates", "Eigene Koordinaten"));
+        TextView presetSub = (TextView) ((LinearLayout) presetRow.getChildAt(0)).getChildAt(1);
+        body.addView(presetRow);
+
+        final String[] modes = GpsSpoofer.routeModeLabels();
+        LinearLayout modeRow = rowBase(
+                I18n.tr("Route mode", "Routen-Modus"),
+                modes[Math.max(0, Math.min(modes.length - 1, GpsSpoofer.routeMode(this)))]);
+        TextView modeSub = (TextView) ((LinearLayout) modeRow.getChildAt(0)).getChildAt(1);
+        body.addView(modeRow);
+
+        LinearLayout centerStartRow = rowBase(
+                I18n.tr("Set Start to current map center", "Kartenmitte als Start setzen"),
+                I18n.tr("Pin your current Google Maps viewport center as the spoof starting point",
+                        "Aktuelle Google-Maps-Kartenmitte als Startpunkt der Simulation setzen"));
+        body.addView(centerStartRow);
+
+        LinearLayout startRow = rowBase(
+                I18n.tr("Start coordinates", "Start-Koordinaten"),
+                formatCoords(GpsSpoofer.startLat(), GpsSpoofer.startLng()));
+        TextView startSub = (TextView) ((LinearLayout) startRow.getChildAt(0)).getChildAt(1);
+        body.addView(startRow);
+
+        LinearLayout destRow = rowBase(
+                I18n.tr("Destination coordinates", "Ziel-Koordinaten"),
+                formatCoords(GpsSpoofer.destLat(), GpsSpoofer.destLng()));
+        TextView destSub = (TextView) ((LinearLayout) destRow.getChildAt(0)).getChildAt(1);
+        body.addView(destRow);
+
+        final float[] loopRadii = {400f, 800f, 1500f, 3000f};
+        final String[] loopLabels = {"400 m", "800 m", "1.5 km", "3.0 km"};
+        LinearLayout loopRow = rowBase(
+                I18n.tr("Loop circuit radius", "Rundkurs-Radius"),
+                findLoopRadiusLabel(GpsSpoofer.loopRadiusM(), loopRadii, loopLabels));
+        TextView loopSub = (TextView) ((LinearLayout) loopRow.getChildAt(0)).getChildAt(1);
+        body.addView(loopRow);
+
+        sectionHeader(body, I18n.tr("Speed & driving behavior", "Tempo & Fahrverhalten"), true);
+
+        final float[] speedValues = {0f, 30f, 50f, 70f, 100f, 130f, 180f};
+        final String[] speedChoices = {
+                I18n.tr("0 km/h (parked)", "0 km/h (geparkt)"),
+                "30 km/h", "50 km/h", "70 km/h", "100 km/h", "130 km/h", "180 km/h",
+                I18n.tr("Custom speed...", "Eigenes Tempo...")
+        };
+        LinearLayout speedRow = rowBase(
+                I18n.tr("Target speed", "Zielgeschwindigkeit"),
+                Math.round(GpsSpoofer.speedKmh()) + " km/h");
+        TextView speedSub = (TextView) ((LinearLayout) speedRow.getChildAt(0)).getChildAt(1);
+        body.addView(speedRow);
+
+        final int[] tickChoices = {500, 1000, 2000};
+        final String[] tickLabels = {
+                I18n.tr("500 ms (smooth 2 Hz)", "500 ms (fl\u00FCssig 2 Hz)"),
+                I18n.tr("1000 ms (standard 1 Hz)", "1000 ms (Standard 1 Hz)"),
+                I18n.tr("2000 ms (low power 0.5 Hz)", "2000 ms (sparsam 0.5 Hz)")
+        };
+        LinearLayout tickRow = rowBase(
+                I18n.tr("GPS update interval", "GPS-Aktualisierungsrate"),
+                findTickLabel(GpsSpoofer.tickIntervalMs(), tickChoices, tickLabels));
+        TextView tickSub = (TextView) ((LinearLayout) tickRow.getChildAt(0)).getChildAt(1);
+        body.addView(tickRow);
+
+        final String[] endBehaviors = GpsSpoofer.endBehaviorLabels();
+        LinearLayout endRow = rowBase(
+                I18n.tr("At route end", "Am Routenende"),
+                endBehaviors[Math.max(0, Math.min(endBehaviors.length - 1, GpsSpoofer.endBehavior()))]);
+        TextView endSub = (TextView) ((LinearLayout) endRow.getChildAt(0)).getChildAt(1);
+        body.addView(endRow);
+
+        Switch jitterSw = new Switch(this);
+        jitterSw.setChecked(GpsSpoofer.speedJitter());
+        View jitterRow = toggleRow(
+                I18n.tr("Natural speed variation", "Nat\u00FCrliche Tempo-Schwankung"),
+                I18n.tr("Gently vary speed (\u00B16%) instead of locking to an artificial flat value",
+                        "Tempo leicht variieren (\u00B16%), statt exakt konstant zu fahren"),
+                jitterSw);
+        body.addView(jitterRow);
+
+        Switch cornerSw = new Switch(this);
+        cornerSw.setChecked(GpsSpoofer.cornerSlowdown());
+        View cornerRow = toggleRow(
+                I18n.tr("Slow down for sharp turns", "In scharfen Kurven abbremsen"),
+                I18n.tr("Reduce speed proportionally when approaching tight bends",
+                        "Geschwindigkeit vor engen Kurven realistisch verringern"),
+                cornerSw);
+        body.addView(cornerRow);
+
+        sectionHeader(body, I18n.tr("Live control & status", "Steuerung & Status"), true);
+
+        LinearLayout statusRow = rowBase(I18n.tr("Live telemetry", "Live-Status"), GpsSpoofer.detailedSummary());
+        TextView statusSub = (TextView) ((LinearLayout) statusRow.getChildAt(0)).getChildAt(1);
+        statusRow.setOnClickListener(v -> {
+            GpsSpoofer.togglePause();
+            statusSub.setText(GpsSpoofer.detailedSummary());
+        });
+        body.addView(statusRow);
+
+        LinearLayout restartRouteRow = rowBase(
+                I18n.tr("Restart route from start", "Route von vorn starten"),
+                I18n.tr("Reset progress back to 0% and resume driving",
+                        "Fortschritt auf 0% zur\u00FCcksetzen und Fahrt fortsetzen"));
+        restartRouteRow.setOnClickListener(v -> {
+            GpsSpoofer.restartRoute();
+            statusSub.setText(GpsSpoofer.detailedSummary());
+            Toast.makeText(this, I18n.tr("Route restarted", "Route neu gestartet"), Toast.LENGTH_SHORT).show();
+        });
+        body.addView(restartRouteRow);
+
+        final Runnable refreshSpoofRows = () -> {
+            int rm = GpsSpoofer.routeMode(this);
+            int pIdx = GpsSpoofer.presetIndex(this);
+            presetSub.setText(pIdx >= 0 && pIdx < presets.length
+                    ? presets[pIdx]
+                    : I18n.tr("Custom coordinates", "Eigene Koordinaten"));
+            modeSub.setText(modes[Math.max(0, Math.min(modes.length - 1, rm))]);
+            startSub.setText(formatCoords(GpsSpoofer.startLat(), GpsSpoofer.startLng()));
+            destSub.setText(formatCoords(GpsSpoofer.destLat(), GpsSpoofer.destLng()));
+            loopSub.setText(findLoopRadiusLabel(GpsSpoofer.loopRadiusM(), loopRadii, loopLabels));
+            speedSub.setText(Math.round(GpsSpoofer.speedKmh()) + " km/h");
+            tickSub.setText(findTickLabel(GpsSpoofer.tickIntervalMs(), tickChoices, tickLabels));
+            endSub.setText(endBehaviors[Math.max(0, Math.min(endBehaviors.length - 1, GpsSpoofer.endBehavior()))]);
+            statusSub.setText(GpsSpoofer.detailedSummary());
+            restartRow.setVisibility(GpsSpoofer.needsRestartForLocationSource() ? View.VISIBLE : View.GONE);
+
+            boolean usesDest = rm == GpsSpoofer.ROUTE_CUSTOM_P2P;
+            boolean usesLoop = rm == GpsSpoofer.ROUTE_LOOP_CIRCUIT;
+            boolean usesEndBehavior = rm == GpsSpoofer.ROUTE_CUSTOM_P2P || rm == GpsSpoofer.ROUTE_ACTIVE_MAPS;
+            boolean moves = rm != GpsSpoofer.ROUTE_STATIC;
+            setRowEnabled(destRow, null, usesDest);
+            setRowEnabled(loopRow, null, usesLoop);
+            setRowEnabled(endRow, null, usesEndBehavior);
+            setRowEnabled(speedRow, null, moves);
+            setRowEnabled(jitterRow, jitterSw, moves);
+            setRowEnabled(cornerRow, cornerSw, moves && (rm == GpsSpoofer.ROUTE_ACTIVE_MAPS || rm == GpsSpoofer.ROUTE_CUSTOM_P2P || rm == GpsSpoofer.ROUTE_LOOP_CIRCUIT));
+            setRowEnabled(restartRouteRow, null, GpsSpoofer.isSpoofEnabled() && moves);
+        };
+        refreshSpoofRows.run();
+
+        live(() -> {
+            statusSub.setText(GpsSpoofer.detailedSummary());
+            restartRow.setVisibility(GpsSpoofer.needsRestartForLocationSource() ? View.VISIBLE : View.GONE);
+        });
+
+        master.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+            GpsSpoofer.setEnabled(this, on);
+            refreshSpoofRows.run();
+        });
+
+        presetRow.setOnClickListener(v -> choose(
+                I18n.tr("Quick route preset", "Routen-Vorlage"),
+                presets,
+                Math.max(0, GpsSpoofer.presetIndex(this)),
+                which -> {
+                    GpsSpoofer.applyPreset(this, which);
+                    refreshSpoofRows.run();
+                }));
+
+        modeRow.setOnClickListener(v -> choose(
+                I18n.tr("Route mode", "Routen-Modus"),
+                modes,
+                GpsSpoofer.routeMode(this),
+                which -> {
+                    GpsSpoofer.setRouteMode(this, which);
+                    refreshSpoofRows.run();
+                }));
+
+        centerStartRow.setOnClickListener(v -> {
+            if (GpsSpoofer.useMapCenterAsStart(this)) {
+                refreshSpoofRows.run();
+                Toast.makeText(this,
+                        I18n.tr("Start moved to map center", "Start auf Kartenmitte gesetzt"),
+                        Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this,
+                        I18n.tr("Open the map view first so viewport coordinates exist",
+                                "Zuerst die Kartenansicht \u00F6ffnen, damit Kartenkoordinaten vorliegen"),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        startRow.setOnClickListener(v -> showCoordInputDialog(true, refreshSpoofRows));
+        destRow.setOnClickListener(v -> showCoordInputDialog(false, refreshSpoofRows));
+
+        loopRow.setOnClickListener(v -> {
+            int cur = 1;
+            float r = GpsSpoofer.loopRadiusM();
+            for (int i = 0; i < loopRadii.length; i++) {
+                if (Math.abs(loopRadii[i] - r) < 50f) { cur = i; break; }
+            }
+            choose(I18n.tr("Loop circuit radius", "Rundkurs-Radius"), loopLabels, cur, which -> {
+                GpsSpoofer.setLoopRadiusM(this, loopRadii[which]);
+                refreshSpoofRows.run();
+            });
+        });
+
+        speedRow.setOnClickListener(v -> {
+            int cur = 3;
+            float sp = GpsSpoofer.speedKmh();
+            for (int i = 0; i < speedValues.length; i++) {
+                if (Math.abs(speedValues[i] - sp) < 1.5f) { cur = i; break; }
+            }
+            choose(I18n.tr("Target speed", "Zielgeschwindigkeit"), speedChoices, cur, which -> {
+                if (which == speedValues.length) {
+                    showCustomSpeedDialog(refreshSpoofRows);
+                } else {
+                    GpsSpoofer.setSpeedKmh(this, speedValues[which]);
+                    refreshSpoofRows.run();
+                }
+            });
+        });
+
+        tickRow.setOnClickListener(v -> {
+            int cur = 1;
+            int ms = GpsSpoofer.tickIntervalMs();
+            for (int i = 0; i < tickChoices.length; i++) {
+                if (tickChoices[i] == ms) { cur = i; break; }
+            }
+            choose(I18n.tr("GPS update interval", "GPS-Aktualisierungsrate"), tickLabels, cur, which -> {
+                GpsSpoofer.setTickIntervalMs(this, tickChoices[which]);
+                refreshSpoofRows.run();
+            });
+        });
+
+        endRow.setOnClickListener(v -> choose(
+                I18n.tr("At route end", "Am Routenende"),
+                endBehaviors,
+                GpsSpoofer.endBehavior(),
+                which -> {
+                    GpsSpoofer.setEndBehavior(this, which);
+                    refreshSpoofRows.run();
+                }));
+
+        jitterSw.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+            GpsSpoofer.setSpeedJitter(this, on);
+            statusSub.setText(GpsSpoofer.detailedSummary());
+        });
+
+        cornerSw.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+            GpsSpoofer.setCornerSlowdown(this, on);
+            statusSub.setText(GpsSpoofer.detailedSummary());
+        });
+    }
+
+    private static String formatCoords(double lat, double lng) {
+        return String.format(java.util.Locale.ROOT, "%.5f, %.5f", lat, lng);
+    }
+
+    private static String findLoopRadiusLabel(float radiusM, float[] choices, String[] labels) {
+        for (int i = 0; i < choices.length; i++) {
+            if (Math.abs(choices[i] - radiusM) < 50f) return labels[i];
+        }
+        return Math.round(radiusM) + " m";
+    }
+
+    private static String findTickLabel(int ms, int[] choices, String[] labels) {
+        for (int i = 0; i < choices.length; i++) {
+            if (choices[i] == ms) return labels[i];
+        }
+        return ms + " ms";
+    }
+
+    private void showCoordInputDialog(boolean isStart, Runnable onSaved) {
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18 * dp);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, Math.round(12 * dp), pad, 0);
+
+        TextView hint = new TextView(this);
+        hint.setText(I18n.tr("Enter coordinates as \"latitude, longitude\":",
+                "Koordinaten als \"Breitengrad, L\u00E4ngengrad\" eingeben:"));
+        hint.setTextSize(13f);
+        hint.setPadding(0, 0, 0, Math.round(8 * dp));
+        box.addView(hint);
+
+        android.widget.EditText field = new android.widget.EditText(this);
+        field.setSingleLine(true);
+        field.setText(isStart
+                ? formatCoords(GpsSpoofer.startLat(), GpsSpoofer.startLng())
+                : formatCoords(GpsSpoofer.destLat(), GpsSpoofer.destLng()));
+        box.addView(field);
+
+        int theme = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(isStart
+                        ? I18n.tr("Start coordinates", "Start-Koordinaten")
+                        : I18n.tr("Destination coordinates", "Ziel-Koordinaten"))
+                .setView(box)
+                .setPositiveButton(I18n.save(), (d, w) -> {
+                    String raw = field.getText().toString().trim();
+                    String[] parts = raw.split("[,;\\s]+");
+                    if (parts.length >= 2) {
+                        try {
+                            double lat = Double.parseDouble(parts[0]);
+                            double lng = Double.parseDouble(parts[1]);
+                            if (MobileSpeedCameras.isValidNonZeroLatLng(lat, lng)) {
+                                if (isStart) GpsSpoofer.setStartCoords(this, lat, lng);
+                                else GpsSpoofer.setDestCoords(this, lat, lng);
+                                onSaved.run();
+                                return;
+                            }
+                        } catch (NumberFormatException ignored) {}
+                    }
+                    Toast.makeText(this,
+                            I18n.tr("Invalid coordinates", "Ung\u00FCltige Koordinaten"),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton(I18n.tr("Swap Start \u2194 Dest", "Start \u2194 Ziel"), (d, w) -> {
+                    GpsSpoofer.swapStartAndDest(this);
+                    onSaved.run();
+                })
+                .setNegativeButton(I18n.cancel(), null)
+                .show();
+    }
+
+    private void showCustomSpeedDialog(Runnable onSaved) {
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18 * dp);
+        android.widget.EditText field = new android.widget.EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        field.setText(String.valueOf(Math.round(GpsSpoofer.speedKmh())));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, Math.round(12 * dp), pad, 0);
+        box.addView(field);
+
+        int theme = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(I18n.tr("Custom speed (km/h, 0\u2013250)", "Eigenes Tempo (km/h, 0\u2013250)"))
+                .setView(box)
+                .setPositiveButton(I18n.save(), (d, w) -> {
+                    try {
+                        float val = Float.parseFloat(field.getText().toString().trim());
+                        GpsSpoofer.setSpeedKmh(this, val);
+                        onSaved.run();
+                    } catch (NumberFormatException ignored) {
+                        Toast.makeText(this,
+                                I18n.tr("Invalid speed", "Ung\u00FCltiges Tempo"),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(I18n.cancel(), null)
+                .show();
     }
 
     /** "Speed cameras: 42 cameras around you", and Flock cameras' line below it when that patch is in. */

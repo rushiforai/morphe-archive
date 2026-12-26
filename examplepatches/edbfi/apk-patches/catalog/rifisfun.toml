@@ -16,7 +16,6 @@ area = "ads"
 name = "Disable ads"
 description = "Removes ads and the ad consent form, and keeps the ad SDKs from starting."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.ads.disableads.disableAds"
 
 [[patch]]
@@ -25,7 +24,6 @@ area = "features"
 name = "Enable golden platinum"
 description = "Enables the golden platinum features that work without rif's servers, hides those that need them, and makes the ads setting switch only ads."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.features.goldenplatinum.goldenPlatinum"
 
 [[patch]]
@@ -34,7 +32,6 @@ area = "links"
 name = "Fix /s/ links"
 description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.links.sharelinks.fixShareLinks"
 
 [[patch]]
@@ -43,7 +40,6 @@ area = "media"
 name = "Fix galleries"
 description = "Fixes Reddit galleries and inline Reddit videos failing to load, including gallery images Reddit marks as failed."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.media.galleries.fixGalleries"
 
 [[patch]]
@@ -52,23 +48,18 @@ area = "media"
 name = "Fix Imgur"
 description = "Fixes Imgur albums and album thumbnails failing to load, and links with a title in them."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.media.imgur.fixImgur"
+options_text = """
+`Imgur client ID` sets the Imgur client the app loads albums with. Change it only if Imgur stops accepting the app's
+own.
+"""
 
 [[patch.option]]
 id = "imgurclientid"
 title = "Imgur client ID"
 description = "The Imgur API client ID to load albums with. The default is the app's own."
-type = "string"
 default = "4d7e2f74f1a519c"
-required = true
 keys = { morphe = "Imgur client ID", reseam = "imgurClientId" }
-
-[patch.options_text]
-all = """
-`Imgur client ID` sets the Imgur client the app loads albums with. Change it only if Imgur stops accepting the app's
-own.
-"""
 
 [[patch]]
 id = "morecomments"
@@ -76,7 +67,6 @@ area = "api"
 name = "Fix load more comments"
 description = 'Fixes "load more comments" not loading further comments.'
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.api.morecomments.fixLoadMoreComments"
 
 [[patch]]
@@ -85,7 +75,6 @@ area = "links"
 name = "Fix markdown links"
 description = "Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.links.markdownlinks.fixMarkdownLinks"
 
 [[patch]]
@@ -94,7 +83,6 @@ area = "links"
 name = "Fix media links"
 description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.links.medialinks.fixMediaLinks"
 
 [[patch]]
@@ -103,7 +91,6 @@ area = "media"
 name = "Fix Redgifs"
 description = "Fixes Redgifs videos not loading."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.media.redgifs.fixRedgifs"
 
 [[patch]]
@@ -112,7 +99,6 @@ area = "media"
 name = "Fix YouTube player"
 description = "Fixes the built-in YouTube player, which showed a black screen and error code 0."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.media.youtube.fixYouTubePlayer"
 
 [[patch]]
@@ -121,7 +107,6 @@ area = "layout"
 name = "Keep typed text in view"
 description = "Keeps the line being typed in view when writing a long reply."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.layout.typedtext.keepTypedTextInView"
 
 [[patch]]
@@ -130,38 +115,8 @@ area = "api"
 name = "Spoof client"
 description = "Restores login and browsing by using another app's Reddit OAuth client."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.api.spoofclient.spoofClient"
-
-[[patch.option]]
-id = "clientid"
-title = "OAuth client ID"
-description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
-type = "string"
-default = "yH0aTnJEt6qUgGn835B4vg"
-required = true
-keys = { morphe = "OAuth client ID", reseam = "clientId" }
-
-[[patch.option]]
-id = "redirecturi"
-title = "Redirect URI"
-description = "The redirect URI registered for the client ID, without characters that need URL encoding."
-type = "string"
-default = "redreader://rr_oauth_redir"
-required = true
-keys = { morphe = "Redirect URI", reseam = "redirectUri" }
-
-[[patch.option]]
-id = "useragent"
-title = "User-Agent"
-description = "The User-Agent of the app that owns the client ID, used for Reddit API requests."
-type = "string"
-default = "org.quantumbadger.redreader/1.27"
-required = true
-keys = { morphe = "User-Agent", reseam = "userAgent" }
-
-[patch.options_text]
-all = """
+options_text = """
 `OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
 Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
 RedReader user shares:
@@ -174,8 +129,28 @@ The User-Agent setting applies to Reddit API requests. The login page uses the b
 After a client change, the app gets a new logged-out token by itself.
 """
 
+[[patch.option]]
+id = "clientid"
+title = "OAuth client ID"
+description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
+default = "yH0aTnJEt6qUgGn835B4vg"
+keys = { morphe = "OAuth client ID", reseam = "clientId" }
+
+[[patch.option]]
+id = "redirecturi"
+title = "Redirect URI"
+description = "The redirect URI registered for the client ID, without characters that need URL encoding."
+default = "redreader://rr_oauth_redir"
+keys = { morphe = "Redirect URI", reseam = "redirectUri" }
+
+[[patch.option]]
+id = "useragent"
+title = "User-Agent"
+description = "The User-Agent of the app that owns the client ID, used for Reddit API requests."
+default = "org.quantumbadger.redreader/1.27"
+keys = { morphe = "User-Agent", reseam = "userAgent" }
+
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Ad display"
 text = """
 With **Enable golden platinum** applied, **Settings → General settings → Show ads** switches only the ads in feeds,
@@ -184,28 +159,24 @@ banners and image albums. Cards, native albums, the tablet layout, moderator too
 """
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Imgur uploads fail."
 cause = """The app uploads through a RapidAPI proxy of Imgur's API that no longer accepts its key ("You are not \
 subscribed to this API")."""
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Some YouTube videos cannot play in rif."
 cause = "The video must be available and allow embedding."
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Synccit, new post notifications and downloadable themes are gone."
 cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
 redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Reddit videos"
 text = """
 With **Fix media links** applied, a Reddit video that rif hasn't loaded with its post, such as one in a comment or a
 `v.redd.it` link, plays from its own playlists without asking Reddit about the post. rif first reads the video's DASH
 playlist from `v.redd.it`: a video without sound, a GIF or a video uploaded muted, loops as Reddit's GIFs do. When
-the playlist can't be read in time, the video plays once; opening it again uses the playlist once it has been read.
+the playlist can't be read, such a video plays once instead, until rif restarts or has loaded 20 other videos.
 """

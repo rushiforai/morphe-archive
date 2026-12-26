@@ -1,5 +1,6 @@
 package app.dieroboter.patches.flappybird
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 import org.w3c.dom.Element
@@ -22,7 +23,8 @@ val gameFlagPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            val application = document.getElementsByTagName("application").item(0) as Element
+            val application = document.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("No application element in AndroidManifest.xml")
             application.setAttribute("android:isGame", "true")
         }
     }

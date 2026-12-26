@@ -4,6 +4,7 @@ import static dev.abotmaker.ramblerenhancements.RamblerTestFixtures.*;
 import static org.junit.Assert.*;
 
 import android.app.Application;
+import android.content.Context;
 import android.view.inputmethod.EditorInfo;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import java.util.*;
@@ -182,6 +183,53 @@ public final class RamblerStandardVoiceRuntimeTest {
         // Cleanup overrides so subsequent tests see clean defaults.
         RamblerEnhancementsSettings.writeVoiceModeOverrideBangla(app, "");
         RamblerEnhancementsSettings.writeVoiceModeOverrideMixed(app, "");
+    }
+
+    @Test public void gboardSubtypeAndInputViewSwitchRouteActiveKeyboardVoiceMode() {
+        RamblerEnhancementsSettings.writeVoiceModeOverrideBangla(app, RamblerEnhancementsSettings.VOICE_MODE_STANDARD);
+        RamblerEnhancementsSettings.writeVoiceModeOverrideMixed(app, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE);
+        RamblerEnhancementsSettings.writeVoiceModeOverrideEnglish(app, RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS);
+        try {
+            // Fallback path when Gboard's internal manager cannot provide the active entry.
+            RamblerVoiceOrbLanguageBridge.setBackendForTesting(new RamblerVoiceOrbLanguageBridge.Backend() {
+                @Override public List<RamblerVoiceOrbLanguageBridge.LanguageOption> getEnabledLanguages(Context c) { return Collections.emptyList(); }
+                @Override public RamblerVoiceOrbLanguageBridge.LanguageOption getActiveLanguage(Context c) { return null; }
+                @Override public boolean switchTo(Context c, RamblerVoiceOrbLanguageBridge.LanguageOption o) { return false; }
+                @Override public boolean openNativeVoiceToolbar(Context c) { return false; }
+                @Override public boolean exitNativeVoiceToolbar(Context c) { return false; }
+            });
+            RamblerVoiceOrbLanguageBridge.onGboardKeyboardSwitch(app, "bn_XU");
+            assertEquals("bn-XU", GboardRamblerScriptFix.getActiveLocaleTag());
+            assertTrue(RamblerEnhancementsSettings.isOfflineVoiceMode(app));
+
+            RamblerVoiceOrbLanguageBridge.onGboardKeyboardSwitch(app, "bn-BD");
+            assertEquals("bn-BD", GboardRamblerScriptFix.getActiveLocaleTag());
+            assertTrue(RamblerEnhancementsSettings.isStandardVoiceMode(app));
+
+            // Gboard manager entry path supplies the full layout descriptor.
+            FakeLanguageBackend backend = new FakeLanguageBackend(sampleLanguages(3));
+            backend.active = backend.options.stream().filter(o -> "bn-BD".equals(o.languageTag)).findFirst().map(o -> o.withActive(true)).orElse(null);
+            RamblerVoiceOrbLanguageBridge.setBackendForTesting(backend);
+            RamblerVoiceOrbLanguageBridge.onGboardSubtypeTagForTesting(app, "bn-BD");
+            assertEquals("ime_bengali_bangladesh", GboardRamblerScriptFix.getActiveLayoutDescriptor());
+            assertTrue(RamblerEnhancementsSettings.isStandardVoiceMode(app));
+
+            backend.active = backend.options.stream().filter(o -> "bn-XU".equals(o.languageTag)).findFirst().map(o -> o.withActive(true)).orElse(null);
+            RamblerVoiceOrbLanguageBridge.onGboardInputViewStarted(app);
+            assertEquals("bn-XU", GboardRamblerScriptFix.getActiveLocaleTag());
+            assertTrue(RamblerEnhancementsSettings.isOfflineVoiceMode(app));
+
+            backend.active = backend.options.stream().filter(o -> "en-US".equals(o.languageTag)).findFirst().map(o -> o.withActive(true)).orElse(null);
+            RamblerVoiceOrbLanguageBridge.onGboardInputViewStarted(app);
+            assertTrue(RamblerEnhancementsSettings.isRamblerPlusVoiceMode(app));
+            assertEquals("en-US", GboardRamblerScriptFix.getActiveLocaleTag());
+        } finally {
+            RamblerEnhancementsSettings.writeVoiceModeOverrideBangla(app, "");
+            RamblerEnhancementsSettings.writeVoiceModeOverrideMixed(app, "");
+            RamblerEnhancementsSettings.writeVoiceModeOverrideEnglish(app, "");
+            RamblerVoiceOrbLanguageBridge.setBackendForTesting(null);
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
     }
 
     @Test public void rewriteSessionParamsRemapsBnXuToBnBdPlusEnUsAndSkipsRamblerPlus() {

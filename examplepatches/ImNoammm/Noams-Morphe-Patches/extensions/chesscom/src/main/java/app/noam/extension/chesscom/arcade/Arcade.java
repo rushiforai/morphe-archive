@@ -226,7 +226,7 @@ public final class Arcade {
         return hoverSquare;
     }
 
-    /** Colour of the piece a piece view shows, or null. */
+    /** Color of the piece a piece view shows, or null. */
     static Boolean pieceWhite(View piece) {
         try {
             char letter = Board.piece(piece.getClass().getMethod("getPiece").invoke(piece));

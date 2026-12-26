@@ -174,7 +174,7 @@ class ObfuscatedIdentityTest {
         /**
          * Kept class names that happen to be short, so they are nobody's per-build invention. The
          * manifest names Tumblr's application class, and R8 never renames a class the manifest names.
-         * A dashboard tab keeps its package and name from 47.4.1.100 through 47.6.0.109, and its
+         * A dashboard tab keeps its package and name from 47.4.1.100 through 47.7.0.108, and its
          * description prints its own field names (checked 2026-12-16).
          */
         val REAL_NAMES = setOf("Lcom/tumblr/App;", "Lcom/tumblr/tabs/Tab;")

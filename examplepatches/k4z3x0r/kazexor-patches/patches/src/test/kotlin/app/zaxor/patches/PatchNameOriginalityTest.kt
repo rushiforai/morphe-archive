@@ -68,7 +68,7 @@ class PatchNameOriginalityTest {
         assertTrue(externalNames.size >= 240, "Expected >= 240 external patch names in guard set, found ${externalNames.size}")
 
         val patchesDir = File(root, "patches/src/main/kotlin/app/zaxor/patches")
-        val patchNameRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
+        val patchNameRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*(?:(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=|(?:pluginGroupPatch|manifestPatch|windowPatch|notificationPatch)\s*\()\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
         val collisions = mutableListOf<String>()
         val perAppNames = mutableMapOf<String, MutableList<String>>()
         val globalNames = mutableMapOf<String, MutableList<String>>()
@@ -104,7 +104,7 @@ class PatchNameOriginalityTest {
         val research = File(patchesDir, "zalo/ZaloResearchLab.kt")
         val names = patchNameRegex.findAll(research.readText()).map { it.groupValues[1].trim() }.toList()
         assertEquals(listOf("Confirm Calls in Floating Chats", "Sculpted Glass Chat Controls", "Conversation Notification Groups and Quiet Hours", "Highlighted Chat Filter", "Draft Countdown and Text Attachments", "Chat Attachment Audit and PDF Export", "Local OA List and Timed Chat Mute", "Metered Network Photo Rules", "Composer Translation and Checked Copy", "Conversation Tints and Bubble Contrast", "Wristwatch Video Speaker Routing", "Visible Profile Image Export", "Offline Chat Image Text Search", "Personal Maps SDK Credential"), names)
-        assertEquals(mapOf("photos" to 35, "netflix" to 50, "locket" to 59, "zalo" to 85, "capcut" to 2), perAppNames.mapValues { it.value.size })
+        assertEquals(mapOf("photos" to 35, "netflix" to 50, "locket" to 60, "zalo" to 85, "capcut" to 2, "messenger" to 60), perAppNames.mapValues { it.value.size })
     }
 
     @Test

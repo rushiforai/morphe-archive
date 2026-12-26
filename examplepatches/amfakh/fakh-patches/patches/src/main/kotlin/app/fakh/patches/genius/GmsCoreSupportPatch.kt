@@ -6,6 +6,7 @@
 package app.fakh.patches.genius
 
 import app.fakh.patches.genius.shared.Constants.COMPATIBILITY_GENIUS
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
@@ -22,18 +23,19 @@ private const val GENIUS_SIGNATURE = "eb990e0420946ad044474abf9718d1a3ddcc03a7"
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Sign in with Google\" work by signing in through microG RE (GmsCore) instead of Google " +
-        "Play services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes \"Sign in with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google " +
+        "Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GENIUS)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(GENIUS_PACKAGE, GENIUS_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(GENIUS_PACKAGE, GENIUS_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(GENIUS_SIGNATURE)
+        redirectToGmsCore(GENIUS_SIGNATURE, provider)
         // On Android 14+ androidx.credentials picks the system Credential Manager, whose Google provider (real Play
         // services) rejects the patched app's certificate. The provider declared in the manifest is the Play services
         // one, which binds to the redirected GmsCore package, so it is returned first.

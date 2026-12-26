@@ -33,6 +33,80 @@ final class Shaped {
     private static Vibrator vibrator;
 
     /**
+     * **Nothing here asks the vibrator anything on the drawing thread.** Each call to it is a
+     * round trip to another process, and the tick past each post is asked for from inside a
+     * frame: on a phone that held the frame up, and a slow drag across a row's edge, asking again
+     * and again, left a thread stalling and repainting in pieces (issue #87). What Android says
+     * is kept — whether Touch feedback is on, re-read twice a second; whether the phone has a
+     * motor and each primitive, once — and every effect is played from a thread of its own.
+     */
+    @Nullable
+    private static android.os.Handler motorThread;
+    private static boolean touchOn = true;
+    private static long touchReadAt = Long.MIN_VALUE;
+    @Nullable
+    private static Boolean hasMotor;
+    private static final java.util.Map<String, Boolean> PLAYABLE = new java.util.HashMap<>();
+
+    /** Whether Android's Touch feedback is on, read again at most twice a second. */
+    static boolean touchFeedbackOn(Context context) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - touchReadAt > 500) {
+            touchReadAt = now;
+            touchOn = Settings.System.getInt(context.getContentResolver(),
+                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0;
+        }
+        return touchOn;
+    }
+
+    @Nullable
+    private static Vibrator motor(Context context) {
+        if (vibrator == null) {
+            vibrator = context.getApplicationContext().getSystemService(Vibrator.class);
+        }
+        if (vibrator == null) return null;
+        if (hasMotor == null) hasMotor = vibrator.hasVibrator();
+        return hasMotor ? vibrator : null;
+    }
+
+    /** Whether the phone can play every one of these, asked of Android once per set. */
+    @SuppressLint({"NewApi", "WrongConstant"})
+    static boolean playable(Vibrator motor, int... primitives) {
+        String key = java.util.Arrays.toString(primitives);
+        Boolean known = PLAYABLE.get(key);
+        if (known == null) {
+            known = motor.areAllPrimitivesSupported(primitives);
+            PLAYABLE.put(key, known);
+        }
+        return known;
+    }
+
+    /** Plays an effect from the haptics thread, as touch feedback. */
+    @SuppressLint({"NewApi", "MissingPermission"})
+    static void send(Vibrator motor, VibrationEffect effect) {
+        if (motorThread == null) {
+            android.os.HandlerThread thread = new android.os.HandlerThread("sync-up-haptics");
+            thread.start();
+            motorThread = new android.os.Handler(thread.getLooper());
+        }
+        motorThread.post(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    motor.vibrate(effect,
+                            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+                } else {
+                    motor.vibrate(effect, new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                }
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "haptics: could not play: " + ex);
+            }
+        });
+    }
+
+    /**
      * @return Whether it was played; where not, the caller taps instead.
      *
      * <p>Sync's manifest asks for {@code VIBRATE} itself, for its own buzz, which lint cannot see
@@ -43,16 +117,12 @@ final class Shaped {
     static boolean play(Context context, int kind) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null) return false;
         try {
-            if (Settings.System.getInt(context.getContentResolver(),
-                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
+            if (!touchFeedbackOn(context)) {
                 // Off is off: nothing, rather than the plain tap, which would also be nothing.
                 return true;
             }
-            if (vibrator == null) {
-                vibrator = context.getApplicationContext().getSystemService(Vibrator.class);
-            }
-            Vibrator motor = vibrator;
-            if (motor == null || !motor.hasVibrator()) return false;
+            Vibrator motor = motor(context);
+            if (motor == null) return false;
 
             int[][] steps = firstPlayable(motor, kind);
             if (steps == null) return false;
@@ -61,16 +131,7 @@ final class Shaped {
             for (int[] step : steps) {
                 composition.addPrimitive(step[0], step[1] / 100f, step[2]);
             }
-            VibrationEffect effect = composition.compose();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                motor.vibrate(effect,
-                        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
-            } else {
-                motor.vibrate(effect, new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build());
-            }
+            send(motor, composition.compose());
             return true;
         } catch (Throwable ex) {
             Logger.printInfo(() -> "haptics: could not play a shaped tap: " + ex);
@@ -91,7 +152,7 @@ final class Shaped {
         for (int[][] steps : recipes) {
             int[] primitives = new int[steps.length];
             for (int i = 0; i < steps.length; i++) primitives[i] = steps[i][0];
-            if (motor.areAllPrimitivesSupported(primitives)) return steps;
+            if (playable(motor, primitives)) return steps;
         }
         return null;
     }
@@ -140,30 +201,16 @@ final class Shaped {
     static boolean single(Context context, int primitive, float scale) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null) return false;
         try {
-            if (Settings.System.getInt(context.getContentResolver(),
-                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
+            if (!touchFeedbackOn(context)) {
                 return true;
             }
-            if (vibrator == null) {
-                vibrator = context.getApplicationContext().getSystemService(Vibrator.class);
-            }
-            Vibrator motor = vibrator;
-            if (motor == null || !motor.hasVibrator()
-                    || !motor.areAllPrimitivesSupported(primitive)) {
+            Vibrator motor = motor(context);
+            if (motor == null || !playable(motor, primitive)) {
                 return false;
             }
-            VibrationEffect effect = VibrationEffect.startComposition()
+            send(motor, VibrationEffect.startComposition()
                     .addPrimitive(primitive, Math.max(0f, Math.min(1f, scale)))
-                    .compose();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                motor.vibrate(effect,
-                        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
-            } else {
-                motor.vibrate(effect, new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build());
-            }
+                    .compose());
             return true;
         } catch (Throwable ex) {
             return false;

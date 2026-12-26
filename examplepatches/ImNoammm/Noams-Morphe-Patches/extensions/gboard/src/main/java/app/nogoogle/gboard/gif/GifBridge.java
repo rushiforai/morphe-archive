@@ -18,8 +18,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import app.nogoogle.gboard.Dictionaries;
+import app.nogoogle.gboard.KeyboardNote;
 import app.nogoogle.gboard.ModMenuActivity;
 import app.nogoogle.gboard.NoGoogleSettings;
 
@@ -100,7 +101,12 @@ public final class GifBridge {
         }
 
         public boolean on() {
-            return NoGoogleSettings.bool(NoGoogleSettings.GIF_SOURCE_PREFIX + id);
+            return mine() ? MyPictures.list().length > 0 : NoGoogleSettings.bool(NoGoogleSettings.GIF_SOURCE_PREFIX + id);
+        }
+
+        /** The user's own pictures: no switch, on as soon as there are any. */
+        public boolean mine() {
+            return id.equals(MyPictures.ID);
         }
     }
 
@@ -114,7 +120,8 @@ public final class GifBridge {
             new Source("wikimedia", "Wikimedia", null,
                     "Wikimedia Commons: no key, mostly educational animations"),
             new Source("openverse", "Openverse", null,
-                    "Openverse: Creative Commons GIFs, no key (200 searches a day)")));
+                    "Openverse: Creative Commons GIFs, no key (200 searches a day)"),
+            new Source(MyPictures.ID, "Mine", null, "Your own pictures, in the GIF tab")));
 
     private static volatile String active; // the source chip tapped last
     /** Category tile pictures by source id (proxied GIF URLs), looked up once per process. */
@@ -166,6 +173,8 @@ public final class GifBridge {
     public static void onErrorCard(ViewGroup card) {
         try {
             if (card == null) return;
+            Source source = activeSource();
+            if (source != null && source.mine()) return; // no name matched; the helper has no part in it
             int helper = HelperApk.state(card.getContext());
             if (helper == HelperApk.READY && (enabled() || !online(card.getContext()))) return;
             TextView message = null;
@@ -194,10 +203,8 @@ public final class GifBridge {
                 button.setVisibility(View.VISIBLE);
                 // The settings page installs it: Android's confirmation needs a visible activity.
                 button.setOnClickListener(v -> v.getContext().startActivity(
-                        new Intent(v.getContext(), ModMenuActivity.class)
-                                .putExtra(ModMenuActivity.EXTRA_SECTION, ModMenuActivity.SECTION_GIF)
-                                .putExtra(ModMenuActivity.EXTRA_INSTALL_HELPER, install)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+                        ModMenuActivity.intent(v.getContext(), ModMenuActivity.SECTION_GIF)
+                                .putExtra(ModMenuActivity.EXTRA_INSTALL_HELPER, install)));
             }
         } catch (Throwable t) {
             Log.w(TAG, "GIF error card", t);
@@ -226,15 +233,15 @@ public final class GifBridge {
             Uri uri = uriOf(request);
             if (uri == null || !"https".equals(uri.getScheme())) return null;
             String host = uri.getHost();
-            boolean api = TENOR_API.equals(host);
-            if (!api && !MEDIA_HOST.equals(host)) return null;
-            if (api && !enabled()) return null;
+            boolean api = TENOR_API.equals(host), theme = Dictionaries.theme(uri.toString());
+            if (!api && !theme && !MEDIA_HOST.equals(host)) return null;
+            if (api && !enabled() && !EmojiKitchen.asked(uri)) return null;
             Class<?> futureType = futureType(executor.getClass(), request.getClass());
             if (futureType == null) return null;
             Answer answer = new Answer();
             Object future = java.lang.reflect.Proxy.newProxyInstance(futureType.getClassLoader(),
                     new Class<?>[]{futureType}, answer);
-            POOL.execute(() -> answer.complete(api ? api(uri) : media(uri)));
+            POOL.execute(() -> answer.complete(api ? api(uri) : theme ? fetch(uri.toString()) : media(uri)));
             return future;
         } catch (Throwable t) {
             Log.w(TAG, "GIF request not handled", t);
@@ -306,6 +313,7 @@ public final class GifBridge {
         String q = tenor.getQueryParameter("q");
         q = q == null ? "" : q.trim();
         try {
+            if (EmojiKitchen.asked(tenor)) return EmojiKitchen.answer(tenor);
             // Suggestions for the empty search box (chips) and the category row: the enabled sources.
             if ((endpoint.equals("autocomplete") && q.isEmpty()) || endpoint.equals("trending_terms")) {
                 return Result.ok(chips());
@@ -346,6 +354,8 @@ public final class GifBridge {
                 return WikimediaGifs.answer(endpoint, tenor);
             case "openverse":
                 return OpenverseGifs.answer(endpoint, tenor);
+            case MyPictures.ID:
+                return MyPictures.answer(endpoint, tenor);
             default:
                 return new Result(404, null);
         }
@@ -355,12 +365,12 @@ public final class GifBridge {
     private static Result tenorApi(Source s, String host, String endpoint, Uri tenor) throws Exception {
         String key = NoGoogleSettings.str(s.keySetting).trim();
         if (key.isEmpty()) {
-            notice(s.label + " API key missing: add it in Gboard settings → No-Google → GIFs");
+            notice(s.label + " needs your API key", ModMenuActivity.SECTION_GIF);
             return new Result(401, null);
         }
         Result r = fetch(providerUrl(endpoint, tenor, host, key));
         if (r.code == 401 || r.code == 403 || r.code == 404 && r.text().contains("API key")) {
-            notice(s.label + " rejected the API key (HTTP " + r.code + ")");
+            notice(s.label + " rejected the API key (HTTP " + r.code + ")", ModMenuActivity.SECTION_GIF);
         } else if (r.code == 429) {
             notice(s.label + " rate limit reached; try again later");
         }
@@ -444,6 +454,7 @@ public final class GifBridge {
      * (cache/tenor_cache/CATEGORIES_&lt;locale&gt;.pb) and only asks again once that expires, so it goes.
      */
     public static void sourcesChanged() {
+        PICTURES.remove(MyPictures.ID);
         Context c = NoGoogleSettings.context();
         java.io.File[] cached = c == null ? null : new java.io.File(c.getCacheDir(), "tenor_cache").listFiles();
         if (cached == null) return;
@@ -573,7 +584,14 @@ public final class GifBridge {
 
     private static Result media(Uri proxied) {
         String url = realUrl(proxied);
-        return url == null ? new Result(404, null) : fetch(url);
+        if (url == null) return new Result(404, null);
+        if (!url.startsWith(MyPictures.BASE)) return fetch(url);
+        try {
+            return MyPictures.read(url.substring(MyPictures.BASE.length()));
+        } catch (IOException e) {
+            Log.w(TAG, "own picture not read", e);
+            return new Result(404, null);
+        }
     }
 
     // A provider call doesn't keep the helper out of Android's "cached" state while it streams the
@@ -708,7 +726,7 @@ public final class GifBridge {
         }
     }
 
-    private static byte[] readAll(InputStream in) throws IOException {
+    static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(64 << 10);
         byte[] buf = new byte[64 << 10];
         int n;
@@ -719,15 +737,18 @@ public final class GifBridge {
         return out.toByteArray();
     }
 
-    /** A toast, at most once a minute per message. */
+    /** A note on the keyboard, at most once a minute per message. */
     static void notice(String message) {
+        notice(message, null);
+    }
+
+    /** @param section the page of our settings that fixes it */
+    static void notice(String message, String section) {
         long now = SystemClock.elapsedRealtime();
         Long last = NOTICES.get(message);
         if (last != null && now - last < 60_000) return;
         NOTICES.put(message, now);
-        Log.w(TAG, message);
-        Context c = NoGoogleSettings.context();
-        if (c != null) new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, message, Toast.LENGTH_LONG).show());
+        KeyboardNote.show(message, section);
     }
 
     /** Gboard's HttpResponse for (code, body); added by the patch, found by fingerprint. */

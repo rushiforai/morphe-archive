@@ -585,6 +585,7 @@ public final class Settings {
         owners.put(HomeHeader.CENTER, HomeHeader.KEY);
         owners.put(StoryEye.KEY, StoryEye.OWNER);
         owners.put(CallRecordings.HIDE_BUTTONS, CallRecording.KEY);
+        owners.put(CallRecordings.VIDEO, CallRecording.KEY);
         owners.put(CallCaptions.SPEAK, CallCaptions.KEY);
         owners.put(CallCaptions.DUCK, CallCaptions.KEY);
         owners.put(ViewOnceSave.KEY, "allow_screenshot");
@@ -1242,6 +1243,12 @@ public final class Settings {
      * reads the same message, to keep a hidden one's notification down, so either switch brings it through.
      */
     public static boolean logQuietChats() { return QuietChats.wanted() || HiddenWords.wanted(); }
+
+    /** The push token registration's answer to whether Android shows Messenger's notifications, on its way to Facebook. */
+    public static boolean pushShown(boolean shown) { return QuietChats.pushShown(shown); }
+
+    /** The same registration's importance for Messenger's messages channel. */
+    public static int pushImportance(int importance) { return QuietChats.pushImportance(importance); }
 
     /**
      * A new message's notification, right before it goes up. True drops it, since its chat was let on only for the log.
@@ -3742,12 +3749,15 @@ public final class Settings {
      * toolbar's context. Messenger hands the press to a title shortcut plugin that only its internal builds have, so for
      * everyone else it did nothing but vibrate. Like the Menu rows, this doesn't ask Pause or safe mode first: it's a way back into settings to undo
      * either. A launch Android refuses gets the same toasts as the side menu row, pointing at the launcher shortcut.
-     * Ignore the logo long press leaves the press to Messenger.
+     * Ignore the logo long press leaves the press to Messenger. Once Chat folders has folders, the press opens the sheet
+     * that picks the folder to show, which has HushMessenger settings on it too.
      */
     public static void logoLongPressed(Context context) {
         // Only the switch counts here: a press can come before settings have read what the patch put in.
         SharedPreferences prefs = preferences;
         if (context == null || prefs != null && prefs.getBoolean(HIDE_LOGO_PRESS, false)) return;
+        // #425: with folders, the press picks the folder to show, and the same sheet still opens settings.
+        if (ChatFolders.logoPressed(context)) return;
         try {
             HostScreens.open(context, HostScreens.SETTINGS);
             String build = patchedBuild(context);

@@ -8,9 +8,9 @@ import java.security.MessageDigest
 // for patches that change what a named JavaScript function returns.
 //
 // Hermes keeps each function's source name in the bundle, so a function is
-// found by name rather than by its position or bytes. Bytecode versions 96 and
-// 98 are read; any other version fails the patch rather than guessing at a
-// layout. After editing, the SHA-1 footer at the end of the file is
+// found by name rather than by its position or bytes. Bytecode versions 96,
+// 98, and 99 are read; any other version fails the patch rather than guessing
+// at a layout. After editing, the SHA-1 footer at the end of the file is
 // recomputed.
 //
 // Layout: a 128-byte file header; one header per function, 16 bytes in
@@ -19,6 +19,13 @@ import java.security.MessageDigest
 // string kinds, identifier hashes, the string table (4 bytes per string), the
 // overflow string table (8 bytes per entry), and the string storage. Version
 // 98 also renumbered the opcodes.
+//
+// Version 99 reads the same as 98: the file header and the fields read here
+// from a function header are unchanged, and Ret, LoadConstUndefined,
+// LoadConstNull, LoadConstTrue, and LoadConstFalse keep their numbers. Hermes
+// builds from February 2026 numbered Ret one lower under version 99, so a
+// version 99 bundle whose functions do not mostly end in Ret (118) fails the
+// patch.
 // ─────────────────────────────────────────────────────────────────────────────
 
 internal class HermesBundle(private val bytes: ByteArray) {
@@ -41,7 +48,9 @@ internal class HermesBundle(private val bytes: ByteArray) {
             throw PatchException("Not a Hermes bytecode bundle")
         }
         version = u32(8)
-        if (version != 96 && version != 98) throw PatchException("Unsupported Hermes bytecode version $version")
+        if (version != 96 && version != 98 && version != 99) {
+            throw PatchException("Unsupported Hermes bytecode version $version")
+        }
         val headerSize = if (version == 96) 16 else 12
 
         val functionCount = u32(40)
@@ -74,7 +83,7 @@ internal class HermesBundle(private val bytes: ByteArray) {
                     Function(word0 and 0x1FFFFFF, word1 and 0x7FFF, u32(header + 8) ushr 25, stringAt(word1 ushr 15))
                 }
             } else {
-                // Version 98: word1 is size (14 bits), name (8), number and
+                // Versions 98 and 99: word1 is size (14 bits), name (8), number and
                 // non-pointer register counts (5 each); then frame size and
                 // cache sizes (1 byte each) and the flags byte.
                 val name = (word1 ushr 14) and 0xFF
@@ -84,6 +93,14 @@ internal class HermesBundle(private val bytes: ByteArray) {
                 } else {
                     Function(word0 and 0x1FFFFFF, word1 and 0x3FFF, u8(header + 8), stringAt(name))
                 }
+            }
+        }
+
+        if (version == 99) {
+            val bodies = functions.filter { it.size >= 2 }
+            val endInRet = bodies.count { u8(it.offset + it.size - 2) == RET_V98 }
+            if (endInRet * 2 <= bodies.size) {
+                throw PatchException("Unsupported opcode numbering in Hermes bytecode version 99")
             }
         }
     }
@@ -210,6 +227,17 @@ internal class HermesBundle(private val bytes: ByteArray) {
     }
 
     /**
+     * Like [returnAtStart], for a function the bundle may hold more than once
+     * (a module bundled twice): every function named [name] returns [value]
+     * at once. Fails when none has that name.
+     */
+    fun returnAtStartEvery(name: String, value: Value) {
+        val matches = functions.filter { it.name == name }
+        if (matches.isEmpty()) throw PatchException("Hermes function $name not found")
+        matches.forEach { patch(it, name, value) }
+    }
+
+    /**
      * The value the one function named [name] was made to return by
      * [returnAtStart], or null when it is unchanged. Lets two patches that
      * would set the same function to different values notice each other.
@@ -217,7 +245,7 @@ internal class HermesBundle(private val bytes: ByteArray) {
     fun returnedAtStart(name: String): Value? {
         val function = functions.singleOrNull { it.name == name }
             ?: throw PatchException("Hermes function $name: expected 1")
-        if (u8(function.offset + 2) != (if (version == 96) 92 else 118) || u8(function.offset + 3) != 0) return null
+        if (u8(function.offset + 2) != (if (version == 96) RET_V96 else RET_V98) || u8(function.offset + 3) != 0) return null
         if (u8(function.offset + 1) != 0) return null
         val op = u8(function.offset)
         return Value.entries.firstOrNull { (if (version == 96) it.v96 else it.v98) == op }
@@ -284,7 +312,7 @@ internal class HermesBundle(private val bytes: ByteArray) {
         }
         bytes[function.offset] = (if (version == 96) value.v96 else value.v98).toByte()
         bytes[function.offset + 1] = 0
-        bytes[function.offset + 2] = (if (version == 96) 92 else 118).toByte()
+        bytes[function.offset + 2] = (if (version == 96) RET_V96 else RET_V98).toByte()
         bytes[function.offset + 3] = 0
     }
 
@@ -293,6 +321,12 @@ internal class HermesBundle(private val bytes: ByteArray) {
         val footer = MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, bytes.size - 20))
         footer.copyInto(bytes, bytes.size - 20)
         return bytes
+    }
+
+    private companion object {
+        /** The Ret opcode in version 96, and in versions 98 and 99. */
+        const val RET_V96 = 92
+        const val RET_V98 = 118
     }
 
     private fun u8(at: Int) = bytes[at].toInt() and 0xFF

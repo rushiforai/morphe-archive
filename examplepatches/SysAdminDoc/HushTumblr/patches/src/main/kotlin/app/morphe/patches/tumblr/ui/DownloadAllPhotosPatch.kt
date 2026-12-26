@@ -85,12 +85,12 @@ internal class PhotoPressPlan(
 )
 
 /**
- * A long press on a photo in a post reaches `TimelineFragment.y`, which gets the photo and its card
+ * A long press on a photo in a post reaches `TimelineFragment.x`, which gets the photo and its card
  * and hands the photo to one of two menus. Each menu reads its choices from a list in Tumblr's
  * resources and passes them on with the arguments that come back with the tapped choice. The card's
  * payload goes to the extension first, the list goes through it on the way to the menu, and a tapped
  * choice is offered to it before Tumblr reads it. Everything Tumblr offers stays where it was.
- * Found by reading Tumblr 47.6.0.109 (2026-12-21): menus `ozj` and `i6e`.
+ * Found by reading Tumblr 47.7.0.108 (2026-12-25): menus `hnk` and `noe`.
  */
 @Suppress("unused")
 val downloadAllPhotosPatch = bytecodePatch(

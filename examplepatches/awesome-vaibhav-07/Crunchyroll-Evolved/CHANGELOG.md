@@ -1,3 +1,21 @@
+## [1.4.4](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.3...v1.4.4) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* fix Compose 3-button nav overlap, refine player icon size, revert gesture sensitivity ([a729339](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/a7293394a6621d4f5b4b8f72c4df272c42f65263))
+
+## [1.4.3](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.2...v1.4.3) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* rebuild lg_helpers_dec20.mpe in CI, bulletproof 3-button nav inset, reduce volume gesture sensitivity ([7865dd2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/7865dd2323cec4b10d06264b87a126fcb9fd59a0))
+
+## [1.4.2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.1...v1.4.2) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* 3-button nav inset overlap, larger player bottom icons, update README ([243234f](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/243234fe4a5677e7aaf47dd46badcdf67474f576))
+
 ## [1.4.1](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.0...v1.4.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

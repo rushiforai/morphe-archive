@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $work = Join-Path $root "work"
-New-Item -ItemType Directory -Force "$work\gradle-home", "$work\bundles" | Out-Null
+New-Item -ItemType Directory -Force "$work\bundles" | Out-Null
 
 # The token goes to Docker through the environment (-e NAME with no value), never on a command
 # line where process listings would show it. A GITHUB_TOKEN already set is put back afterwards.
@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0 -or -not $env:GITHUB_TOKEN) {
 $ErrorActionPreference = "Continue"
 try {
     docker run --rm -e GITHUB_ACTOR=ayhamo -e GITHUB_TOKEN `
-        -v "${root}\bundle:/src" -v "${work}\gradle-home:/gradle" -w /src `
+        -v "${root}:/src" -v "ytm-gradle:/gradle" -w /src/bundle `
         ytm-patches-tools sh -c "rm -f patches/build/libs/*.mpp && sh ./gradlew buildAndroid --no-daemon --console=plain -q"
     if ($LASTEXITCODE -ne 0) { throw "Gradle build failed" }
 } finally {

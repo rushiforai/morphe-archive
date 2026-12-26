@@ -18,6 +18,23 @@ import java.util.Collections;
 import java.util.List;
 
 public class WallCommentPhotoPickerTest {
+    @Test public void aReboundPresenterIsNotTheSameDeliveryTarget() {
+        String original = new String("same");
+        assertTrue(WallCommentPhotoPicker.sameBinding(original, original));
+        assertFalse(WallCommentPhotoPicker.sameBinding(original, new String("same")));
+        assertFalse(WallCommentPhotoPicker.sameBinding(null, null));
+        assertFalse(WallCommentPhotoPicker.samePickerOwner(original, original, "default", "default"));
+    }
+
+    @Test
+    public void pickerResultRequiresSameOriginalBindingAndKnownAccount() {
+        Object original = new Object();
+        assertTrue(WallCommentPhotoPicker.samePickerOwner(original, original, "one", "one"));
+        assertFalse(WallCommentPhotoPicker.samePickerOwner(original, new Object(), "one", "one"));
+        assertFalse(WallCommentPhotoPicker.samePickerOwner(original, original, "one", "two"));
+        assertFalse(WallCommentPhotoPicker.samePickerOwner(original, original, null, null));
+        assertFalse(WallCommentPhotoPicker.samePickerOwner(original, original, "", ""));
+    }
 
     @Test
     public void selectPickerActionPrefersGooglePhotosThenSystemPickerThenChooser() {

@@ -6,14 +6,13 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
+import java.util.Iterator;
 import org.junit.Test;
 
 public class AppMethodTest {
     private static final String METHOD = "La/b;->c([Ljava/lang/String;I)Landroid/net/Uri;";
 
-    private static AppMethod.Code code(String sourceFile, List<String> literals, List<String> classLiterals) {
+    private static AppMethod.Code code(String sourceFile, Iterable<String> literals, Iterable<String> classLiterals) {
         return new AppMethod.Code() {
             @Override
             public String sourceFile() {
@@ -21,13 +20,8 @@ public class AppMethodTest {
             }
 
             @Override
-            public Collection<String> literals() {
-                return literals;
-            }
-
-            @Override
-            public Collection<String> classLiterals() {
-                return classLiterals;
+            public Iterable<String> literals(boolean inClass) {
+                return inClass ? classLiterals : literals;
             }
         };
     }
@@ -40,6 +34,13 @@ public class AppMethodTest {
         assertEquals("([Ljava/lang/String;I)Landroid/net/Uri;", method.prototype);
         assertEquals(METHOD, method.toString());
         assertEquals("La/b;->d:[I", new AppField("La/b;->d:[I").toString());
+    }
+
+    @Test
+    public void stopsReadingOnceAllRequiredLiteralsAreFound() {
+        Iterator<String> literals = Arrays.asList("other", "too", "own", "unused").iterator();
+        assertNull(AppMethod.beside(METHOD, "own", "too").problem(code(null, Arrays.asList(), () -> literals)));
+        assertEquals("unused", literals.next());
     }
 
     @Test

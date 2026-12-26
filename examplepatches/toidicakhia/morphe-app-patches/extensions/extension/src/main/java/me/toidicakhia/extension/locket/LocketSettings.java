@@ -283,7 +283,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting MONTHLY_REWIND = new FeatureBoolSetting("locket_extra_monthly_rewind", true,
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
-                    "Keeps the monthly recap window open throughout the month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
+                    "Shows the yearly Rewind in December and keeps the monthly recap open in every other month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
     public static final FeatureBoolSetting MOTION_PHOTO_VIDEO = new FeatureBoolSetting(
                     "locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER, "motionPhotoVideo")
             .desc(
@@ -518,6 +518,45 @@ public final class LocketSettings {
                     "locket_extra_friend_last_send_enabled", true, LocketPreferences.PROVIDER, "friendLastSend")
             .desc(
                     "Tracks and displays the date and relative time ago of each friend's latest Locket. Takes effect immediately.", "locket.tracks_and_displays_the_date_and_relative_time_ago_of_each_f");
+    public static final FeatureBoolSetting PIN_FRIENDS = new FeatureBoolSetting("locket_extra_pin_friends", true,
+                    LocketPreferences.PROVIDER, "pinFriends")
+            .desc(
+                    "Keeps pinned friends and groups first in the friend list, send row, History picker and chats. Long-press a friend, or hold a chat, to pin.", "locket.desc_pin_friends");
+    public static final FeatureStringSetting PINNED_IDS = new FeatureStringSetting("locket_extra_pinned_ids", "", LocketPreferences.PROVIDER, "pinFriends");
+    public static final FeatureBoolSetting PRIVATE_UPLOAD = new FeatureBoolSetting("locket_extra_private_upload", true,
+                    LocketPreferences.PROVIDER, "privateUpload")
+            .desc(
+                    "Adds an Only me choice to the send row. The Locket goes to your own History and nobody else. It is still stored on Locket's servers.", "locket.desc_private_upload");
+    public static final FeatureBoolSetting DUAL_CAMERA = new FeatureBoolSetting("locket_extra_dual_camera", true,
+                    LocketPreferences.PROVIDER, "dualCamera")
+            .desc(
+                    "Adds a dual camera tool to the viewfinder drawer. One photo from the back and front cameras, with a small picture you can move or tap to swap.", "locket.desc_dual_camera");
+    public static final FeatureBoolSetting CROP_ROTATE = new FeatureBoolSetting("locket_extra_crop_rotate", true,
+                    LocketPreferences.PROVIDER, "cropRotate")
+            .desc(
+                    "Adds a Crop button to the photo review screen, with rotate and straighten.", "locket.desc_crop_rotate");
+    public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
+                    LocketPreferences.PROVIDER, "levelLine")
+            .desc(
+                    "Shows a thin horizon line over the camera. It turns yellow when the phone is level and is never in the photo.", "locket.desc_level_line");
+    public static final FeatureBoolSetting BATTERY_TAG = new FeatureBoolSetting("locket_extra_battery_tag", true,
+                    LocketPreferences.PROVIDER, "batteryTag")
+            .desc(
+                    "Adds a caption card with your battery level at the moment of capture. Write {battery} in a custom caption to use it there too.", "locket.desc_battery_tag");
+    public static final FeatureBoolSetting WIDGET_FRIENDS = new FeatureBoolSetting("locket_extra_widget_friends", true,
+                    LocketPreferences.PROVIDER, "widgetFriends")
+            .desc(
+                    "Shows only the friends you choose on the widget. A Locket from anyone else leaves the current photo in place.", "locket.desc_widget_friends");
+    public static final FeatureStringSetting WIDGET_FRIEND_IDS = new FeatureStringSetting("locket_extra_widget_friend_ids", "", LocketPreferences.PROVIDER, "widgetFriends");
+    public static final FeatureBoolSetting WIDGET_FRIENDS_CHANGED = new FeatureBoolSetting("locket_extra_widget_friends_changed", false, LocketPreferences.PROVIDER, "widgetFriends");
+    public static final FeatureBoolSetting WIDGET_DOUBLE_TAP = new FeatureBoolSetting("locket_extra_widget_double_tap", true,
+                    LocketPreferences.PROVIDER, "widgetDoubleTap")
+            .desc(
+                    "Double-tap the widget photo to send a yellow heart without opening Locket. A single tap opens Locket after a short moment.", "locket.desc_widget_double_tap");
+    public static final FeatureBoolSetting LOW_DATA = new FeatureBoolSetting("locket_extra_low_data", false,
+                    LocketPreferences.PROVIDER, "lowData")
+            .desc(
+                    "On mobile data and hotspots, videos show a still picture and load only when you tap Play. Wi-Fi is not affected.", "locket.desc_low_data");
     public static final FeatureBoolSetting DATA_SAVER = new FeatureBoolSetting("locket_extra_data_saver", false,
                     LocketPreferences.PROVIDER, "dataSaver")
             .desc(
@@ -910,6 +949,50 @@ public final class LocketSettings {
 
     public static void markCameraGridOverlayPatchApplied() {
         markApplied("cameraGridOverlay");
+    }
+
+    public static void markPinFriendsPatchApplied() {
+        markApplied("pinFriends");
+    }
+
+    public static void markFriendRowInfoPatchApplied() {
+        markApplied("friendRowInfo");
+    }
+
+    public static void markPrivateUploadPatchApplied() {
+        markApplied("privateUpload");
+    }
+
+    public static void markDualCameraPatchApplied() {
+        markApplied("dualCamera");
+    }
+
+    public static void markCropRotatePatchApplied() {
+        markApplied("cropRotate");
+    }
+
+    public static void markLevelLinePatchApplied() {
+        markApplied("levelLine");
+    }
+
+    public static void markWidgetFriendsPatchApplied() {
+        markApplied("widgetFriends");
+    }
+
+    public static void markWidgetDoubleTapPatchApplied() {
+        markApplied("widgetDoubleTap");
+    }
+
+    public static void markLowDataPatchApplied() {
+        markApplied("lowData");
+    }
+
+    public static void markAccountSwitcherPatchApplied() {
+        markApplied("accountSwitcher");
+    }
+
+    public static void markBatteryTagPatchApplied() {
+        markApplied("batteryTag");
     }
 
     public static void markCompactPreviewPatchApplied() {
@@ -1613,6 +1696,10 @@ public final class LocketSettings {
 
     public static boolean isDataSaverActive() {
         return DATA_SAVER.isActive();
+    }
+
+    public static boolean isAccountSwitcherPatchApplied() {
+        return isApplied("accountSwitcher");
     }
 
     public static boolean isCacheCleanerPatchApplied() {

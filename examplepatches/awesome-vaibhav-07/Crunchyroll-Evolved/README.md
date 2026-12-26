@@ -179,6 +179,14 @@ Full per-patch documentation is available in [PATCHES.md](PATCHES.md).
 
 ---
 
+## Recent Fixes & Improvements (v1.4.4)
+
+- **3-Button Navigation Bar Fix (Compose `MobileMainActivity` + View)**: `LiquidGlassNavBarHelper` now applies bottom padding directly to `android.R.id.content` (with a pure black navigation bar background) when 3-button/2-button navigation is active in Jetpack Compose `MobileMainActivity`, lifting both the floating Liquid Glass nav bar (`MobileBottomNavigation`) and page content cleanly above the 3-button bar. Gesture navigation remains edge-to-edge.
+- **Balanced Video Player Bottom Icons**: Adjusted bottom toolbar buttons from `44dp`/`48dp` (`5dp` padding) down slightly to `42dp`/`46dp` (`7dp` padding, matching `46dp` play/pause icon) — medium size without being oversized.
+- **Reverted Gesture Sensitivity**: Restored `ov_speed_gestures.mpe` to its original volume/brightness swipe sensitivity.
+
+---
+
 ## Live Toggle Inside Crunchyroll
 
 After patching and installing, open **Account → MOD Settings → Liquid Glass Style** to switch the Liquid Glass redesign on or off live without re-patching.

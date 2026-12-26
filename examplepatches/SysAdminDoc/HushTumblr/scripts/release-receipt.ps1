@@ -808,7 +808,7 @@ function Test-ManifestDelta {
         }
     }
     if ($signature) {
-        # Tumblr's own certificate, by SHA-1 for microG-RE and as DER hex for signature modules.
+        # Tumblr's own certificate, by SHA-1 for Morphe MicroG and as DER hex for signature modules.
         # The input names neither, so both are new application metadata and nothing else changes.
         $spoofed = [ordered]@{
             'app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE' = 'cd177dd4057daf3af7eca430825ee7dc08ad56fa'

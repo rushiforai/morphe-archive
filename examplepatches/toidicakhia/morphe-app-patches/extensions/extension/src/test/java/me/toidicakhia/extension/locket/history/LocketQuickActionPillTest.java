@@ -1059,6 +1059,7 @@ class LocketQuickActionPillTest {
         public final String d;
         public final long e;
         public final String g;
+        public final String h;
         public final boolean i;
         public final boolean j;
         public final String n;
@@ -1070,7 +1071,8 @@ class LocketQuickActionPillTest {
             this.c = thumbUrl;
             this.d = caption;
             this.e = dateSeconds;
-            this.g = senderName;
+            this.g = uid;
+            this.h = senderName;
             this.i = isOwn;
             this.j = isVideo;
             this.n = videoUrl;

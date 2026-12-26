@@ -36,8 +36,15 @@ public class WaveVZaloSuiteTest {
     public void destructiveActionConfirmGuardEnforcesTwoTapWindow() {
         assertTrue(WaveVZaloSuite.isDestructiveRelationshipAction("Hủy kết bạn"));
         assertTrue(WaveVZaloSuite.isDestructiveRelationshipAction("Leave group"));
+        assertTrue(WaveVZaloSuite.isDestructiveRelationshipAction("  Delete chat  "));
         assertFalse(WaveVZaloSuite.isDestructiveRelationshipAction("Gửi tin nhắn"));
+        assertFalse(WaveVZaloSuite.isDestructiveRelationshipAction("How do I leave group conversations?"));
+        assertFalse(WaveVZaloSuite.isDestructiveRelationshipAction("Đừng hủy kết bạn nhé"));
 
+        assertTrue(WaveVZaloSuite.sameRelationshipAccount("qa-one", "qa-one"));
+        assertFalse(WaveVZaloSuite.sameRelationshipAccount("qa-one", "qa-two"));
+        assertFalse(WaveVZaloSuite.sameRelationshipAccount("qa-one", null));
+        assertFalse(WaveVZaloSuite.sameRelationshipAccount("default", "default"));
         assertTrue(WaveVZaloSuite.shouldInterceptDestructiveAction(true, "leave:grp1", 10_000L));
         assertFalse(WaveVZaloSuite.shouldInterceptDestructiveAction(true, "leave:grp1", 12_000L));
         assertTrue(WaveVZaloSuite.shouldInterceptDestructiveAction(true, "leave:grp1", 20_000L));
@@ -118,7 +125,7 @@ public class WaveVZaloSuiteTest {
         FakeChatHost(String convId) { this.H1 = new FakeChatPresenter(convId); }
     }
 
-    private static class FakeInteractiveView extends View {
+    private static class FakeInteractiveView extends View implements WaveVZaloSuite.ClickListenerAccessor {
         final Map<Integer, Object> tags = new HashMap<>();
         CharSequence desc;
         boolean clickable;
@@ -138,7 +145,10 @@ public class WaveVZaloSuiteTest {
         @Override public boolean isClickable() { return clickable; }
         @Override public void setClickable(boolean c) { this.clickable = c; }
         @Override public boolean hasOnClickListeners() { return clickListener != null; }
-        @Override public void setOnClickListener(OnClickListener l) { this.clickListener = l; }
+        @Override public void setOnClickListener(OnClickListener l) {
+            this.clickListener = l;
+        }
+        @Override public View.OnClickListener getClickListenerForTest() { return clickListener; }
         @Override public void setOnTouchListener(OnTouchListener l) { this.touchListener = l; }
     }
 
@@ -236,13 +246,16 @@ public class WaveVZaloSuiteTest {
         // Live sweep wires destructive confirmation guard & pinned-message quick-jump click listener
         FakeInteractiveView leaveBtn = new FakeInteractiveView("Rời nhóm");
         leaveBtn.setClickable(true);
+        View.OnClickListener originalLeaveClick = v -> {};
+        leaveBtn.setOnClickListener(originalLeaveClick);
         FakeInteractiveView pinnedBanner = new FakeInteractiveView("Tin nhắn đã ghim: Thông báo quan trọng");
         FakeChatListView chatList = new FakeChatListView();
         FakeContainerGroup root = new FakeContainerGroup(leaveBtn, pinnedBanner, chatList);
 
         WaveVZaloSuite.sweepViews(root, root, false, false, true, true, false, 3.0f, new int[]{0});
-        assertEquals(Boolean.TRUE, leaveBtn.getTag(WaveVZaloSuite.TAG_DESTRUCTIVE_GUARD_ATTACHED));
-        assertNotNull("Destructive button must receive touch confirmation guard", leaveBtn.touchListener);
+        assertNotNull(leaveBtn.getTag(WaveVZaloSuite.TAG_DESTRUCTIVE_GUARD_ATTACHED));
+        assertNotNull("Destructive button must keep click confirmation guard", leaveBtn.clickListener);
+        assertTrue(leaveBtn.clickListener != originalLeaveClick);
 
         assertEquals(Boolean.TRUE, pinnedBanner.getTag(WaveVZaloSuite.TAG_PINNED_JUMP_ATTACHED));
         assertNotNull("Pinned banner must receive quick-jump click listener", pinnedBanner.clickListener);
@@ -252,7 +265,7 @@ public class WaveVZaloSuiteTest {
         // Toggling OFF cleans up both listeners and tags completely
         WaveVZaloSuite.sweepViews(root, root, false, false, false, false, false, 3.0f, new int[]{0});
         assertNull(leaveBtn.getTag(WaveVZaloSuite.TAG_DESTRUCTIVE_GUARD_ATTACHED));
-        assertNull(leaveBtn.touchListener);
+        assertEquals(originalLeaveClick, leaveBtn.clickListener);
         assertNull(pinnedBanner.getTag(WaveVZaloSuite.TAG_PINNED_JUMP_ATTACHED));
         assertNull(pinnedBanner.clickListener);
         assertFalse(pinnedBanner.isClickable());

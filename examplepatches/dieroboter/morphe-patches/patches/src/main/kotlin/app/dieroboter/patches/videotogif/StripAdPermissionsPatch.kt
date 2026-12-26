@@ -38,19 +38,27 @@ val stripAdPermissionsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            val permissions = document.getElementsByTagName("uses-permission")
+            // Scan both declaration forms: a tracking permission declared
+            // as uses-permission-sdk-23 is still granted on modern
+            // Android and must not survive the strip. Presence of the
+            // sdk-23 form is not asserted; the removed name set is.
             val deadPermissions = mutableListOf<Node>()
-            for (i in 0 until permissions.length) {
-                val element = permissions.item(i) as Element
-                if (element.getAttribute("android:name") in AD_PERMISSIONS) {
-                    deadPermissions += element
+            for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+                val permissions = document.getElementsByTagName(tag)
+                for (i in 0 until permissions.length) {
+                    val element = permissions.item(i) as Element
+                    if (element.getAttribute("android:name") in AD_PERMISSIONS) {
+                        deadPermissions += element
+                    }
                 }
             }
-            if (deadPermissions.size != AD_PERMISSIONS.size) {
+            val removedNames = deadPermissions
+                .map { (it as Element).getAttribute("android:name") }
+                .toSet()
+            if (removedNames != AD_PERMISSIONS) {
                 throw app.morphe.patcher.patch.PatchException(
-                    "GIF Maker manifest anchor failed: removed " +
-                        "${deadPermissions.size} tracking permissions " +
-                        "(expected ${AD_PERMISSIONS.size})."
+                    "GIF Maker manifest anchor failed: expected permissions " +
+                        "$AD_PERMISSIONS, found $removedNames."
                 )
             }
             deadPermissions.forEach { it.parentNode?.removeChild(it) }

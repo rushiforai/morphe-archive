@@ -450,13 +450,18 @@ final class LocketFilmProcessor {
             work = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             new Canvas(work).drawBitmap(bitmap, 0, 0, null);
 
-            if ("lofi".equals(preset.id)) {
+            if (LocketLutStore.isLut(preset)) {
+                lutInPlace(work, LocketLutStore.load(preset));
+            } else if ("lofi".equals(preset.id)) {
                 lofiKernelInPlace(work, preset);
             } else {
                 if (preset.fisheyeK != 0 || preset.barrel != 0 || preset.ca > 0.001) {
                     warpInPlace(work, preset);
                 }
                 gradeLoopInPlace(work, preset);
+                if (preset.pixelTiles > 0) {
+                    mosaicInPlace(work, preset.pixelTiles);
+                }
                 if (preset.sharpAmount > 0) {
                     sharpenInPlace(work, preset);
                 }
@@ -540,6 +545,57 @@ final class LocketFilmProcessor {
             }
         }
         return dst;
+    }
+
+    private static void lutInPlace(Bitmap bitmap, LocketCubeLut lut) {
+        int width = bitmap.getWidth();
+        int[] row = new int[width];
+        for (int y = 0; y < bitmap.getHeight(); y++) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1);
+            for (int x = 0; x < width; x++) {
+                int argb = row[x];
+                row[x] = (argb & 0xFF000000) | lut.map((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+            }
+            bitmap.setPixels(row, 0, width, 0, y, width, 1);
+        }
+    }
+
+    private static void mosaicInPlace(Bitmap bitmap, int tiles) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int[] pixels = new int[width * height];
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        mosaicPixels(pixels, width, height, tiles);
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+    }
+
+    /** Replaces square tiles with their average colour; {@code tiles} fit across the short side. */
+    static void mosaicPixels(int[] pixels, int width, int height, int tiles) {
+        double step = Math.max(1.0, Math.min(width, height) / (double) tiles);
+        for (int row = 0; (int) (row * step) < height; row++) {
+            int top = (int) (row * step);
+            int bottom = Math.min(height, (int) ((row + 1) * step));
+            for (int col = 0; (int) (col * step) < width; col++) {
+                int left = (int) (col * step);
+                int right = Math.min(width, (int) ((col + 1) * step));
+                long r = 0;
+                long g = 0;
+                long b = 0;
+                for (int y = top; y < bottom; y++) {
+                    for (int x = left; x < right; x++) {
+                        int argb = pixels[y * width + x];
+                        r += (argb >> 16) & 0xFF;
+                        g += (argb >> 8) & 0xFF;
+                        b += argb & 0xFF;
+                    }
+                }
+                int count = (bottom - top) * (right - left);
+                int average = 0xFF000000 | (int) (r / count) << 16 | (int) (g / count) << 8 | (int) (b / count);
+                for (int y = top; y < bottom; y++) {
+                    java.util.Arrays.fill(pixels, y * width + left, y * width + right, average);
+                }
+            }
+        }
     }
 
     private static void gradeLoopInPlace(Bitmap bitmap, Preset preset) {

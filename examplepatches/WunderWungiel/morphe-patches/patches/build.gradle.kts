@@ -89,6 +89,11 @@ tasks.test {
         systemProperty("niagara.test.archive", niagaraFixture.get())
         inputs.file(niagaraFixture).withPropertyName("authorizedNiagaraArchive")
     }
+    val mobiOfficeFixture = providers.environmentVariable("MOBIOFFICE_TEST_ARCHIVE")
+    if (mobiOfficeFixture.isPresent) {
+        systemProperty("mobioffice.test.archive", mobiOfficeFixture.get())
+        inputs.file(mobiOfficeFixture).withPropertyName("authorizedMobiOfficeArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 
@@ -137,7 +142,7 @@ tasks.named<Jar>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
     from(provider { niagaraRuntimeJars.map { jar -> zipTree(jar).matching { include("rikka/**", "moe/shizuku/**") } } })
 }
-val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
+val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 29, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Jar>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
         include("org/jsoup/**", "com/google/gson/**")
@@ -174,8 +179,8 @@ tasks.processResources {
         rename("classes.dex", "runtime.rve")
     }
     from(provider { zipTree(stepsAppCloudy.singleFile) }) {
-        include("jni/arm64-v8a/librenderscript-toolkit.so")
-        eachFile { path = "stepsapp/librenderscript-toolkit.so" }
+        include("jni/arm64-v8a/librenderscript-toolkit.so", "jni/armeabi-v7a/librenderscript-toolkit.so")
+        eachFile { path = path.replaceFirst("jni/", "stepsapp/") }
         includeEmptyDirs = false
     }
 }

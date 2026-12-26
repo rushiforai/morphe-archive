@@ -32,7 +32,15 @@ val disableRatePromptsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
-        RateDialogGateFingerprint.method.addInstructions(
+        val rateDialogGate = RateDialogGateFingerprint.method
+        // The prepended block writes v0; it must exist.
+        if ((rateDialogGate.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "RateDialogGateFingerprint anchor failed: ${rateDialogGate.definingClass}->${rateDialogGate.name} " +
+                    "has no registers for the v0 write"
+            )
+        }
+        rateDialogGate.addInstructions(
             0,
             """
                 const/4 v0, 0x0
@@ -51,6 +59,15 @@ val disableRatePromptsPatch = bytecodePatch(
         } + 1
         if (impl.registerCount - paramRegisters < 1) {
             throw PatchException("RateUsPreference.<init> has no scratch local register")
+        }
+        // The inserted invoke-virtual {p0, v0} encodes registers in
+        // 4 bits (v0..v15). p0 is not the last parameter, so check its
+        // actual index (registerCount minus the parameter registers).
+        if (impl.registerCount - paramRegisters > 15) {
+            throw PatchException(
+                "RateUsPreference.<init> p0 at v${impl.registerCount - paramRegisters} " +
+                    "exceeds 4-bit register encoding"
+            )
         }
         // Replace every return-void in place (descending, so earlier
         // indices stay valid): a branch label targeting the return then

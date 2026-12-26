@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Read-only DEX identity inventory of the standard input (Ledger v1, Routing evidence).
+#   tools/sites scan APK
+#   tools/sites check APK SITES
+#   tools/sites selftest APK
+set -euo pipefail
+umask 077
+
+t=sites
+desktop_sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583
+
+usage() {
+  echo "usage: tools/$t scan APK | check APK SITES | selftest APK" >&2
+  exit 2
+}
+
+case "${1-}:$#" in
+  scan:2) entry=Main ;;
+  check:3) entry=Main ;;
+  selftest:2) entry=TestMain ;;
+  *) usage ;;
+esac
+for argument in "${@:2}"; do
+  [[ -n "$argument" ]] || usage
+done
+
+# Relative paths name files from the caller's directory: make them absolute before leaving it. Symlinks are
+# not resolved here; the tool itself refuses them.
+args=("$1")
+for argument in "${@:2}"; do
+  [[ "$argument" == /* ]] || argument="$PWD/$argument"
+  args+=("$argument")
+done
+if [[ -n "${DESKTOP-}" && "$DESKTOP" != /* ]]; then DESKTOP="$PWD/$DESKTOP"; fi
+
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+: "${JAVA_HOME:?JAVA_HOME must point to the setup Temurin 21}"
+: "${DESKTOP:?DESKTOP must point to the setup Morphe Desktop 2.7.0 all.jar}"
+[[ -f "$DESKTOP" && ! -L "$DESKTOP" ]] || { echo "$t: DESKTOP is not a regular file" >&2; exit 3; }
+
+src=()
+while IFS= read -r -d '' file; do src+=("$file"); done < <(find "tools/$t-src/main" -type f -name '*.java' -print0 | sort -z)
+if [[ "$entry" == TestMain ]]; then
+  while IFS= read -r -d '' file; do src+=("$file"); done < <(find "tools/$t-src/test" -type f -name '*.java' -print0 | sort -z)
+fi
+
+mkdir -p build
+d=$(mktemp -d build/"$t".XXXXXX)
+trap 'rm -rf -- "$d"' EXIT
+
+# A private copy of the jar is hashed and used, so the pinned bytes are the ones that run.
+cp -- "$DESKTOP" "$d/desktop.jar"
+read -r actual _ < <(sha256sum -- "$d/desktop.jar")
+[[ "$actual" == "$desktop_sha256" ]] || { echo "$t: DESKTOP does not match the pinned SHA-256" >&2; exit 3; }
+DESKTOP="$PWD/$d/desktop.jar"
+export DESKTOP
+
+mkdir "$d/classes"
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -encoding UTF-8 -cp "$DESKTOP" -d "$d/classes" "${src[@]}"
+"$JAVA_HOME/bin/java" -Xmx4g -cp "$d/classes:$DESKTOP" "tools.$t.$entry" "${args[@]}"

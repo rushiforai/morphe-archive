@@ -104,9 +104,9 @@ public final class LyricsGuard {
 
     // ---- the "not found" retry ----
 
-    /** Called on the main thread while the player shows: registers the listener once. */
-    static void listen() {
-        if (listener != null || listenFailed) return;
+    /** Called on the main thread while the player shows: registers the listener once. True when done (or it can't be). */
+    static boolean listen() {
+        if (listener != null || listenFailed) return true;
         try {
             Class<?> managerClass = Class.forName(LYRICS + "LyricsManager");
             Class<?> listenerClass = Class.forName(LYRICS + "LyricsManager$Listener");
@@ -124,6 +124,7 @@ public final class LyricsGuard {
             listenFailed = true;
             Log.w(TAG, "lyrics listener not added", t);
         }
+        return true;
     }
 
     private static void onState(String state) {

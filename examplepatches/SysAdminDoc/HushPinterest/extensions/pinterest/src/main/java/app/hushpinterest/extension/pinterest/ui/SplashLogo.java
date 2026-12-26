@@ -56,7 +56,8 @@ import app.hushpinterest.extension.shared.settings.Setting;
  * build carries Pinterest's launch theme as it came, {@link #STOCK_THEME}, and hands it to Android
  * in place of 0 for Pinterest's own screen. Pinterest's holiday launch animation, which plays over
  * the launch screen once its code starts, gives way while the switch is on, and in a build with a
- * picked logo with the switch off too.
+ * picked logo with the switch off too. "Hide holiday animation" skips it on its own and leaves
+ * Pinterest's logo (#75).
  */
 public final class SplashLogo {
     /** The theme the patch adds next to Pinterest's launch theme. */
@@ -137,12 +138,14 @@ public final class SplashLogo {
      * answer (non-zero plays the animation). Pinterest plays it over the launch screen once its own
      * code starts, so with the switch on the picked logo gave way to the Christmas animation (#66).
      * While the switch is on the answer is no, and in a build with a logo picked when patching it's no
-     * with the switch off too, since that logo shows from the launch theme either way. Paused or
-     * before the settings can be read, Pinterest's answer stands.
+     * with the switch off too, since that logo shows from the launch theme either way. "Hide holiday
+     * animation" says no as well, for someone who keeps Pinterest's logo (#75). Paused or before the
+     * settings can be read, Pinterest's answer stands.
      */
     public static int holidayLaunch(int pinterest) {
         try {
             if (pinterest != 0 && (UiHooks.enabled(FamilyNames.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO)
+                    || (Utils.settingsReady() && Settings.HIDE_HOLIDAY_ANIMATION.get())
                     || pickedLogoShows())) {
                 HookStatus.counted(FamilyNames.CUSTOM_SPLASH_LOGO, HOLIDAY_SKIPPED);
                 return 0;

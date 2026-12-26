@@ -5,6 +5,7 @@ import android.content.res.*;
 import android.os.Build;
 import android.view.inputmethod.EditorInfo;
 import java.io.File;
+import java.lang.reflect.Method;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** Resolves System Day/Night and per-app custom theme overrides for Gboard 18.5.4. */
@@ -25,6 +26,31 @@ public final class GboardCustomThemeDayNightRuntime {
         String spec = resolveValidatedSlotSpec(context, prefs, dark);
         lastLoadedStateKey = buildStateKey(spec, dark, GboardCustomThemeSettings.readSlotKeyBorder(prefs, dark));
         return spec;
+    }
+
+    /** Current slot spec for Gboard's theme listing; null lets stock marking stand. */
+    public static String resolvePickerThemeSpec(Context context) {
+        if (context == null) return null;
+        SharedPreferences prefs = activePrefs(context);
+        if (prefs == null) return null;
+        int[] decision = decide(context, prefs, lastObservedPackage, lastObservedEditorHint);
+        String spec = resolveValidatedSlotSpec(context, prefs, decision[0] != 0);
+        return spec == null || GboardCustomThemeSettings.isStockSentinel(spec) ? null : spec;
+    }
+
+    /** Gboard ThemeItemSpec for the active slot so the theme picker marks the theme that is actually drawn. */
+    public static Object resolvePickerThemeItem(Context context) {
+        String spec = resolvePickerThemeSpec(context);
+        if (spec == null) return null;
+        try {
+            ClassLoader loader = context.getClassLoader();
+            if (loader == null) return null;
+            Class<?> specClass = Class.forName("rmu", false, loader);
+            Object themeSpec = specClass.getConstructor(String.class).newInstance(spec);
+            Class<?> itemClass = Class.forName("kij", false, loader);
+            Method resolver = itemClass.getMethod("e", Context.class, specClass);
+            return resolver.invoke(null, context, themeSpec);
+        } catch (Throwable ignored) { return null; }
     }
 
     public static int shouldResetInputViewOnEditorChange(Context context, EditorInfo editorInfo) {

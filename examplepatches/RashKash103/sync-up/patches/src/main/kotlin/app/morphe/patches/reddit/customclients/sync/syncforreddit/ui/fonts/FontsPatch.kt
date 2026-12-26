@@ -30,7 +30,7 @@ private const val ASSETS = "assets/sync_up_fonts"
 private val FILES = listOf(
     "inter", "geist", "figtree", "manrope", "plusjakartasans", "nunito", "lora",
     "atkinsonhyperlegiblenext", "spacegrotesk", "lexend", "shantellsans", "fredoka", "caveat",
-    "pixelifysans", "playpensans", "patrickhand",
+    "pixelifysans", "playpensans", "patrickhand", "googlesansflex",
 )
 
 private const val PREFERENCES = "com.laurencedawson.reddit_sync.ui.preferences"
@@ -50,7 +50,7 @@ private val IDS = listOf(
     "system", "roboto", "google_sans", "inter", "geist", "figtree", "manrope", "plusjakartasans",
     "nunito", "lora", "atkinsonhyperlegiblenext", "spacegrotesk", "lexend", "shantellsans",
     "fredoka", "caveat", "pixelifysans", "playpensans", "patrickhand", "roboto_slab",
-    "roboto_condensed", "roboto_mono",
+    "roboto_condensed", "roboto_mono", "googlesansflex",
 )
 
 /**
@@ -62,6 +62,7 @@ private val ORDER = listOf(
     "system" to "System",
     "roboto" to "Roboto",
     "google_sans" to "Google Sans",
+    "googlesansflex" to "Google Sans Flex",
     "inter" to "Inter",
     "geist" to "Geist",
     "figtree" to "Figtree",

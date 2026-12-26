@@ -8,14 +8,15 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const UPLOADS = 'mobile/src/bots/bot-avatar-uploads.ts'
-const FILES = 'mobile/src/bots/bot-avatar-files.ts'
-const FILES_TEST = 'mobile/src/bots/bot-avatar-files.test.ts'
-const HOMES = 'mobile/src/bots/bot-avatar-homes.ts'
-const READ = 'mobile/src/bots/host-bots-read.ts'
-
+// 0.0.83 moved the bot modules into src/bots/avatars and src/bots/core; older releases keep them flat.
 function applyBotAvatarCache(sourceArg) {
   const source = path.resolve(sourceArg)
+  const nested = fs.existsSync(path.join(source, 'mobile/src/bots/avatars/bot-avatar-uploads.ts'))
+  const UPLOADS = nested ? 'mobile/src/bots/avatars/bot-avatar-uploads.ts' : 'mobile/src/bots/bot-avatar-uploads.ts'
+  const FILES = nested ? 'mobile/src/bots/avatars/bot-avatar-files.ts' : 'mobile/src/bots/bot-avatar-files.ts'
+  const FILES_TEST = nested ? 'mobile/src/bots/avatars/bot-avatar-files.test.ts' : 'mobile/src/bots/bot-avatar-files.test.ts'
+  const HOMES = nested ? 'mobile/src/bots/avatars/bot-avatar-homes.ts' : 'mobile/src/bots/bot-avatar-homes.ts'
+  const READ = nested ? 'mobile/src/bots/core/host-bots-read.ts' : 'mobile/src/bots/host-bots-read.ts'
   const changes = new Map()
   const read = (relative) =>
     changes.get(path.join(source, relative)) ?? fs.readFileSync(path.join(source, relative), 'utf8')
@@ -30,10 +31,12 @@ function applyBotAvatarCache(sourceArg) {
   }
 
   // ── a drawn picture falls back to the kept copy ──────────────────────────
+  const operationsImport = nested
+    ? "import { botAvatarRead, type ListedBot } from '../core/host-bots-operations'\n"
+    : "import { botAvatarRead, type ListedBot } from './host-bots-operations'\n"
   edit(UPLOADS, 'keptAvatarUri(botId, avatar)',
-    "import { botAvatarRead, type ListedBot } from './host-bots-operations'\n",
-    "import { botAvatarRead, type ListedBot } from './host-bots-operations'\n" +
-    "import { keepAvatar, keptAvatarUri } from './bot-avatar-files'\n")
+    operationsImport,
+    operationsImport + "import { keepAvatar, keptAvatarUri } from './bot-avatar-files'\n")
 
   // 0.0.79 keys uploads by host and bot and reads through `id`; 0.0.78 reads through `botId` alone.
   edit(UPLOADS, '?? keptAvatarUri(botId, avatar)',
@@ -55,15 +58,18 @@ function applyBotAvatarCache(sourceArg) {
     '      keepAvatar(botId, avatar, upload.uri)\n')
 
   // ── each listing records its bots' home workspaces for notifications ─────
+  const uploadsImport = nested
+    ? "import { noteListedBots } from '../avatars/bot-avatar-uploads'\n"
+    : "import { noteListedBots } from './bot-avatar-uploads'\n"
+  const homesImport = nested
+    ? "import { noteBotHomes } from '../avatars/bot-avatar-homes'\n"
+    : "import { noteBotHomes } from './bot-avatar-homes'\n"
   edit(READ, 'noteBotHomes(read.bots)',
     '    noteListedBots(client, key, read.bots)\n',
     '    noteListedBots(client, key, read.bots)\n' +
     '    // Pushes name the workspace; the notification builder maps it to the bot\'s picture.\n' +
     '    noteBotHomes(read.bots)\n')
-  edit(READ, "import { noteBotHomes } from './bot-avatar-homes'",
-    "import { noteListedBots } from './bot-avatar-uploads'\n",
-    "import { noteListedBots } from './bot-avatar-uploads'\n" +
-    "import { noteBotHomes } from './bot-avatar-homes'\n")
+  edit(READ, homesImport.trim(), uploadsImport, uploadsImport + homesImport)
 
   // The module and the tests that keep it honest travel with the edits: a build exports all or none.
   const templates = {
@@ -71,8 +77,16 @@ function applyBotAvatarCache(sourceArg) {
     'bot-avatar-files.test.ts': FILES_TEST,
     'bot-avatar-homes.ts': HOMES
   }
+  const templateText = (name) => {
+    const text = fs.readFileSync(path.join(__dirname, 'bot-avatars', name), 'utf8')
+    return nested
+      ? text
+        .replaceAll("'../../../src/shared/", "'../../../../src/shared/")
+        .replaceAll("'./host-bot-row-facts'", "'../host-bot-row-facts'")
+      : text
+  }
   for (const [template, destination] of Object.entries(templates)) {
-    set(destination, fs.readFileSync(path.join(__dirname, 'bot-avatars', template), 'utf8'))
+    set(destination, templateText(template))
   }
 
   for (const [file, contents] of changes) {

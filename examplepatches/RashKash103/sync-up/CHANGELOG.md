@@ -1,3 +1,97 @@
+## [1.21.0](https://github.com/RashKash103/sync-up/compare/v1.20.0...v1.21.0) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Keep a collapsing comment's body drawn while the fold closes over it, where it left a blank as tall as the body with Collapse parent comment on ([08f73c9](https://github.com/RashKash103/sync-up/commit/08f73c97f24f31ccbc06d43dce3d878308222486))
+* Open Reddit and Imgur links in a browser from Open in browser and Sync's other ways out of the app, where they opened in Sync again for anyone who lets Sync open Reddit links ([179f9b4](https://github.com/RashKash103/sync-up/commit/179f9b4ebd5d067cbc64fc77c6426c1a91ed0462))
+* Play haptics off the drawing thread, so ticking past posts no longer stalls a thread being scrolled slowly, and feel every button on the bars, the floating button, and the comment bar alike, without a stronger swell where it opens a sheet (Refs [#87](https://github.com/RashKash103/sync-up/issues/87)) ([32e6fef](https://github.com/RashKash103/sync-up/commit/32e6fef064c614fbceb29938a537c36776f4f9ac))
+* Settle a media badge in its corner before the frame is drawn, so a row drawn again, as after a vote, no longer shows Sync's own badge in the middle for a moment ([617df6d](https://github.com/RashKash103/sync-up/commit/617df6d6383c5fd81c436981270624e8079c7970)), closes [#90](https://github.com/RashKash103/sync-up/issues/90)
+* Show how long a GIF and a RedGifs or Gfycat post runs on a media badge in a corner, where only a video Reddit hosts said so ([d6a24a1](https://github.com/RashKash103/sync-up/commit/d6a24a1ad3d90e56ff82f581e443a5c2e1a4eed0)), closes [#90](https://github.com/RashKash103/sync-up/issues/90)
+* Show the loading spinner below the subreddit banner, where it was hidden behind it while a new sort loaded, and take the online count off a subreddit's header and About page, since Reddit no longer sends it and Sync showed 0 ([77e5c1e](https://github.com/RashKash103/sync-up/commit/77e5c1e528b6b36dc9830706c7be9a0eb54823eb))
+
+### ✨ New Features
+
+* Add Google Sans Flex, which Expressive now draws in, and in Expressive round each slide as a card, set the subreddit banner in with rounded ends, and offer a wavy video position (Refs [#88](https://github.com/RashKash103/sync-up/issues/88)) ([6e52944](https://github.com/RashKash103/sync-up/commit/6e52944c7c229fb77efda8181a8e2327f56fc6d3))
+* Add Sync Up's style, menus, media badges, and credits to Sync's setup, and turn on mature content in one tap from the setup, Filters, or a subreddit Reddit hides ([f621975](https://github.com/RashKash103/sync-up/commit/f621975a17654e00230eb6d1c0f473a617d12253))
+* Choose every set of buttons by dragging and switching them in one sheet: the bottom bar and the side bar in any order with any of Sync's tabs and actions, the floating button as one list from what it does to what stands beside it (up to five, with More actions and Hide read offered anywhere), and the comment bar's and the pill's buttons, with what each end of a list means on the phone and the side bar, Reset asking first, and older settings and backups read both ways ([6cf48c6](https://github.com/RashKash103/sync-up/commit/6cf48c6c48fe704b3a63a917eb199dec6584ac1a))
+* Choose the three actions a long swipe on a post or a comment steps through in one sheet, in place of Sync's three separate lists ([96c36b1](https://github.com/RashKash103/sync-up/commit/96c36b1e5a4ba954870e4c3ee9d861f615f83354))
+* Choose which rows a post's menu shows, in what order, and where dividers go between them, from the same sheet the bars use ([442265a](https://github.com/RashKash103/sync-up/commit/442265af3d4e2a9b576dd8fa91ce19e2f53f7edc))
+* Draw a hidden NSFW preview as a blur of the picture, hide spoiler previews too, and move a preview's media badge into a corner in words or as an icon, each a choice under Settings (Refs [#89](https://github.com/RashKash103/sync-up/issues/89), Refs [#90](https://github.com/RashKash103/sync-up/issues/90)) ([eaa4f68](https://github.com/RashKash103/sync-up/commit/eaa4f68d73c5c8d88e472412eb5f5086f4e60f00))
+* Fill the post menu's Save and vote icons where the post is saved or voted, in every icon set ([6d5d37c](https://github.com/RashKash103/sync-up/commit/6d5d37cae9c58a0da3845705b2a44184f9e0fc8b))
+* In Expressive, show the loading indicator in the peek, in Saved, and in sheets loading a list, and draw a web page's loading bar as a wave ([ee0030c](https://github.com/RashKash103/sync-up/commit/ee0030c265546b484b1ddb71fa5968184403b366))
+* Keep a button switched off in place, dimmed, in every list of buttons until the list is saved and opened again, so one switched off by mistake goes back where it was ([d9adab4](https://github.com/RashKash103/sync-up/commit/d9adab4d2cae0060aea1bb706582138384d0233b))
+* Offer to keep a hidden preview covered at the top of its post once opened, where Sync always showed it whole (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([30f5b6d](https://github.com/RashKash103/sync-up/commit/30f5b6dec4c21f0348650efb960ee700b91966a5))
+* Offer to uncover a hidden preview where it is with a first tap, before a second opens it (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([fd01142](https://github.com/RashKash103/sync-up/commit/fd011428eeace79883f5b638b61c014fe69b97a2))
+* Play a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed ([c5878e2](https://github.com/RashKash103/sync-up/commit/c5878e2b2ab5d6fc5cfddfcfe1e8777f1319cebc))
+* Predictive back across the app: menus, dropdowns, pop-ups, and dialogs shrink away, sheets slide off with the finger, settings, a subreddit's own window, and the viewer peek back to the screen beneath, and back inside the main screen moves the whole page, each with a choice of its own under General (Refs [#85](https://github.com/RashKash103/sync-up/issues/85)) ([9313962](https://github.com/RashKash103/sync-up/commit/9313962d5fcd9533776fb800525c61828d6b3975))
+* Put a removed gallery's pictures back from the archive, and say who removed one that cannot be, where Sync said "Error loading album" ([108992d](https://github.com/RashKash103/sync-up/commit/108992df88f8c93ed16aaf27b4a33b458c64872f))
+* Say how long a video runs and how many pictures a gallery holds on a media badge in a corner, with a switch to leave them off (Refs [#90](https://github.com/RashKash103/sync-up/issues/90)) ([eb0df67](https://github.com/RashKash103/sync-up/commit/eb0df67d7d49a6d53f89ef699412e69dac5d7de8))
+* Say when mature content is already on, on the Settings row, its dialog, and the setup page ([7ee07db](https://github.com/RashKash103/sync-up/commit/7ee07dbf8f3a10fc5e9b6fa98b53ae03cd180d05))
+* Say why a picture, GIF, or video is missing, such as deleted from RedGifs, Reddit, Imgur, or Streamable, where Sync showed a general error ([4092b4b](https://github.com/RashKash103/sync-up/commit/4092b4bbafa8d3824d2335b53802287b01e96173))
+* Show Sync's own NSFW preview switches above the hidden previews' rows on the Sync Up screen (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([d74b91a](https://github.com/RashKash103/sync-up/commit/d74b91af8a80eea62c5f4e7c00935c8ddc57ff88))
+* Slide a held finger to step through a gallery's pictures while peeking at it, right where there is room and down or up where there is not, with a small label saying which picture is showing ([0712608](https://github.com/RashKash103/sync-up/commit/0712608edbed5886913e037f064b36e399b7a68d))
+
+## [1.21.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.5...v1.21.0-dev.6) (2026-12-25)
+
+### ✨ New Features
+
+* Fill the post menu's Save and vote icons where the post is saved or voted, in every icon set ([6d5d37c](https://github.com/RashKash103/sync-up/commit/6d5d37cae9c58a0da3845705b2a44184f9e0fc8b))
+* Put a removed gallery's pictures back from the archive, and say who removed one that cannot be, where Sync said "Error loading album" ([108992d](https://github.com/RashKash103/sync-up/commit/108992df88f8c93ed16aaf27b4a33b458c64872f))
+* Say when mature content is already on, on the Settings row, its dialog, and the setup page ([7ee07db](https://github.com/RashKash103/sync-up/commit/7ee07dbf8f3a10fc5e9b6fa98b53ae03cd180d05))
+
+## [1.21.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.4...v1.21.0-dev.5) (2026-12-25)
+
+### ✨ New Features
+
+* Add Sync Up's style, menus, media badges, and credits to Sync's setup, and turn on mature content in one tap from the setup, Filters, or a subreddit Reddit hides ([f621975](https://github.com/RashKash103/sync-up/commit/f621975a17654e00230eb6d1c0f473a617d12253))
+* Play a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed ([c5878e2](https://github.com/RashKash103/sync-up/commit/c5878e2b2ab5d6fc5cfddfcfe1e8777f1319cebc))
+* Say why a picture, GIF, or video is missing, such as deleted from RedGifs, Reddit, Imgur, or Streamable, where Sync showed a general error ([4092b4b](https://github.com/RashKash103/sync-up/commit/4092b4bbafa8d3824d2335b53802287b01e96173))
+
+## [1.21.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.3...v1.21.0-dev.4) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* Open Reddit and Imgur links in a browser from Open in browser and Sync's other ways out of the app, where they opened in Sync again for anyone who lets Sync open Reddit links ([179f9b4](https://github.com/RashKash103/sync-up/commit/179f9b4ebd5d067cbc64fc77c6426c1a91ed0462))
+
+## [1.21.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.2...v1.21.0-dev.3) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* Keep a collapsing comment's body drawn while the fold closes over it, where it left a blank as tall as the body with Collapse parent comment on ([08f73c9](https://github.com/RashKash103/sync-up/commit/08f73c97f24f31ccbc06d43dce3d878308222486))
+* Settle a media badge in its corner before the frame is drawn, so a row drawn again, as after a vote, no longer shows Sync's own badge in the middle for a moment ([617df6d](https://github.com/RashKash103/sync-up/commit/617df6d6383c5fd81c436981270624e8079c7970)), closes [#90](https://github.com/RashKash103/sync-up/issues/90)
+* Show how long a GIF and a RedGifs or Gfycat post runs on a media badge in a corner, where only a video Reddit hosts said so ([d6a24a1](https://github.com/RashKash103/sync-up/commit/d6a24a1ad3d90e56ff82f581e443a5c2e1a4eed0)), closes [#90](https://github.com/RashKash103/sync-up/issues/90)
+* Show the loading spinner below the subreddit banner, where it was hidden behind it while a new sort loaded, and take the online count off a subreddit's header and About page, since Reddit no longer sends it and Sync showed 0 ([77e5c1e](https://github.com/RashKash103/sync-up/commit/77e5c1e528b6b36dc9830706c7be9a0eb54823eb))
+
+### ✨ New Features
+
+* Choose the three actions a long swipe on a post or a comment steps through in one sheet, in place of Sync's three separate lists ([96c36b1](https://github.com/RashKash103/sync-up/commit/96c36b1e5a4ba954870e4c3ee9d861f615f83354))
+* Choose which rows a post's menu shows, in what order, and where dividers go between them, from the same sheet the bars use ([442265a](https://github.com/RashKash103/sync-up/commit/442265af3d4e2a9b576dd8fa91ce19e2f53f7edc))
+* In Expressive, show the loading indicator in the peek, in Saved, and in sheets loading a list, and draw a web page's loading bar as a wave ([ee0030c](https://github.com/RashKash103/sync-up/commit/ee0030c265546b484b1ddb71fa5968184403b366))
+* Keep a button switched off in place, dimmed, in every list of buttons until the list is saved and opened again, so one switched off by mistake goes back where it was ([d9adab4](https://github.com/RashKash103/sync-up/commit/d9adab4d2cae0060aea1bb706582138384d0233b))
+* Offer to keep a hidden preview covered at the top of its post once opened, where Sync always showed it whole (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([30f5b6d](https://github.com/RashKash103/sync-up/commit/30f5b6dec4c21f0348650efb960ee700b91966a5))
+* Offer to uncover a hidden preview where it is with a first tap, before a second opens it (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([fd01142](https://github.com/RashKash103/sync-up/commit/fd011428eeace79883f5b638b61c014fe69b97a2))
+* Say how long a video runs and how many pictures a gallery holds on a media badge in a corner, with a switch to leave them off (Refs [#90](https://github.com/RashKash103/sync-up/issues/90)) ([eb0df67](https://github.com/RashKash103/sync-up/commit/eb0df67d7d49a6d53f89ef699412e69dac5d7de8))
+* Slide a held finger to step through a gallery's pictures while peeking at it, right where there is room and down or up where there is not, with a small label saying which picture is showing ([0712608](https://github.com/RashKash103/sync-up/commit/0712608edbed5886913e037f064b36e399b7a68d))
+
+## [1.21.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.1...v1.21.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Play haptics off the drawing thread, so ticking past posts no longer stalls a thread being scrolled slowly, and feel every button on the bars, the floating button, and the comment bar alike, without a stronger swell where it opens a sheet (Refs [#87](https://github.com/RashKash103/sync-up/issues/87)) ([32e6fef](https://github.com/RashKash103/sync-up/commit/32e6fef064c614fbceb29938a537c36776f4f9ac))
+
+### ✨ New Features
+
+* Add Google Sans Flex, which Expressive now draws in, and in Expressive round each slide as a card, set the subreddit banner in with rounded ends, and offer a wavy video position (Refs [#88](https://github.com/RashKash103/sync-up/issues/88)) ([6e52944](https://github.com/RashKash103/sync-up/commit/6e52944c7c229fb77efda8181a8e2327f56fc6d3))
+* Choose every set of buttons by dragging and switching them in one sheet: the bottom bar and the side bar in any order with any of Sync's tabs and actions, the floating button as one list from what it does to what stands beside it (up to five, with More actions and Hide read offered anywhere), and the comment bar's and the pill's buttons, with what each end of a list means on the phone and the side bar, Reset asking first, and older settings and backups read both ways ([6cf48c6](https://github.com/RashKash103/sync-up/commit/6cf48c6c48fe704b3a63a917eb199dec6584ac1a))
+* Draw a hidden NSFW preview as a blur of the picture, hide spoiler previews too, and move a preview's media badge into a corner in words or as an icon, each a choice under Settings (Refs [#89](https://github.com/RashKash103/sync-up/issues/89), Refs [#90](https://github.com/RashKash103/sync-up/issues/90)) ([eaa4f68](https://github.com/RashKash103/sync-up/commit/eaa4f68d73c5c8d88e472412eb5f5086f4e60f00))
+* Show Sync's own NSFW preview switches above the hidden previews' rows on the Sync Up screen (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([d74b91a](https://github.com/RashKash103/sync-up/commit/d74b91af8a80eea62c5f4e7c00935c8ddc57ff88))
+
+## [1.21.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.20.0...v1.21.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* Predictive back across the app: menus, dropdowns, pop-ups, and dialogs shrink away, sheets slide off with the finger, settings, a subreddit's own window, and the viewer peek back to the screen beneath, and back inside the main screen moves the whole page, each with a choice of its own under General (Refs [#85](https://github.com/RashKash103/sync-up/issues/85)) ([9313962](https://github.com/RashKash103/sync-up/commit/9313962d5fcd9533776fb800525c61828d6b3975))
+
 ## [1.20.0](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0) (2026-12-23)
 
 ### 🐛 Bug Fixes

@@ -7,6 +7,7 @@
 
 package app.zaxor.patches.locket.camera
 
+import app.zaxor.patches.locket.shared.installVolumeZoomHooks
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
@@ -145,6 +146,11 @@ val locketSelfieFillLightPatch = bytecodePatch(
     }
 }
 
+/** Shared so both volume-key patches can be applied without hooking the activity twice. */
+private val locketVolumeKeyInputPatch = bytecodePatch {
+    execute { installMainActivityInputHook() }
+}
+
 @Suppress("unused")
 val locketVolumeShutterTimerPatch = bytecodePatch(
     name = "Locket Volume Key Countdown",
@@ -153,10 +159,9 @@ val locketVolumeShutterTimerPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketAuroraHubPatch, locketVolumeKeyInputPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.VOLUME_TIMER)
-        installMainActivityInputHook()
     }
 }
 
@@ -247,5 +252,29 @@ val locketPocketShutterPatch = bytecodePatch(
     execute {
         installLocketPocketShutter()
         markLocketFeatureApplied(LocketFeatureId.POCKET_SHUTTER)
+    }
+}
+
+@Suppress("unused")
+val locketVolumeZoomPatch = bytecodePatch(
+    name = "Locket Hardware Button Zoom",
+    description = "Zoom the live camera with the phone's volume buttons.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Locket Widget",
+        packageName = PACKAGE_LOCKET,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(
+            version = "2.6.2",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 688),
+            minSdk = 32,
+        )),
+    ))
+    category(CATEGORY_CAMERA)
+    dependsOn(locketAuroraHubPatch, locketVolumeKeyInputPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.VOLUME_ZOOM)
+        installVolumeZoomHooks()
     }
 }

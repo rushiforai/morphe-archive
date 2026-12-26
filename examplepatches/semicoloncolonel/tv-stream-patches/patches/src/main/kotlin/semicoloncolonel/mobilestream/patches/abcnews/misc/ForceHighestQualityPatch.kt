@@ -17,7 +17,9 @@ import semicoloncolonel.mobilestream.patches.abcnews.shared.Constants
 // allowed bitrate into the method that picks the rendition, so instead of
 // raising it, the patch reads each rendition's bitrate as zero there. Every
 // rendition then fits, and the first one in the list, the highest, is played.
-// Renditions media3 excluded after a load error are still skipped.
+// Renditions media3 excluded after a load error are still skipped. 11.14.0
+// renames Format.bitrate, so the read is found by its place: it is the only
+// Format int in the method that is widened to a long.
 //
 // Disney's own limits still apply: the stream's highest resolution, and any
 // bitrate cap in Disney's player configuration.
@@ -49,15 +51,16 @@ val forceHighestQualityPatch = bytecodePatch(
         }
         val method = ideal.single()
         val instructions = method.instructions.toList()
-        val read = instructions.indexOfFirst { instruction ->
+        val reads = instructions.indices.filter { index ->
+            val instruction = instructions[index]
             instruction.opcode == Opcode.IGET &&
                 ((instruction as ReferenceInstruction).reference as FieldReference).let {
-                    it.definingClass == "Landroidx/media3/common/Format;" && it.name == "bitrate"
-                }
+                    it.definingClass == "Landroidx/media3/common/Format;" && it.type == "I"
+                } &&
+                instructions.getOrNull(index + 1)?.opcode == Opcode.INT_TO_LONG
         }
-        if (read < 0 || instructions.getOrNull(read + 1)?.opcode != Opcode.INT_TO_LONG) {
-            throw PatchException("Force highest quality: no bitrate read in the rendition picker")
-        }
+        val read = reads.singleOrNull()
+            ?: throw PatchException("Force highest quality: expected one bitrate read, found ${reads.size}")
         val register = (instructions[read + 1] as TwoRegisterInstruction).registerA
         method.addInstruction(read + 2, "const-wide/16 v$register, 0x0")
     }

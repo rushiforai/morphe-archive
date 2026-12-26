@@ -16,6 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
 import app.patchlab.settings.PatchLabPrefs;
+import app.patchlab.youtube.dubbing.AiDubbingEngine;
 
 /**
  * PatchLab Advanced Audio Engine (v2 — non-blocking off ExoPlayer audio thread).
@@ -114,20 +115,26 @@ public final class AudioEngine {
         lastAudioTrackRef = new WeakReference<AudioTrack>(track);
         lastBaseVolume = volume;
         try {
+            float duck = AiDubbingEngine.getOriginalVolumeMultiplier();
+            float effective = volume * duck;
             if (PatchLabPrefs.isAudioEngineEnabled()) {
                 float bal = PatchLabPrefs.getAudioStereoBalance(); // -1.0 (L) .. +1.0 (R)
                 if (Math.abs(bal) > 0.01f) {
-                    float left = bal > 0f ? volume * (1f - bal) : volume;
-                    float right = bal < 0f ? volume * (1f + bal) : volume;
+                    float left = bal > 0f ? effective * (1f - bal) : effective;
+                    float right = bal < 0f ? effective * (1f + bal) : effective;
                     return track.setStereoVolume(
                             Math.max(0f, Math.min(1f, left)),
                             Math.max(0f, Math.min(1f, right)));
                 }
             }
-            return track.setVolume(volume);
+            return track.setVolume(effective);
         } catch (Throwable t) {
             try { return track.setVolume(volume); } catch (Throwable ignored) { return AudioTrack.SUCCESS; }
         }
+    }
+
+    public static void reapplyTrackVolumePublic() {
+        reapplyTrackVolume();
     }
 
     public static void setStereoBalance(float balance) {

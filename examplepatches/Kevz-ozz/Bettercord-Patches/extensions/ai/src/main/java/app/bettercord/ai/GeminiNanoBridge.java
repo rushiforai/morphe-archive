@@ -13,7 +13,11 @@ import com.google.mlkit.genai.prompt.CountTokensResponse;
 import com.google.mlkit.genai.prompt.GenerateContentRequest;
 import com.google.mlkit.genai.prompt.GenerateContentResponse;
 import com.google.mlkit.genai.prompt.Generation;
+import com.google.mlkit.genai.prompt.GenerationConfig;
 import com.google.mlkit.genai.prompt.GenerativeModel;
+import com.google.mlkit.genai.prompt.ModelConfig;
+import com.google.mlkit.genai.prompt.ModelPreference;
+import com.google.mlkit.genai.prompt.ModelReleaseStage;
 import com.google.mlkit.genai.prompt.SystemInstruction;
 import com.google.mlkit.genai.prompt.TextPart;
 import com.google.mlkit.genai.prompt.java.GenerativeModelFutures;
@@ -85,6 +89,23 @@ public final class GeminiNanoBridge {
             if (modelFutures == null) {
                 model = Generation.INSTANCE.getClient();
                 modelFutures = GenerativeModelFutures.from(model);
+                try {
+                    Integer status = awaitFuture(modelFutures.checkStatus(), STATUS_TIMEOUT_SEC);
+                    if (status != null && status == FeatureStatus.UNAVAILABLE) {
+                        ModelConfig.Builder modelConfigBuilder = new ModelConfig.Builder();
+                        modelConfigBuilder.setReleaseStage(ModelReleaseStage.PREVIEW);
+                        modelConfigBuilder.setPreference(ModelPreference.FAST);
+                        ModelConfig previewConfig = modelConfigBuilder.build();
+                        GenerationConfig.Builder generationConfigBuilder = new GenerationConfig.Builder();
+                        generationConfigBuilder.setModelConfig(previewConfig);
+                        GenerationConfig generationConfig = generationConfigBuilder.build();
+                        GenerativeModel previewModel = Generation.INSTANCE.getClient(generationConfig);
+                        model = previewModel;
+                        modelFutures = GenerativeModelFutures.from(previewModel);
+                    }
+                } catch (Exception ignored) {
+                    // Keep the stable client when availability probing fails.
+                }
             }
             return modelFutures;
         }

@@ -3,8 +3,6 @@ package app.edbfi.behaviour.reddit.api;
 
 import app.edbfi.behaviour.net.http.Http;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -143,19 +141,6 @@ public final class MoreComments {
         return new Wanted(link, ids, sort(form.get("sort")));
     }
 
-    /** The fields of a form-encoded request body. */
-    public static Map<String, String> form(byte[] body) throws UnsupportedEncodingException {
-        Map<String, String> form = new HashMap<>();
-        if (body == null) return form;
-        for (String field : new String(body, StandardCharsets.UTF_8).split("&")) {
-            int equals = field.indexOf('=');
-            if (equals <= 0) continue;
-            form.put(URLDecoder.decode(field.substring(0, equals), "UTF-8"),
-                    URLDecoder.decode(field.substring(equals + 1), "UTF-8"));
-        }
-        return form;
-    }
-
     /**
      * The page of a comment on {@code origin} ({@code https://oauth.reddit.com}), holding as many replies as a
      * parent's or a single comment's page. {@code flags} is the query the app's own comment requests start with, or
@@ -176,10 +161,8 @@ public final class MoreComments {
     public static JSONObject answer(Wanted wanted, String origin, String flags, JSONArray firstPage,
             Transport transport, int account, Clock clock, Canceled canceled, ExecutorService pool, long timeoutMs)
             throws Exception {
-        JSONObject first = firstPage == null ? null : focus(firstPage, wanted.ids.get(0));
-        Source reddit =
-                new Reddit(wanted, origin, flags, firstPage != null, first, transport, account, clock, canceled);
-        return envelope(things(wanted.link, wanted.ids, reddit, firstPage != null, pool, timeoutMs));
+        Source reddit = new Reddit(wanted, origin, flags, transport, account, clock, canceled);
+        return envelope(things(wanted.link, wanted.ids, reddit, firstPage, pool, timeoutMs));
     }
 
     /** The endpoint's own response around the things: {@code {"json":{"errors":[],"data":{"things":[…]}}}}. */
@@ -221,26 +204,20 @@ public final class MoreComments {
         return new RateLimit(Math.min(last.remaining, reading.remaining), Math.max(last.windowEnd, reading.windowEnd));
     }
 
-    /** {@link #things(String, List, Source, boolean, ExecutorService, long)} with no page in hand. */
-    static JSONArray things(String link, List<String> ids, Source source, ExecutorService pool, long timeoutMs)
-            throws Exception {
-        return things(link, ids, source, false, pool, timeoutMs);
-    }
-
     /**
      * The things to answer with, in the requested order. The first comment Reddit still has tells whose replies they
      * are; if they are a comment's, one page of that comment usually holds them all. The others get one page each,
      * a few at a time, at most {@link #BATCH} pages in all, fewer when Reddit's rate limit runs low, and none started
-     * after the answer's deadline; the rest come back as a "more" thing. With {@code firstInHand}, the first wanted
+     * after the answer's deadline; the rest come back as a "more" thing. With {@code firstPage}, the first wanted
      * comment's page is already in hand and costs no request, so it is used even when the rate limit leaves nothing;
      * without it and with no budget, nothing is sent. Comments Reddit no longer has are left out.
      * Pages are fetched on the pool, so the calling thread waits no longer than {@code timeoutMs}.
      */
-    static JSONArray things(String link, List<String> ids, Source source, boolean firstInHand,
+    static JSONArray things(String link, List<String> ids, Source source, JSONArray firstPage,
             ExecutorService pool, long timeoutMs) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         int budget = source.budget();
-        if (budget <= 0 && !firstInHand) throw new IOException("Reddit's rate limit is used up");
+        if (budget <= 0 && firstPage == null) throw new IOException("Reddit's rate limit is used up");
         // The page in hand counts too: it was a request, sent since the last reading of the rate limit.
         int limit = Math.max(1, Math.min(BATCH, budget));
         Map<String, JSONObject> found = new HashMap<>();
@@ -252,7 +229,17 @@ public final class MoreComments {
         while (parent == null && sent < ids.size() && sent < limit && System.nanoTime() - deadline < 0) {
             int next = sent == 0 ? 1 : Math.max(1, Math.min(THREADS, Math.min(ids.size(), limit - 1) - sent));
             List<String> tried = ids.subList(sent, sent + next);
-            Exception failure = collect(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
+            Exception failure = null;
+            if (sent == 0 && firstPage != null) {
+                // rif has already fetched this page. It needn't wait for a free network thread.
+                checkCanceled(source);
+                String id = ids.get(0);
+                JSONObject first = focus(firstPage, id);
+                if (first == null) gone.add(id);
+                else found.put(id, first);
+            } else {
+                failure = collect(tried, fetchAll(source, tried, false, pool, deadline), found, gone);
+            }
             sent += next;
             // Each page tells how much of the rate limit is left.
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
@@ -264,9 +251,15 @@ public final class MoreComments {
             // This fails the whole answer: nothing could be loaded.
             if (parent == null && failure != null) throw failure;
         }
+        // The first wanted comment's replies come first even if we also need the parent's page.
+        JSONArray things = new JSONArray();
+        Set<String> added = new HashSet<>();
+        JSONObject first = found.get(ids.get(0));
+        if (first != null) flatten(first, things, added);
+
         int looked = sent;
         if (parent != null && parent.startsWith("t1_") && sent < limit && found.size() + gone.size() < ids.size()
-                && System.nanoTime() - deadline < 0) {
+                && !added.containsAll(ids) && System.nanoTime() - deadline < 0) {
             sent++;
             List<String> above = Collections.singletonList(parent.substring(3));
             Map<String, JSONObject> page = new HashMap<>();
@@ -287,28 +280,36 @@ public final class MoreComments {
             limit = Math.min(limit, sent + Math.max(0, source.budget()));
         }
 
-        // The ones looked at above aren't asked for twice.
+        // A sibling on the parent's page can also hold wanted replies. Stop at the first gap so that a later
+        // sibling can't get ahead of a comment we still have to fetch.
+        int next = first == null ? 0 : 1;
+        for (; next < ids.size(); next++) {
+            String id = ids.get(next);
+            JSONObject comment = found.get(id);
+            if (comment != null) flatten(comment, things, added);
+            else if (!added.contains(id) && !gone.contains(id)) break;
+        }
+
         List<String> rest = new ArrayList<>();
-        for (String id : ids.subList(looked, ids.size())) {
-            if (sent + rest.size() >= limit) break;
-            if (!found.containsKey(id) && !gone.contains(id)) rest.add(id);
+        for (int i = Math.max(looked, next); i < ids.size() && sent + rest.size() < limit; i++) {
+            String id = ids.get(i);
+            if (!found.containsKey(id) && !added.contains(id)) rest.add(id);
         }
         if (!rest.isEmpty() && System.nanoTime() - deadline < 0) {
             // Any that failed or aren't back by the deadline are left for the next tap.
             collect(rest, fetchAll(source, rest, false, pool, deadline), found, gone);
         }
 
-        JSONArray things = new JSONArray();
-        Set<String> added = new HashSet<>();
-        for (String id : ids) {
-            JSONObject comment = found.get(id);
+        for (int i = next; i < ids.size(); i++) {
+            JSONObject comment = found.get(ids.get(i));
             if (comment != null) flatten(comment, things, added);
         }
         // Not for the next tap: comments Reddit no longer has, and ones already in the list or in one of its rows.
+        added.addAll(gone);
         Set<String> offered = offer(things, added);
         List<String> left = new ArrayList<>();
         for (String id : ids) {
-            if (!found.containsKey(id) && !gone.contains(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
+            if (!found.containsKey(id) && !added.contains(id) && !offered.contains(id)) left.add(id);
         }
         // With no comment found, the parent is unknown; the post works as well, as the apps give a row whose parent
         // isn't in the list the tapped row's level, and the next tap reads the parent again.
@@ -398,8 +399,8 @@ public final class MoreComments {
     }
 
     /**
-     * Takes the comments {@code added} to the list, and any another row loads, out of its "more" rows, with a row left
-     * empty, and returns those the rows still load. A "continue this thread" row names none.
+     * Takes the comments {@code added} to the list or gone, and any another row loads, out of its "more" rows, with a
+     * row left empty, and returns those the rows still load. A "continue this thread" row names none.
      */
     private static Set<String> offer(JSONArray things, Set<String> added) throws JSONException {
         Set<String> offered = new HashSet<>();
@@ -435,10 +436,10 @@ public final class MoreComments {
     }
 
     private static List<JSONObject> replies(JSONObject comment) throws JSONException {
-        List<JSONObject> replies = new ArrayList<>();
         JSONObject listing = comment.getJSONObject("data").optJSONObject("replies");
-        if (listing == null) return replies;
+        if (listing == null) return Collections.emptyList();
         JSONArray children = listing.getJSONObject("data").getJSONArray("children");
+        List<JSONObject> replies = new ArrayList<>(children.length());
         for (int i = 0; i < children.length(); i++) replies.add(children.getJSONObject(i));
         return replies;
     }
@@ -474,7 +475,7 @@ public final class MoreComments {
         return sort == null || !sort.matches("[a-z]+") || "suggested".equals(sort) ? null : sort;
     }
 
-    /** Comment pages from Reddit through the transport; the first wanted one may already be in hand. */
+    /** Comment pages fetched from Reddit through the transport. */
     private static final class Reddit implements Source {
         private final Wanted wanted;
         private final String origin;
@@ -483,16 +484,12 @@ public final class MoreComments {
         private final int account;
         private final Clock clock;
         private final Canceled canceled;
-        private boolean firstInHand;
-        private JSONObject first;
 
-        Reddit(Wanted wanted, String origin, String flags, boolean firstInHand, JSONObject first, Transport transport,
+        Reddit(Wanted wanted, String origin, String flags, Transport transport,
                 int account, Clock clock, Canceled canceled) {
             this.wanted = wanted;
             this.origin = origin;
             this.flags = flags;
-            this.firstInHand = firstInHand;
-            this.first = first;
             this.transport = transport;
             this.account = account;
             this.clock = clock;
@@ -506,14 +503,6 @@ public final class MoreComments {
 
         @Override
         public JSONObject comment(String id, boolean parent) throws Exception {
-            synchronized (this) {
-                if (firstInHand && !parent && id.equals(wanted.ids.get(0))) {
-                    firstInHand = false;
-                    JSONObject comment = first;
-                    first = null;
-                    return comment;
-                }
-            }
             // Pages sent before this one may have told that less is left than when it was queued.
             if (budget() <= 0) throw new IOException("Reddit's rate limit is used up");
             String url = pageUrl(origin, flags, wanted.post, id, parent, wanted.sort);

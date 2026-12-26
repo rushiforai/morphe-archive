@@ -9,6 +9,7 @@ import android.os.StatFs;
 import android.util.Log;
 
 import app.nogoogle.gboard.gif.GifBridge;
+import app.nogoogle.gboard.translate.LocalTranslate;
 import app.nogoogle.gboard.voice.Models;
 import app.nogoogle.gboard.voice.NativeEngine;
 
@@ -17,6 +18,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -87,16 +89,16 @@ public final class ModelDownloads {
     }
 
     public static final List<Item> ITEMS = Collections.unmodifiableList(java.util.Arrays.asList(
-            new Item("whisper", "Voice typing: Whisper large-v3-turbo (ACFT)",
+            new Item("whisper", "Whisper large-v3-turbo",
                     HF + "DeadBranches/acft-whisper-large-v3-turbo_q8_0/resolve/main/acft-whisper-large-v3-turbo-q8_0.bin",
                     "6d862034d882b83f76366fefc1bd750cef2057d2c644378c46e41e90b0331a72", 874188075L,
                     "whisper", "acft-whisper-large-v3-turbo-q4_0.bin", true,
                     "6371cc24fab08a108c32eab946129d59d3bcfeb7a77cf4c09a9b61300bc82b09", 473992235L),
-            new Item("vad", "Voice typing: Silero speech detector",
+            new Item("vad", "Silero speech detector",
                     HF + "ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin",
                     "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987", 885098L,
                     "vad", "ggml-silero-v6.2.0.bin", false, null, 885098L),
-            new Item("hymt", "Translation: Tencent Hy-MT2 1.8B",
+            new Item("hymt", "Tencent Hy-MT2 1.8B",
                     HF + "tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q4_K_M.gguf",
                     "dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699", 1133080448L,
                     "llm", "hymt2-1.8b-q4km.gguf", false, null, 1133080448L)));
@@ -128,14 +130,18 @@ public final class ModelDownloads {
         return STATE.get(id);
     }
 
-    /** A running or failed language download ("he: Downloading 40% ..."), or null. */
+    /** The language that is downloading ("Hebrew: Downloading 40% ..."), else one that waits or failed, or null. */
     public static String languageState() {
+        String shown = null;
         synchronized (STATE) {
             for (Map.Entry<String, String> e : STATE.entrySet()) {
-                if (e.getKey().startsWith("lang-")) return e.getKey().substring(5) + ": " + e.getValue();
+                if (!e.getKey().startsWith("lang-")) continue;
+                if (shown == null || e.getValue().matches("(Downloading|Checking).*")) {
+                    shown = new Language(e.getKey().substring(5)).name() + ": " + e.getValue();
+                }
             }
         }
-        return null;
+        return shown;
     }
 
     /** Some download or conversion is running. */
@@ -241,19 +247,14 @@ public final class ModelDownloads {
                 newest.put(key, r);
             }
         }
-        // Pairs with separate source/target vocabularies don't load in slimt (the Firefox engine here).
-        java.util.Set<String> splitVocab = new java.util.HashSet<>();
-        for (JSONObject r : newest.values()) {
-            String type = r.optString("fileType");
-            if (type.equals("srcvocab") || type.equals("trgvocab")) splitVocab.add(r.optString("fromLang") + "-" + r.optString("toLang"));
-        }
         Map<String, Language> byCode = new TreeMap<>();
         for (JSONObject r : newest.values()) {
             String from = r.optString("fromLang"), to = r.optString("toLang");
-            String type = r.optString("fileType");
             String code = "en".equals(from) ? to : "en".equals(to) ? from : null;
-            if (code == null || code.isEmpty() || splitVocab.contains(from + "-" + to)) continue;
-            if (!type.equals("model") && !type.equals("lex") && !type.equals("vocab")) continue;
+            JSONObject model = newest.get(from + "-" + to + "/model");
+            // What has another version than the model is left over from an older one.
+            if (code == null || code.isEmpty() || model == null || !r.optString("version").equals(model.optString("version"))) continue;
+            if (!r.optString("fileType").matches("model|lex|(src|trg)?vocab")) continue;
             byCode.computeIfAbsent(code, Language::new).records.add(r);
         }
         List<Language> out = new ArrayList<>(byCode.values());
@@ -276,9 +277,10 @@ public final class ModelDownloads {
                     File f = file(r);
                     //noinspection ResultOfMethodCallIgnored
                     f.getParentFile().mkdirs();
-                    if (f.isFile() && f.length() == a.optLong("size")) continue;
+                    if (f.isFile() && a.getString("hash").equalsIgnoreCase(sha256(f))) continue;
                     fetchFile(id, MOZILLA_FILES + a.getString("location"), f, a.getString("hash"), a.optLong("size"));
                 }
+                LocalTranslate.rescan();
                 set(id, null);
             } catch (Throwable t) {
                 Log.w(TAG, "download failed: " + id, t);
@@ -300,6 +302,7 @@ public final class ModelDownloads {
             if (files != null) for (File f : files) f.delete();
             d.delete();
         }
+        LocalTranslate.rescan();
     }
 
     /** True when a stop was requested for this download before it started. */
@@ -341,7 +344,7 @@ public final class ModelDownloads {
         long from = part.isFile() ? part.length() : 0;
         ParcelFileDescriptor pfd = open(url, from);
         try (DataInputStream in = new DataInputStream(new FileInputStream(pfd.getFileDescriptor()))) {
-            int code = in.readInt();
+            int code = answer(in, url);
             long total = in.readLong();
             if (code != 200 && code != 206) throw new IOException("HTTP " + code);
             boolean append = code == 206 && from > 0;
@@ -370,10 +373,19 @@ public final class ModelDownloads {
         }
     }
 
+    /** The site's HTTP code: the network helper hangs up without one when it can't reach the site. */
+    private static int answer(DataInputStream in, String url) throws IOException {
+        try {
+            return in.readInt();
+        } catch (EOFException e) {
+            throw new IOException("can't reach " + Uri.parse(url).getHost());
+        }
+    }
+
     private static byte[] fetchBytes(String url) throws IOException {
         ParcelFileDescriptor pfd = open(url, 0);
         try (DataInputStream in = new DataInputStream(new FileInputStream(pfd.getFileDescriptor()))) {
-            int code = in.readInt();
+            int code = answer(in, url);
             in.readLong();
             ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20);
             byte[] buf = new byte[64 << 10];
@@ -408,8 +420,8 @@ public final class ModelDownloads {
         } catch (FileNotFoundException | SecurityException e) {
             GifBridge.endTransfer();
             String m = String.valueOf(e.getMessage());
-            throw new IOException(m.contains("No content provider") ? "install the network helper app (GIF settings)"
-                    : e instanceof SecurityException ? "reinstall the network helper app (GIF settings)" : m);
+            throw new IOException(m.contains("No content provider") ? "needs the network helper app"
+                    : e instanceof SecurityException ? "the network helper app has to be reinstalled" : m);
         } catch (IOException | RuntimeException e) {
             GifBridge.endTransfer();
             throw e;
@@ -428,7 +440,7 @@ public final class ModelDownloads {
         return sb.toString();
     }
 
-    private static void rename(File from, File to) throws IOException {
+    static void rename(File from, File to) throws IOException {
         //noinspection ResultOfMethodCallIgnored
         to.delete();
         if (!from.renameTo(to)) throw new IOException("cannot move " + from.getName());
@@ -452,7 +464,7 @@ public final class ModelDownloads {
     }
 
     public static String mb(long bytes) {
-        return bytes >= (1 << 30) ? String.format(Locale.ROOT, "%.1f GB", bytes / (double) (1 << 30))
-                : (bytes >> 20) + " MB";
+        return bytes >= (1 << 30) ? String.format(Locale.ROOT, "%.1f\u00a0GB", bytes / (double) (1 << 30))
+                : Math.max(1, bytes >> 20) + "\u00a0MB";
     }
 }

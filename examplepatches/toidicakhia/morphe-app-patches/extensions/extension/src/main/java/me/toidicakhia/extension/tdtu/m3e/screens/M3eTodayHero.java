@@ -28,6 +28,8 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuScheduleAnalytics;
 /** Guest hero card, the live / next schedule hero card and the bento row. */
 final class M3eTodayHero {
     private final M3eTodayScreen self;
+    boolean examChangesToday;
+    boolean scheduleChangesToday;
 
     M3eTodayHero(M3eTodayScreen self) {
         this.self = self;
@@ -108,6 +110,7 @@ final class M3eTodayHero {
     // -------------------------------------------------------------------------
 
     View buildScheduleHeroCard() {
+        scheduleChangesToday = false;
         FrameLayout outer = new FrameLayout(self.ctx);
         outer.setBackground(M3eShapes.roundedRect(self.ctx, self.scheme.primaryContainer, 32f));
         M3eShapes.clipToRoundedRect(outer, 32f);
@@ -168,6 +171,7 @@ final class M3eTodayHero {
                 TdtuM3eModels.expandClassesForDate(self.timetableBundle, todayIso);
         TdtuM3eModels.ActiveClassState activeState =
                 TdtuM3eModels.findCurrentOrNextClass(todayClasses, nowMin);
+        scheduleChangesToday = activeState.current != null || activeState.next != null;
 
         TdtuM3eModels.ScheduleClassItem heroClass = null;
         String statusBadgeText;
@@ -526,7 +530,7 @@ final class M3eTodayHero {
         );
         splitBtn.setOnPrimaryClick(v -> {
             if (self.host != null) {
-                self.host.scheduleSubView(0);
+                self.host.scheduleSubView(M3eScheduleScreen.MODE_SAVED);
             }
         });
         splitBtn.setOnMenuClick(v -> {
@@ -620,7 +624,7 @@ final class M3eTodayHero {
         return row;
     }
 
-    private View buildExamBentoCard() {
+    View buildExamBentoCard() {
         boolean land = M3eComponents.isCompactLandscape(self.ctx);
         LinearLayout card = M3eComponents.col(self.ctx);
         int pad = M3eComponents.dp(self.ctx, land ? 12 : 18);
@@ -634,14 +638,19 @@ final class M3eTodayHero {
                 M3eShapes.roundedRect(self.ctx, Color.WHITE, 28f)
         ));
         M3eMotion.attachSpringPress(card, 0.96f);
+        String today = TdtuTodayScheduleEngine.todayIsoDateVietnam();
+        TdtuM3eModels.ExamItem nextExam = findNextUpcomingExam(today);
         card.setOnClickListener(v -> {
             if (self.host != null) {
-                self.host.scheduleSubView(2);
+                if (nextExam != null) {
+                    self.host.openExamDate(nextExam.dateIso);
+                } else {
+                    self.host.scheduleSubView(2);
+                }
             }
         });
-
-        TdtuM3eModels.ExamItem nextExam = findNextUpcomingExam();
-
+        int daysUntil = nextExam == null ? 0 : TdtuM3eModels.diffDaysIso(today, nextExam.dateIso);
+        examChangesToday = nextExam != null && daysUntil == 0;
         LinearLayout topRow = M3eComponents.hRow(self.ctx);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView cardTitle = M3eTypography.text(
@@ -652,8 +661,7 @@ final class M3eTodayHero {
         M3eShapes.ExpressiveShapeView badge = new M3eShapes.ExpressiveShapeView(
                 self.ctx, M3eShapes.ShapeType.COOKIE_7, self.scheme.tertiary);
         if (nextExam != null) {
-            badge.setLabel(nextExam.daysFromToday <= 0 ? "0" : String.valueOf(nextExam.daysFromToday),
-                    self.scheme.onTertiary, 17f);
+            badge.setLabel(String.valueOf(daysUntil), self.scheme.onTertiary, 17f);
         } else {
             badge.setIcon(M3eIcons.get(self.ctx, M3eIcons.Icon.EXAM, 20f, self.scheme.onTertiary), 0.48f);
         }
@@ -675,11 +683,11 @@ final class M3eTodayHero {
                     TdtuM3eStrings.get("retry"), self.scheme.tertiary, self.scheme.onTertiary, v -> self.loader.loadData(true));
             card.addView(retryBtn, M3eComponents.marginLp(M3eTodayScreen.WRAP, M3eTodayScreen.WRAP, 0, M3eComponents.dp(self.ctx, 10), 0, 0));
         } else if (nextExam != null) {
-            String countdown = nextExam.daysFromToday == 0
+            String countdown = daysUntil == 0
                     ? TdtuM3eStrings.get("exams_countdown_today")
-                    : (nextExam.daysFromToday == 1
-                        ? TdtuM3eStrings.get("exams_countdown_tomorrow")
-                        : TdtuM3eStrings.format("exams_countdown_in_days", nextExam.daysFromToday));
+                    : (daysUntil == 1
+                    ? TdtuM3eStrings.get("exams_countdown_tomorrow")
+                    : TdtuM3eStrings.format("exams_countdown_in_days", daysUntil));
             TextView cdTv = M3eTypography.tabularText(
                     self.ctx, countdown, M3eTypography.Role.LABEL_LARGE, self.scheme.tertiary);
             card.addView(cdTv, M3eComponents.marginLp(M3eTodayScreen.MATCH, M3eTodayScreen.WRAP, 0, M3eComponents.dp(self.ctx, 8), 0, 0));
@@ -785,6 +793,9 @@ final class M3eTodayHero {
                 self.ctx, M3eShapes.ShapeType.CLOVER_4, self.scheme.secondary);
         String scoreText = self.drlBundle != null ? String.valueOf((int) Math.round(score)) : "\u2014";
         clover.setLabel(scoreText, self.scheme.onSecondary, land ? 15f : 18f);
+        if (self.drlBundle != null) {
+            clover.setContentDescription(drlTitle + ": " + scoreText + "/100");
+        }
         FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(shapeSize, shapeSize);
         cLp.gravity = Gravity.CENTER;
         ringWrap.addView(clover, cLp);
@@ -811,17 +822,16 @@ final class M3eTodayHero {
         return !localized.isEmpty() ? localized : TdtuM3eStrings.get("unknown");
     }
 
-    private TdtuM3eModels.ExamItem findNextUpcomingExam() {
+    private TdtuM3eModels.ExamItem findNextUpcomingExam(String today) {
         int nowMinutes = TdtuM3eModels.currentMinutesOfDayVietnam();
         TdtuM3eModels.ExamItem best = null;
         for (TdtuM3eModels.ExamItem e : self.exams) {
-            if (e == null || e.daysFromToday == Integer.MIN_VALUE || e.daysFromToday < 0) {
+            if (e == null || e.dateIso.compareTo(today) < 0
+                    || (e.dateIso.equals(today) && M3eExamGridRenderer.isPastExamToday(e, nowMinutes))) {
                 continue;
             }
-            if (e.daysFromToday == 0 && M3eExamGridRenderer.isPastExamToday(e, nowMinutes)) {
-                continue;
-            }
-            if (best == null || e.daysFromToday < best.daysFromToday) {
+            if (best == null || e.dateIso.compareTo(best.dateIso) < 0
+                    || (e.dateIso.equals(best.dateIso) && e.startTime.compareTo(best.startTime) < 0)) {
                 best = e;
             }
         }

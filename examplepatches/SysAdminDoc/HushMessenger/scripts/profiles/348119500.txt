@@ -335,6 +335,7 @@ hook quiet_call_ring LX/An0;->run()V
 hook quiet_chat_head_notice LX/67N;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;
 hook quiet_log_check Lcom/facebook/messaging/msys/pushnotifications/protobufparsing/MsysNotificationParser$getThreadSummaryThreadLevelResult$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
 hook quiet_log_drop Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0E(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V
+hook quiet_log_push LX/7WC;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/8Aw;LX/1hy;LX/7Jt;LX/7Jx;)Z
 hook quiet_mode LX/5PR;->A01(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z
 hook reaction_bar_read LX/PqG;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V
 hook reaction_bar_read LX/Rxx;->A9l(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/reactions/model/Reaction;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V

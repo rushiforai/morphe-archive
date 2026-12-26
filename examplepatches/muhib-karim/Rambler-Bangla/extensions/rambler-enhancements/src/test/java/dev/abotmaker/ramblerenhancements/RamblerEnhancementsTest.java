@@ -718,7 +718,7 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test public void versionIs3710AndBackupRoundTripsSlashCommandsWith5MbCap() throws Exception {
-        assertEquals("44.1.0", RamblerAutoUpdater.CURRENT_VERSION);
+        assertEquals("44.3.2", RamblerAutoUpdater.CURRENT_VERSION);
         try {
             RamblerAtMentionStore.replaceEntries(app, Arrays.asList(new RamblerAtMentionStore.Entry("/swarm", 5, 8000L), new RamblerAtMentionStore.Entry("/compact", 3, 7000L), new RamblerAtMentionStore.Entry("@username", 4, 6000L), new RamblerAtMentionStore.Entry("+8801712345678", 2, 5000L)));
             RamblerAtMentionStripRuntime.ResolvedCandidates act = RamblerAtMentionStripRuntime.resolveCandidatesForInput(app, "run /sw", "", 5, false, false);

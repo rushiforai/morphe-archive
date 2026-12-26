@@ -18,7 +18,7 @@ dependencies {
 // The YouTube TV (Android TV) shell patch injects the scripts in src/main/js into the
 // youtube.com/tv web app through Cobalt. They are joined (runtime.js first, then the rest in
 // name order) and embedded as the Java string constant TvScriptsPayload.SCRIPT, which
-// yttvshell/TvScripts reads. Generator idea from ysamjo/morphe-patches and jair1c/farotv-patches
+// yttvshell/TvScripts reads. Generator idea from ysamjo/morphe-patches and KyVexo/farotv-patches
 // (both GPLv3); see the NOTICE file.
 abstract class GenerateTvScriptsPayload : DefaultTask() {
     @get:InputDirectory
@@ -62,7 +62,7 @@ abstract class GenerateTvScriptsPayload : DefaultTask() {
         private val TV_SCRIPTS_HEAD = """
             /* Generated. Injects src/main/js into the YouTube TV web app via Cobalt's
              * WebContents.evaluateJavaScript. Technique from ysamjo/morphe-patches (GPLv3),
-             * DylanDuff/utv-runtime (MIT) and jair1c/farotv-patches (GPLv3); see NOTICE. */
+             * DylanDuff/utv-runtime (MIT) and KyVexo/farotv-patches (GPLv3); see NOTICE. */
             package semicoloncolonel.mobilestream.extension.yttvshell;
 
             import android.util.Log;

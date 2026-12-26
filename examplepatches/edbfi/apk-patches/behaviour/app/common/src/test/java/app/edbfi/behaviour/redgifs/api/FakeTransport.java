@@ -18,14 +18,12 @@ final class FakeTransport implements Http.Transport {
         final String method;
         final String url;
         final Map<String, String> headers;
-        final boolean followRedirects;
         final int timeoutMs;
 
-        Sent(String method, String url, Map<String, String> headers, boolean followRedirects, int timeoutMs) {
+        Sent(String method, String url, Map<String, String> headers, int timeoutMs) {
             this.method = method;
             this.url = url;
             this.headers = headers;
-            this.followRedirects = followRedirects;
             this.timeoutMs = timeoutMs;
         }
     }
@@ -49,9 +47,9 @@ final class FakeTransport implements Http.Transport {
     }
 
     @Override
-    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
-            int timeoutMs, int maxBytes) throws IOException {
-        sent.add(new Sent(method, url, headers, followRedirects, timeoutMs));
+    public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+            int maxBytes) throws IOException {
+        sent.add(new Sent(method, url, headers, timeoutMs));
         Object next = replies.poll();
         if (next == null) throw new AssertionError("Unexpected request: " + url);
         if (next instanceof IOException) throw (IOException) next;

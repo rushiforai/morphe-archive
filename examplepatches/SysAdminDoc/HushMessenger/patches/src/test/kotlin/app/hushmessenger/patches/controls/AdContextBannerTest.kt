@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -91,7 +92,7 @@ class AdContextBannerTest {
             activeProfile = controlProfileFor(code)
             // Every class, so a gate that names the banner through a Redex string table counts too.
             val classes: List<ClassDef> = StockFixtureCache.classes(apk)
-            val gates = findControls(classes).getValue(AD_CONTEXT_BANNER)
+            val gates = stockControls(classes).getValue(AD_CONTEXT_BANNER)
             assertEquals(activeProfile.hooks.getValue(AD_CONTEXT_BANNER), gates.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AD_CONTEXT_BANNER to gates), setOf(AD_CONTEXT_BANNER))
             val method = MutableMethod(gates.single())

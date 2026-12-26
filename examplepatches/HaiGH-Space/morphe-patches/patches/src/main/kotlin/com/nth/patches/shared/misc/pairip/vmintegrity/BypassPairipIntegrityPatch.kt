@@ -29,11 +29,24 @@ import java.security.SecureRandom
 
 private const val IDENTITY_CRISIS_EXTENSION_CLASS_DESCRIPTOR = "Ltop/madkarma/universal/signature/IdentityCrisis;"
 private val SUPPORTED_ABIS = listOf("arm64-v8a", "armeabi-v7a")
-private const val DEFAULT_DOWNLOAD_BASE_URL = "https://github.com/HaiGH-Space/morphe-patches/releases/download/origin-apk/"
+
+private const val PRIMARY_DOWNLOAD_DOMAIN = "codeberg.org"
+private const val FALLBACK_DOWNLOAD_DOMAIN = "github.com"
+private const val DOWNLOAD_REPO = "HaiGH-Space/morphe-patches"
+private const val DOWNLOAD_TAG = "origin-apk"
+
+private const val DEFAULT_DOWNLOAD_BASE_URL =
+    "https://$PRIMARY_DOWNLOAD_DOMAIN/$DOWNLOAD_REPO/releases/download/$DOWNLOAD_TAG/"
+
+private val DEFAULT_DOWNLOAD_MIRRORS = listOf(
+    DEFAULT_DOWNLOAD_BASE_URL,
+    "https://$FALLBACK_DOWNLOAD_DOMAIN/$DOWNLOAD_REPO/releases/download/$DOWNLOAD_TAG/"
+)
 
 fun bypassPairipIntegrityPatch(
     originalApkFileName: String = "base.apk",
-    downloadBaseUrl: String = DEFAULT_DOWNLOAD_BASE_URL
+    downloadBaseUrl: String = DEFAULT_DOWNLOAD_BASE_URL,
+    downloadMirrors: List<String> = DEFAULT_DOWNLOAD_MIRRORS
 ): Patch = patch(
     name = "Bypass PairIP Integrity",
     description = "Redirects PairIP VM raw APK file opens at the native layer using PLT/GOT hooking, disables telemetry collection, and neutralizes PairIP license checks to bypass Play Integrity verification.",
@@ -154,26 +167,39 @@ fun bypassPairipIntegrityPatch(
             break
         }
 
-        // Try downloading online from GitHub Releases if not found locally
+        // Try downloading online from Releases mirrors if not found locally
         if (!streamFound) {
-            val downloadErrors = mutableListOf<String>()
-            for (name in candidateNames) {
-                val baseUrl = if (downloadBaseUrl.endsWith("/")) downloadBaseUrl else "$downloadBaseUrl/"
-                val urlString = "$baseUrl$name"
-                try {
-                    val target = resourceFile("assets/IdentityCrisis/$name", false)
-                    target.parentFile?.mkdirs()
-                    downloadApkFromUrl(urlString, target)
-
-                    val defaultTarget = resourceFile("assets/IdentityCrisis/base.apk", false)
-                    if (target.absolutePath != defaultTarget.absolutePath) {
-                        defaultTarget.parentFile?.mkdirs()
-                        target.copyTo(defaultTarget, overwrite = true)
+            val mirrors = buildList {
+                if (downloadBaseUrl.isNotBlank()) {
+                    add(if (downloadBaseUrl.endsWith("/")) downloadBaseUrl else "$downloadBaseUrl/")
+                }
+                for (mirror in downloadMirrors) {
+                    val formatted = if (mirror.endsWith("/")) mirror else "$mirror/"
+                    if (!contains(formatted)) {
+                        add(formatted)
                     }
-                    streamFound = true
-                    break
-                } catch (e: Exception) {
-                    downloadErrors.add("$urlString (${e.message})")
+                }
+            }
+
+            val downloadErrors = mutableListOf<String>()
+            downloadLoop@ for (baseUrl in mirrors) {
+                for (name in candidateNames) {
+                    val urlString = "$baseUrl$name"
+                    try {
+                        val target = resourceFile("assets/IdentityCrisis/$name", false)
+                        target.parentFile?.mkdirs()
+                        downloadApkFromUrl(urlString, target)
+
+                        val defaultTarget = resourceFile("assets/IdentityCrisis/base.apk", false)
+                        if (target.absolutePath != defaultTarget.absolutePath) {
+                            defaultTarget.parentFile?.mkdirs()
+                            target.copyTo(defaultTarget, overwrite = true)
+                        }
+                        streamFound = true
+                        break@downloadLoop
+                    } catch (e: Exception) {
+                        downloadErrors.add("$urlString (${e.message})")
+                    }
                 }
             }
 

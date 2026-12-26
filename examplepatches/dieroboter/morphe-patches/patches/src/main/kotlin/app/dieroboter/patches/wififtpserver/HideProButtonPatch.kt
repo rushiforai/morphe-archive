@@ -24,22 +24,21 @@ val hideProButtonPatch = resourcePatch(
     execute {
         document("res/layout/activity_main.xml").use { document ->
             val buttons = document.getElementsByTagName("Button")
-            var hidden = 0
-            for (i in 0 until buttons.length) {
-                val element = buttons.item(i) as Element
-                if (element.getAttribute("android:onClick") == "handlePro" ||
-                    element.getAttribute("android:id") == "@id/btnBuy"
-                ) {
-                    element.setAttribute("android:visibility", "gone")
-                    hidden++
+            // Collect and validate before mutating, so a failed anchor
+            // check cannot write a partially edited file back on close.
+            val proButtons = (0 until buttons.length)
+                .map { buttons.item(it) as Element }
+                .filter {
+                    it.getAttribute("android:onClick") == "handlePro" ||
+                        it.getAttribute("android:id") == "@id/btnBuy"
                 }
-            }
-            if (hidden != 1) {
+            if (proButtons.size != 1) {
                 throw PatchException(
                     "Hide Get Pro version button anchor failed: expected 1 " +
-                        "matching button, found $hidden."
+                        "matching button, found ${proButtons.size}."
                 )
             }
+            proButtons.single().setAttribute("android:visibility", "gone")
         }
     }
 }

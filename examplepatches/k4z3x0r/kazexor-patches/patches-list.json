@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.163.0",
+  "version": "1.160.0",
   "patches": [
     {
       "name": "1-Tap Master Ghost Mode & Stealth Receipts",
@@ -22,6 +22,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -49,6 +67,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -193,6 +229,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -203,7 +257,7 @@
       "name": "5x2 Contacts Grid, Focus Reader & Profile MP3 Music",
       "description": "Expands search recent contacts to a dense 5x2 grid, adds distraction-free Chat Focus Reader mode, and restores Profile MP3 Music.",
       "default": true,
-      "category": "05 · Layout & Declutter",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -219,6 +273,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -380,6 +452,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -390,7 +471,7 @@
       "name": "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
       "description": "Removes inbox ZInstant ads, timeline sponsored cards, Story/Community/Adtima offline ads, ZVideo ads, rolled-media/reaction promos, mutual-feed surveys, and fixed notification-restriction nag banners.",
       "default": true,
-      "category": "07 · Ads & Telemetry",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -406,6 +487,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -455,7 +554,7 @@
       "name": "Adaptive Launcher Icon Studio",
       "description": "[15+ Presets] • 11 Adaptive Icons (incl. Black Classic & Black Inverted) + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
       "default": true,
-      "category": "04 · Appearance",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -471,6 +570,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -591,6 +708,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -783,6 +918,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -879,7 +1032,7 @@
       "name": "Bottom Navigation Customizer & Minimal Top Bar",
       "description": "Hides and reorders Zalo bottom navigation tabs and streamlines the top bar for a cleaner workspace.",
       "default": true,
-      "category": "05 · Layout & Declutter",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -904,6 +1057,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -970,6 +1132,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -996,6 +1176,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1078,6 +1276,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -1105,6 +1321,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -1131,6 +1365,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1208,7 +1460,7 @@
       "name": "Clean Search, Private DNS & Block Update/Rating Nags",
       "description": "Removes OA promos from global search, bypasses built-in DoH so Android Private DNS / AdGuard work, and blocks rating & update popups.",
       "default": true,
-      "category": "07 · Ads & Telemetry",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1224,6 +1476,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1301,6 +1571,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -1327,6 +1606,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1364,6 +1661,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -1390,6 +1696,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1418,6 +1742,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -1428,7 +1770,7 @@
       "name": "Custom & Per-Contact Notification Ringtones",
       "description": "Sets custom global alert sounds and distinct per-contact notification tones with Android 8+ channel sound-reset protection.",
       "default": true,
-      "category": "06 · Notifications",
+      "category": "05 · Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1444,6 +1786,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1471,6 +1831,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1579,7 +1957,7 @@
       "name": "Custom Wallpaper, Typeface, Font Scale & Timestamps",
       "description": "Applies custom per-chat wallpapers with WCAG AAA high-contrast timestamps, loads custom .ttf/.otf typefaces, and fine-tunes global font scaling from 89% to 160%.",
       "default": true,
-      "category": "04 · Appearance",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1595,6 +1973,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1938,7 +2334,7 @@
     },
     {
       "name": "Disable Trailer & Episode Autoplay",
-      "description": "Prevents automatic trailer and next-episode autoplay across browse and playback.",
+      "description": "Keeps trailers and the next episode from starting by themselves.",
       "default": true,
       "category": "01 · Playback & Cinema Controls",
       "compatiblePackages": [
@@ -1975,8 +2371,8 @@
       "options": [
         {
           "key": "disablePreviews",
-          "title": "Stop preview autoplay",
-          "description": "Stops preview trailers from auto-playing while browsing.",
+          "title": "Trailers",
+          "description": "Stop trailers playing while you browse.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -1984,8 +2380,8 @@
         },
         {
           "key": "disableNextEpisode",
-          "title": "Stop next-episode autoplay",
-          "description": "Stops the next episode from starting automatically when one ends.",
+          "title": "Next episode",
+          "description": "Stop the next episode starting on its own.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -2014,6 +2410,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2024,7 +2438,7 @@
       "name": "Dynamic Accent Colors, Bubble Text & Avatar Comet",
       "description": "Personalizes header gradients, dynamic accent themes, 5-target chat text & bubble colors, and animated avatar comet rings.",
       "default": true,
-      "category": "04 · Appearance",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -2040,6 +2454,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2068,6 +2500,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2094,6 +2544,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2175,6 +2643,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2201,6 +2687,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2264,9 +2768,9 @@
     },
     {
       "name": "Google Photos Picker Redirect",
-      "description": "[Opt-In] • Redirects Zalo's built-in Google Photos media picker & queries manifest to a patched/cloned Google Photos package",
+      "description": "Open your chosen Photos picker from Zalo. Falls back to Zalo's original picker path when unavailable.",
       "default": false,
-      "category": "08 · Backup & System",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -2283,6 +2787,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2291,7 +2813,7 @@
         {
           "key": "photosPackage",
           "title": "Photos package name",
-          "description": "Package name of your patched Google Photos app. Its provider authority is derived as <package>.contentprovider.",
+          "description": "Package name of the Photos app to open. URI authorities and permissions are unchanged.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "app.morphe.android.apps.photos",
@@ -2319,6 +2841,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2368,7 +2908,7 @@
       "name": "Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)",
       "description": "Adds opt-in controls for partial quotes, pinned messages, GIF search, voice messages, media search, profile shortcuts and one-tap build information alongside the existing client labs. Some features require Zalo services or downloaded modules.",
       "default": true,
-      "category": "10 · Experimental Labs",
+      "category": "08 · Experimental Labs",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -2384,6 +2924,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2759,6 +3317,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2809,7 +3385,7 @@
       "name": "Inbox Privacy Declutter & Compact Layout",
       "description": "Adds per-chat inbox privacy declutter, local chat highlight flags, compact inbox row layout, and hides Media & Business boxes.",
       "default": true,
-      "category": "05 · Layout & Declutter",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -2825,6 +3401,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2852,6 +3446,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -3047,6 +3659,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -3714,6 +4344,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Hardware Button Zoom",
+      "description": "Zoom the live camera with the phone's volume buttons.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5145,6 +5804,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -5350,6 +6027,1645 @@
       ]
     },
     {
+      "name": "Messenger Advertising ID Opt-out",
+      "description": "Remove the Google Play services advertising ID permission for Android 13 and later. Ads may still appear.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Allow Landscape",
+      "description": "Remove the portrait lock in the manifest and ignore the app's own orientation requests so screens rotate with the device. Layouts may look stretched, and full-screen video no longer forces landscape.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Allow Screenshots",
+      "description": "Stop the app from marking windows secure, so view-once media and protected screens can be captured.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Appear Offline",
+      "description": "Report yourself as not active, so your Active Now status is not shown. Other people's active dots keep working. Applies from the next time Messenger restarts.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Approximate Location Only",
+      "description": "Remove precise location permission and retain approximate access. Live location sharing may stop working.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Auto Reply",
+      "description": "Answer one-to-one message notifications with your own text, at most once per person every 30 minutes. Nothing is sent until you enter a text.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Block Screenshot Detection",
+      "description": "Do not listen for screenshots or screen recordings, so the other person is not told about them.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Block Telemetry Services",
+      "description": "Disable the analytics upload alarm and job service, the memory-dump uploader, the notification log service and the crash-loop bug report service. Other analytics paths inside the app are not touched, and queued logs stay on the device.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Block Update Prompts",
+      "description": "Do not start the in-app update screen.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Blur Behind Menus",
+      "description": "Blur the screen behind dialogs and menus on Android 12 and newer.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Custom Message Sound",
+      "description": "Play a notification sound you choose for messages.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Disable Audience Network",
+      "description": "Disable the Audience Network ad activity so it can no longer open. Other ad code is not touched.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Disable Typing Indicator",
+      "description": "Stop sending the typing indicator while you write, in regular and end-to-end encrypted chats.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Full Quality Photos",
+      "description": "Encode photos you send at the highest JPEG quality. Messenger may still resize them. Uploads are larger.",
+      "default": false,
+      "category": "Messenger · Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide AI Stickers",
+      "description": "Refuse the generated sticker tab and the AI sticker suggestion row.",
+      "default": false,
+      "category": "Messenger · Meta AI",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Ads and Promotions",
+      "description": "Refuse the business ad, marketing message and quick promotion plugins in the chat list and in chats.",
+      "default": false,
+      "category": "Messenger · Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Avatar Stickers",
+      "description": "Refuse the avatar sticker tab and suggestion rows.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Chat Info Items",
+      "description": "Remove Customize, Add friend and Moments entries from chat information.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Clutter Prompts",
+      "description": "Hide people suggestions, friend request cards, upsell banners, event prompts, business reply suggestions and the Reels badge.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Community Chat Suggestions",
+      "description": "Refuse suggested community chat lists.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Extra Tabs",
+      "description": "Refuse the content of the People and Notifications tabs.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Facebook Button",
+      "description": "Remove the Facebook shortcut button from the top bar of the chat list.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Friend Cards",
+      "description": "Refuse friend request and people suggestion rows in the chat list and menu.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Games",
+      "description": "Refuse the game entry points in the composer, the chat list and the games tab.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Inbox Promotions",
+      "description": "Remove growth prompts and quick-promotion cards from the chat list.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Inbox Subtabs",
+      "description": "Remove the row of inbox sub-tabs above the chat list.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Instants",
+      "description": "Refuse the Instants toolbar button, notifications and feature plugins.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Mark as Read",
+      "description": "Remove the Mark as read entry from the chat list long-press menu.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Messages by Word",
+      "description": "Do not post a message notification that contains one of your words. The message stays in the chat.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Meta AI",
+      "description": "Hide the Meta AI floating button, toolbar button, tabs and menu entries. Existing Meta AI chats still open.",
+      "default": false,
+      "category": "Messenger · Meta AI",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide New Message Button",
+      "description": "Refuse the compose button in the chat list toolbar.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide QR Code",
+      "description": "Refuse the QR code toolbar button and menu entry.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Quick Reaction Button",
+      "description": "Refuse the quick reaction button beside the composer.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Read Receipts",
+      "description": "Stop reporting Seen to senders. Unread badges may stay, and marking a chat read by hand may not reach the sender or your other devices.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Status Bar",
+      "description": "Hide the system status bar on Messenger screens.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Stories Tray",
+      "description": "Remove the stories and notes row at the top of the chat list.",
+      "default": false,
+      "category": "Messenger · Inbox",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Story Interstitial Cards",
+      "description": "Refuse the friend and active-now cards shown between stories.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Tab Bar",
+      "description": "Hides the whole bottom tab bar (Chats, People, Meta AI, Notifications, Menu). Individual tabs cannot be hidden: they are drawn as one container whose children are not separately addressable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hide Video Call Button",
+      "description": "Remove the video call and join call buttons from the chat header. Incoming calls are not changed.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Highest Refresh Rate",
+      "description": "Ask for the fastest refresh rate the screen offers at its current resolution. Uses more battery.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Hold Stories",
+      "description": "Stay on a story when it finishes instead of moving on. Taps and swipes still move.",
+      "default": false,
+      "category": "Messenger · Display",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Keep a Message Log",
+      "description": "Save the text of notified messages on this phone, so it stays readable after an unsend. Only messages that raised a notification are kept. Stored unencrypted in app-private storage.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Limit Installed App List",
+      "description": "Answer the app's installed-package queries with system and Meta apps only.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Open Chat List From Notifications",
+      "description": "Tapping a message notification opens the chat list instead of the chat.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Open Links Externally",
+      "description": "Open web links in your default browser, without the redirect wrapper and tracking parameters.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Plain Search Bar",
+      "description": "Replace the chat list search bar hint \"Ask Meta AI or search\" with the app's default search hint. The bar still opens search, and Meta AI answers inside search results are not removed.",
+      "default": false,
+      "category": "Messenger · Meta AI",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Quiet Mode",
+      "description": "Post message notifications on a silent channel. Calls are not changed.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Read-only Address Book",
+      "description": "Remove permission to write device contacts. Contact reads remain optional. Contact sync may be limited.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Remove Conflicting Permission Declarations",
+      "description": "Stop declaring the two permissions shared with other Meta apps, so a re-signed build can install beside them. Sharing data with those apps stops working.",
+      "default": false,
+      "category": "Messenger · Packaging",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Remove QuickSnap Entry Points",
+      "description": "Disable the QuickSnap widget reinstall receiver and any QuickSnap widget component still enabled. The in-app camera is unchanged.",
+      "default": false,
+      "category": "Messenger · Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Save Played Voice Messages",
+      "description": "Keep a copy of each voice message you play in Music/Messenger voice. Android 10 and newer.",
+      "default": false,
+      "category": "Messenger · Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Save Viewed Stories",
+      "description": "Download the photo or video of each story you view to Pictures/Messenger stories.",
+      "default": false,
+      "category": "Messenger · Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Separate Install",
+      "description": "Experimental separate package for a merged APK. Cross-app sign-in, sharing and notifications may be unavailable.",
+      "default": false,
+      "category": "Messenger · Packaging",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Settings Screen",
+      "description": "Adds a second launcher icon, Messenger Patches, with switches for the hide and privacy tweaks so they can be turned on and off without re-patching.",
+      "default": false,
+      "category": "Messenger · Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Silence Group Chats",
+      "description": "Post group chat notifications on a silent channel.",
+      "default": false,
+      "category": "Messenger · Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Spoof Version",
+      "description": "Change the version name and code shown to the system and to the server. A higher code blocks later stock updates.",
+      "default": false,
+      "category": "Messenger · Packaging",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "versionName",
+          "title": "Version name",
+          "description": "Letters, digits, dot, dash and underscore, up to 40 characters.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "591.1.0.72.94",
+          "values": null
+        },
+        {
+          "key": "versionCode",
+          "title": "Version code",
+          "description": "Integer from 1 to 2147483647.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "348119500",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Messenger Stop Device ID Sharing",
+      "description": "Disable the provider and receiver that exchange a family device ID with other Meta apps. Signing in from those apps may need a password again.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Stop Install Referrer",
+      "description": "Remove the Play install referrer permission and disable the referrer receiver, which ends install attribution. Check for startup errors after patching.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger Stop Nearby Scans",
+      "description": "Remove the local network and legacy Bluetooth permissions. Bluetooth connect for headsets stays. LAN discovery may stop.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Messenger View Stories Anonymously",
+      "description": "Open stories without telling their author. Your own seen state is still kept on this phone.",
+      "default": false,
+      "category": "Messenger · Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "591.1.0.72.94",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Metered Network Photo Rules",
       "description": "Prefer original photos on unmetered Wi-Fi and restore app defaults on cellular.",
       "default": true,
@@ -5370,6 +7686,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -5380,7 +7714,7 @@
       "name": "MicroG Dynamite Google Maps Location Bridge",
       "description": "Routes Zalo's in-app location sharing map cleanly through 16KB-page-size crash-safe MicroG Dynamite Google Maps or an optional custom Google Maps API key (no MicroG required).",
       "default": true,
-      "category": "08 · Backup & System",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5396,6 +7730,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5417,7 +7769,7 @@
       "name": "MicroG-RE Drive Backup, OAuth, Intervals & Media Age",
       "description": "Restores Google Drive backup UI, bridges Drive tokens & OAuth consent cleanly through MicroG-RE, bypasses Drive Contacts permission nags, unlocks 1h/3h/6h/12h intervals, and removes cloud media age cutoffs.",
       "default": true,
-      "category": "08 · Backup & System",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5433,6 +7785,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5498,6 +7868,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5698,9 +8086,9 @@
     },
     {
       "name": "Non-Root Fast Push Accelerator & Keep-Alive",
-      "description": "Eliminates delayed Zalo messages on aggressive OEM ROMs with rate-budgeted FCM WakeLock, 15s reconnect cap, and clean Keep-Alive.",
+      "description": "Optional FCM wake budget, bounded reconnect delay, and a separately controlled Keep-Alive service.",
       "default": true,
-      "category": "06 · Notifications",
+      "category": "05 · Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5716,6 +8104,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5727,7 +8133,7 @@
       "name": "Notification Burst Cooldown & History Log",
       "description": "Adds 500-entry offline notification history log and burst cooldown throttling.",
       "default": true,
-      "category": "06 · Notifications",
+      "category": "05 · Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5752,6 +8158,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5763,34 +8178,7 @@
       "name": "Notification Quick Mark-Read, Promo & Stranger Filter",
       "description": "Adds 1-tap Mark as Read directly on notifications, silences OA promo blasts, and controls stranger message alerts.",
       "default": true,
-      "category": "06 · Notifications",
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
-      "description": "Adds a touch-through OLED night and warm amber dimmer, plus a preferred refresh rate up to the display's supported maximum.",
-      "default": true,
-      "category": "04 · Appearance",
+      "category": "05 · Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5816,6 +8204,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -5823,10 +8220,10 @@
       "options": []
     },
     {
-      "name": "Official Accounts & zStyle Blocker",
-      "description": "Hides Official Accounts & zStyle boxes from Messages with per-OA VN Bank/EVN allowlist support.",
+      "name": "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
+      "description": "Adds a touch-through OLED night and warm amber dimmer, plus a preferred refresh rate up to the display's supported maximum.",
       "default": true,
-      "category": "05 · Layout & Declutter",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -5842,6 +8239,69 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Official Accounts & zStyle Blocker",
+      "description": "Hides Official Accounts & zStyle boxes from Messages with per-OA VN Bank/EVN allowlist support.",
+      "default": true,
+      "category": "04 · Appearance & Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5870,6 +8330,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -5896,6 +8374,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5924,6 +8420,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -5950,6 +8464,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5978,6 +8510,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6004,6 +8554,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6138,7 +8706,7 @@
     },
     {
       "name": "Personal Maps SDK Credential",
-      "description": "Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK.",
+      "description": "Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK. (requires option)",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -6156,6 +8724,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6501,7 +9087,7 @@
       "name": "PrismGlass AGSL Nav Dock, Chat & Context Menu",
       "description": "Renders Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode.",
       "default": true,
-      "category": "04 · Appearance",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -6517,6 +9103,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6585,6 +9189,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6652,6 +9274,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6679,6 +9319,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6705,6 +9363,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6741,6 +9417,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6819,6 +9504,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6854,6 +9557,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6891,6 +9603,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6927,6 +9648,15 @@
               "isExperimental": true,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -6962,6 +9692,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7154,6 +9893,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7269,6 +10026,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7277,7 +10052,7 @@
     },
     {
       "name": "Sculpted Glass Chat Controls",
-      "description": "Add a gradient rim to glass chat controls. Includes the navigation glass and chat text color dependencies.",
+      "description": "Add a gradient rim to glass chat controls. Includes the navigation glass renderer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -7295,6 +10070,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7352,9 +10145,9 @@
     },
     {
       "name": "Side-by-side app clone",
-      "description": "[Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo",
+      "description": "[Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo (requires option)",
       "default": false,
-      "category": "09 · Setup & Coexistence",
+      "category": "07 · Setup & Coexistence",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -7370,6 +10163,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7530,7 +10341,7 @@
     },
     {
       "name": "Smart Auto-Skip Intros & Recaps",
-      "description": "Automatically taps Skip Intro, Skip Recap, and Skip Credits buttons during playback.",
+      "description": "Presses Skip Intro and Skip Recap for you, and can jump to the next episode.",
       "default": true,
       "category": "01 · Playback & Cinema Controls",
       "compatiblePackages": [
@@ -7567,8 +10378,8 @@
       "options": [
         {
           "key": "skipIntros",
-          "title": "Skip intros",
-          "description": "Automatically tap Skip Intro.",
+          "title": "Intros",
+          "description": "Press Skip Intro when it shows.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -7576,8 +10387,8 @@
         },
         {
           "key": "skipRecaps",
-          "title": "Skip recaps",
-          "description": "Automatically tap Skip Recap.",
+          "title": "Recaps",
+          "description": "Press Skip Recap when it shows.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -7585,8 +10396,8 @@
         },
         {
           "key": "autoNextEpisode",
-          "title": "Auto-play Next Episode immediately",
-          "description": "Automatically tap Next Episode as soon as the Post-Play CTA appears (skips countdown).",
+          "title": "Next episode",
+          "description": "Press Next Episode without waiting for the countdown.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
@@ -7598,7 +10409,7 @@
       "name": "Smart Media & Cache Auto-Purge",
       "description": "Review old internal cache files and their size before confirming deletion. No unattended deletion.",
       "default": true,
-      "category": "08 · Backup & System",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -7614,6 +10425,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7738,6 +10567,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7765,6 +10612,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7791,6 +10656,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7922,7 +10805,7 @@
       "name": "Timeline, Stories, zCloud & UI Clutter Blocker",
       "description": "Hides Stories bar, Feed Video & ZVideo tab, disables video autoplay & precache reload, holds stories at end, stops auto-sharing profile updates, and strips friend cards, tooltips, zCloud prompts, Birthday Hub & Discovery dots.",
       "default": true,
-      "category": "05 · Layout & Declutter",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -7938,6 +10821,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7997,7 +10898,7 @@
       "name": "True-Black OLED Static Theme",
       "description": "[Opt-In] • Static resource-level True-Black #000000 dark mode backgrounds with subtly lifted sheets/bubbles and optional pure-black call screen",
       "default": false,
-      "category": "04 · Appearance",
+      "category": "04 · Appearance & Layout",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -8022,6 +10923,15 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8087,6 +10997,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8155,7 +11083,7 @@
       "name": "VN Notification Keyword Rules & @All Mute",
       "description": "Adds Work-Hours Quiet Schedule with VIP/call bypass, Vietnamese diacritic-insensitive alert rules, and Group @All mute.",
       "default": true,
-      "category": "06 · Notifications",
+      "category": "05 · Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -8171,6 +11099,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8199,6 +11145,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -8225,6 +11189,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8368,6 +11350,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -8394,6 +11394,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8476,6 +11494,24 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -8486,44 +11522,7 @@
       "name": "Zalo Core & Aurora Hub",
       "description": "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
       "default": true,
-      "category": "08 · Backup & System",
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "feedbackEndpoint",
-          "title": "Feedback gateway URL",
-          "description": "Cloudflare Worker endpoint for 1-tap bug reports & feedback.",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "https://zaxor-feedback.k4z3x0r.workers.dev/v1/report",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Zalo custom app name",
-      "description": "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package",
-      "default": false,
-      "category": "09 · Setup & Coexistence",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -8548,6 +11547,70 @@
               },
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "feedbackEndpoint",
+          "title": "Feedback gateway URL",
+          "description": "Cloudflare Worker endpoint for 1-tap bug reports & feedback.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "https://zaxor-feedback.k4z3x0r.workers.dev/v1/report",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Zalo custom app name",
+      "description": "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package (requires option)",
+      "default": false,
+      "category": "07 · Setup & Coexistence",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8617,7 +11680,7 @@
       "name": "Zero-Telemetry, Background Trackers & QoS Blocker",
       "description": "Strips Advertising ID & Firebase Crashlytics, silences background GPS/WebView/MainTab/Timeline/QoS trackers and ZaloSDK preload wakeups, and blocks Zalo QoS tracking endpoints.",
       "default": true,
-      "category": "07 · Ads & Telemetry",
+      "category": "06 · Ads, Telemetry & System",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -8633,6 +11696,24 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "26.12.02",
+              "versionCodes": {
+                "ARM64_V8A": 261202903
+              },
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911
+              },
+              "isExperimental": true,
+              "minSdk": 24,
               "description": null
             }
           ]

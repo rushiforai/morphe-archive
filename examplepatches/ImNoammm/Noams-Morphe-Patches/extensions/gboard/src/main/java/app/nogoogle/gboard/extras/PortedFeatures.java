@@ -3,6 +3,7 @@ package app.nogoogle.gboard.extras;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 
 import app.nogoogle.gboard.NoGoogleSettings;
@@ -12,6 +13,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,6 +38,7 @@ public final class PortedFeatures {
     public static final int MENU_STYLE = 1;
     public static final int TOOLBAR_COUNT = 2;
     public static final int CLIPBOARD_LIMIT = 3;
+    public static final int SMART_COMPOSE = 4;
 
     /** A ported feature: its id (marker / setting), Morphe name, description, the flags it sets and
      *  whether its switch starts on. */
@@ -61,7 +64,13 @@ public final class PortedFeatures {
         }
     }
 
-    // Names, descriptions and switch defaults as in Gboard-patches; flags verified present in Gboard 18.2.4 and 18.5.4.
+    // Smart Compose's flags that aren't simply switched on.
+    private static final String DECODER_SIDE = "enable_inline_suggestions_on_decoder_side";
+    private static final String TEXT_LOOK_APPS = "enable_text_appearance_info_support_apps";
+    private static final String LANGUAGES = "crank_inline_suggestion_language_tags";
+
+    // Names, descriptions and switch defaults as in Gboard-patches, but for Smart Compose and Grammar check; the
+    // flags are in 18.5.4, and in 18.8.4 too but for emoji size, which is built in there.
     public static final List<Feature> ALL = Collections.unmodifiableList(Arrays.asList(
             new Feature("emoji_size", "Change emoji size", "Enables Gboard's emoji size setting.",
                     SWITCH, true, "emoji_scale_supported"),
@@ -79,6 +88,18 @@ public final class PortedFeatures {
             new Feature("inline_autofill", "Enable Inline Autofill Suggestions",
                     "Enables inline autofill suggestions in supported contexts.",
                     SWITCH, true, "enable_device_intelligence"),
+            new Feature("inline_suggestions", "Smart Compose",
+                    "Gray text that finishes your sentence in English: tap it or swipe on the space bar to take it. "
+                            + "Needs Dictionaries under No-Google, Downloads."
+                            + (Build.VERSION.SDK_INT >= 34 ? "" : " On your Android version it only shows in a few "
+                            + "chat apps, like WhatsApp and Telegram."),
+                    SMART_COMPOSE, false, "enable_inline_suggestions_on_client_side", DECODER_SIDE,
+                    TEXT_LOOK_APPS, LANGUAGES),
+            new Feature("grammar_checker", "Grammar check",
+                    "Blue lines under grammar mistakes in English, Spanish, French and Portuguese, once you choose this "
+                            + "Gboard as the spell checker under Corrections & suggestions. Needs Dictionaries under "
+                            + "No-Google, Downloads.",
+                    SWITCH, true, "enable_grammar_checker"),
             new Feature("access_points_menu", "Access Points menu style",
                     "Lets you switch between the new and legacy Access Points menu styles.",
                     MENU_STYLE, false, "enable_access_points_menu_redesign"),
@@ -113,8 +134,23 @@ public final class PortedFeatures {
                 return value instanceof Long && on(f) ? Long.valueOf(toolbarCount()) : value;
             case CLIPBOARD_LIMIT:
                 return value instanceof Long ? Long.valueOf(clipboardLimit()) : value;
+            case SMART_COMPOSE:
+                return smartCompose(flag, value, on(f));
             default:
                 return value;
+        }
+    }
+
+    private static Object smartCompose(String flag, Object value, boolean on) {
+        switch (flag) {
+            case DECODER_SIDE: // on by its patch, and off where Gboard turns it off: passwords, other apps and languages
+                return on ? value : Boolean.FALSE;
+            case TEXT_LOOK_APPS: // all apps that tell what their text looks like (Android 14), not only eight chat apps
+                return on ? "*" : value;
+            case LANGUAGES: // every English, not only the American one (see modelLanguage)
+                return on ? "en" : value;
+            default:
+                return on ? Boolean.TRUE : value;
         }
     }
 
@@ -175,6 +211,20 @@ public final class PortedFeatures {
     public static int toolbarCapacity(int stock) {
         Feature f = BY_FLAG.get("config_max_access_points");
         return f != null && included(f) && on(f) ? toolbarCount() : stock;
+    }
+
+    /** Smart Compose is on: Dictionaries asks this when Gboard can't get the model. */
+    public static boolean smartCompose() {
+        Feature f = BY_FLAG.get(DECODER_SIDE);
+        return f != null && included(f) && on(f);
+    }
+
+    /**
+     * Patched over the language Gboard looks up a prediction model for: Google's English one is for the US only, and
+     * with Smart Compose on it serves every English.
+     */
+    public static Locale modelLanguage(Locale language) {
+        return language != null && "en".equals(language.getLanguage()) && smartCompose() ? Locale.US : language;
     }
 
     public static int clipboardLimit() {

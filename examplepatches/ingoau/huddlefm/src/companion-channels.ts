@@ -264,7 +264,7 @@ export class CompanionChannels {
       )
         await this.notify(
           userId,
-          `You’ve turned off being added to controls channels, so I haven’t added you to <#${channelId}>, where the player for your huddle is. Mention me in the huddle’s thread to control the music, or with nothing else to be added for that huddle.`,
+          `You’ve opted out of controls channels. Mention me in the huddle thread with a command, or without one to join <#${channelId}> for this huddle.`,
         );
       return;
     }
@@ -305,7 +305,7 @@ export class CompanionChannels {
         );
         await this.notify(
           hostId,
-          `I couldn’t restrict posting in <#${channelId}>, so anyone in it can post there. You can change this in the channel’s settings.`,
+          `I couldn’t restrict posting in <#${channelId}>. Anyone there can post. You can change this in channel settings.`,
         );
       });
   }

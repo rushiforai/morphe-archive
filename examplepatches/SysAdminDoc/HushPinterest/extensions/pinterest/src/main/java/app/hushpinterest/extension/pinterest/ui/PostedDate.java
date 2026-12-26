@@ -37,7 +37,8 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * with every pin and never shows it. The title module holds the title row alone, side by side, so
  * the line turns it into a column first; a module laid out any other way gets no line. Show image
  * size shares the line, so the two read side by side and each works without the other. It shows
- * the picture's width and height, its file size, both, or the file a download saves ({@link #SIZE_SHOWS}).
+ * the picture's width and height, its file size, both, or the file a download saves ({@link #SIZE_SHOWS}),
+ * with its file type.
  */
 public final class PostedDate {
     private PostedDate() {}
@@ -124,12 +125,13 @@ public final class PostedDate {
             // An address off Pinterest's media host is never asked about, so that pin shows its width and height.
             String shows = url == null ? "" : sizeShows();
             boolean original = size != null && PinFacts.original(pin);
+            String type = PinFacts.imageType(pin);
             if (ORIGINAL.equals(shows)) {
-                showFile(layout, pin, size, url, original);
+                showFile(layout, pin, size, type, url, original);
                 return;
             }
             long bytes = shows.isEmpty() ? -1 : FileSizes.known(url);
-            String text = size == null ? null : labeled(sizeLine(size, shows, bytes), original);
+            String text = size == null ? null : labeled(sizeLine(size, type, shows, bytes), original);
             if (update(layout, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
                 HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "image size shown");
             }
@@ -139,7 +141,7 @@ public final class PostedDate {
                 if (!url.equals(WAITING.get(layout))) return;
                 WAITING.remove(layout);
                 if (!UiHooks.enabled(FamilyNames.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE)) return;
-                if (update(layout, SIZE, labeled(sizeLine(size, shows, found), original), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+                if (update(layout, SIZE, labeled(sizeLine(size, type, shows, found), original), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
                     HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "file size shown");
                 }
             });
@@ -153,9 +155,10 @@ public final class PostedDate {
      * that answers, the line shows the copy Pinterest sent, so a host that can't be reached leaves
      * what the other choices show.
      */
-    private static void showFile(LinearLayout layout, Object pin, int[] size, String url, boolean original) {
+    private static void showFile(LinearLayout layout, Object pin, int[] size, @Nullable String type, String url,
+                                 boolean original) {
         FileSizes.Checked file = FileSizes.knownFile(pin, url);
-        String text = file != null ? fileLine(file) : labeled(sizeText(size), original);
+        String text = file != null ? fileLine(file) : labeled(join(sizeText(size), typeText(type)), original);
         if (update(layout, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
             HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "image size shown");
         }
@@ -171,11 +174,27 @@ public final class PostedDate {
         });
     }
 
-    /** A checked file's width and height, megapixels and file size when known, marked when it's the original. */
+    /** A checked file's width and height, megapixels, type and file size when known, marked when it's the original. */
     static String fileLine(FileSizes.Checked file) {
-        String text = sizeText(new int[] {file.width, file.height});
-        if (file.bytes >= 0) text += " " + DOT + " " + fileSizeText(file.bytes);
-        return labeled(text, file.original);
+        return labeled(join(sizeText(new int[] {file.width, file.height}), typeText(file.type),
+                file.bytes < 0 ? null : fileSizeText(file.bytes)), file.original);
+    }
+
+    /** JPEG, PNG, WebP or GIF as they are, on their own in a line that reads right to left. Null for no type. */
+    @Nullable
+    private static String typeText(@Nullable String type) {
+        return type == null ? null : L10n.isolate(type);
+    }
+
+    /** The parts there are, in order, with a dot between them. */
+    private static String join(String... parts) {
+        StringBuilder text = new StringBuilder();
+        for (String part : parts) {
+            if (part == null) continue;
+            if (text.length() > 0) text.append(' ').append(DOT).append(' ');
+            text.append(part);
+        }
+        return text.toString();
     }
 
     /** [text] marked as the original upload's when [original], else as it is. */
@@ -192,13 +211,13 @@ public final class PostedDate {
 
     /**
      * The size part for [shows], with [bytes] the file size or -1 while it isn't known. A file size
-     * alone is null until it is, and both read as the width and height until then.
+     * alone is null until it is, and both read as the width and height until then. The file's [type]
+     * comes ahead of the file size, so nothing on the line moves when that arrives.
      */
     @Nullable
-    static String sizeLine(int[] size, String shows, long bytes) {
-        if (FILE_SIZE.equals(shows)) return bytes < 0 ? null : fileSizeText(bytes);
-        if (BOTH.equals(shows) && bytes >= 0) return sizeText(size) + " " + DOT + " " + fileSizeText(bytes);
-        return sizeText(size);
+    static String sizeLine(int[] size, @Nullable String type, String shows, long bytes) {
+        if (FILE_SIZE.equals(shows)) return bytes < 0 ? null : join(typeText(type), fileSizeText(bytes));
+        return join(sizeText(size), typeText(type), BOTH.equals(shows) && bytes >= 0 ? fileSizeText(bytes) : null);
     }
 
     /** Kilobytes, at least one, under a megabyte, else megabytes to one decimal, in decimal units. */

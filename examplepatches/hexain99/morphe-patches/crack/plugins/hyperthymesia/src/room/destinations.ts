@@ -1,5 +1,5 @@
 // Where the plugin's features send what they send: the AI connections that get completed turns,
-// drafts, memories, and replies, worked out from the stored choices the way the features work them
+// drafts, memories, replies, and questions, worked out from the stored choices the way the features work them
 // out, for the player to read in one place. A feature sends only from the chats that turned it on,
 // and everything else stays on the device.
 import { aiHelpers } from '../../../ai/src/api.ts';
@@ -9,10 +9,10 @@ import type { SemanticState } from '../embed/semantic.ts';
 import type { LearnModel } from './learning.ts';
 
 /**
- * What sends: learning from completed turns, the check of linked reminders, the check of finished
+ * What sends: learning from completed turns, the player's questions about the memories, the check of linked reminders, the check of finished
  * replies, either check for the memories both send, or a cloud encoder pack.
  */
-export type Feature = 'learn' | 'links' | 'replies' | 'checks' | 'semantic';
+export type Feature = 'learn' | 'ask' | 'links' | 'replies' | 'checks' | 'semantic';
 
 export interface Destination {
   feature: Feature;
@@ -26,7 +26,7 @@ export interface Destination {
 }
 
 export interface Destinations {
-  /** Completed turns: the player's messages and the replies to them, to the learning model, and to a cloud encoder that ranks what the room knows against them. */
+  /** Completed turns: the player's messages and the replies to them, to the learning model, which also answers questions with them, and to a cloud encoder that ranks what the room knows against them. */
   turns: Array<Destination>;
   /** What is being typed, before it is sent. */
   drafts: Array<Destination>;
@@ -34,6 +34,8 @@ export interface Destinations {
   memories: Array<Destination>;
   /** Finished replies or their sentences: with the message they answer to a check, or to a cloud encoder for recall or the check. */
   replies: Array<Destination>;
+  /** What the player asks about the memories: to the learning model that answers, and to a cloud encoder that searches with it. */
+  questions: Array<Destination>;
   /** True when rooms learn with a connection that is no longer among the AI connections, so nothing is learned. */
   learnerGone: boolean;
   /** True when the decision connection the player chose cannot answer, so nothing is checked. */
@@ -62,8 +64,10 @@ export interface Chosen {
 export function destinationsOf(chosen: Chosen): Destinations {
   const { credentials, learn } = chosen;
   const learner = learn && credentials.find((each) => each.id === learn.credential);
-  const learning: Array<Destination> =
-    learn && learner ? [{ feature: 'learn', credential: learner, model: learn.model }] : [];
+  const asked = (feature: Feature): Array<Destination> =>
+    learn && learner ? [{ feature, credential: learner, model: learn.model }] : [];
+  const learning = asked('learn');
+  const asking = asked('ask');
   const decider = decidable(credentials, chosen.decider || learn?.credential);
   const provider = decider && aiHelpers().decisionProviderOf(decider.provider);
   const offered =
@@ -104,22 +108,23 @@ export function destinationsOf(chosen: Chosen): Destinations {
   const cloud = encoders(false);
   return {
     // A room that learns ranks its memories against the turns with the encoder it finds by.
-    turns: [...learning, ...(learning.length ? cloud : [])],
+    turns: [...learning, ...asking, ...(learning.length ? cloud : [])],
     drafts: [...check('links'), ...cloud],
-    memories: [...learning, ...check('checks'), ...cloud],
+    memories: [...learning, ...asking, ...check('checks'), ...cloud],
     replies: [...check('replies'), ...encoders(true)],
+    questions: [...asking, ...(asking.length ? cloud : [])],
     learnerGone: !!learn && !learner,
     deciderGone: !!chosen.decider && !decider,
   };
 }
 
 /** The feature a call is made for, as the ai plugin's usage counts it: one of those `featuresOf` registers. */
-export const featureRef = (feature: 'learn' | 'links' | 'replies'): AiFeatureRef => ({
+export const featureRef = (feature: 'learn' | 'ask' | 'links' | 'replies'): AiFeatureRef => ({
   plugin: PLUGIN.id,
   feature,
 });
 
-const KINDS = ['turns', 'drafts', 'memories', 'replies'] as const;
+const KINDS = ['turns', 'drafts', 'memories', 'replies', 'questions'] as const;
 
 /** The names the player knows the features and what they send by, and the option a check reads while it asks the learning connection. */
 export interface FeatureWords {
@@ -131,7 +136,8 @@ export interface FeatureWords {
 /**
  * The features as the ai plugin lists them under the connections they use: whom each chooses now,
  * and what it sends there, which is what `destinationsOf` says it sends. A feature whose connection
- * is gone or not chosen sends nothing. Every one of them sends only from the chats that turned it on.
+ * is gone or not chosen sends nothing. Every one of them sends only from the chats that turned it on,
+ * but for the player's questions, which any chat sends when they ask.
  */
 export function featuresOf(
   chosen: Chosen,
@@ -189,5 +195,15 @@ export function featuresOf(
     check('links'),
     check('replies'),
     ...packs,
+    {
+      id: 'ask',
+      label: words.features.ask,
+      operation: 'generate',
+      choice: explicit(chosen.learn?.credential),
+      ...(chosen.learn ? { inherited: words.sameAsLearning } : null),
+      model: chosen.learn?.model,
+      sends: sends((each) => each.feature === 'ask'),
+      settings,
+    },
   ];
 }

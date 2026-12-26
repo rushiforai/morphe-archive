@@ -19,6 +19,16 @@ internal sealed class PreflightWarning(
             ActionTone.NORMAL,
         )
 
+    /** "Wi-Fi only" is on and the phone is not on Wi-Fi; the run starts and holds by itself. */
+    data class WaitsForWifi(val link: Link) :
+        PreflightWarning(
+            "Waiting for Wi-Fi",
+            "Wi-Fi only is on, and the phone is ${link.description}. The run is queued now and " +
+                "goes ahead by itself once the phone is on Wi-Fi.",
+            "Queue",
+            ActionTone.NORMAL,
+        )
+
     data class MeteredLarge(val bytes: Long) :
         PreflightWarning(
             "Large Export on Metered Network",
@@ -41,6 +51,10 @@ internal object ExportPreflight {
     fun needsNetwork(items: List<MediaItem>): Boolean = items.any {
         it.remoteUrl?.startsWith("https://") == true
     }
+
+    @JvmStatic
+    fun wifi(wifiOnly: Boolean, link: Link): PreflightWarning? =
+        if (WifiOnly.mayDownload(wifiOnly, link)) null else PreflightWarning.WaitsForWifi(link)
 
     @JvmStatic
     fun network(

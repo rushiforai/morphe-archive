@@ -1,11 +1,11 @@
 {
-  "version": "3.0.235",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.235/patches-3.0.235.mpp",
-  "created_at": "2026-12-24T15:27:36+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The bar styles now look clearly different. Clear lets the page show through, Tinted blurs the text behind for the most readable icons, and Balanced has more vivid colors and a slightly brighter edge\n* **YouTube - Liquid Glass UI:** The custom blur and tint sliders work over their whole range in the dark theme, and the render quality no longer changes the blur\n\n---\n\nUnofficial Liquid Glass Navigation build from 604a94e28e7bebef8a63a433fa1b9480636ad665; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.269",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.269/patches-3.0.269.mpp",
+  "created_at": "2026-12-26T02:06:18+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the player buttons uses less battery: the picture of the video is smaller where that is not seen, a video that does not change is looked at less often, and nothing is copied for buttons that are hidden or left alone at the top\n\n---\n\nUnofficial Liquid Glass Navigation build from 3f5f8156100fbf5099ab6cf7334baf1b55e33e96; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
-  "upstream_tag": "v2.7.0",
-  "upstream_commit": "49148694a883212f597255b7a197e8794e6908b0",
-  "source_commit": "604a94e28e7bebef8a63a433fa1b9480636ad665"
+  "upstream_tag": "v2.8.0",
+  "upstream_commit": "8a75ee32c0dbe64e1172174682c547ba483f0a77",
+  "source_commit": "3f5f8156100fbf5099ab6cf7334baf1b55e33e96"
 }

@@ -23,13 +23,14 @@ val managedDeviceBypassPatch = patch(
         val policyFlow = managerClass.methods.firstOrNull {
             it.name == "b" && it.returnType == "Lio/reactivex/Flowable;" && it.parameterTypes.isEmpty()
         } ?: throw PatchException("$PATCH: TunnelEnablePolicyManager.b() not found")
-        // Emit a constant TRUE Flowable so the policy gate always allows enabling the tunnel.
+        // Bypass the terms-acceptance filter, but keep the real always-on setting.
+        // Returning constant TRUE here disables the launch switch whenever the
+        // VPN is connected, so the user cannot turn the tunnel off.
         policyFlow.addInstructions(
             0,
             """
-                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                invoke-static {v0}, Lio/reactivex/Flowable;->q(Ljava/lang/Object;)Lio/reactivex/internal/operators/flowable/FlowableJust;
-                move-result-object v0
+                iget-object v0, p0, Lcom/cloudflare/app/domain/emm/TunnelEnablePolicyManager;->b:Lcom/cloudflare/app/domain/emm/AppConfigurationStore;
+                iget-object v0, v0, Lcom/cloudflare/app/domain/emm/AppConfigurationStore;->b:Lio/reactivex/processors/BehaviorProcessor;
                 return-object v0
             """.trimIndent(),
         )

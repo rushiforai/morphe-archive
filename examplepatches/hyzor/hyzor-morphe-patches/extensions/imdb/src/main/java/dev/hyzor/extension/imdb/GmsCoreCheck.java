@@ -21,20 +21,24 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * Used by the GmsCore support patch. Signing in with Google goes through MicroG-RE,
+ * Used by the GmsCore support patch. Signing in with Google goes through Morphe MicroG,
  * so tell the user when it is missing.
  */
 @SuppressWarnings("unused")
 public final class GmsCoreCheck {
     private static final String TAG = "GmsCoreCheck";
-    private static final String GMS_CORE_PACKAGE = "app.revanced.android.gms";
-    /** SHA-256 of the official MicroG-RE signing certificate. */
+    private static final String GMS_CORE_PACKAGE = "app.morphe.android.gms";
+    /** SHA-256 of the official Morphe MicroG signing certificate. */
     private static final String GMS_CORE_SIGNATURE_SHA256 =
             "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7";
     private static final String PREFERENCES = "hyzor_imdb_gmscore";
-    private static final String TOLD = "told_missing";
+    /**
+     * Named after the package: builds for MicroG-RE 7 used "told_missing", and a value left by one
+     * must not hide the message about the new package.
+     */
+    private static final String TOLD = "told_missing_" + GMS_CORE_PACKAGE;
     private static final String MESSAGE =
-            "Install MicroG-RE to sign in to IMDb with Google and get notifications.";
+            "Install Morphe MicroG 8 to sign in to IMDb with Google and get notifications.";
 
     private GmsCoreCheck() {
     }
@@ -50,7 +54,7 @@ public final class GmsCoreCheck {
                 if (preferences.getBoolean(TOLD, false)) preferences.edit().remove(TOLD).apply();
                 return;
             }
-            // Already warned while MicroG-RE was missing: stay quiet.
+            // Already warned while Morphe MicroG was missing: stay quiet.
             if (preferences.getBoolean(TOLD, false)) return;
 
             if (!(app instanceof Application)) {
@@ -98,11 +102,11 @@ public final class GmsCoreCheck {
             });
         } catch (Throwable error) {
             // Never break the app start; log instead of swallowing silently.
-            Log.w(TAG, "MicroG-RE check failed", error);
+            Log.w(TAG, "Morphe MicroG check failed", error);
         }
     }
 
-    /** Present only when the package uses the official MicroG-RE signing certificate. */
+    /** Present only when the package uses the official Morphe MicroG signing certificate. */
     @SuppressWarnings("deprecation")
     private static boolean isInstalled(Context app) {
         try {

@@ -43,6 +43,7 @@ private val REMOVED_PERMISSIONS = setOf(
     "android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE",
     "android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS",
     "android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS",
+    "com.google.android.apps.miphone.astrea.permission.RECEIVE_CONVERSATION_ID",
 )
 
 @Suppress("unused")
@@ -202,6 +203,8 @@ val packageRenamePatch = resourcePatch(
             val application = doc.elements().single { it.tagName == "application" }
             application.setAndroidAttr("label", appName.value!!)
         }
+        // Android's list of spell checkers shows only this name, for the stock Gboard's too.
+        replaceTexts(mapOf("Gboard spell checker" to "${appName.value} spell checker"))
 
         // Preference / settings XML intents that target the app by package.
         val res = get("res", false)

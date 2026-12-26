@@ -21,7 +21,6 @@ import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.chat.MessageMenuRegistry;
 import app.zaxor.extension.zalo.passcode.BiometricLock;
-import app.zaxor.extension.zalo.settings.Wave901;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.voice.ZaloVoiceDspStudio;
 import java.io.File;
@@ -42,7 +41,7 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
     private java.util.function.BiPredicate<File, Integer> send;
 
     public static boolean canEditRecording(Activity a, String chat) {
-        return Wave901.installed("voice-note-dsp") && ZaloVoiceDspStudio.isEnabled(a)
+        return ZaloVoiceDspStudio.isEnabled(a)
                 && allowed(a, ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP), chat);
     }
 
@@ -57,9 +56,14 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
     }
 
     static boolean available(Context c, Object message, Object session) {
-        return c != null && Wave901.installed("voice-note-dsp") && MessageMenuRegistry.isVoiceNotePatchApplied()
+        return c != null && MessageMenuRegistry.isVoiceNotePatchApplied()
             && ZaloVoiceDspStudio.isEnabled(c) && VoiceNoteTools.isVoiceMessage(message)
-            && allowed(c, ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP), MessageMenuRegistry.extractConvId(message, session));
+            && allowed(c, ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP), editorChat(message, session));
+    }
+
+    private static String editorChat(Object message, Object session) {
+        return MessageMenuRegistry.isScopedDispatcherApplied() ? MessageMenuRegistry.extractSessionConvId(session)
+            : MessageMenuRegistry.extractConvId(message, session);
     }
 
     private static boolean allowed(Context c, String account, String chat) {
@@ -70,7 +74,7 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
     static void open(Context c, Object message, Object session, Executor worker) {
         Activity a = ZaloEnv.resumedActivity(c);
         if (a == null || ZaloEnv.topActivity(c) != a) return;
-        VoiceCopyEditor editor = new VoiceCopyEditor(a, MessageMenuRegistry.extractConvId(message, session), worker);
+        VoiceCopyEditor editor = new VoiceCopyEditor(a, editorChat(message, session), worker);
         if (editor.current()) editor.load(MessageMenuRegistry.extractLocalMediaPath(message));
     }
 
@@ -93,8 +97,13 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
 
     private String t(String en, String vi) { return AuroraI18n.selectEnViOrTr(lang, en, vi); }
     private boolean current() {
-        return !closed && (recipient == null || recipient.getAsBoolean()) && a == ZaloEnv.resumedActivity(a) && ZaloVoiceDspStudio.isEnabled(a)
-            && allowed(a, account, chat) && account.equals(ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP));
+        return !closed && (recipient == null || recipient.getAsBoolean()) && exportAllowed(a);
+    }
+    private boolean exportAllowed(Context context) {
+        return a == ZaloEnv.resumedActivity(a) && a.getWindow() != null
+            && (a.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) == 0
+            && ZaloVoiceDspStudio.isEnabled(context) && allowed(context, account, chat)
+            && account.equals(ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP));
     }
     private TextView text(String value) {
         TextView view = new TextView(a);
@@ -133,7 +142,7 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
                             && old.lastModified() < System.currentTimeMillis() - 86400000L) old.delete();
                 }
                 File src = VoiceNoteTools.resolveSafeVoiceFile(a, path);
-                if (closed || src == null) { a.runOnUiThread(this::fail); return; }
+                if (closed || !exportAllowed(a) || src == null) { a.runOnUiThread(this::fail); return; }
                 long size = src.length(), modified = src.lastModified();
                 byte[] pcm = VoiceTranscriptTool.decodeFileTo16kMonoPcm(src);
                 if (size != src.length() || modified != src.lastModified() || pcm.length < 3200) {
@@ -183,7 +192,8 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
                 try {
                     if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException();
                     output = File.createTempFile("clip-", ".m4a", dir);
-                    VoiceCopyCodec.encode(VoiceCopyCodec.trim(pcm, from, to, g == 0 ? 0 : 99 + g, db == 0 ? 0 : -19 - db), output, () -> closed);
+                    VoiceCopyCodec.encode(VoiceCopyCodec.trim(pcm, from, to, g == 0 ? 0 : 99 + g, db == 0 ? 0 : -19 - db),
+                        output, () -> closed || !exportAllowed(a));
                     File ready = output;
                     a.runOnUiThread(() -> { if (current()) review(ready, pcm, dir); else { ready.delete(); close(); } });
                 } catch (Exception e) {
@@ -234,8 +244,7 @@ public final class VoiceCopyEditor implements Application.ActivityLifecycleCallb
                     worker.execute(() -> {
                         boolean saved;
                         try {
-                            saved = account.equals(ZaloEnv.currentAccount(Patch.VOICE_NOTE_DSP)) && allowed(app, account, chat)
-                                && ZaloVoiceDspStudio.isEnabled(app) && VoiceNoteTools.copyToPublicMusic(app, file,
+                            saved = exportAllowed(app) && VoiceNoteTools.copyToPublicMusic(app, file,
                                     "ZaloVoice_" + java.util.UUID.randomUUID() + ".m4a", "audio/mp4");
                         } finally { file.delete(); }
                         a.runOnUiThread(() -> Toast.makeText(app, saved ? t("Copy saved", "Đã lưu bản sao")

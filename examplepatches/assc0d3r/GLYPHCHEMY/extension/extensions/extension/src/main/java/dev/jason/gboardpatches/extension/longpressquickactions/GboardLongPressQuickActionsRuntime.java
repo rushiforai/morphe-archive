@@ -7,6 +7,9 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
+import dev.jason.gboardpatches.extension.editing.EditGuardRuntime;
+import dev.jason.gboardpatches.extension.typing.GboardTypingRuntime;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardScriptUndoStack;
 import dev.jason.gboardpatches.extension.customsettings.CustomSettingsHelper;
 
 import java.lang.ref.WeakReference;
@@ -18,6 +21,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class GboardLongPressQuickActionsRuntime {
     private static final String TAG = "GboardPatches";
     private static final String LOG_PREFIX = "[gboard-long-press-quick-actions-18.5.4] ";
+
+    private static final ThreadLocal<Boolean> DISPATCHING_NATIVE_ACTION =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private static final Map<ClassLoader,
             WeakReference<GboardLongPressQuickActionsReflectionHandles>>
@@ -126,7 +132,9 @@ public final class GboardLongPressQuickActionsRuntime {
     public static boolean maybeHandleInputEvent(
             InputMethodService service,
             Object event) {
-        if (service == null || event == null) {
+        if (service == null || event == null
+                || GboardGlobeDragRuntime.isDispatchingNativeAction()
+                || Boolean.TRUE.equals(DISPATCHING_NATIVE_ACTION.get())) {
             return false;
         }
         if (GboardGlobeDragRuntime.maybeHandleInputEvent(service, event)) {
@@ -140,6 +148,9 @@ public final class GboardLongPressQuickActionsRuntime {
             int keyId = handles.extractKeyId(metadata);
             String pressText = handles.extractPressText(metadata);
             int selectedCode = handles.extractSelectedEventCode(event);
+            if (GboardTypingRuntime.beforeInputEvent(service, actionTypeName, selectedCode)) {
+                return true;
+            }
             boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();
             boolean quickActionEvent = GboardLongPressQuickActionsPolicy
                     .isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode);
@@ -149,6 +160,30 @@ public final class GboardLongPressQuickActionsRuntime {
             }
             if (!enabled) {
                 return false;
+            }
+            GboardEditingShortcutPolicy.Shortcut nativeShortcut =
+                    GboardLongPressQuickActionsPolicy.nativeUndoRedoShortcut(selectedCode);
+            if (nativeShortcut != null && quickActionEvent) {
+                if (nativeShortcut == GboardEditingShortcutPolicy.Shortcut.UNDO
+                        && EditGuardRuntime.tryRestoreWholeCut(
+                                service.getCurrentInputConnection(),
+                                service.getCurrentInputEditorInfo())) {
+                    logInfo(ACTION_LOG_COUNT, 30, "restored whole-field cut");
+                    return true;
+                }
+                if (maybeHandleScriptUndoRedo(service, nativeShortcut)) {
+                    return true;
+                }
+                if (dispatchNativeUndoRedo(service, selectedCode, handles)) {
+                    logInfo(ACTION_LOG_COUNT, 30,
+                            "dispatched native " + nativeShortcut.debugName);
+                    return true;
+                }
+                return dispatchShortcutHelperAction(
+                        service,
+                        nativeShortcut.ordinal,
+                        GboardLongPressQuickActionsRuntimeSettings
+                                .isSelectAllWhenUnselectedEnabled());
             }
             Integer routeCode =
                     GboardLongPressQuickActionsPolicy.routeCodeFor(
@@ -162,6 +197,49 @@ public final class GboardLongPressQuickActionsRuntime {
         } catch (Throwable throwable) {
             logError("input event handling failed", throwable);
             return false;
+        }
+    }
+
+    static boolean maybeHandleScriptUndoRedo(
+            InputMethodService service,
+            GboardEditingShortcutPolicy.Shortcut shortcut) {
+        try {
+            if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO
+                    && GboardScriptUndoStack.tryUndo(service)) {
+                logInfo(ACTION_LOG_COUNT, 30, "applied script undo");
+                return true;
+            }
+            if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO
+                    && GboardScriptUndoStack.tryRedo(service)) {
+                logInfo(ACTION_LOG_COUNT, 30, "applied script redo");
+                return true;
+            }
+        } catch (Throwable throwable) {
+            logError("script undo/redo failed", throwable);
+        }
+        return false;
+    }
+
+    private static boolean dispatchNativeUndoRedo(
+            InputMethodService service,
+            int actionCode,
+            GboardLongPressQuickActionsReflectionHandles handles) {
+        if (service == null || handles == null || actionCode == 0) {
+            return false;
+        }
+        boolean previous = Boolean.TRUE.equals(DISPATCHING_NATIVE_ACTION.get());
+        if (!previous) {
+            DISPATCHING_NATIVE_ACTION.set(Boolean.TRUE);
+        }
+        try {
+            return handles.dispatchNativeKeyEvent(service, actionCode);
+        } catch (Throwable throwable) {
+            logError("native undo/redo dispatch failed", throwable);
+            return false;
+        } finally {
+            if (!previous) {
+                DISPATCHING_NATIVE_ACTION.remove();
+            }
         }
     }
 

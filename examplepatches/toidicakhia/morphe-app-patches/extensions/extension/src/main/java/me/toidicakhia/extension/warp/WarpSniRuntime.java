@@ -33,6 +33,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -172,7 +173,10 @@ public final class WarpSniRuntime {
         if (value == null) {
             return null;
         }
-        String host = value.trim().toLowerCase();
+        // Locale.ROOT: the default locale turns 'I' into a dotless 'i' in
+        // Turkish, which would reject valid hostnames such as
+        // IMAGEDELIVERY.NET and diverge from the patcher-side validation.
+        String host = value.trim().toLowerCase(Locale.ROOT);
         if (host.isEmpty() || host.length() > MAX_SNI_BYTES) {
             return null;
         }
@@ -201,13 +205,32 @@ public final class WarpSniRuntime {
         return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    public static String getCustomHostname(Context context) {
+        return getCustomHostname(prefs(context));
+    }
+
+    static String getCustomHostname(SharedPreferences prefs) {
+        if (prefs == null) {
+            return null;
+        }
+        return normalizeHostname(prefs.getString(KEY_SNI, ""));
+    }
+
     public static String getConfiguredHostname(Context context) {
-        String stored = prefs(context).getString(KEY_SNI, "");
-        String normalized = normalizeHostname(stored);
-        if (normalized != null) {
-            return normalized;
+        String custom = getCustomHostname(context);
+        if (custom != null) {
+            return custom;
         }
         return getBuildDefaultHostname(context);
+    }
+
+    static String getConfiguredHostname(SharedPreferences prefs, String buildDefaultHostname) {
+        String custom = getCustomHostname(prefs);
+        if (custom != null) {
+            return custom;
+        }
+        String buildDefault = normalizeHostname(buildDefaultHostname);
+        return buildDefault != null ? buildDefault : FALLBACK_DEFAULT_SNI;
     }
 
     public static String getBuildDefaultHostname(Context context) {
@@ -216,22 +239,33 @@ public final class WarpSniRuntime {
             return cached;
         }
         String detected = detectBuildDefaultFromApk(context);
-        if (detected != null) {
-            buildDefaultHostname = detected;
-            return detected;
-        }
-        return FALLBACK_DEFAULT_SNI;
+        // Cache the fallback too: detection reads the APK and runs on the
+        // settings UI thread, so a failure must not repeat it on every
+        // row attach and dialog open.
+        String resolved = detected != null ? detected : FALLBACK_DEFAULT_SNI;
+        buildDefaultHostname = resolved;
+        return resolved;
     }
 
     public static void saveCustomHostname(Context context, String hostname) {
-        SharedPreferences.Editor editor = prefs(context).edit();
+        saveCustomHostname(prefs(context), hostname);
+    }
+
+    static void saveCustomHostname(SharedPreferences prefs, String hostname) {
+        if (prefs == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit();
         String normalized = normalizeHostname(hostname);
         if (normalized == null) {
             editor.remove(KEY_SNI);
         } else {
             editor.putString(KEY_SNI, normalized);
         }
-        editor.apply();
+        // commit() rather than apply(): Save & restart kills the process
+        // right away, and an async apply() write can be lost if the process
+        // dies before the flush.
+        editor.commit();
     }
 
     private static AbiSpec currentAbiSpec() {

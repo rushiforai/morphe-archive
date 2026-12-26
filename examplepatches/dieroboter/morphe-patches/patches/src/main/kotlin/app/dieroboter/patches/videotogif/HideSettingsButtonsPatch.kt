@@ -6,6 +6,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -42,44 +45,45 @@ private val HIDDEN_SETTINGS_KEYS = setOf(
  */
 private val hideSettingsButtonsResourcePatch = resourcePatch {
     execute {
+        // Validate both documents before mutating either, so a failed
+        // anchor in one cannot leave the other already written back.
         document("res/xml/ph_settings.xml").use { document ->
             val elements = document.getElementsByTagName("*")
-            val hidden = mutableSetOf<String>()
-            for (i in 0 until elements.length) {
-                val element = elements.item(i) as Element
-                val key = element.getAttribute("app:key")
-                    .ifEmpty { element.getAttribute("android:key") }
-                if (key in HIDDEN_SETTINGS_KEYS) {
-                    element.setAttribute("app:isPreferenceVisible", "false")
-                    hidden += key
+            val rows = (0 until elements.length)
+                .map { elements.item(it) as Element }
+                .map {
+                    it to it.getAttribute("app:key")
+                        .ifEmpty { it.getAttribute("android:key") }
                 }
-            }
-            val missing = HIDDEN_SETTINGS_KEYS - hidden
+                .filter { (_, key) -> key in HIDDEN_SETTINGS_KEYS }
+            val missing = HIDDEN_SETTINGS_KEYS - rows.map { it.second }.toSet()
             if (missing.isNotEmpty()) {
                 throw PatchException("Settings rows not found in ph_settings.xml: $missing")
             }
-        }
-
-        document("res/layout/activity_home.xml").use { document ->
-            val views = document.getElementsByTagName(
-                "androidx.recyclerview.widget.RecyclerView"
-            )
-            var resized = false
-            for (i in 0 until views.length) {
-                val element = views.item(i) as Element
-                if (element.getAttribute("android:id") == "@id/home_tool") {
-                    if (element.getAttribute("app:spanCount") != "3") {
-                        throw PatchException(
-                            "Unexpected home_tool spanCount in activity_home.xml: " +
-                                element.getAttribute("app:spanCount")
-                        )
-                    }
-                    element.setAttribute("app:spanCount", "2")
-                    resized = true
+            document("res/layout/activity_home.xml").use { homeDocument ->
+                val views = homeDocument.getElementsByTagName(
+                    "androidx.recyclerview.widget.RecyclerView"
+                )
+                val homeTools = (0 until views.length)
+                    .map { views.item(it) as Element }
+                    .filter { it.getAttribute("android:id") == "@id/home_tool" }
+                if (homeTools.size != 1) {
+                    throw PatchException(
+                        "Expected exactly one home_tool RecyclerView in " +
+                            "activity_home.xml, found ${homeTools.size}"
+                    )
                 }
-            }
-            if (!resized) {
-                throw PatchException("home_tool RecyclerView not found in activity_home.xml")
+                val homeTool = homeTools.single()
+                if (homeTool.getAttribute("app:spanCount") != "3") {
+                    throw PatchException(
+                        "Unexpected home_tool spanCount in activity_home.xml: " +
+                            homeTool.getAttribute("app:spanCount")
+                    )
+                }
+                rows.forEach { (element, _) ->
+                    element.setAttribute("app:isPreferenceVisible", "false")
+                }
+                homeTool.setAttribute("app:spanCount", "2")
             }
         }
     }
@@ -122,13 +126,18 @@ val hideSettingsButtonsPatch = bytecodePatch(
         val method = HomeToolsFingerprint.method
         val instructions = method.implementation!!.instructions
 
-        val arrayIndex = instructions.indexOfFirst { instruction ->
+        val arrayIndices = instructions.indices.filter { index ->
+            val instruction = instructions[index]
             instruction.opcode == Opcode.FILLED_NEW_ARRAY &&
                 (instruction as? ReferenceInstruction)?.reference?.toString() == "[LL4/j\$b;"
         }
-        if (arrayIndex < 0) {
-            throw PatchException("Home tools array not found in HomeFactory.a()")
+        if (arrayIndices.size != 1) {
+            throw PatchException(
+                "Expected exactly 1 home tools array in HomeFactory.a(), " +
+                    "found ${arrayIndices.size}"
+            )
         }
+        val arrayIndex = arrayIndices.single()
         val arrayInstruction = instructions[arrayIndex] as Instruction35c
         if (arrayInstruction.registerCount != 3) {
             throw PatchException(
@@ -152,15 +161,60 @@ val hideSettingsButtonsPatch = bytecodePatch(
                 (instruction.opcode.setsWideRegister() && regA != null &&
                     regA + 1 == arrayInstruction.registerC)
         }
-        val rateRef = rateLoad?.let {
-            if (instructions[it].opcode == Opcode.SGET_OBJECT) {
-                (instructions[it] as? ReferenceInstruction)?.reference?.toString()
-            } else {
-                null
-            }
+        val loadIndex = rateLoad
+            ?: throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
+        val rateRef = if (instructions[loadIndex].opcode == Opcode.SGET_OBJECT) {
+            (instructions[loadIndex] as? ReferenceInstruction)?.reference?.toString()
+        } else {
+            null
         }
         if (rateRef != "LL4/j\$b;->HOME_TOOL_RATE:LL4/j\$b;") {
             throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
+        }
+
+        // The backward scan is linear; it is only sound if no control
+        // flow reaches the array without passing the load. Edges from
+        // inside the span (stock's premium check between the loads)
+        // still executed the load, and registerC is never written
+        // inside the span, so only edges from outside the span
+        // landing in it are unsound: from before the load, or
+        // backward from after the array where registerC may have
+        // been overwritten. Likewise handlers for try blocks that
+        // start at or before the load (the load itself can throw)
+        // or extend past the array. Switch edges are resolved from
+        // the switch instruction itself (payloads live elsewhere),
+        // and fill-array-data points at a payload, not a branch.
+        val branchEdges = mutableListOf<Pair<Int, Int>>()
+        instructions.forEachIndexed { i, insn ->
+            if (insn is BuilderOffsetInstruction) {
+                when (val targetInsn = insn.target.location.instruction) {
+                    is BuilderSwitchPayload -> targetInsn.switchElements.forEach {
+                        branchEdges += i to it.target.location.index
+                    }
+                    else -> if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchEdges += i to insn.target.location.index
+                    }
+                }
+            }
+        }
+        val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
+            val block = tryBlock as? BuilderTryBlock
+                ?: throw PatchException("Unexpected try block type in HomeFactory.a()")
+            (block.start.location.index <= loadIndex ||
+                block.end.location.index > arrayIndex + 1) &&
+                block.exceptionHandlers.any { handler ->
+                    handler.handler.location.index in loadIndex + 1..arrayIndex
+                }
+        }
+        if (handlerMerges || branchEdges.any { (from, target) ->
+                from !in loadIndex + 1..arrayIndex &&
+                    target in loadIndex + 1..arrayIndex
+            }
+        ) {
+            throw PatchException(
+                "Control flow merges between the HOME_TOOL_RATE load " +
+                    "and the home tools array in HomeFactory.a()"
+            )
         }
 
         method.replaceInstruction(

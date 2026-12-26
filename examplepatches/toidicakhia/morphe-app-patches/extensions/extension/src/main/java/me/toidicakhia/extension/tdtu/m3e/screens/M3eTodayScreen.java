@@ -63,6 +63,10 @@ public final class M3eTodayScreen implements M3eScreen {
     private ScrollView scrollView;
     LinearLayout content;
     private View topScrim;
+    private View scheduleHero;
+    private View examBento;
+    private String renderedDate;
+    private final Runnable refreshClock = this::updateClock;
     private int topInsetPx = 0;
     private int bottomClearancePx = 0;
 
@@ -123,7 +127,19 @@ public final class M3eTodayScreen implements M3eScreen {
 
     @Override
     public View buildView() {
-        rootFrame = new FrameLayout(ctx);
+        rootFrame = new FrameLayout(ctx) {
+            @Override
+            protected void onVisibilityChanged(View changedView, int visibility) {
+                super.onVisibilityChanged(changedView, visibility);
+                scheduleClockUpdate(true);
+            }
+
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                super.onWindowVisibilityChanged(visibility);
+                scheduleClockUpdate(true);
+            }
+        };
         rootFrame.setBackgroundColor(scheme.background);
 
         pullRefreshLayout = new M3ePullRefreshLayout(ctx, scheme);
@@ -171,14 +187,15 @@ public final class M3eTodayScreen implements M3eScreen {
         rootFrame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
+                scheduleClockUpdate(false);
             }
 
             @Override
             public void onViewDetachedFromWindow(View v) {
+                rootFrame.removeCallbacks(refreshClock);
                 cancelPendingCallbacksAndAnims();
             }
         });
-
         render();
         loader.loadData(false);
         return rootFrame;
@@ -349,6 +366,9 @@ public final class M3eTodayScreen implements M3eScreen {
             return;
         }
         final int savedY = scrollView != null ? scrollView.getScrollY() : 0;
+        scheduleHero = null;
+        examBento = null;
+        renderedDate = TdtuTodayScheduleEngine.todayIsoDateVietnam();
         content.removeAllViews();
         List<View> staggerTargets = new ArrayList<>();
 
@@ -404,7 +424,7 @@ public final class M3eTodayScreen implements M3eScreen {
             twoCol.setGravity(Gravity.TOP);
 
             LinearLayout leftCol = M3eComponents.col(ctx);
-            View heroCard = heroCards.buildScheduleHeroCard();
+            View heroCard = scheduleHero = heroCards.buildScheduleHeroCard();
             leftCol.addView(heroCard, M3eComponents.matchWrap());
             staggerTargets.add(heroCard);
 
@@ -434,7 +454,7 @@ public final class M3eTodayScreen implements M3eScreen {
             twoCol.addView(leftCol, leftLp);
 
             LinearLayout rightCol = M3eComponents.col(ctx);
-            View bentoRow = heroCards.buildAsymmetricBentoRow();
+            View bentoRow = examBento = heroCards.buildAsymmetricBentoRow();
             rightCol.addView(bentoRow, M3eComponents.matchWrap());
             staggerTargets.add(bentoRow);
 
@@ -458,14 +478,14 @@ public final class M3eTodayScreen implements M3eScreen {
             }
         } else {
             // 2. Hero Live/Next Schedule Card (32dp radius)
-            View heroCard = heroCards.buildScheduleHeroCard();
+            View heroCard = scheduleHero = heroCards.buildScheduleHeroCard();
             content.addView(heroCard, M3eComponents.matchWrap());
             staggerTargets.add(heroCard);
 
             content.addView(M3eComponents.spacer(ctx, 14));
 
             // 3. Asymmetric 58% / 42% Bento Row (Exam Countdown + DRL Score Medallion)
-            View bentoRow = heroCards.buildAsymmetricBentoRow();
+            View bentoRow = examBento = heroCards.buildAsymmetricBentoRow();
             content.addView(bentoRow, M3eComponents.matchWrap());
             staggerTargets.add(bentoRow);
 
@@ -524,6 +544,46 @@ public final class M3eTodayScreen implements M3eScreen {
             };
             scrollView.post(pendingScrollRunnable);
         }
+        scheduleClockUpdate(false);
+    }
+
+    private void scheduleClockUpdate(boolean immediately) {
+        if (rootFrame == null) {
+            return;
+        }
+        rootFrame.removeCallbacks(refreshClock);
+        if (rootFrame.isAttachedToWindow() && rootFrame.isShown()
+                && rootFrame.getWindowVisibility() == View.VISIBLE) {
+            rootFrame.postDelayed(refreshClock, immediately ? 0L : 60_000L - System.currentTimeMillis() % 60_000L);
+        }
+    }
+
+    private void updateClock() {
+        if (!TdtuTodayScheduleEngine.todayIsoDateVietnam().equals(renderedDate)) {
+            render();
+            return;
+        }
+        if (scheduleHero != null && heroCards.scheduleChangesToday) {
+            scheduleHero = replaceCard(scheduleHero, heroCards.buildScheduleHeroCard());
+        }
+        if (examBento != null && heroCards.examChangesToday) {
+            View oldExam = ((LinearLayout) examBento).getChildAt(0);
+            replaceCard(oldExam, heroCards.buildExamBentoCard());
+        }
+        scheduleClockUpdate(false);
+    }
+
+    private static View replaceCard(View old, View next) {
+        ViewGroup parent = (ViewGroup) old.getParent();
+        int index = parent.indexOfChild(old);
+        ViewGroup.LayoutParams params = old.getLayoutParams();
+        boolean focused = old.hasFocus();
+        parent.removeViewAt(index);
+        parent.addView(next, index, params);
+        if (focused) {
+            next.requestFocus();
+        }
+        return next;
     }
 
     // -------------------------------------------------------------------------

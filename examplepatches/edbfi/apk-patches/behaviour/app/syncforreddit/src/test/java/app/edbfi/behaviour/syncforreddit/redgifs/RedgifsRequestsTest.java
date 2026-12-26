@@ -139,8 +139,8 @@ public class RedgifsRequestsTest {
         }
 
         @Override
-        public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+        public Http.Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+                int maxBytes) throws IOException {
             sent.add(url);
             Object next = replies.remove();
             if (next instanceof IOException) throw (IOException) next;

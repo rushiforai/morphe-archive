@@ -121,6 +121,10 @@ public final class ZaxorLog {
             store = created;
             replayEarly(created);
             CrashCapture.ensureInstalled();
+            if (context instanceof Application && mainProcess) {
+                app.zaxor.extension.zalo.privacy.UnfriendDetector.register((Application) context);
+                app.zaxor.extension.zalo.navigation.ScreenTweaks.register((Application) context);
+            }
             if (context instanceof Application) {
                 ((Application) context).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                     @Override public void onActivityCreated(Activity activity, Bundle state) { CrashCapture.ensureInstalled(); }

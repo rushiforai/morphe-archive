@@ -171,10 +171,10 @@ final class AnimatedCover {
 
         // Song mode and expanded only; in video mode the thumbnail is hidden.
         int[] at = new int[2];
-        page.getLocationOnScreen(at);
+        page.getLocationInWindow(at);
         boolean wanted = anchor.isShown() && anchor.getAlpha() > 0.5f && at[1] < decor.getHeight() / 2;
 
-        long now = System.currentTimeMillis();
+        long now = android.os.SystemClock.elapsedRealtime();
         if (wanted != lastWanted) {
             lastWanted = wanted;
             View a = shown(page, artistId);
@@ -411,18 +411,6 @@ final class AnimatedCover {
         return v;
     }
 
-    private static View shownWithId(View v, int id) {
-        if (v.getId() == id && v.isShown()) return v;
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View f = shownWithId(g.getChildAt(i), id);
-                if (f != null) return f;
-            }
-        }
-        return null;
-    }
-
     private static final java.util.concurrent.ExecutorService aheadWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final java.util.Set<String> aheadAsked = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
@@ -491,10 +479,7 @@ final class AnimatedCover {
         final boolean tall = FullArt.on();
         Properties p = Features.props();
         String fixed = p.getProperty("canvasUrl", "").trim();
-        boolean apple = "1".equals(p.getProperty("canvasApple"));
-        boolean spotify = !"0".equals(p.getProperty("canvasSpotify"));
-        boolean video = spotify && !"0".equals(p.getProperty("canvasVideo")); // both full-screen loops are "Canvas"
-                lookupStart = System.currentTimeMillis();
+        lookupStart = System.currentTimeMillis();
         Log.i(TAG, "canvas: song '" + title + "' by '" + artist + "'");
         new Thread(() -> {
             // skipping through songs: only look up the one that stays for a moment
@@ -528,12 +513,12 @@ final class AnimatedCover {
                 if (vid != null) saved = savedClip(vid, p, CanvasChoices.get(vid));
             }
             if (saved != null && !saved.isEmpty()) {
-                // saved lookup: a miss for 24 h, or the clip file (also offline)
-                Log.i(TAG, "canvas: saved lookup: " + (saved.isEmpty() ? "no clip" : "clip " + new java.io.File(saved).getName()));
+                // the clip's file (also offline)
+                Log.i(TAG, "canvas: saved lookup: clip " + new java.io.File(saved).getName());
                 // this song's names for the canvas menu (CanvasSongMenu.now), as the online lookup sets them
                 if (forKey.equals(key)) current = new String[]{title, artist, vid};
                 final String clip = saved;
-                if (!clip.isEmpty()) main.post(() -> {
+                main.post(() -> {
                     if (forKey.equals(key)) play(clip);
                 });
                 return;
@@ -657,11 +642,10 @@ final class AnimatedCover {
 
     /** The music video's loop (canvas.md §5-7). True: stop here (it plays, or the song moved on). */
     private static boolean lookVideo(Look l) {
-        String title = l.title, artist = l.artist, forKey = l.forKey, vid = l.vid, songKey = l.songKey, fixed = l.fixed;
+        String title = l.title, artist = l.artist, forKey = l.forKey, vid = l.vid, fixed = l.fixed;
         long songMs = l.songMs;
         int artPx = l.artPx;
-        boolean tall = l.tall, video = true, spotify = true, apple = true;
-        if (fixed.isEmpty() && video && vid != null) {
+        if (fixed.isEmpty() && vid != null) {
             String mvKey = CanvasCache.videoKey(vid) + CanvasSettings.videoKeySuffix(l.p) + l.ch.keySuffix(), saidMv = CanvasCache.lookup(mvKey);
             // a saved clip the cache trim has since deleted is cut again; so is one cut before §15 wrote
             // its .info, or the song's menu could not offer Pick another part and Not this video for it
@@ -697,6 +681,8 @@ final class AnimatedCover {
                     // still this song: a clip cut while the queue moved on is not saved under its id
                     if (!vid.equals(app.ayham.extension.music.automix.Automix.currentIdFor(title))) {
                         Log.i(TAG, "canvas: the queue moved on while cutting: not saved");
+                        if (f != null) for (java.io.File side : VideoCanvas.besides(f)) //noinspection ResultOfMethodCallIgnored
+                            side.delete();
                         if (f != null && !f.delete()) Log.w(TAG, "canvas: could not delete " + f.getName());
                         return true;
                     }
@@ -720,11 +706,9 @@ final class AnimatedCover {
 
     /** Spotify's canvas (§4). True: stop here. */
     private static boolean lookSpotify(Look l) {
-        String title = l.title, artist = l.artist, forKey = l.forKey, vid = l.vid, songKey = l.songKey, fixed = l.fixed;
+        String title = l.title, artist = l.artist, forKey = l.forKey, fixed = l.fixed;
         long songMs = l.songMs;
-        int artPx = l.artPx;
-        boolean tall = l.tall, video = true, spotify = true, apple = true;
-        if (fixed.isEmpty() && spotify) {
+        if (fixed.isEmpty()) {
             String spKey = CanvasCache.spotifyKey(title, artist), had = CanvasCache.lookup(spKey);
             if (had != null && !had.isEmpty() && new java.io.File(had).length() > 0) {
                 Log.i(TAG, "canvas: spotify canvas from cache");
@@ -757,10 +741,10 @@ final class AnimatedCover {
 
     /** Apple's animated cover (§3), or the test link. True: it plays. */
     private static boolean lookApple(Look l) {
-        String title = l.title, artist = l.artist, forKey = l.forKey, vid = l.vid, songKey = l.songKey, fixed = l.fixed;
+        String title = l.title, artist = l.artist, forKey = l.forKey, songKey = l.songKey, fixed = l.fixed;
         long songMs = l.songMs;
         int artPx = l.artPx;
-        boolean tall = l.tall, video = true, spotify = true, apple = true;
+        boolean tall = l.tall;
         if (fixed.isEmpty()) {
             String saidApple = CanvasCache.lookup(songKey);
             final String hadApple = saidApple != null && !saidApple.isEmpty() && !saidApple.contains("://")
@@ -778,7 +762,7 @@ final class AnimatedCover {
         boolean failed = false;
         try {
             if (!fixed.isEmpty()) url = fixed;
-            else if (apple) {
+            else {
                 String[] found = AppleCanvas.find(title, artist, null, songMs, tall);
                 if (found != null) {
                     url = found[0];
@@ -804,7 +788,7 @@ final class AnimatedCover {
             // no file is a failed download, not "no clip": not saved as a miss for 24 h
             if (f == null) failed = true;
         }
-        if (!failed && fixed.isEmpty() && apple && (url == null || !url.contains(".m3u8"))) CanvasCache.put(songKey, url);
+        if (!failed && fixed.isEmpty() && (url == null || !url.contains(".m3u8"))) CanvasCache.put(songKey, url);
         final String found = url;
         Log.i(TAG, "canvas: lookup " + (found == null ? "none" : "hit") + " in "
                 + (System.currentTimeMillis() - lookupStart) + " ms");
@@ -846,7 +830,14 @@ final class AnimatedCover {
             });
             mp.setOnErrorListener((m, what, extra) -> {
                 Log.w(TAG, "canvas: player error " + what + "/" + extra + " for " + playingUrl);
-                if (m == player) stop();
+                java.io.File bad = playingUrl == null || playingUrl.contains("://") ? null : new java.io.File(playingUrl);
+                if (m == player) {
+                    stop();
+                    // a clip in the cache that can't be played: made again next time (a lost media server isn't the file's fault)
+                    if (bad != null && cacheDir != null && bad.getPath().startsWith(cacheDir.getPath()) && what != MediaPlayer.MEDIA_ERROR_SERVER_DIED)
+                        //noinspection ResultOfMethodCallIgnored
+                        bad.delete();
+                }
                 return true;
             });
             mp.setOnPreparedListener(m -> {
@@ -959,7 +950,7 @@ final class AnimatedCover {
         for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) s *= v.getScaleX();
         if (s <= 0) return false;
         int[] at = new int[2];
-        view.getLocationOnScreen(at);
+        view.getLocationInWindow(at);
         float top = FullArt.pageTop();
         float l = (r.left - at[0]) / s, t = (r.top + top - at[1]) / s, w = r.width() / s, h = r.height() / s;
         if (Math.abs(l - fitWas[0]) < 0.5f && Math.abs(t - fitWas[1]) < 0.5f && Math.abs(w - fitWas[2]) < 0.5f

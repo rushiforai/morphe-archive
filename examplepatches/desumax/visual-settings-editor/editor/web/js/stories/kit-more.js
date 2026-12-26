@@ -3,7 +3,7 @@
 import "../demos/more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART, AV, GROUPS, PREF, isHideKey, stockOf, V } from "../core.js";
-import { SWAP_KEY, BTNS, inOrder } from "../btnorder.js";
+import { SWAP_KEY, BTNS, ADDS, inOrder } from "../btnorder.js";
 import { scen, storyKey, part7, device, devScale, scStretch, situation, later, at, fingerTo } from "./kit.js";
 import { inVersion } from "./version.js";
 import { MEMBERS, pageRows, bar7 } from "../demos/more.js";
@@ -34,12 +34,12 @@ function barNow(orderKey, names, size = 8) {
     let html; if (Array.isArray(n)) [n, html] = n;
     else if (/^</.test(n)) return [null, n];
     if (swap && n === was && !html) n = is;
-    const b = btns.find(x => x[2] === n), s = n === "you" && nav ? "morphe_hide_you_button" : b ? b[3] : !nav && BAR_FIXED[n] && "morphe_" + BAR_FIXED[n];
+    const b = btns.find(x => x[2] === n), s = b ? b[3] : !nav && BAR_FIXED[n] && "morphe_" + BAR_FIXED[n];
     return [b ? b[0] : null, s && isHideKey(s) ? part7(short(s), html || ico7(n, size)) : html || ico7(n, size)];
   });
   const named = names.map(n => (Array.isArray(n) ? n[0] : n));
   if (nav || named.includes("bell")) {
-    const add = btns.filter(b => /^morphe_show_/.test(b[3] || "") && b[3] !== own && PREF[b[3]] && inVersion(b[3]) && V(b[3]) && !named.includes(b[2]))
+    const add = btns.filter(b => ADDS.test(b[3] || "") && b[3] !== own && PREF[b[3]] && inVersion(b[3]) && V(b[3]) && !named.includes(b[2]))
       .map(b => [b[0], part7(short(b[3]), ico7(b[2], size))]);
     parts.splice(nav ? Math.max(parts.length - 1, 0) : parts.length, 0, ...add);
   }

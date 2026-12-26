@@ -53,6 +53,10 @@ public final class ThumbnailQueuePatch {
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
     private static final int VIDEO_ID_LENGTH = 11;
     static final int BINDING_LENGTH = 3 + VIDEO_ID_LENGTH * 3;
+    /** First digit of a binding: the queue of the card's button, or that the card has no queue button. */
+    private static final int QUEUE_RVX = 0;
+    private static final int QUEUE_STOCK = 1;
+    private static final int QUEUE_NONE = 2;
     private static final String CLASSIC = "video_lockup_with_attachment.e";
     private static final String CLASSIC_WITHOUT_ATTACHMENT = "video_lockup.e";
     private static final String LOCKUP = "lockup.e";
@@ -88,6 +92,14 @@ public final class ThumbnailQueuePatch {
 
     public static boolean isEnabled() {
         return isPatchIncluded() && Settings.QUEUE_THUMBNAIL_BUTTON.get();
+    }
+
+    /**
+     * @return If the app draws the feed cards itself, as since 21.49. Such a card has no view of its own
+     *         with texts to find its video by, so its video is read from its model, see {@link #nativeModel}.
+     */
+    private static boolean drawsNativeCards() {
+        return false; // Modified during patching.
     }
 
     /** Marks the final stock or converted layout without touching commands, badges or action rows. */
@@ -147,8 +159,8 @@ public final class ThumbnailQueuePatch {
                 var thumb = data.getVideoData().getThumbnail();
                 if (data.getCompact() || data.getHorizontal() || thumb.getIsPlaylist() || thumb.getIsMix()) return null;
                 label = data.getAccessibilityText();
-                Binding binding = binding(label);
-                id = binding == null ? classicVideoId(data) : binding.videoId();
+                String bound = boundVideoId(label);
+                id = bound == null ? classicVideoId(data) : bound;
             } else if (model.hasLockupModel()) {
                 var video = model.getLockupModel().getViewModel().getLockupViewModel();
                 if (video.getContentType() != VIDEO_CONTENT_TYPE) return null;
@@ -175,10 +187,16 @@ public final class ThumbnailQueuePatch {
         var classic = model.getVideoWithContextModel();
         var data = classic.getData();
         var thumbnail = data.getVideoData().getThumbnail();
-        if (data.getCompact() || data.getHorizontal() || thumbnail.getIsPlaylist() || thumbnail.getIsMix()
-                || data.getCollectionStack() != 0 || thumbnail.getImage().isEmpty()
+        if (data.getCompact() || data.getHorizontal() || thumbnail.getIsPlaylist() || thumbnail.getIsMix()) {
+            return component;
+        }
+        if (data.getCollectionStack() != 0 || thumbnail.getImage().isEmpty()
                 || (!data.getAttachment().isEmpty() && thumbnail.getBadgeStyle() != LIVE_BADGE_STYLE)
                 || hasNativeQueueButton(thumbnail.getOverlaysList())) {
+            Logger.printDebug(() -> "No queue button on a video: stack " + data.getCollectionStack() + ", image "
+                    + thumbnail.getImage().size() + ", attachment " + data.getAttachment().size() + ", badge "
+                    + thumbnail.getBadgeStyle() + ", own button " + hasNativeQueueButton(thumbnail.getOverlaysList())
+                    + ": " + data.getAccessibilityText());
             return component;
         }
 
@@ -217,25 +235,41 @@ public final class ThumbnailQueuePatch {
                                         accessibility.toBuilder().setLabel(marked))))))).build();
     }
 
-    /** The Classic conversion can lose both the content ID and the direct watch endpoint. */
+    /**
+     * The Classic conversion can lose both the content ID and the direct watch endpoint, so the label keeps
+     * the video. A native card needs it also without a queue button, as every thumbnail action, the glass
+     * badges and the menu opened by a long press are bound to the video of the card.
+     */
     public static String markConvertedClassicLabel(LockupViewModel source, String label) {
-        if (!isEnabled()) {
-            return label;
+        String marked = label;
+        if (isEnabled()) {
+            Queue selected = queue(false);
+            try {
+                marked = markLockupLabel(source, label, selected != Queue.UNAVAILABLE, mayUseStockQueue(selected));
+            } catch (IllegalArgumentException ex) {
+                Logger.printDebug(() -> "Invalid queue menu on a converted card: " + ex.getMessage());
+            }
         }
+        return marked == label && drawsNativeCards() ? markVideoLabel(source, label) : marked;
+    }
 
-        Queue selected = queue(false);
-        try {
-            return markLockupLabel(source, label, selected != Queue.UNAVAILABLE, mayUseStockQueue(selected));
-        } catch (IllegalArgumentException ex) {
-            Logger.printDebug(() -> "Invalid queue menu on a converted card: " + ex.getMessage());
+    /** Binds the label of a video card to its video, without a queue button. */
+    static String markVideoLabel(LockupViewModel video, String label) {
+        String videoId = video.getContentId();
+        if (video.getContentType() != VIDEO_CONTENT_TYPE || video.getContentImage().hasCollectionThumbnailViewModel()
+                || label.isEmpty() || hasBinding(label) || !VIDEO_ID.matcher(videoId).matches()) {
             return label;
         }
+        return boundLabel(label, videoId, QUEUE_NONE);
     }
 
     static String markLockupLabel(LockupViewModel video, String label, boolean queueAvailable, boolean checkStockQueue) {
         var image = video.getContentImage();
-        if (video.getContentType() != VIDEO_CONTENT_TYPE || image.hasCollectionThumbnailViewModel()
-                || image.getThumbnailViewModel().getImage().isEmpty()) {
+        if (video.getContentType() != VIDEO_CONTENT_TYPE || image.hasCollectionThumbnailViewModel()) {
+            return label;
+        }
+        if (image.getThumbnailViewModel().getImage().isEmpty()) {
+            Logger.printDebug(() -> "No queue button on a video without a thumbnail image: " + label);
             return label;
         }
 
@@ -322,8 +356,12 @@ public final class ThumbnailQueuePatch {
     }
 
     static String boundLabel(String label, String videoId, boolean stockQueue) {
+        return boundLabel(label, videoId, stockQueue ? QUEUE_STOCK : QUEUE_RVX);
+    }
+
+    private static String boundLabel(String label, String videoId, int queue) {
         var marked = new StringBuilder(BINDING_LENGTH + label.length()).append(MARKER)
-                .append(MARKER_DIGITS.charAt(stockQueue ? 1 : 0));
+                .append(MARKER_DIGITS.charAt(queue));
         for (int i = 0; i < VIDEO_ID_LENGTH; i++) {
             int digit = VIDEO_ID_ALPHABET.indexOf(videoId.charAt(i));
             marked.append(MARKER_DIGITS.charAt(digit >> 4))
@@ -339,14 +377,21 @@ public final class ThumbnailQueuePatch {
                 && label.charAt(BINDING_LENGTH - 1) == MARKER;
     }
 
+    /** @return The queue button of the card, or null if the card has none. */
     @Nullable
     static Binding binding(@Nullable CharSequence label) {
-        if (!hasBinding(label)) {
+        String videoId = boundVideoId(label);
+        if (videoId == null) {
             return null;
         }
+        int queue = MARKER_DIGITS.indexOf(label.charAt(1));
+        return queue == QUEUE_RVX || queue == QUEUE_STOCK ? new Binding(videoId, queue == QUEUE_STOCK) : null;
+    }
 
-        int stock = MARKER_DIGITS.indexOf(label.charAt(1));
-        if (stock < 0 || stock > 1) {
+    /** @return The video the label of a card is bound to, also of a card without a queue button, or null. */
+    @Nullable
+    static String boundVideoId(@Nullable CharSequence label) {
+        if (!hasBinding(label)) {
             return null;
         }
 
@@ -360,7 +405,7 @@ public final class ThumbnailQueuePatch {
             }
             videoId.append(VIDEO_ID_ALPHABET.charAt((high << 4) | (middle << 2) | low));
         }
-        return new Binding(videoId.toString(), stock == 1);
+        return videoId.toString();
     }
 
     private static Queue queue(boolean stockQueue) {

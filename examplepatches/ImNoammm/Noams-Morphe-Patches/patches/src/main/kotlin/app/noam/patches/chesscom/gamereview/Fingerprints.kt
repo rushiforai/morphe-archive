@@ -45,11 +45,10 @@ internal object GameAnalysisPermissionsGetCanViewCoachCommentaryFingerprint : Fi
     returnType = "Z",
 )
 
-/** GameAnalysisRepositoryImpl's entry point: (config, side, coach, skills, depth, engine, Z) -> Flow. */
+/** GameAnalysisRepositoryImpl's entry point: (config, side, coach, skills, depth, engine, flags...) -> Flow. */
 internal object GameAnalysisRepositoryGetGameAnalysisFingerprint : Fingerprint(
     custom = { method, classDef ->
         classDef.type == "Lcom/chess/gamereview/repository/GameAnalysisRepositoryImpl;" &&
-            method.parameterTypes.size == 7 &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisDepth;") &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisEngine;")
     },
@@ -66,7 +65,7 @@ internal object GameReviewV2V0DFingerprint : Fingerprint(
     },
 )
 
-/** Builds the per-move review item: (AnalyzedPosition, history entry, GameAnalysisPermissions, Z) -> api.d. */
+/** Builds the per-move review item: (AnalyzedPosition, history entry, GameAnalysisPermissions, Z) -> api type. */
 internal object GameReviewV2V0JFingerprint : Fingerprint(
     custom = { method, classDef ->
         classDef.type.startsWith("Lcom/chess/gamereview/v2/") &&
@@ -75,7 +74,7 @@ internal object GameReviewV2V0JFingerprint : Fingerprint(
             method.parameterTypes[1].startsWith("Lcom/chess/chessboard/history/") &&
             method.parameterTypes[2] == "Lcom/chess/entities/GameAnalysisPermissions;" &&
             method.parameterTypes[3] == "Z" &&
-            method.returnType == "Lcom/chess/gamereview/api/d;"
+            method.returnType.startsWith("Lcom/chess/gamereview/api/")
     },
 )
 

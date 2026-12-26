@@ -3,21 +3,20 @@ package app.yoga.patches.microg
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.resourceXml
 import app.yoga.patches.integrity.bypassCertificateChecksPatch
 import app.yoga.patches.shared.Constants.COMPATIBILITY_YOGA
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 private const val GMS_PACKAGE = "com.google.android.gms"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val MICROG_V7_PACKAGE = "app.revanced.android.gms"
+private const val MICROG_V8_PACKAGE = "app.morphe.android.gms"
+private const val MICROG_HELPER_CLASS = "Lapp/morphe/extension/MicroGPkg;"
 private const val ORIGINAL_PACKAGE = "yogaworkout.dailyyoga.go.weightloss.loseweight"
 private const val ORIGINAL_SIGNING_SHA1 = "9AA8C07B6141348EE55F29F370DF7CBFD258B28A"
 
@@ -37,8 +36,9 @@ private val AUTH_ACTIONS = setOf(
 @Suppress("unused")
 val microGLoginPatch = bytecodePatch(
     name = "Google login via MicroG-RE",
-    description = "Routes Google Sign-In to MicroG-RE (app.revanced.android.gms) and spoofs the " +
-        "original package and signing certificate. Requires MicroG-RE installed and signed in.",
+    description = "Routes Google Sign-In to MicroG-RE (supports both the app.revanced.android.gms " +
+        "and app.morphe.android.gms packages) and spoofs the original package and signing " +
+        "certificate. Requires MicroG-RE installed and signed in.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOGA)
@@ -60,9 +60,11 @@ val microGLoginPatch = bytecodePatch(
                     val queries = root.children("queries").firstOrNull()
                         ?: root.insertChild(application.index, "queries") {}
 
-                    if (queries.children("package").none { it.attribute("android:name") == MICROG_PACKAGE }) {
-                        queries.appendChild("package") {
-                            setAttribute("android:name", MICROG_PACKAGE)
+                    for (pkg in listOf(MICROG_V7_PACKAGE, MICROG_V8_PACKAGE)) {
+                        if (queries.children("package").none { it.attribute("android:name") == pkg }) {
+                            queries.appendChild("package") {
+                                setAttribute("android:name", pkg)
+                            }
                         }
                     }
 
@@ -79,12 +81,16 @@ val microGLoginPatch = bytecodePatch(
                         }
                     }
 
-                    upsertMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", ORIGINAL_PACKAGE)
-                    upsertMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", ORIGINAL_SIGNING_SHA1)
+                    for (pkg in listOf(MICROG_V7_PACKAGE, MICROG_V8_PACKAGE)) {
+                        upsertMetaData("$pkg.SPOOFED_PACKAGE_NAME", ORIGINAL_PACKAGE)
+                        upsertMetaData("$pkg.SPOOFED_PACKAGE_SIGNATURE", ORIGINAL_SIGNING_SHA1)
+                    }
                 }
             }
         },
     )
+
+    extendWith("extensions/extension.mpe")
 
     execute {
         // Play Services availability gate rejects non-Google-signed MicroG-RE.
@@ -103,13 +109,20 @@ val microGLoginPatch = bytecodePatch(
                 )
             }
 
-        // Repoint GMS package and auth action strings to MicroG-RE.
+        // Repoint GMS package and auth action strings to the installed MicroG-RE at runtime.
+        // MicroG 7.x uses app.revanced.android.gms, 8.x app.morphe.android.gms, so the
+        // prefix swap happens in MicroGPkg.rewrite() instead of a fixed build-time string.
         val rewritable = buildSet {
             add(GMS_PACKAGE)
             addAll(AUTH_ACTIONS)
         }
         var rewritten = 0
         for (classDef in classDefByStrings(GMS_PACKAGE, StringComparisonType.CONTAINS)) {
+            // Never rewrite the extension helper itself: its own GMS_PACKAGE literal
+            // would become rewrite(GMS_PACKAGE) and recurse forever.
+            if (classDef.type.startsWith("Lapp/morphe/extension/") ||
+                classDef.type.startsWith("Lapp/badminton/extension/")
+            ) continue
             val mutableClass = mutableClassDefBy(classDef)
             for (method in mutableClass.methods) {
                 val instructions = method.implementation?.instructions ?: continue
@@ -120,18 +133,15 @@ val microGLoginPatch = bytecodePatch(
                             .let { (it.reference as StringReference).string }
                             .let { value -> value in rewritable }
                 }
-                for (index in indices) {
+                // Insert from the end so earlier indices stay valid.
+                for (index in indices.sortedDescending()) {
                     val instruction = method.getInstruction<OneRegisterInstruction>(index)
-                    val original = (instruction as ReferenceInstruction).let {
-                        (it.reference as StringReference).string
-                    }
-                    method.replaceInstruction(
-                        index,
-                        BuilderInstruction21c(
-                            Opcode.CONST_STRING,
-                            instruction.registerA,
-                            ImmutableStringReference(MICROG_PACKAGE + original.removePrefix(GMS_PACKAGE)),
-                        ),
+                    method.addInstructions(
+                        index + 1,
+                        """
+                            invoke-static {v${instruction.registerA}}, $MICROG_HELPER_CLASS->rewrite(Ljava/lang/String;)Ljava/lang/String;
+                            move-result-object v${instruction.registerA}
+                        """.trimIndent(),
                     )
                     rewritten++
                 }

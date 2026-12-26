@@ -90,7 +90,6 @@ public class PostPageTest {
         assertNull(postId("https://notreddit.com/api/info.json?id=t3_abc"));
         assertNull(postId("https://reddit.com.example.org/api/info.json?id=t3_abc"));
         assertNull(postId("https://oauth.reddit.com:8443/api/info.json?id=t3_abc"));
-        assertNull(postId("https://oauth.reddit.com:443/api/info.json?id=t3_abc"));
         assertNull(postId("https://user@oauth.reddit.com/api/info.json?id=t3_abc"));
         assertNull(postId("/api/info.json?id=t3_abc"));
     }
@@ -126,7 +125,6 @@ public class PostPageTest {
         assertNull(PostPage.pagePostId("https://oauth.reddit.com/comments/%31xnx8tw.json?limit=1"));
         assertNull(PostPage.pagePostId("https://oauth.reddit.com/api/info.json?id=t3_1xnx8tw"));
         assertNull(PostPage.pagePostId("https://example.com/comments/1xnx8tw.json?limit=1"));
-        assertNull(PostPage.pagePostId("https://oauth.reddit.com:443/comments/1xnx8tw.json?limit=1"));
         assertNull(PostPage.pagePostId("https://u@oauth.reddit.com/comments/1xnx8tw.json?limit=1"));
         assertNull(PostPage.pagePostId("not a url"));
         assertNull(PostPage.pagePostId(null));

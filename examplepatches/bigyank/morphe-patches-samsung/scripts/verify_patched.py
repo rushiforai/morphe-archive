@@ -13,6 +13,11 @@ level:
   3. No const-string in the patched dex still references com.osp.app.signin
      (all replaced with com.notsamsung.dummy — the login bypass landed).
   4. The Discover+ promotion display path is stubbed, or the package is absent.
+  5. The Samsung Analytics collector host is null-routed to *.invalid and the
+     eligible DiagMon writers start with a prepended return-void (or their
+     anchors are absent).
+  6. Every sharing-gate method's device-maker check reads Samsung (or the
+     sharing log-line anchor is absent).
 
 A stock method whose body already has a stub shape counts as stubbed — this
 check cannot tell it from a landed stub.
@@ -52,6 +57,13 @@ ACCOUNT_SOURCE = "SamsungAccountDataSourceImpl"
 PROMOTION_TAG = "SHEALTH#PromotionDiscoverCardViewModel"
 # Kotlin writes `const/4 v0, 0x0` followed by one of these two returns.
 RETURN_SHAPES = {"return": "return-zero", "return-object": "return-null"}
+# DiagnosticsPatch.kt anchors.
+ATLAS_HOST = "di.atlas.samsung.com"
+DEAD_SUFFIX = ".invalid"
+DIAGMON_AUTHORITY = "com.sec.android.log.diagmonagent"
+# HealthSharingPatch.kt anchors.
+SHARE_LOG = "isHealthSharingAvailable: Not Samsung Device"
+BUILD_MANUFACTURER = "Landroid/os/Build;->MANUFACTURER"
 
 
 def instructions_of(meth: DexMethod) -> list:
@@ -101,6 +113,18 @@ def const_string_hits(index: dict, needle: str) -> int:
         for methods in index.values()
         for m in methods
     )
+
+
+def string_value(ins) -> str | None:
+    """The string a const-string instruction loads, unquoted.
+
+    androguard renders `v2, "https://…"`; the tests' fakes render `"…"`.
+    """
+    out = ins.get_output() or ""
+    start, end = out.find('"'), out.rfind('"')
+    if start == -1 or end <= start:
+        return None
+    return out[start + 1 : end]
 
 
 def account_provider_fetch(index: dict, has_get_samsung_account_id: bool) -> tuple[bool, str]:
@@ -163,6 +187,135 @@ def promotion_display_path(index: dict) -> tuple[bool, str]:
     if live:
         return False, f"display path still live: {live[0]}"
     return False, "ViewModel present but no display-path stub found"
+
+
+def host_is_null_routed(value: str) -> bool:
+    """True when every occurrence of the SA host in `value` carries the dead
+    suffix — the patch rewrites the *host*, so a path may follow it
+    (`https://dls.di.atlas.samsung.com.invalid/v3/sdk/stream`)."""
+    return ATLAS_HOST not in value.replace(ATLAS_HOST + DEAD_SUFFIX, "")
+
+
+def atlas_null_routed(index: dict) -> tuple[bool, str]:
+    """disableSamsungDiagnosticsPatch: every const-string carrying the SA
+    collector host must have it null-routed to the reserved .invalid TLD, so
+    uploads fail DNS. A method carrying both a routed and a live host counts as
+    live. Absent anchor = build without the SA SDK, OK."""
+    live, routed = [], []
+    for cls, methods in index.items():
+        for m in methods:
+            values = [
+                v
+                for v in (string_value(i) for i in instructions_of(m) if i.get_name().startswith("const-string"))
+                if v and ATLAS_HOST in v
+            ]
+            if not values:
+                continue
+            who = f"{cls}->{m.name}"
+            (routed if all(host_is_null_routed(v) for v in values) else live).append(who)
+    if live:
+        return False, f"SA collector still reachable: {live[0]}"
+    if routed:
+        return True, f"null-routed in {len(routed)} methods"
+    return True, "SA collector anchor absent (patch no-ops)"
+
+
+def diagmon_writers_stubbed(index: dict) -> tuple[bool, str]:
+    """disableSamsungDiagnosticsPatch: void methods referencing the DiagMon
+    authority must start with the prepended return-void. Non-void methods and
+    constructors/initializers are exempt by design (a return inside <init>
+    before the superclass call is a VerifyError). Absent anchor = OK."""
+    live, stubbed, found_authority = [], [], False
+    for cls, methods in index.items():
+        for m in methods:
+            if not any(DIAGMON_AUTHORITY in s for s in method_strings(m)):
+                continue
+            found_authority = True
+            _, ret = parse_descriptor(m.descriptor)
+            if ret != "V" or m.name in ("<init>", "<clinit>"):
+                continue
+            if stub_shape(m) == "return-void":
+                stubbed.append(f"{cls}->{m.name}")
+            else:
+                live.append(f"{cls}->{m.name}")
+    if live:
+        return False, f"DiagMon writer still live: {live[0]}"
+    if stubbed:
+        return True, f"stubbed: {stubbed[0]}"
+    if found_authority:
+        return True, "authority present but no eligible void writers"
+    return True, "DiagMon anchor absent (patch no-ops)"
+
+
+def maker_check_methods(index: dict) -> set[tuple[str, str]]:
+    """The app-wide device-maker checks: static `()Z` methods reading
+    Build.MANUFACTURER and comparing against exactly "samsung" — the shape
+    HealthSharingPatch leaves untouched but rewrites the results of."""
+    makers = set()
+    for cls, methods in index.items():
+        for m in methods:
+            if m.descriptor != "()Z" or not m.access_flags & STATIC or m.method_ref is None:
+                continue
+            ins_list = instructions_of(m)
+            if not any(i.get_name() == "sget-object" and BUILD_MANUFACTURER in (i.get_output() or "") for i in ins_list):
+                continue
+            if any(
+                string_value(i) == "samsung"
+                for i in ins_list
+                if i.get_name().startswith("const-string")
+            ):
+                makers.add((cls, m.name))
+    return makers
+
+
+def _static_callee(out: str) -> tuple[str, str] | None:
+    """The (class, name) an invoke-static call refers to. Handles androguard's
+    `{ v0 }, Lcls;->name(...)` rendering and bare `Lcls;->name(...)` fakes."""
+    ref = out.split("}, ")[-1].strip()
+    if "->" not in ref:
+        return None
+    cls, rest = ref.split("->", 1)
+    return cls, rest.split("(", 1)[0]
+
+
+def health_sharing_forced(index: dict) -> tuple[bool, str]:
+    """enableHealthDataSharingPatch: in every method carrying the sharing log
+    line, each call to a maker check must be followed by `const/16 vN, 0x1`
+    (the forced result) instead of a move-result. Absent log line = build
+    without the sharing checks, OK."""
+    gates = [
+        (cls, m)
+        for cls, methods in index.items()
+        for m in methods
+        if any(SHARE_LOG in s for s in method_strings(m))
+    ]
+    if not gates:
+        return True, "no sharing checks (patch no-ops)"
+    makers = maker_check_methods(index)
+    live, forced, call_sites = 0, 0, 0
+    for cls, m in gates:
+        ins_list = instructions_of(m)
+        for i, ins in enumerate(ins_list):
+            if not ins.get_name().startswith("invoke-static"):
+                continue
+            callee = _static_callee(ins.get_output() or "")
+            if callee not in makers:
+                continue
+            call_sites += 1
+            nxt = ins_list[i + 1] if i + 1 < len(ins_list) else None
+            # androguard prints the literal as "1" (decimal) or "0x1" depending on version
+            literal = (nxt.get_output() or "").split(",")[-1].strip() if nxt is not None else ""
+            if nxt is not None and nxt.get_name() == "const/16" and literal in ("1", "0x1"):
+                forced += 1
+            else:
+                live += 1
+    if live:
+        return False, f"{live} maker check result(s) still live"
+    if forced:
+        return True, f"forced ({forced} maker results read Samsung)"
+    if call_sites:
+        return False, "sharing gates found but maker checks were neither live nor forced"
+    return False, f"sharing gates present but no maker check call sites found ({len(makers)} maker methods)"
 
 
 def main() -> int:
@@ -236,6 +389,27 @@ def main() -> int:
         {"check": "promotion_display_path", "status": "OK" if promo_ok else "FAIL", "detail": promo_detail}
     )
 
+    # 5. Diagnostics — disableSamsungDiagnosticsPatch.
+    atlas_ok, atlas_detail = atlas_null_routed(patched_index)
+    diag_ok, diag_detail = diagmon_writers_stubbed(patched_index)
+    diagnostics_ok = atlas_ok and diag_ok
+    diagnostics_detail = f"SA: {atlas_detail}; DiagMon: {diag_detail}"
+    print(f"Samsung diagnostics: {'OK' if diagnostics_ok else 'FAIL'} — {diagnostics_detail}")
+    if not diagnostics_ok:
+        hard_fail.append("diagnostics_null_route")
+    results.append(
+        {"check": "diagnostics_null_route", "status": "OK" if diagnostics_ok else "FAIL", "detail": diagnostics_detail}
+    )
+
+    # 6. Health sharing maker checks — enableHealthDataSharingPatch.
+    share_ok, share_detail = health_sharing_forced(patched_index)
+    print(f"Health sharing: {'OK' if share_ok else 'FAIL'} — {share_detail}")
+    if not share_ok:
+        hard_fail.append("health_sharing_forced")
+    results.append(
+        {"check": "health_sharing_forced", "status": "OK" if share_ok else "FAIL", "detail": share_detail}
+    )
+
     report = {
         "original": str(args.original),
         "patched": str(args.patched),
@@ -244,6 +418,8 @@ def main() -> int:
         "signin_const_strings_patched": signin_patched,
         "dummy_const_strings_patched": dummy_patched,
         "promotion_display_path": {"ok": promo_ok, "detail": promo_detail},
+        "diagnostics_null_route": {"ok": diagnostics_ok, "sa": atlas_detail, "diagmon": diag_detail},
+        "health_sharing_forced": {"ok": share_ok, "detail": share_detail},
         "hard_failures": hard_fail,
     }
     if args.json_out:
@@ -254,7 +430,8 @@ def main() -> int:
     if hard_fail:
         print(f"RESULT: FAIL — {', '.join(hard_fail)}")
         return 1
-    print("RESULT: PASS — Knox stubs, account fetch stub, signin replacement, and promotion stub all landed")
+    print("RESULT: PASS — Knox stubs, account fetch stub, signin replacement, promotion stub,")
+    print("          diagnostics null-route, and health sharing checks all landed")
     return 0
 
 

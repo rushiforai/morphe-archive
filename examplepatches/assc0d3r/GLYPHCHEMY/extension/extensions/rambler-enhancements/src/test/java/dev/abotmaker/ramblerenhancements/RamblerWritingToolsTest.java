@@ -60,14 +60,17 @@ public final class RamblerWritingToolsTest {
         RamblerFlagRuntime.setWritingToolsPromptFixOverrideForTesting(Boolean.TRUE);
 
         String v10Prompt = "<CONTEXT>hello world</CONTEXT>\n<INSTRUCTION>Make it formal</INSTRUCTION>\n---";
+        // The repair prefills INSTRUCTION_CLASS and DRAFT so the model starts writing at once.
+        String repaired =
+                v10Prompt + "\nYour output:\n<INSTRUCTION_CLASS>MODIFICATION</INSTRUCTION_CLASS>\n<DRAFT>";
         assertEquals(
-                v10Prompt + "\nYour output:\n",
+                repaired,
                 RamblerWritingToolsRuntime.prepareServerPrompt(v10Prompt));
 
         // Idempotent when cue already present
         assertEquals(
-                v10Prompt + "\nYour output:\n",
-                RamblerWritingToolsRuntime.prepareServerPrompt(v10Prompt + "\nYour output:\n"));
+                repaired,
+                RamblerWritingToolsRuntime.prepareServerPrompt(repaired));
 
         // Non-conversational prompt untouched
         assertEquals(
@@ -105,12 +108,12 @@ public final class RamblerWritingToolsTest {
                 nativeResult,
                 RamblerWritingToolsRuntime.recoverParsedDrafts("<DRAFT>Ignored</DRAFT>", nativeResult));
 
-        // Closed drafts recovered when native returns empty
+        // Closed drafts recovered when native returns empty; Gboard accepts only one draft.
         String closedRaw = "<INSTRUCTION_CLASS>STYLE</INSTRUCTION_CLASS>\n"
                 + "<DRAFT>Good morning, team.</DRAFT>\n"
                 + "<DRAFT>Hello everyone.</DRAFT>";
         assertArrayEquals(
-                new String[]{"Good morning, team.", "Hello everyone."},
+                new String[]{"Good morning, team."},
                 RamblerWritingToolsRuntime.recoverParsedDrafts(closedRaw, new String[0]));
 
         // Unclosed truncated draft recovered up to next tag/EOF

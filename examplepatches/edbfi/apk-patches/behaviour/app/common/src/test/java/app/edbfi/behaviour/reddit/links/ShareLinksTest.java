@@ -18,12 +18,8 @@ import org.junit.Test;
 public class ShareLinksTest {
     private static final String SHARE = "https://www.reddit.com/r/pics/s/AbC123xyz";
 
-    private static Http.Reply reply(int status, String... locations) {
-        return Http.Reply.received(status, null, Collections.singletonMap("location", at(locations)));
-    }
-
-    private static List<String> at(String... locations) {
-        return Arrays.asList(locations);
+    private static Http.Reply reply(int status, String location) {
+        return new Http.Reply(status, null, Collections.singletonMap("location", location));
     }
 
     @Test
@@ -55,8 +51,8 @@ public class ShareLinksTest {
 
     @Test
     public void requestsTheLinkFromWwwWithItsPathAsItIs() {
-        for (String segment : at("r", "u", "user")) {
-            for (String host : at("WWW.Reddit.com", "np.reddit.com", "new.reddit.com", "m.reddit.com", "old.reddit.com",
+        for (String segment : Arrays.asList("r", "u", "user")) {
+            for (String host : Arrays.asList("WWW.Reddit.com", "np.reddit.com", "new.reddit.com", "m.reddit.com", "old.reddit.com",
                     "amp.reddit.com", "reddit.com", "two.labels.reddit.com", "api.reddit.com")) {
                 String path = "/" + segment + "/User-Name_1/s/aAbB123/";
                 assertEquals(host, "https://www.reddit.com" + path,
@@ -76,7 +72,7 @@ public class ShareLinksTest {
 
     @Test
     public void rejectsOtherAuthoritiesAndMalformedPaths() {
-        for (String link : at(
+        for (String link : Arrays.asList(
                 "http://www.reddit.com:443/r/example/s/Aa12",
                 "ftp://www.reddit.com/r/example/s/Aa12",
                 "https://www.reddit.com:80/r/example/s/Aa12",
@@ -100,36 +96,36 @@ public class ShareLinksTest {
         assertEquals(
                 "https://www.reddit.com/r/chicago/comments/1xr5uql/the_bean_1_chicagoans_0/",
                 ShareLinks.target("https://www.reddit.com/r/chicago/s/UBknncuPg6", 301,
-                        at("https://www.reddit.com/r/chicago/comments/1xr5uql/the_bean_1_chicagoans_0/"
-                                + "?share_id=x7pl8fh4hokWEzbyJh6Dh&utm_medium=ios_app&utm_name=iossmf&utm_source=share&utm_term=1")));
+                        "https://www.reddit.com/r/chicago/comments/1xr5uql/the_bean_1_chicagoans_0/"
+                                + "?share_id=x7pl8fh4hokWEzbyJh6Dh&utm_medium=ios_app&utm_name=iossmf&utm_source=share&utm_term=1"));
         assertEquals(
                 "https://www.reddit.com/r/x/comments/abc/t/?context=3#c",
-                ShareLinks.target(SHARE, 302, at("https://www.reddit.com/r/x/comments/abc/t/?share_id=1&context=3&utm_source=share#c")));
+                ShareLinks.target(SHARE, 302, "https://www.reddit.com/r/x/comments/abc/t/?share_id=1&context=3&utm_source=share#c"));
         assertEquals("https://www.reddit.com/r/pics/comments/abc123/title/",
-                ShareLinks.target(SHARE, 301, at("https://www.reddit.com/r/pics/comments/abc123/title/?share_id=XyZ")));
+                ShareLinks.target(SHARE, 301, "https://www.reddit.com/r/pics/comments/abc123/title/?share_id=XyZ"));
         assertEquals("https://www.reddit.com/r/pics/comments/abc123/title/",
-                ShareLinks.target(SHARE, 307, at("/r/pics/comments/abc123/title/")));
+                ShareLinks.target(SHARE, 307, "/r/pics/comments/abc123/title/"));
         assertEquals("https://www.reddit.com/r/pics/comments/abc123/title/",
-                ShareLinks.target(SHARE, 308, at("  /r/pics/comments/abc123/title/ ")));
+                ShareLinks.target(SHARE, 308, "  /r/pics/comments/abc123/title/ "));
         assertEquals("https://www.reddit.com/user/Name/comments/abc/t/",
-                ShareLinks.target(SHARE, 303, at("https://www.reddit.com/user/Name/comments/abc/t/?utm_term=1")));
+                ShareLinks.target(SHARE, 303, "https://www.reddit.com/user/Name/comments/abc/t/?utm_term=1"));
     }
 
     @Test
     public void opensAnyRedditPage() {
         // The app's router classifies it: a subreddit, a profile, a comment, a page on another subdomain.
-        assertEquals("https://www.reddit.com/r/pics/", ShareLinks.target(SHARE, 301, at("https://www.reddit.com/r/pics/")));
-        assertEquals("https://www.reddit.com/user/Name", ShareLinks.target(SHARE, 301, at("/user/Name")));
+        assertEquals("https://www.reddit.com/r/pics/", ShareLinks.target(SHARE, 301, "https://www.reddit.com/r/pics/"));
+        assertEquals("https://www.reddit.com/user/Name", ShareLinks.target(SHARE, 301, "/user/Name"));
         assertEquals("https://www.reddit.com/r/cats/comments/1x15wvi/comment/peqsnxr/?context=3",
-                ShareLinks.target(SHARE, 301, at("https://www.reddit.com/r/cats/comments/1x15wvi/comment/peqsnxr/"
-                        + "?context=3&share_id=s&utm_content=1&utm_medium=ios_app&utm_name=ioscss&utm_source=share&utm_term=1")));
+                ShareLinks.target(SHARE, 301, "https://www.reddit.com/r/cats/comments/1x15wvi/comment/peqsnxr/"
+                        + "?context=3&share_id=s&utm_content=1&utm_medium=ios_app&utm_name=ioscss&utm_source=share&utm_term=1"));
         assertEquals("https://new.reddit.com/r/x/comments/abc/caf%C3%A9/",
-                ShareLinks.target(SHARE, 302, at("https://NEW.reddit.com:443/r/x/comments/abc/caf%C3%A9/")));
+                ShareLinks.target(SHARE, 302, "https://NEW.reddit.com:443/r/x/comments/abc/caf%C3%A9/"));
     }
 
     @Test
     public void opensNothingThatLeavesReddit() {
-        for (String location : at(
+        for (String location : Arrays.asList(
                 "https://evil.example.com/r/x/comments/abc/",
                 "https://reddit.com.example.org/r/x/comments/abc/",
                 "http://www.reddit.com/r/x/comments/abc/",
@@ -141,43 +137,40 @@ public class ShareLinksTest {
                 "https://[::1]/comments/abc",
                 "//evil.example.com/r/x/",
                 "not a url at all")) {
-            assertNull(location, ShareLinks.target(SHARE, 302, at(location)));
+            assertNull(location, ShareLinks.target(SHARE, 302, location));
         }
     }
 
     @Test
     public void norAnotherShareLink() {
         // np., m., new. and amp. answer with the share link on www; old. with its own copy.
-        assertNull(ShareLinks.target(SHARE, 301, at("https://www.reddit.com/r/chicago/s/UBknncuPg6")));
-        assertNull(ShareLinks.target(SHARE, 302, at("/r/pics/s/Other123")));
-        assertNull(ShareLinks.target(SHARE, 302, at("https://old.reddit.com/user/Name/s/Mlmy4PO7Gh")));
+        assertNull(ShareLinks.target(SHARE, 301, "https://www.reddit.com/r/chicago/s/UBknncuPg6"));
+        assertNull(ShareLinks.target(SHARE, 302, "/r/pics/s/Other123"));
+        assertNull(ShareLinks.target(SHARE, 302, "https://old.reddit.com/user/Name/s/Mlmy4PO7Gh"));
     }
 
     @Test
     public void norTheLoginPage() {
         // old.reddit.com answers a share link with its login page.
         assertNull(ShareLinks.target(SHARE, 302,
-                at("https://old.reddit.com/login/?reason=lor2&dest=https%3A%2F%2Fold.reddit.com%2Fr%2Fchicago%2Fs%2FUBknncuPg6")));
-        assertNull(ShareLinks.target(SHARE, 302, at("https://www.reddit.com/login")));
-        assertNull(ShareLinks.target(SHARE, 302, at("/LOGIN/?dest=x")));
-        assertEquals("https://www.reddit.com/r/login/", ShareLinks.target(SHARE, 302, at("/r/login/")));
+                "https://old.reddit.com/login/?reason=lor2&dest=https%3A%2F%2Fold.reddit.com%2Fr%2Fchicago%2Fs%2FUBknncuPg6"));
+        assertNull(ShareLinks.target(SHARE, 302, "https://www.reddit.com/login"));
+        assertNull(ShareLinks.target(SHARE, 302, "/LOGIN/?dest=x"));
+        assertEquals("https://www.reddit.com/r/login/", ShareLinks.target(SHARE, 302, "/r/login/"));
     }
 
     @Test
-    public void readsOnlyARedirectWithOneLocation() {
+    public void readsOnlyARedirectWithALocation() {
         assertNull(ShareLinks.target(SHARE, 200, null));
-        assertNull(ShareLinks.target(SHARE, 200, at("/r/pics/comments/abc/")));
-        assertNull(ShareLinks.target(SHARE, 300, at("/r/pics/comments/abc/")));
-        assertNull(ShareLinks.target(SHARE, 304, at("/r/pics/comments/abc/")));
-        assertNull(ShareLinks.target(SHARE, 404, at("/r/pics/comments/abc/")));
+        assertNull(ShareLinks.target(SHARE, 200, "/r/pics/comments/abc/"));
+        assertNull(ShareLinks.target(SHARE, 300, "/r/pics/comments/abc/"));
+        assertNull(ShareLinks.target(SHARE, 304, "/r/pics/comments/abc/"));
+        assertNull(ShareLinks.target(SHARE, 404, "/r/pics/comments/abc/"));
         assertNull(ShareLinks.target(SHARE, 302, null));
-        assertNull(ShareLinks.target(SHARE, 302, Collections.<String>emptyList()));
-        assertNull(ShareLinks.target(SHARE, 302, at("/comments/abc", "/comments/def")));
-        assertNull(ShareLinks.target(SHARE, 302, Collections.<String>singletonList(null)));
-        assertNull(ShareLinks.target(SHARE, 302, at("")));
-        assertNull(ShareLinks.target(SHARE, 302, at("   ")));
-        assertNull(ShareLinks.target(SHARE, 302, at("?x=1")));
-        assertNull(ShareLinks.target(SHARE, 302, at("#top")));
+        assertNull(ShareLinks.target(SHARE, 302, ""));
+        assertNull(ShareLinks.target(SHARE, 302, "   "));
+        assertNull(ShareLinks.target(SHARE, 302, "?x=1"));
+        assertNull(ShareLinks.target(SHARE, 302, "#top"));
     }
 
     @Test
@@ -213,9 +206,8 @@ public class ShareLinksTest {
         };
         assertNull(ShareLinks.resolve("https://www.reddit.com/r/pics/comments/abc/", never));
         assertNull(ShareLinks.resolve(null, never));
-        assertNull(ShareLinks.resolve(SHARE, url -> reply(200)));
+        assertNull(ShareLinks.resolve(SHARE, url -> reply(200, "/comments/abc")));
         assertNull(ShareLinks.resolve(SHARE, url -> reply(301, url)));
-        assertNull(ShareLinks.resolve(SHARE, url -> reply(301, "/comments/abc", "/comments/def")));
         assertNull(ShareLinks.resolve(SHARE, url -> null));
     }
 

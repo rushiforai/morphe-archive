@@ -195,7 +195,11 @@ final class XChatKeySecurityPage implements HarpyPage {
         }
 
         // 1. Key status overview card.
-        boolean healthy = status.hasLocalKeypair && status.blockedConversationCount == 0;
+        boolean hasAnyLocalKey = status.hasLocalKeypair || status.hasKeyMaterial;
+        boolean needsRecovery = status.blockedConversationCount > 0;
+        boolean backupRegistered = "REGISTERED".equals(status.hostBackupState);
+        boolean notSetUp = !hasAnyLocalKey && !needsRecovery && !backupRegistered;
+        boolean healthy = !needsRecovery && (hasAnyLocalKey || notSetUp);
         int accent = healthy ? 0xFF2ECC71 : 0xFFF39C12;
         LinearLayout statusCard = createCard();
         LinearLayout topRow = new LinearLayout(activity);
@@ -215,11 +219,17 @@ final class XChatKeySecurityPage implements HarpyPage {
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView stTitle = new TextView(activity);
-        stTitle.setText(healthy
-                ? HarpyI18n.t("xchat.status_healthy", "device keys active")
-                : (status.hasLocalKeypair
-                ? HarpyI18n.t("xchat.status_blocked", "keys need recovery")
-                : HarpyI18n.t("xchat.status_missing", "no local keypair")));
+        if (needsRecovery) {
+            stTitle.setText(HarpyI18n.t("xchat.status_blocked", "keys need recovery"));
+        } else if (hasAnyLocalKey) {
+            stTitle.setText(HarpyI18n.t("xchat.status_healthy", "device keys active"));
+        } else if (backupRegistered) {
+            stTitle.setText(HarpyI18n.t("xchat.status_backup_only",
+                    "key backup registered, no local keys"));
+        } else {
+            stTitle.setText(HarpyI18n.t("xchat.status_not_set_up",
+                    "XChat encryption not set up"));
+        }
         stTitle.setTextSize(15.5f + theme.fontDelta);
         stTitle.setTypeface(Fonts.comfortaa(activity, true));
         stTitle.setTextColor(healthy ? 0xFF2ECC71 : theme.text);
@@ -272,6 +282,8 @@ final class XChatKeySecurityPage implements HarpyPage {
         contentContainer.addView(statusCard, cardParams(0));
 
         // 2. Juicebox PIN / Recovery code unlock card.
+        pinInput = null;
+        if (needsRecovery || backupRegistered) {
         LinearLayout recoverCard = createCard();
         TextView recTitle = new TextView(activity);
         recTitle.setText(HarpyI18n.t("xchat.recover_title", "unlock key backup (juicebox)"));
@@ -381,6 +393,27 @@ final class XChatKeySecurityPage implements HarpyPage {
             recoverCard.addView(resTv, resLp);
         }
         contentContainer.addView(recoverCard, cardParams(dp(12)));
+        } else if (notSetUp) {
+            LinearLayout infoCard = createCard();
+            TextView infoTitle = new TextView(activity);
+            infoTitle.setText(HarpyI18n.t("xchat.not_set_up_title",
+                    "XChat key backup not set up"));
+            infoTitle.setTextSize(14.5f + theme.fontDelta);
+            infoTitle.setTypeface(Fonts.comfortaa(activity, true));
+            infoTitle.setTextColor(theme.text);
+            infoCard.addView(infoTitle);
+            TextView infoDesc = new TextView(activity);
+            infoDesc.setText(HarpyI18n.t("xchat.not_set_up_desc",
+                    "this account has no XChat key backup or encrypted chats yet. Nothing to unlock."));
+            infoDesc.setTextSize(12.5f + theme.fontDelta);
+            infoDesc.setTypeface(Fonts.openSans(activity, false));
+            infoDesc.setTextColor(theme.subtext);
+            infoDesc.setLineSpacing(0f, 1.22f);
+            LinearLayout.LayoutParams idl = new LinearLayout.LayoutParams(-1, -2);
+            idl.topMargin = dp(6);
+            infoCard.addView(infoDesc, idl);
+            contentContainer.addView(infoCard, cardParams(dp(12)));
+        }
 
         // 3. Direct 1:1 Safety Number shortcuts.
         List<MessagesModel.Conversation> directChats = new ArrayList<>();

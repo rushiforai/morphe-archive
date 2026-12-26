@@ -36,10 +36,10 @@ Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý l�
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `16` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `5` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261221.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261223.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
-| 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
+| 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
@@ -83,7 +83,7 @@ Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý l�
 
 ### 1.1.1.1 — Custom SNI có hiệu lực sau khi khởi động lại
 
-**Bypass SNI censorship** thêm mục **WARP Settings → Advanced → Custom SNI** với nút Save và Reset. Thay đổi có hiệu lực từ lần khởi động WARP tiếp theo: hostname tùy chỉnh sẽ tải bản sao đã vá của `libwarp_mobile.so` từ bộ nhớ riêng của ứng dụng, còn để trống hoặc bấm **Reset** sẽ dùng hostname mặc định được nhúng trong APK. Kiểm tra chứng chỉ gateway đã ghim vẫn được giữ nguyên.
+**Bypass SNI censorship** thêm mục **WARP Settings → Advanced → Custom SNI** với nút Save và Reset. Thay đổi có hiệu lực từ lần khởi động WARP tiếp theo, hoặc ngay lập tức bằng nút **Save & restart** trong cùng hộp thoại: hostname tùy chỉnh sẽ tải bản sao đã vá của `libwarp_mobile.so` từ bộ nhớ riêng của ứng dụng, còn để trống hoặc bấm **Reset** sẽ dùng hostname mặc định được nhúng trong APK. Kiểm tra chứng chỉ gateway đã ghim vẫn được giữ nguyên.
 
 ### Claude — đăng nhập cần Play Integrity xác nhận ứng dụng
 

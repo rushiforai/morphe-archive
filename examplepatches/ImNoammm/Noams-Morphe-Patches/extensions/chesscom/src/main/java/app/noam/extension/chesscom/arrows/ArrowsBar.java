@@ -93,7 +93,7 @@ public final class ArrowsBar {
         }
     }
 
-    /** The Arrows button's colour as a Compose colour: the accent while drawing, else 0 (the usual colour). */
+    /** The Arrows button's color as a Compose color: the accent while drawing, else 0 (the usual color). */
     public static long arrowsColor() {
         read();
         View screen = screen();

@@ -80,3 +80,4 @@ nezumi_ic_paint_brush.xml
 nezumi_ic_calendar.xml
 nezumi_ic_mobile_data.xml
 nezumi_ic_wifi_off.xml
+nezumi_ic_translate.xml

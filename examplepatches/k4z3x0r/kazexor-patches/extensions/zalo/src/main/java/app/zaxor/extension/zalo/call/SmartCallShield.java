@@ -52,6 +52,7 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.SimpleJson;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+import app.zaxor.extension.zalo.chat.ConversationMenuRegistry;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
@@ -380,6 +381,57 @@ public final class SmartCallShield {
                 saveStateLocked(context, new ShieldState(cur.vips, next, cur.history));
             }
         }
+    }
+
+    public static final int MENU_ITEM_ID = 0x5A584342; // "ZXCB"
+
+    /** Blocks or unblocks one person; an off shield is switched on for the blocklist only. */
+    static boolean toggleBlocked(Context context, String uid) {
+        if (loadState(context).blocked.contains(uid)
+                && ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_ENABLED, false)) {
+            removeBlocked(context, uid);
+            return false;
+        }
+        addBlocked(context, uid);
+        if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_ENABLED, false)) {
+            ZaxorPrefs.of(context).edit()
+                .putBoolean(ZaxorPrefs.CALL_SHIELD_ENABLED, true)
+                .putInt(ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_BLOCKLIST_ONLY)
+                .apply();
+        }
+        return true;
+    }
+
+    /** Called by {@code ConversationMenuRegistry} when CallRecordingPatch is applied. */
+    public static void registerConversationMenu() {
+        ConversationMenuRegistry.register(new ConversationMenuRegistry.Contributor() {
+            @Override
+            public void appendItems(List<Object> items, Object menuView, Context context, String convId, Object row) {
+                if (!convId.matches("[1-9][0-9]*")) return; // one-to-one chats only
+                try {
+                    boolean vi = ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context);
+                    boolean blocked = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_ENABLED, false)
+                        && loadState(context).blocked.contains(convId);
+                    items.add(ConversationMenuRegistry.createItem(menuView, MENU_ITEM_ID,
+                        ZaloUi.zdsIcon(context, "call", ZaloUi.isDarkMode(context, null)),
+                        blocked ? (vi ? "Bỏ chặn cuộc gọi" : "Unblock calls")
+                            : (vi ? "Chặn cuộc gọi" : "Block calls")));
+                } catch (Exception failure) {
+                    ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "append conv menu failed", failure);
+                }
+            }
+
+            @Override
+            public boolean handleClick(int itemId, Object menuView, Context context, String convId, Object row) {
+                if (itemId != MENU_ITEM_ID) return false;
+                boolean vi = ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context);
+                boolean blocked = toggleBlocked(context, convId);
+                Toast.makeText(context, blocked
+                    ? (vi ? "Đã chặn: cuộc gọi của người này sẽ không đổ chuông" : "Blocked: their calls will not ring")
+                    : (vi ? "Đã bỏ chặn cuộc gọi" : "Calls unblocked"), Toast.LENGTH_SHORT).show();
+                return true;
+            }
+        });
     }
 
     public static void recordEvent(Context context, String uid, String name, int action, String reason) {

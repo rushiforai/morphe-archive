@@ -336,6 +336,8 @@ val removeAdsPatch = patch(
             helperMethodName = "patchlab_filterSponsoredComponent",
             predicateDescriptor = ADS_BLOCK_HELPER_DESCRIPTOR,
             predicateMethodName = "isSponsoredLithoComponent",
+            enabledCheckDescriptor = PATCHLAB_PREFS_DESCRIPTOR,
+            enabledCheckMethodName = "isBlockAds",
         )
 
         // 5. Block shopping/product engagement panels (PAproduct/PAshopping).

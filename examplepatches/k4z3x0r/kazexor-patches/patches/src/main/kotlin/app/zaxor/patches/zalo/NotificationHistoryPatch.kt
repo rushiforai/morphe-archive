@@ -33,7 +33,7 @@ private object NotificationHistoryPostFingerprint : Fingerprint(
 internal const val NOTIFICATION_POST_CLOCK = "invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J"
 
 /** Find the clock call on the branch that accepted the account, not at method entry. */
-internal fun acceptedNotificationHookIndex(post: MutableMethod): Int {
+internal fun acceptedNotificationHookIndex(post: MutableMethod, beforeObservers: Boolean = false): Int {
     val implementation = checkNotNull(post.implementation)
     val code = implementation.instructions.toList()
     val skipped = code.indices.single {
@@ -66,7 +66,7 @@ internal fun acceptedNotificationHookIndex(post: MutableMethod): Int {
     val paramStart = implementation.registerCount - 4
     assertRegistersNotWritten(code.take(clock), intArrayOf(paramStart + 1, paramStart + 2, paramStart + 3),
         "Accepted notification arguments")
-    return clock
+    return if (beforeObservers) entry else clock
 }
 
 internal val notificationHistoryPatch = patch {

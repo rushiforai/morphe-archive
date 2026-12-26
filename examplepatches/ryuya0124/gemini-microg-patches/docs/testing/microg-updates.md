@@ -41,9 +41,10 @@ Android 12 の専用テスト環境で microG RE を外すと、修正前はロ�
 | --- | --- | --- | --- |
 | 7.6.2 | app.revanced | app.revanced.android.gms | app.revanced.gms.EXTENDED_ACCESS |
 | 8.0.0-dev.1 | app.morphe | app.morphe.android.gms | app.morphe.gms.EXTENDED_ACCESS |
+| 8.0.0-dev.2 | app.morphe | app.morphe.android.gms | app.morphe.gms.EXTENDED_ACCESS |
 
 - 手動固定が必要な場合、Morphe Desktop では両アプリに `-e "MicroG Provider" -OmicrogProvider=app.morphe` を追加する。既定設定でも同じテストを行う。
-- scripts/compile-patches.sh の provider_constants で導入用タグを指定する。8系が安定版になったら見直す。開発版の versionName は安定版の数値比較から除外し、他系列への自動更新は促さない。GitHub の latest が別系列なら、このチェックからは同じ系列の更新も案内されない。
+- scripts/compile-patches.sh の provider_constants で導入用タグを指定する。8系が安定版になったら見直す。v0.3.35-dev.3 時点では開発版の versionName を更新比較から除外していた。次版からは8系の開発版を同じ系列内で比較する。7系への更新通知は安定版のみを対象にする。
 - 権限説明を閉じた記録は系列ごとに分ける。7系の記録を流用すると、8系に切り替えた後も権限の説明が出ないことを再現した。
 - ビルドではアカウント、Drive、位置情報の両系列の拡張を検査する。パッチ後は次の手順で、反対側の系列が混入していないか検査する。
 
@@ -92,3 +93,20 @@ bash scripts/emulator/test-gms-routing.sh emulator-5620 8
 - 別パッケージの8.0.0-dev.1をユーザー150にもインストールした。端末に既存の公式arm64 APKをユーザー0から共有し、SHA-256 `bb9e395e538ba2000c78acd8f90c23a41962f80cd58bfeb5745d06e4a4b2f86d` が公式配布値と一致した。7系は削除していない。
 - ユーザー150のアカウント一覧には7系の`app.revanced`が残り、8系の`app.morphe`はまだない。8系で実際にログインして切り替えるには新規認証が必要。端末の画面がロック中で、Androidの`UnlaunchableAppActivity`が開いたため、今回の操作からは更新後のGemini画面と送受信を確認できなかった。
 - 配布元: https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.3-dev.6 と https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0-dev.1
+
+## 2026-12-25 Morphe MicroG 8.0.0-dev.2
+
+- 公式の arm64・アイコンあり APK は SHA-256 `82743b4951e25ef71480ea4f77027974dd275873e23f42c653f199aac7fbaa40`、パッケージ `app.morphe.android.gms`、versionCode `255070351`。dev.1 と署名証明書が一致する。配布元: https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0-dev.2
+- Galaxy では最初の確認で dev.1、インストール直前の記録ではすでに dev.2 だった。別の更新経路は特定していない。dev.2 の同じ APK を上書きして成功し、ユーザー0と150の CE/DE データ inode は変わらなかった。ユーザー150には8系アカウントがないため、Geminiは引き続き7系の既存アカウントを使う。
+- Android 17 AVD では8系のアカウントが残った状態で dev.2 を確認した。Google 17.85.20.ve と Gemini 444 を変更後の MPP で再パッチし、既存のデバッグ署名で上書きした。両アプリを再起動後に短文を送信して返答を受信した。
+- 更新案内は8系の開発版も同系列内で比較する。GitHubの公開リリース一覧から、各系列の最大バージョンを選ぶ。7系は安定版のみ、8系は開発版も対象。取得結果は最大24時間再利用し、次のmicroG更新ではアプリの再パッチなしで案内できる。8系が見つからない場合の案内先は dev.2 に更新。README とセットアップガイドでは8系を推奨し、7系は対応継続だが非推奨とする。
+- 最終 MPP を Android 17 AVD の両アプリに上書きし、更新情報のキャッシュだけを消して起動した。公開リリース一覧から `latest=8.0.0-dev.2` が保存された。再起動後の短文送信にも返答を受信した。アカウントデータは消していない。
+- Galaxy ユーザー150にも v0.3.35-dev.4 で Google 17.85.20.ve と Gemini 444 を従来の署名で上書きした。Google の更新抑止と両アイコンCを維持。端末内APKのハッシュは署名済みビルドと一致し、両アプリの CE/DE データ inode は更新前後同じ。端末画面での送受信は未確認。
+
+## 2026-12-26　Morphe MicroG 8.0.0 正式版
+
+[公式 8.0.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0) の arm64 アイコンあり APK は versionCode 255070352。公開 SHA-256 と 8.0.0-dev.2 の署名証明書を照合した。
+
+- Android 14 AOSP に公開済み v0.3.35 の既定設定を適用した Google 17.85.20.ve と Gemini 444 を導入。8.0.0-dev.2 でアカウント権限の許可後に Gemini を開き直すと、8.0.0 への更新案内が出た。microG だけを正式版へ上書きし、再起動後に案内が消えた。People と Phenotype の接続先、Phenotype の変更通知も確認した。新規ログインとチャット送受信はこの試験に含まない。
+- v0.3.35 ではどちらも未導入の場合に 7系を案内していた。次版の自動選択では未導入時に 8系を案内する。実際に導入ボタンから公式 8.0.0 の URL が開くことを確認した。7.6.2 または 8.0.0 だけが無効な場合は、それぞれの有効化案内を確認した。
+- 安定版の導入先を変更する際は MicrogConfig.java の自動選択と scripts/compile-patches.sh の固定選択をそろえる。更新通知の取得は導入用タグとは独立している。

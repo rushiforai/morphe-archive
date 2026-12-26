@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "12/24/2026 13:48:00",
+  "updated_at": "2026-12-26T04:53:30Z",
   "big_update": {
-    "notes": "Cải tiến Giao diện Nova\nBổ xung ghi âm cuộc gọi kiểu cũ\ncải tiến độ mượt\ncải tiếng các bug để khó sửa hơn\nCải lùi, cải bắp, cải xanh",
-    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.13/patches-2.8.0.13.mpp",
-    "version": "2.8.0.13",
-    "tag": "v2.8.0.13",
-    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.13/Zen-Zalo-26.12.01-2.8.0.13-clone-arm64.apk",
-    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.8.0.13",
-    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.13/Zen-Zalo-26.12.01-2.8.0.13-arm64.apk"
+    "notes": "- **Thú cưng**: thêm nhóm Khác gồm Hạ Mỳ, Zẹn, Thanh Duck, Cục cứt và Tiểu Cường. Mỗi nhân vật có 4 bảng màu và một trò riêng khi chạm vào. Hạ Mỳ và Zẹn có thêm bộ trang phục thứ hai.\n\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.15/nhom-khac-1-gioi-thieu.jpg)\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.15/nhom-khac-2-bang-mau.jpg)\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.15/nhom-khac-3-tro-rieng.jpg)\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.15/nhom-khac-4-bang-chon.jpg)\n\n- **Dịch tin nhắn bằng Google, 22 ngôn ngữ**: bật ở Cài đặt Zen → Soạn thảo & Tin nhắn, rồi giữ tin và chọn Dịch. Muốn tự dịch cả cuộc trò chuyện thì bấm bánh răng trong chat → Dịch tin nhắn. Mặc định tắt. Nội dung tin được dịch sẽ gửi sang Google.\n- **MicroG 8.0**: nhận bản mới, vẫn dùng được bản 7.\n- **Tự sao lưu**: chọn chu kỳ 1, 2, 6 hoặc 12 giờ.\n- **Nova**: chỉnh được màu nền sáng, thêm châm ngôn dưới ngày tháng.\n- **Nova, phần Hôm nay**: vách ngăn có tay kéo, Gần đây xếp tin mới nhất lên đầu.\n- **Tuyết Hà My**: thêm công tắc bật tắt chữ.\n- **Thẻ phân loại**: thêm mục Khác.\n- **Giữ tin nhắn**: popup còn một viền, nằm gần tin hơn.\n- **Chỉnh ảnh**: sửa nút bút bị đè ở màn ngoài.\n- **Thanh Aa**: sửa icon nháy hoặc mất khi gõ, xoá.\n- **Nova, danh sách**: thêm vạch kẻ mờ giữa các hội thoại, bỏ tab Ưu tiên, icon gọi thoại và gọi video đồng bộ với Tin nhắn.\n- **Hotfix mới**: từ bản này, nhiều cập nhật sau chỉ tải vài MB rồi mở lại Zalo, không cần cài lại APK.\n",
+    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.15/patches-2.8.0.15.mpp",
+    "version": "2.8.0.15",
+    "tag": "v2.8.0.15",
+    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.15/Zen-Zalo-26.12.01-2.8.0.15-clone-arm64.apk",
+    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.8.0.15",
+    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.15/Zen-Zalo-26.12.01-2.8.0.15-arm64.apk"
   },
   "hotfix": null,
   "hotfixes": [

@@ -102,6 +102,8 @@ public final class LocketSettings {
             case GOLD_SUITE:
             case RECALL_VAULT:
             case GHOST_MODE:
+            case HISTORY_SOUND:
+            case VOLUME_ZOOM:
             case WIDGET_BATTERY:
             case WIDGET_IMAGE_STYLE:
             case WIDGET_PRIVACY:
@@ -415,13 +417,25 @@ public final class LocketSettings {
         USERNAME_TIP("android_username_tip_enabled", "Username tip", "Mẹo đặt tên người dùng", true),
         HISTORY_ADS("android_history_ads_enabled", "Show ads in History", "Hiện quảng cáo trong lịch sử", true),
         SUBSCRIBE("android_subscribe_gold_button_enabled", "Show Gold subscription button", "Hiện nút đăng ký Gold", true),
+        POPUPS_OFF("local_popups_off", "Skip promotional popups and tips",
+                "B\u1ECF popup qu\u1EA3ng b\u00E1 v\u00E0 m\u1EB9o d\u00F9ng", true),
         REVIEW_OFF("local_review_off", "Skip review prompts after sending", "Bỏ lời nhắc đánh giá sau khi gửi", true),
         FRESH_CACHE("local_fresh_cache", "Cache limits for friends (1 h) and profiles (6 h)",
                 "Giới hạn bộ nhớ đệm bạn bè 1 giờ, hồ sơ 6 giờ", true),
         HISTORY_SIZE("local_history_size", "Larger History pages and cache (36 / 750)",
                 "Tăng số mục mỗi trang và bộ nhớ đệm Lịch sử (36 / 750)", true),
         THUMBNAIL_QUALITY("local_thumbnail_quality", "Thumbnail quality of at least 95%",
-                "Chất lượng ảnh thu nhỏ tối thiểu 95%", true);
+                "Chất lượng ảnh thu nhỏ tối thiểu 95%", true),
+        GROUPS_HEARTBEAT("local_groups_heartbeat", "Slower group connection checks (5 min) to save data",
+                "Giãn kiểm tra kết nối nhóm (5 phút) để tiết kiệm dữ liệu", true),
+        QR_SCANNER("local_qr_scanner", "Profile QR code and scanner", "Mã QR hồ sơ và trình quét", true),
+        ALL_SHARE("local_all_share", "All share destinations in History", "Đủ đích chia sẻ trong Lịch sử", true),
+        SCREEN_BRIGHT("local_screen_bright", "Full screen brightness while Locket is open",
+                "Sáng màn hình tối đa khi mở Locket", true),
+        KEEP_SENT("local_keep_sent", "Save sent photos to Pictures/Locket (needs Photo Upload Size, Android 10+)",
+                "Lưu ảnh đã gửi vào Pictures/Locket (cần Photo Upload Size, Android 10+)", true),
+        TORCH("local_torch", "Keep the flashlight on with the camera (needs Hardware Button Zoom)",
+                "Giữ đèn pin sáng khi dùng camera (cần Hardware Button Zoom)", true);
 
         boolean isPreset() {
             return key.startsWith("local_");
@@ -453,6 +467,14 @@ public final class LocketSettings {
     private static final Set<String> UI_KEYS = new java.util.HashSet<>();
     static {
         for (UiFlag flag : UiFlag.values()) UI_KEYS.add(flag.key);
+    }
+
+    static boolean preset(UiFlag flag) {
+        return isActive(LocketPatchFeature.FLAG_LAB) && "true".equals(getRemoteFlagOverrides().get(flag.key));
+    }
+
+    static Context appContext() {
+        return appContext;
     }
 
     static boolean supportsUiFlag(String key) {

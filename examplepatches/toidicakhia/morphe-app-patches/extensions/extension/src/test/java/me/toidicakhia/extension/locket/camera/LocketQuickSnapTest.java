@@ -35,11 +35,11 @@ class LocketQuickSnapTest {
 
     public static final class FakeGl2 {
         public final boolean a;
-        public final boolean g;
+        public final boolean n;
 
-        FakeGl2(boolean a, boolean g) {
+        FakeGl2(boolean a, boolean n) {
             this.a = a;
-            this.g = g;
+            this.n = n;
         }
     }
 

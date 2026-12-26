@@ -61,7 +61,7 @@ internal object MusicAdBreakSlotLayoutBuildFingerprint : Fingerprint(
 )
 
 internal object MusicAdSlotExtractorFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    // 9.50.51 is `public final`; 9.51.51 R8-narrowed it to `protected final`, so match any access flags.
     custom = { method, _ ->
         method.parameterTypes.size == 2 &&
             method.returnType == method.parameterTypes[0].toString()
@@ -613,6 +613,13 @@ private fun installMusicLithoAdFilter() {
                     """
                         :try_start
                         if-eqz p3, :pass
+                        invoke-static {}, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isBlockMusicAds()Z
+                        move-result v0
+                        if-nez v0, :check_enabled
+                        invoke-static {}, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isHideMealbarPromos()Z
+                        move-result v0
+                        if-eqz v0, :pass
+                        :check_enabled
                         invoke-interface { p3 }, ${idCall.definingClass}->${idCall.name}()Ljava/lang/String;
                         move-result-object v0
                         if-eqz p2, :no_sb

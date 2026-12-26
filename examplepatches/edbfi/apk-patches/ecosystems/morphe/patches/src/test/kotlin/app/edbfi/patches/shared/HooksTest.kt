@@ -69,7 +69,7 @@ class HooksTest {
         fun literals() = method.instructions.mapNotNull { it.string }
         assertFailsWith<PatchException> { method.rewriteStrings(1, "letters") { "c" } }
         assertEquals(listOf("a", "b"), literals())
-        assertEquals(1, method.rewriteStrings { if (it == "a") "a" else null })
+        method.rewriteStrings(1, "letter") { if (it == "a") "a" else null }
         method.rewriteStrings(2, "letters") { "c" }
         assertEquals(listOf("c", "c"), literals())
     }

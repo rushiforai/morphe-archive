@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -30,6 +31,11 @@ MODULES = {
     "rambler-enhancements": "rambler-enhancements.rve",
     "gintype": "gintype.rve",
 }
+
+PACKAGE_RE = re.compile(r"(?m)^\s*package\s+([\w.$]+)\s*;")
+TOP_LEVEL_TYPE_RE = re.compile(
+    r"^(?:public\s+|final\s+|abstract\s+|sealed\s+|non-sealed\s+|strictfp\s+)*"
+    r"(?:class|interface|enum|record)\s+([A-Za-z_$][A-Za-z0-9_$]*)")
 
 # Build configuration that changes what ends up in both dexes (AGP, plugin version, Kotlin/JDK
 # settings). The wrapper properties are included through the directory scan below.
@@ -135,6 +141,47 @@ def render(dex: str, value: str, count: int) -> str:
     )
 
 
+
+def dex_missing_classes(module: str, dex: str) -> list[str]:
+    """Classes that the module's Java sources declare but the committed dex lacks."""
+    dex_file = ROOT / "src" / "main" / "extensions" / dex
+    source_root = EXTENSION / "extensions" / module / "src" / "main" / "java"
+    if not source_root.is_dir():
+        return []
+    if not dex_file.is_file():
+        return [f"{dex} is missing"]
+    dex_bytes = dex_file.read_bytes()
+    missing: list[str] = []
+    for source in sorted(source_root.rglob("*.java"),
+                         key=lambda p: p.relative_to(source_root).as_posix()):
+        relative = source.relative_to(source_root).as_posix()
+        filename = source.name
+        if filename in {"package-info.java", "module-info.java"}:
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
+        match = PACKAGE_RE.search(text)
+        package_path = match.group(1).replace(".", "/") if match else ""
+        names = [filename[:-5]]
+        depth = 0
+        for line in text.splitlines():
+            trimmed = line.strip()
+            comment = (trimmed.startswith("//") or trimmed.startswith("*")
+                       or trimmed.startswith("/*"))
+            if not comment and depth == 0:
+                found = TOP_LEVEL_TYPE_RE.search(line)
+                if found and found.group(1) not in names:
+                    names.append(found.group(1))
+            if not comment:
+                depth += line.count("{") - line.count("}")
+                if depth < 0:
+                    depth = 0
+        for name in names:
+            descriptor = "L" + (package_path + "/" if package_path else "") + name + ";"
+            if descriptor.encode("utf-8") not in dex_bytes:
+                missing.append(f"{descriptor}  ({relative})")
+    return missing
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--write", action="store_true", help="rewrite the fingerprints")
@@ -142,6 +189,19 @@ def main() -> int:
 
     status = 0
     for module, dex in MODULES.items():
+        missing = dex_missing_classes(module, dex)
+        if missing:
+            print(f"::error::{dex} is missing {len(missing)} class(es) its Java sources "
+                  "define:", file=sys.stderr)
+            for entry in missing[:20]:
+                print(f"  {entry}", file=sys.stderr)
+            if len(missing) > 20:
+                print(f"  ... and {len(missing) - 20} more", file=sys.stderr)
+            print("A stale dex can mean Gradle skipped dexing: delete the module's "
+                  "build/intermediates/project_dex_archive and build/morphe directories, "
+                  "then run ./tools/build-extension.sh --update.", file=sys.stderr)
+            status = 1
+            continue
         value, names = fingerprint(module)
         path = fingerprint_path(dex)
         if args.write:

@@ -66,8 +66,6 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.preference.EditTextPreference;
 import android.preference.ListPreference;
@@ -705,22 +703,16 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     /**
      * The item listener copies the settings path of selectable rows. The list view never reports a long press on
      * read-only rows, so {@link ReadOnlyPreferenceCopy} watches the touches of the list for those.
+     * <p>
+     * The pressed and focused states of the list can stay set after a tap, and keep a row lit.
+     * {@link PreferenceRowHighlight} lights the rows from the touches of the list instead.
      */
     private void attachLongClickListeners(ListView listView) {
         if (listView.getOnItemLongClickListener() != null) return;
 
-        // A framework ripple can keep the previous row lit after a switch rebinds the list.
-        // Track the list's pressed state, not the last selected position. Keep keyboard focus visible.
-        int tint = (BaseThemeUtils.getAppForegroundColor() & 0x00FFFFFF) | 0x20000000;
-        StateListDrawable selector = new StateListDrawable();
-        selector.addState(new int[]{android.R.attr.state_pressed}, new ColorDrawable(tint));
-        selector.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(tint));
-        selector.addState(new int[0], new ColorDrawable(0));
-        selector.setEnterFadeDuration(60);
-        selector.setExitFadeDuration(180);
-        listView.setSelector(selector);
         listView.setOnItemLongClickListener(this::onPreferenceLongClick);
-        ReadOnlyPreferenceCopy.attach(listView);
+        PreferenceRowHighlight.attach(listView, BaseThemeUtils.getAppForegroundColor(),
+                ReadOnlyPreferenceCopy.createListener(listView));
     }
 
     private boolean onPreferenceLongClick(AdapterView<?> parent, View view, int position, long id) {

@@ -14,20 +14,46 @@ import (
 	"twitter-bookmarker/internal/storage"
 )
 
-// Reader reads gallery collections out of one storage directory's database. It
-// holds no derived state: every call opens a fresh read-only handle, so a
-// bookmark saved while the server runs is visible on the next call (GAL-14).
+// OpenFunc returns a database handle for one read operation along with a
+// cleanup callback invoked when the read finishes.
+type OpenFunc func() (*sql.DB, func(), error)
+
+// Reader reads gallery collections out of a database. It holds no derived
+// state: with the default local-file opener every call opens a fresh read-only
+// handle, so a bookmark saved while the server runs is visible on the next call
+// (GAL-14). With NewFromDB / NewWithOpener a shared serverless *sql.DB can be
+// reused safely without touching the local filesystem.
 type Reader struct {
-	dir string
-	log *logging.Logger
+	dir    string
+	opener OpenFunc
+	log    *logging.Logger
 }
 
 // New builds a Reader over dir. A nil logger is replaced by a discarding one.
 func New(dir string, log *logging.Logger) *Reader {
+	r := NewWithOpener(nil, log)
+	r.dir = dir
+	r.opener = r.openFile
+	return r
+}
+
+// NewWithOpener builds a Reader backed by a custom connection opener.
+func NewWithOpener(opener OpenFunc, log *logging.Logger) *Reader {
 	if log == nil {
 		log = logging.Discard()
 	}
-	return &Reader{dir: dir, log: log}
+	return &Reader{opener: opener, log: log}
+}
+
+// NewFromDB builds a Reader that reuses an already-opened *sql.DB handle.
+// Reads never close the shared handle.
+func NewFromDB(conn *sql.DB, log *logging.Logger) *Reader {
+	return NewWithOpener(func() (*sql.DB, func(), error) {
+		if conn == nil {
+			return nil, nil, fmt.Errorf("%w: nil database handle", db.ErrNoDatabase)
+		}
+		return conn, func() {}, nil
+	}, log)
 }
 
 // NewFromConfig resolves config.StorageDir() and builds a Reader over it.
@@ -53,22 +79,38 @@ type parsedRow struct {
 	savedTime time.Time
 }
 
-// open returns a short-lived read-only handle on the database.
+// open invokes the configured opener, falling back to openFile when constructed
+// directly with a storage directory.
+func (r *Reader) open() (*sql.DB, func(), error) {
+	if r.opener != nil {
+		conn, release, err := r.opener()
+		if err != nil {
+			return nil, nil, err
+		}
+		if release == nil {
+			release = func() {}
+		}
+		return conn, release, nil
+	}
+	return r.openFile()
+}
+
+// openFile returns a short-lived read-only handle on the local SQLite database.
 //
 // A read-only handle never creates the file, so a missing database is reported
 // as db.ErrNoDatabase rather than silently materialising an empty gallery.
-func (r *Reader) open() (*sql.DB, error) {
+func (r *Reader) openFile() (*sql.DB, func(), error) {
 	if r.dir == "" {
-		return nil, fmt.Errorf("%w: no storage directory", db.ErrNoDatabase)
+		return nil, nil, fmt.Errorf("%w: no storage directory", db.ErrNoDatabase)
 	}
 	conn, err := db.OpenRO(config.DBPath(r.dir))
 	if err != nil {
 		if errors.Is(err, db.ErrNoDatabase) {
-			return nil, err
+			return nil, nil, err
 		}
-		return nil, fmt.Errorf("gallery: open database: %w", err)
+		return nil, nil, fmt.Errorf("gallery: open database: %w", err)
 	}
-	return conn, nil
+	return conn, func() { _ = conn.Close() }, nil
 }
 
 // catalogEntry is one collection as the database stores it: everything the
@@ -285,14 +327,14 @@ func (r *Reader) warn(msg string, args ...any) {
 // A storage directory with no database yet is an empty gallery, not an error:
 // that is the fresh-install state.
 func (r *Reader) Collections() ([]Collection, error) {
-	conn, err := r.open()
+	conn, release, err := r.open()
 	if err != nil {
 		if errors.Is(err, db.ErrNoDatabase) {
 			return nil, nil
 		}
 		return nil, err
 	}
-	defer conn.Close()
+	defer release()
 
 	entries, err := r.catalog(conn)
 	if err != nil {

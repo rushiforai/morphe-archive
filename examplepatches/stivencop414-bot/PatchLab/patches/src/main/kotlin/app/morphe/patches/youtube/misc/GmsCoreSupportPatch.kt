@@ -53,8 +53,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
-/** Package prefix of microG RE (`app.revanced.android.gms`), the GmsCore that Morphe supports. */
-private const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+/** Package prefix of Morphe MicroG (`app.morphe.android.gms`), the GmsCore build maintained by Morphe (v8.0.0+). */
+private const val GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
 
 /** SHA-1 of the original YouTube signing certificate, which GmsCore reports to Google for the app. */
 private const val YOUTUBE_PACKAGE_SIGNATURE = "24bb24c05e47e0aefa68a58a766179d9b613a600"
@@ -111,13 +111,13 @@ private const val MICROG_RE_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-
 private const val GMS_CORE_PROVIDER_URI = "content://$GMS_CORE_VENDOR_GROUP_ID.android.gsf.gservices/prefix"
 
 private const val MICROG_RE_MISSING_MESSAGE =
-    "YouTube (PatchLab) necesita MicroG-RE. Instálalo desde la página que se abre. " +
-        "Si ya está instalado, ábrelo, añade tu cuenta y quita la optimización de batería de MicroG-RE."
+    "YouTube (PatchLab) ahora usa Morphe MicroG (app.morphe.android.gms, antes MicroG-RE app.revanced.android.gms). " +
+        "Instálalo o actualízalo desde la página que se abre. Si ya está instalado, ábrelo, añade tu cuenta y quita su optimización de batería."
 
 /** [MICROG_RE_MISSING_MESSAGE] for a device whose language is not Spanish. */
 private const val MICROG_RE_MISSING_MESSAGE_ENGLISH =
-    "YouTube (PatchLab) needs MicroG-RE. Install it from the page that opens. " +
-        "If it is already installed, open it, add your account and turn off battery optimization for MicroG-RE."
+    "YouTube (PatchLab) now uses Morphe MicroG (app.morphe.android.gms, replacing app.revanced.android.gms). " +
+        "Install or update it from the page that opens. If it is already installed, open it, add your account and turn off battery optimization for it."
 
 private const val CHECK_GMS_CORE_METHOD = "patchlab_checkGmsCore"
 
@@ -192,10 +192,10 @@ private val SUPERVISED_ACCOUNT_CAPABILITIES = listOf(
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of " +
+    description = "Lets YouTube use Morphe MicroG (GmsCore, package `app.morphe.android.gms`, v8.0.0+, replacing `app.revanced.android.gms`) instead of " +
         "Google Play services, so you can sign in with a Google account. Required for non-root installs; " +
-        "MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot " +
-        "be reached on launch, the app says so and opens that page. Works with or without " +
+        "Morphe MicroG must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot " +
+        "be reached on launch, the app shows a migration notice and opens that page. Works with or without " +
         "\"Change package name\"; without it, the app keeps the original package name.",
     default = true,
 ) {
@@ -303,12 +303,12 @@ val gmsCoreSupportPatch = patch(
                     if-eqz v0, :gms_core_missing
                     invoke-virtual { v0 }, Landroid/content/ContentProviderClient;->close()V
                     const-string v0, "PatchLab"
-                    const-string v1, "MicroG-RE OK: el provider gservices responde"
+                    const-string v1, "Morphe MicroG OK: el provider gservices responde"
                     invoke-static { v0, v1 }, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
                     return-void
                     :gms_core_missing
                     const-string v0, "PatchLab"
-                    const-string v1, "MicroG-RE NO responde: no instalado o sin permiso en segundo plano"
+                    const-string v1, "Morphe MicroG NO responde (app.morphe.android.gms): no instalado o sin permiso en segundo plano"
                     invoke-static { v0, v1 }, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
                     invoke-static { }, Ljava/util/Locale;->getDefault()Ljava/util/Locale;
                     move-result-object v0
@@ -449,7 +449,7 @@ val gmsCoreSupportPatch = patch(
                 setAttribute("android:value", YOUTUBE_PACKAGE_SIGNATURE)
             }
             application.appendChild("meta-data") {
-                setAttribute("android:name", "app.revanced.MICROG_PACKAGE_NAME")
+                setAttribute("android:name", "$GMS_CORE_VENDOR_GROUP_ID.MICROG_PACKAGE_NAME")
                 setAttribute("android:value", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
             }
 
@@ -729,4 +729,3 @@ private object GmsCoreConstants {
         "com.google.settings",
     )
 }
-

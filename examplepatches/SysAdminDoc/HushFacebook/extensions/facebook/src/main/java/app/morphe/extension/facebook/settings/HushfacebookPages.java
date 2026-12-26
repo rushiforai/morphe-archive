@@ -50,6 +50,7 @@ import app.morphe.extension.facebook.theme.AmoledSwitch;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
+import app.morphe.extension.facebook.theme.TextColors;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -143,12 +144,27 @@ final class HushfacebookPages {
                     L10n.t("Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search "
                             + "button out of the top bar. Some accounts already get this tab from Facebook. Restart "
                             + "Facebook to see the change.")));
+            // Asked as the Search tab opens and on each tap on it (#721).
+            tabs.addPreference(toggle(context, Settings.SEARCH_TAB_KEYBOARD_ON_TAP,
+                    L10n.t("With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the "
+                            + "keyboard comes up every time you open the tab."))
+                    .needs(Settings.SEARCH_TAB));
+            // Facebook reads the tab's icon as it builds the tab bar, so this waits for a restart.
+            tabs.addPreference(toggle(context, Settings.SEARCH_TAB_CLASSIC_ICON,
+                    L10n.t("With Search tab on, the tab shows the plain magnifying glass from the top bar instead of "
+                            + "Facebook's newer search icon. Restart Facebook to see the change."))
+                    .needs(Settings.SEARCH_TAB));
             // Facebook builds the tab bar as the main screen starts, so this waits for a restart.
             tabs.addPreference(toggle(context, Settings.CLASSIC_TABS,
                     L10n.t("For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. "
                             + "Home goes back first with its house, Reels second, and Menu back in the tab bar, with "
                             + "the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart "
                             + "Facebook to see the change.")));
+            // Facebook builds the tab bar as the main screen starts, so this waits for a restart (#724).
+            tabs.addPreference(toggle(context, Settings.CLASSIC_TABS_KEEP_PROFILE,
+                    L10n.t("With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and "
+                            + "Menu stays a button in the top bar, the way accounts without the newer layout have it. "
+                            + "Restart Facebook to see the change.")));
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,
@@ -163,6 +179,11 @@ final class HushfacebookPages {
             tabs.addPreference(toggle(context, Settings.HIDE_FACEBOOK_LOGO,
                     L10n.t("Hides the Facebook logo in the top bar. The empty spot is the same size and still opens "
                             + "Hushfacebook settings when you press and hold it. Restart Facebook to see the change.")));
+            tabs.addPreference(toggle(context, Settings.HIDE_TOP_BAR,
+                    L10n.t("Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the "
+                            + "screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar "
+                            + "stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's "
+                            + "app icon. Restart Facebook to see the change.")));
             tabs.addPreference(toggle(context, Settings.HIDE_CREATE_BUTTON,
                     L10n.t("Takes the + button for making a post, reel or story out of the top bar. "
                             + "Restart Facebook to see the change.")));
@@ -257,12 +278,23 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.ACCENT_COLOR)) {
             // Colours Facebook asks for as each screen builds, so a change shows fully after a restart.
             appearance.addPreference(accentRow(page, context, materialYou));
+            // Colours Facebook asks for as each screen builds, so a change shows fully after a restart (#721).
+            appearance.addPreference(toggle(context, Settings.ACCENT_VERIFIED_BADGE,
+                    L10n.t("The blue check beside a verified name takes your accent color too, where Facebook "
+                            + "draws it with its theme colors. Restart Facebook to see the change.")));
         }
         if (build.contains(PatchFamily.MARK_COLORS)) {
             // Colours Facebook asks for as each screen builds, so a change shows fully after a restart.
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.BADGE));
+            appearance.addPreference(page.markColorRow(context, MarkColors.Mark.MESSENGER));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.LOGO));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.TAB));
+        }
+        if (build.contains(PatchFamily.TEXT_COLORS)) {
+            // Each part takes its colour as Facebook builds it, so a change shows fully after a restart (#721).
+            for (TextColors.Part part : TextColors.Part.values()) {
+                appearance.addPreference(page.textColorRow(context, part));
+            }
         }
         if (build.contains(PatchFamily.FORCE_DARK_MODE)) {
             // Facebook asks for dark mode as each screen applies its theme, so a change shows fully after a restart.
@@ -351,6 +383,8 @@ final class HushfacebookPages {
                     L10n.t("On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a column down "
                             + "the middle of the screen instead of stretching from edge to edge. Reels keep the whole "
                             + "screen.")));
+            // Read at each check, so a change shows when these settings close (discussion #752).
+            appearance.addPreference(HushfacebookPreferenceFragment.feedColumnWidthRow(context));
             // Asked each time the Reels tab shows, so a change shows on the next visit to the tab.
             appearance.addPreference(toggle(context, Settings.LIGHT_REELS_TAB_BARS,
                     L10n.t("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the "
@@ -480,8 +514,8 @@ final class HushfacebookPages {
     }
 
     /**
-     * Export settings and Import settings, rows of the main page itself, so a backup before trying
-     * a new switch is one tap from it (#608). The list shows them near its end, after Switches that
+     * Export settings, Import settings and Keep a backup file, rows of the main page itself, so a
+     * backup before trying a new switch is one tap from it (#608). The list shows them near its end, after Switches that
      * are on (SettingsNavigation.addBottom). They sat under the search box until 0.27.0.
      */
     static void backup(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context) {
@@ -496,6 +530,8 @@ final class HushfacebookPages {
                 L10n.t("Import settings"),
                 L10n.t("Choose a settings file you saved earlier. You'll see how many switches it changes before anything "
                         + "is applied.")), SettingsIcons.DOWNLOADS));
+        // The same file, saved again by itself after every change, for the reinstall nobody planned.
+        screen.addPreference(mark(new SettingsRows.BackupFileRow(page, context), SettingsIcons.EXPORT));
     }
 
     /** Pause, backup and diagnostics, in every build. */

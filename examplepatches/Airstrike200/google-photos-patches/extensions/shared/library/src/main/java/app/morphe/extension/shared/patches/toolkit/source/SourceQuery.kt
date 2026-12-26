@@ -11,31 +11,6 @@ internal class TableShape(private val columns: Set<String>) {
     fun has(column: String): Boolean = column in columns
 }
 
-/** What a filter adds to a query of items. */
-internal class Narrowing
-private constructor(val clauses: List<SqlClause>, val orderBy: String, val limit: String) {
-    companion object {
-        val NONE = Narrowing(emptyList(), "size_bytes DESC", " LIMIT ${SourceQuery.LIMIT}")
-
-        /**
-         * With a filter set, [ItemFilter.allows] still has to look at each row, so a limit here
-         * would count rows it turns away.
-         */
-        fun of(filter: ItemFilter, clauses: List<SqlClause>): Narrowing =
-            if (filter.isSet) {
-                val orderBy =
-                    when (filter.order) {
-                        ItemOrder.LARGEST -> "size_bytes DESC"
-                        ItemOrder.NEWEST -> "capture_timestamp DESC"
-                        ItemOrder.OLDEST -> "capture_timestamp <= 0, capture_timestamp"
-                    }
-                Narrowing(clauses, orderBy, "")
-            } else {
-                NONE
-            }
-    }
-}
-
 /**
  * The SQL that turns a source into items. Every query selects the same eighteen columns, in the
  * order [MediaItem]'s constructor takes them.
@@ -57,30 +32,20 @@ internal object SourceQuery {
         purpose: Purpose,
         shape: TableShape,
         hasLocalMedia: Boolean,
-        narrowing: Narrowing = Narrowing.NONE,
     ): SqlQuery? {
         val from = sourceClauses(source, hasLocalMedia) ?: return null
         val wanted = purposeClause(purpose, shape) ?: return null
-        return items(shape, notRemoved(shape) + from + wanted + narrowing.clauses, narrowing)
+        return items(shape, notRemoved(shape) + from + wanted)
     }
 
     /** The library's items among [keys] that [purpose] wants; null as for [library]. */
-    fun withKeys(
-        keys: List<String>,
-        purpose: Purpose,
-        shape: TableShape,
-        narrowing: Narrowing = Narrowing.NONE,
-    ): SqlQuery? {
+    fun withKeys(keys: List<String>, purpose: Purpose, shape: TableShape): SqlQuery? {
         val wanted = purposeClause(purpose, shape) ?: return null
-        val named = SqlClause("dedup_key IN (${placeholders(keys.size)})", keys)
-        return items(shape, notRemoved(shape) + named + wanted + narrowing.clauses, narrowing)
+        val named = Clause("dedup_key IN (${placeholders(keys.size)})", keys)
+        return items(shape, notRemoved(shape) + named + wanted)
     }
 
-    private fun items(
-        shape: TableShape,
-        clauses: List<SqlClause>,
-        narrowing: Narrowing,
-    ): SqlQuery {
+    private fun items(shape: TableShape, clauses: List<Clause>): SqlQuery {
         val where = clauses.joinToString(" AND ") { it.sql }
         val sql =
             "SELECT dedup_key, ${mediaKey(shape)}, filename, size_bytes, ${orZero(shape, QUOTA)}, " +
@@ -88,27 +53,20 @@ internal object SourceQuery {
                 "${orZero(shape, "is_archived")}, ${orZero(shape, "is_favorite")}, " +
                 "${orZero(shape, "is_micro_video")}, mime_type, ${location(shape)}, " +
                 "${caption(shape)} FROM remote_media WHERE $where GROUP BY dedup_key " +
-                "ORDER BY ${narrowing.orderBy}${narrowing.limit}"
+                "ORDER BY size_bytes DESC LIMIT $LIMIT"
         return SqlQuery(sql, clauses.flatMap { it.args })
     }
 
     /** Items of a shared album that only `shared_media` holds; null when the table lacks quota. */
-    fun sharedAlbum(
-        album: PhotosAlbum,
-        purpose: Purpose,
-        shape: TableShape,
-        narrowing: Narrowing = Narrowing.NONE,
-    ): SqlQuery? {
+    fun sharedAlbum(album: PhotosAlbum, purpose: Purpose, shape: TableShape): SqlQuery? {
         val wanted = purposeClause(purpose, shape) ?: return null
-        val clauses = listOf(wanted) + narrowing.clauses
         val sql =
             "SELECT dedup_key, ${mediaKey(shape)}, filename, size_bytes, ${orZero(shape, QUOTA)}, " +
                 "capture_timestamp, remote_url, 0, width, height, duration, 0, " +
                 "${orZero(shape, "is_favorite")}, ${orZero(shape, "is_micro_video")}, mime_type, " +
                 "${location(shape)}, ${caption(shape)} FROM shared_media " +
-                "WHERE collection_id = ? AND ${clauses.joinToString(" AND ") { it.sql }}" +
-                narrowing.limit
-        return SqlQuery(sql, listOf(album.key) + clauses.flatMap { it.args })
+                "WHERE collection_id = ? AND ${wanted.sql} LIMIT $LIMIT"
+        return SqlQuery(sql, listOf(album.key))
     }
 
     /** Which of [keys] still have a library row that is neither trashed nor removed. */
@@ -121,18 +79,23 @@ internal object SourceQuery {
         )
     }
 
-    /** One list from the library's and a shared album's rows: each item once, as [filter] says. */
-    fun ordered(rows: List<MediaItem>, filter: ItemFilter = ItemFilter.NONE): List<MediaItem> =
-        filter.arrange(rows.distinctBy { it.dedupKey.ifEmpty { it.mediaKey } }).take(LIMIT)
+    /** One list from the library's and a shared album's rows: each item once, largest first. */
+    fun ordered(rows: List<MediaItem>): List<MediaItem> =
+        rows
+            .distinctBy { it.dedupKey.ifEmpty { it.mediaKey } }
+            .sortedByDescending { it.sizeBytes }
+            .take(LIMIT)
 
-    private fun sourceClauses(source: Source, hasLocalMedia: Boolean): List<SqlClause>? =
+    private data class Clause(val sql: String, val args: List<String> = emptyList())
+
+    private fun sourceClauses(source: Source, hasLocalMedia: Boolean): List<Clause>? =
         when (source) {
             Source.Everything -> emptyList()
-            is Source.Album -> listOf(SqlClause("collection_id = ?", listOf(source.album.key)))
+            is Source.Album -> listOf(Clause("collection_id = ?", listOf(source.album.key)))
             is Source.Folder ->
                 if (hasLocalMedia) {
                     listOf(
-                        SqlClause(
+                        Clause(
                             "dedup_key IN (SELECT dedup_key FROM local_media WHERE bucket_id = ?)",
                             listOf(source.folder.bucketId),
                         )
@@ -142,11 +105,11 @@ internal object SourceQuery {
                 }
         }
 
-    private fun purposeClause(purpose: Purpose, shape: TableShape): SqlClause? =
+    private fun purposeClause(purpose: Purpose, shape: TableShape): Clause? =
         when (purpose) {
-            Purpose.OFFLOAD -> if (shape.has(QUOTA)) SqlClause("$QUOTA > 0") else null
+            Purpose.OFFLOAD -> if (shape.has(QUOTA)) Clause("$QUOTA > 0") else null
             Purpose.DEDUP ->
-                SqlClause(
+                Clause(
                     if (shape.has("type")) {
                         "(mime_type LIKE 'image/%' OR type = 1)"
                     } else {
@@ -155,10 +118,10 @@ internal object SourceQuery {
                 )
         }
 
-    private fun notRemoved(shape: TableShape): List<SqlClause> =
+    private fun notRemoved(shape: TableShape): List<Clause> =
         listOfNotNull(
-            SqlClause("($STATE IS NULL OR $STATE != 2)").takeIf { shape.has(STATE) },
-            SqlClause("($TRASH_TIMESTAMP IS NULL OR $TRASH_TIMESTAMP = 0)").takeIf {
+            Clause("($STATE IS NULL OR $STATE != 2)").takeIf { shape.has(STATE) },
+            Clause("($TRASH_TIMESTAMP IS NULL OR $TRASH_TIMESTAMP = 0)").takeIf {
                 shape.has(TRASH_TIMESTAMP)
             },
         )

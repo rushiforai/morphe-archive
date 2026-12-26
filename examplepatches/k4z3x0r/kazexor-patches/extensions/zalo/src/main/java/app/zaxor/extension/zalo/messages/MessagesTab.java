@@ -37,11 +37,16 @@ public final class MessagesTab {
      */
     public static void refreshList(Patch caller) {
         try {
-            // MessageManager singleton gng.s(); M() reschedules the tab message list rebuild.
-            Object repository = Class.forName("gng").getMethod("s").invoke(null);
-            repository.getClass().getMethod("M").invoke(repository);
+            Class<?> owner = Class.forName(bakedRefreshOwner());
+            Object repository = owner.getMethod(bakedRefreshGetter()).invoke(null);
+            if (owner.isInstance(repository)) owner.getMethod(bakedRefreshMethod()).invoke(repository);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.w(caller, "MessagesTab", "Messages refresh unavailable", failure);
         }
     }
+
+    // Legacy defaults for other stable selections that do not yet bind the shared refresh call.
+    private static String bakedRefreshOwner() { return "gng"; }
+    private static String bakedRefreshGetter() { return "s"; }
+    private static String bakedRefreshMethod() { return "M"; }
 }

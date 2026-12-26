@@ -113,12 +113,18 @@ final class ArtistHeader {
         }
     }
 
-    /** The image at its own size, from Apple's {w}x{h}{c}.{f} template; null when it isn't one. */
+    /** Wider than any phone's screen; Apple's originals can be too large to decode or draw. */
+    private static final int MAX_IMAGE_PX = 1600;
+
+    /** The image at its own size (at most MAX_IMAGE_PX), from Apple's {w}x{h}{c}.{f} template; null when it isn't one. */
     static String image(JSONObject artwork) {
         if (artwork == null) return null;
         String url = artwork.optString("url");
         int w = artwork.optInt("width"), h = artwork.optInt("height");
         if (url.isEmpty() || w <= 0 || h <= 0) return null;
+        float k = Math.min(1f, MAX_IMAGE_PX / (float) Math.max(w, h));
+        w = Math.max(1, Math.round(w * k));
+        h = Math.max(1, Math.round(h * k));
         String u = url.replace("{w}", String.valueOf(w)).replace("{h}", String.valueOf(h)).replace("{c}", "bb").replace("{f}", "jpg");
         return trusted(u, null) ? u : null;
     }
@@ -259,7 +265,15 @@ final class ArtistHeader {
         String name = header instanceof ViewGroup && header.isShown() ? findName((ViewGroup) header) : null;
         if ((!images && !videos) || name == null) {
             if (box != null && (name == null || !box.isAttachedToWindow() || (!images && !videos))) clear();
+            if (name == null) shownFor = null;   // the page was left: asked again on the next visit
             return;
+        }
+        if (box != null) {
+            // paused while the app is away or the player covers the page
+            View pp = decor.findViewById(a.getResources().getIdentifier("player_page", "id", a.getPackageName()));
+            int[] at = new int[2];
+            if (pp != null) pp.getLocationInWindow(at);
+            pause(pp != null && pp.isShown() && pp.getHeight() > 0 && at[1] <= 0);
         }
         String want = name + "|" + images + "|" + videos + "|" + quality();
         // shown here, or asked already with nothing to show (a miss is not asked again on every tick)
@@ -279,8 +293,9 @@ final class ArtistHeader {
             main.post(() -> {
                 if (!want.equals(asking)) return;
                 asking = null;
+                if (!host.isAttachedToWindow()) return;
                 shownFor = want;
-                if (r == null || (img == null && r[1].isEmpty()) || !host.isAttachedToWindow()) return;
+                if (r == null || (img == null && r[1].isEmpty())) return;
                 show(a, host, img, r[1]);
             });
         }, "ayham-artist-header").start();
@@ -366,7 +381,7 @@ final class ArtistHeader {
                         mp.setOnVideoSizeChangedListener((m, vw, vh) -> crop(tv, vw, vh));
                         mp.setOnPreparedListener(m -> {
                             if (m != player) return; // released meanwhile
-                            m.start();
+                            if (!paused) m.start();
                             tv.animate().alpha(1f).setDuration(400).start();
                         });
                         mp.setOnErrorListener((m, what, extra) -> {
@@ -414,6 +429,21 @@ final class ArtistHeader {
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setScale(vw * s / w, vh * s / h, w / 2f, h / 2f);
         tv.setTransform(m);
+    }
+
+    private static boolean paused;
+
+    /** The video held (the app in the background, the player over the page) or going on. */
+    static void pause(boolean hold) {
+        if (hold == paused) return;
+        paused = hold;
+        if (player == null) return;
+        try {
+            if (hold) player.pause();
+            else player.start();
+        } catch (IllegalStateException preparing) {
+            // it starts, or not, once prepared
+        }
     }
 
     private static void release() {

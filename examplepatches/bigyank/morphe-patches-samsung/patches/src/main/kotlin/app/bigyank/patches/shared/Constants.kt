@@ -22,6 +22,15 @@ object Constants {
             // minSdk read from the APK manifest; the patcher's validator rejects
             // a target without it. Not checked for the versions above.
             AppTarget(version = "6.31.3.013", minSdk = 29),
+            // Any unconfirmed build: opt-in, unverified. Nothing patches blindly:
+            // a scan that finds nothing skips itself, and a Knox/login fingerprint
+            // that no longer matches fails its patch loudly. When a new build is
+            // verified, promote it to a concrete target above.
+            AppTarget(
+                version = null,
+                isExperimental = true,
+                description = "Unconfirmed build — not verified to work. Try it and please report back.",
+            ),
         ),
     )
 }

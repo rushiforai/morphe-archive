@@ -1,17 +1,14 @@
 [versions]
-morphe-patcher = "2.8.2"
-kotlin = "2.4.21"
-#noinspection GradleDependency
-smali = "5a5249e22f"
-agp = "9.5.3"
+morphe-patcher = "2.9.1"
+kotlin = "2.5.0"
+smali = "a68ae1212f"
 gson = "2.15.0"
 
 [libraries]
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
-# Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
-#noinspection UnusedVersionCatalogEntry
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+smali = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
 
 [plugins]
 android-library = { id = "com.android.library" }

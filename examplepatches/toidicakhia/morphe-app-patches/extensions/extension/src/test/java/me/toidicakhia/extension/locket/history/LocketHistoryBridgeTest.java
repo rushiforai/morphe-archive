@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -153,6 +154,25 @@ class LocketHistoryBridgeTest {
         List<?> empty = LocketHistoryBridge.interceptFeedItems(Arrays.asList(i1, i2, ad));
         assertNotNull(empty);
         assertTrue(empty.isEmpty());
+    }
+
+    @Test
+    void momentWithoutSenderNameNeverReportsAnIdAsTheFriendName() {
+        LocketSettings.markApplied("historyBridge");
+        LocketSettings.markApplied("historySearchBookmarks");
+        // The 2.6.2 feed builds HistoryPhoto with a null sender name.
+        FakeWl7 photo = new FakeWl7("m9", "bridge-u9", "https://firebasestorage.googleapis.com/9.jpg",
+                "", 1_700_000_000L, null, false, false, null);
+
+        LocketHistoryBridge.interceptGridPhotos(Collections.singletonList(photo));
+        assertEquals("", LocketHistoryBridge.resolveKnownFriendName("bridge-u9"));
+        assertTrue(LocketHistoryBridge.getKnownFriendsSnapshot().containsKey("bridge-u9"));
+        assertEquals("friend", LocketVipStore.resolveFriendDisplayName("bridge-u9", ""));
+
+        LocketFriendInfo.recordUser(new FakeUser("bridge-u9", "Alex", "Doe"));
+        assertEquals("Alex Doe", LocketHistoryBridge.resolveKnownFriendName("bridge-u9"));
+        assertEquals("Alex Doe", LocketVipStore.resolveFriendDisplayName("bridge-u9", ""));
+        assertEquals("Alex Doe", LocketHistoryBridge.extractMomentFromWl7(photo).resolvedDisplayName());
     }
 
     @Test
@@ -543,6 +563,7 @@ class LocketHistoryBridgeTest {
         public final String d;
         public final long e;
         public final String g;
+        public final String h;
         public final boolean i;
         public final boolean j;
         public final String n;
@@ -555,10 +576,25 @@ class LocketHistoryBridgeTest {
             this.c = thumbUrl;
             this.d = caption;
             this.e = dateSeconds;
-            this.g = senderName;
+            // 2.6.2 hm7: g repeats the moment identity, h is the sender name.
+            this.g = uid;
+            this.h = senderName;
             this.i = isOwn;
             this.j = isVideo;
             this.n = videoUrl;
+        }
+    }
+
+    /** Mirrors stock {@code ad5} (FetchedUser): a uid, b first name, c last name. */
+    public static final class FakeUser {
+        public final String a;
+        public String b;
+        public String c;
+
+        FakeUser(String uid, String first, String last) {
+            this.a = uid;
+            this.b = first;
+            this.c = last;
         }
     }
 }

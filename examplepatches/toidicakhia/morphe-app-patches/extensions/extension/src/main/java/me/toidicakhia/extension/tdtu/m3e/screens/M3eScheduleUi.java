@@ -168,7 +168,7 @@ final class M3eScheduleUi {
         wrapper.setClickable(true);
         wrapper.setFocusable(true);
         wrapper.setSelected(selected);
-
+        wrapper.setContentDescription(label);
         LinearLayout pill = M3eComponents.hRow(self.ctx);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setPadding(
@@ -191,6 +191,7 @@ final class M3eScheduleUi {
         }
         TextView tv = M3eTypography.tabularText(self.ctx, label, M3eTypography.Role.LABEL_MEDIUM, fg);
         tv.setSingleLine(true);
+        tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         pill.addView(tv);
 
         wrapper.addView(pill, new FrameLayout.LayoutParams(M3eScheduleScreen.WRAP, M3eScheduleScreen.WRAP, Gravity.CENTER));

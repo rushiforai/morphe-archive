@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T20:37:17",
-  "description": "## [1.5.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-23)\n\n### ✨ New Features\n\n* enable Auto retry busy generations by default after 1.2.66 device verification ([db64d4e](https://github.com/XXLC/grok-morphe-patches/commit/db64d4ef95fe1a5ee0f267521438c37bc735f077))\n* hỗ trợ Grok 1.2.66 và thêm 4 patch giao diện Imagine ([e4f1a6c](https://github.com/XXLC/grok-morphe-patches/commit/e4f1a6c5f4d17fcc6775ae1589504d6831d43735))\n\n### 🐛 Bug Fixes\n\n* address overflow menu, video swipe speed, and sibling image selection edge cases ([737d5a4](https://github.com/XXLC/grok-morphe-patches/commit/737d5a4699cdadd5248c47173745cb91284d70a3))\n* keep passive media viewer prompt collapsed and unlock single-media video modes ([ce26962](https://github.com/XXLC/grok-morphe-patches/commit/ce2696254f0d9ee76539b036cfcf9d65ea023ae3))\n* order PostPromptFacetFingerprint filters sequentially and use invoke-interface on MediaId ([8d5a50e](https://github.com/XXLC/grok-morphe-patches/commit/8d5a50e2db0618e32dad399d69903d8f871c075b))",
-  "download_url": "https://github.com/XXLC/grok-morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-25T20:58:17",
+  "description": "## [1.6.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-25)\n\n### ✨ New Features\n\n* add persistent media zoom, pan, and double-tap/Back reset ([358e1aa](https://github.com/XXLC/grok-morphe-patches/commit/358e1aa364bcd6f0d58cea7e3ac1179143bf1ccc))",
+  "download_url": "https://github.com/XXLC/grok-morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.6.0"
 }

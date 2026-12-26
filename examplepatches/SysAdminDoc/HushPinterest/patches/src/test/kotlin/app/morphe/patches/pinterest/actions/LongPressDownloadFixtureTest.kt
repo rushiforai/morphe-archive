@@ -331,6 +331,8 @@ class LongPressDownloadFixtureTest {
             assertTrue(build.name, "${menu.icon}->TRASH_CAN:${menu.icon}" in stub("composeDeleteIconAndLabel"))
             val kinds = found.kinds.type
             assertEquals(build.name, listOf(kinds, "$kinds->REPIN:$kinds", "$kinds->SEND:$kinds", "$kinds->VISUAL_SEARCH:$kinds"), stub("composeKind"))
+            // Keep the long-press menu open answers this group for the list; the dispatcher checks it.
+            assertTrue("${build.name} list a lift leaves open", "enabled_persisting" in found.dispatcher.strings())
             println("${build.name}: newer menu ${found.face.type} ${found.kinds.type} list ${found.dispatcher.definingClass}->${found.dispatcher.name}@${found.listAt} " +
                 "tap ${found.effect.definingClass}@${found.clickAt} done ${found.done}")
         }
@@ -437,8 +439,10 @@ class LongPressDownloadFixtureTest {
                 assertEquals("Lxxx;->e(Lrxw;)Z", "${found.ownPin}")
                 assertEquals("Lwxx;->J0(Lrxw;)Z", "${found.ideaPin}")
                 assertEquals("Lcxx;-><init>(Luee0;Lrxw;Lkvy;Lthg;Lvly;Lk3e0;Lul1;Lnv5;)V", "${found.handler}")
+                // The component's seven-instruction getter is s() in 14478010 and t() in 14478020, the one name here the rebuild moved.
+                val getter = if (build.name.contains("-14478010")) "s" else "t"
                 assertEquals(listOf("Lddd;->w3:Lp910;", null, "Lddd;->D1:Lp910;", "Lddd;->x0:Lp910;", "Lddd;->K4:Lp910;", "Lddd;->o1:Lp910;",
-                    "Lddd;->s()Lul1;", "Lddd;->w4:Lt6e;"), found.parts.map { part -> part?.let { "${it.provider ?: it.getter}" } })
+                    "Lddd;->$getter()Lul1;", "Lddd;->w4:Lt6e;"), found.parts.map { part -> part?.let { "${it.provider ?: it.getter}" } })
                 assertEquals(3, found.bus)
                 assertEquals(listOf("Lz650;->r()Landroid/content/Context;", "Luih0;->m(Landroid/content/Context;Ljava/lang/Class;)Ljava/lang/Object;", "Lpk;"),
                     listOf("${found.context}", "${found.entry}", found.entryPoint))

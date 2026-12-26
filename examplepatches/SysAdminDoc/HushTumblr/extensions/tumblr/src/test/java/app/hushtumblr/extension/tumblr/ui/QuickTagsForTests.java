@@ -17,7 +17,11 @@ import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import com.tumblr.model.CanvasPostData;
+import com.tumblr.posts.postform.blocks.AskWrapper;
+
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +74,27 @@ public final class QuickTagsForTests {
         QuickTags.bind(box, suggestions, tags);
     }
 
+    /**
+     * Tumblr's tag screen object, `k9m` in 47.7.0.108, which keeps the box in its one EditText field
+     * `l` once its views are set up.
+     */
+    static final class Presenter {
+        EditText l;
+    }
+
+    final Presenter presenter = new Presenter();
+
+    /**
+     * Tumblr hands the screen its [post] before the views are set up on the full page, then sets
+     * them up, and the row is filled again on the next pass of the main thread.
+     */
+    void openFor(Object post) {
+        QuickTags.post(presenter, post);
+        presenter.l = box;
+        open();
+        ShadowLooper.idleMainLooper();
+    }
+
     /** The post's tags, as a person reads them. */
     List<String> onPost() {
         List<String> found = new ArrayList<>();
@@ -95,5 +120,12 @@ public final class QuickTagsForTests {
         QuickTagsForTests tumblr = new QuickTagsForTests(RuntimeEnvironment.getApplication());
         tumblr.open();
         return !tumblr.buttons().isEmpty();
+    }
+
+    /** PausedHooksTest's probe for Tag the asker: answering a named blog's ask offers its name. */
+    public static boolean theAskerIsOffered() {
+        QuickTagsForTests tumblr = new QuickTagsForTests(RuntimeEnvironment.getApplication());
+        tumblr.openFor(new CanvasPostData(new AskWrapper("staff")));
+        return tumblr.screen.findViewWithTag(QuickTags.ASKER) != null;
     }
 }

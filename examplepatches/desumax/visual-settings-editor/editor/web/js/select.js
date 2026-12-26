@@ -3,7 +3,7 @@
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
-import { esc, SECTIONS, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, mode, PREF, CAT, setSelected,
+import { esc, SECTIONS, grouped, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, mode, PREF, CAT, setSelected,
   setModeValue, setSection, changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk,
   title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
@@ -21,8 +21,9 @@ import { markTab, stageHold, setStageHold, renderCount, setStageStale, renderSta
 import { hugWidth } from "./list-words.js";
 import { sameVal, inlineSwOf } from "./list-controls.js";
 import { needText, dependsOn } from "./list-needs.js";
-import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
+import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, relockRedraw, renderList,
+  duoGoing } from "./list-render.js";
+import { GLIDE_REDUCED, modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
 import { searching, renderInspector, renderAll, commit } from "./list-search.js";
 import { holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
   setProgScrollUntil } from "./list-changes.js";
@@ -273,20 +274,26 @@ function holdRow(k) {
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
-    const off = () => { stop = true; }; setTimeout(() => ["wheel", "touchstart", "pointerdown"].forEach(t => sc.addEventListener(t, off, { once: true, passive: true })), 0); // after the tap or key that made the change
+    const ears = new AbortController(), off = () => { stop = true; ears.abort(); };
+    setTimeout(() => ["wheel", "touchstart", "pointerdown"].forEach(t => sc.addEventListener(t, off, { passive: true, signal: ears.signal })), 0); // after the tap or key that made the change
     // (read after each layout, when the list's parts change size, not at the start of every frame: a read there laid the
     // whole list out a second time each frame while cards folded, Feed flyout menu filter's lock and unlock dropped frames)
+    let slack = 0; // how far under the bar it stays: a short list could not scroll it all the way up, and let go of that at once when more settings unfolded, back up over the push down
     const keep = () => {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
       // (a preview that opens over the card, as in the New tab, moves it down: covered, its switch was out of reach)
       const bar = $("stick").getBoundingClientRect().bottom;
-      if (r) { const d = r.getBoundingClientRect().top - (bar > bar0 + 1 ? Math.max(top, bar) : top); if (Math.abs(d) > .5) sc.scrollTop += d; }
+      if (r) {
+        const opens = bar > bar0 + 1, d = r.getBoundingClientRect().top - (opens ? Math.max(top, bar) + slack : top), was = sc.scrollTop;
+        if (Math.abs(d) > .5) { setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 100)); sc.scrollTop += d; const left = d - (sc.scrollTop - was); if (opens && left > 1) slack += left; }
+      }
     };
     keep();
     const list = $("list"), ro = list && new ResizeObserver(keep);
-    if (ro) { ro.observe(list); for (const c of list.children) ro.observe(c); r0.closest("#list > *") && ro.observe(r0.closest("#list > *")); }
-    const end = () => { if (performance.now() < until && !stop) return requestAnimationFrame(end); if (ro) ro.disconnect(); };
+    if (ro) { ro.observe($("stick")); ro.observe(list); for (const c of list.children) ro.observe(c); r0.closest("#list > *") && ro.observe(r0.closest("#list > *")); }
+    // (and until cards that locked have folded and the toggles beside them have found their places)
+    const end = () => { if ((performance.now() < until || relockRedraw || duoGoing(list).length) && !stop) return requestAnimationFrame(end); ears.abort(); if (ro) ro.disconnect(); }; // (a phone never sends a wheel: one listener stayed behind per change)
     requestAnimationFrame(end);
   };
 }
@@ -398,7 +405,7 @@ function resetToSection(id) { setSection(id); setSelected(null); setPeekKid(null
 function quickSection(id) {
   cancelSwitch();
   if (id === section) return;
-  stopDemo(); stopScenario();
+  stopDemo(); stopScenario(); stageStop();
   resetToSection(id);
   ext.drawBehind = null; // drawn here, not the old screen first (boot.js)
   setPickLeaving(true); try { renderAll(); } finally { setPickLeaving(false); } // the menu itself is drawn again once it is out of sight
@@ -410,6 +417,24 @@ const parts0 = () => [$("stage"), $("list")];
 // so only the last tab tapped is drawn (quick taps between Fullscreen and Seekbar & gestures made
 // the tabs flip back and forth, every queued switch re-marking its own tab as it was drawn).
 let switching = null, previewResize = null;
+// The frame around the preview eases from height h0 to h1 (left out: the height it now has), fading in from nothing or
+// out to it. A tab with no preview opens it for a comparison and closes it after: it came and went in one frame, and
+// the whole list jumped. then: called when it is over or replaced.
+function stageEase(h0, h1, then) {
+  const box = document.querySelector(".stagebox"), o = h0 ? getComputedStyle(box).opacity : 0; previewResize?.cancel();
+  const a = previewResize = box.animate([{ height: h0 + "px", opacity: o }, { height: (h1 ?? box.offsetHeight) + "px", opacity: h1 === 0 ? 0 : 1 }], { duration: GLIDE_REDUCED.matches ? 0 : 300, easing: "cubic-bezier(.2,0,0,1)" });
+  box.classList.add("sizing");
+  a.onfinish = a.oncancel = () => { if (previewResize === a) { previewResize = null; box.classList.remove("sizing"); } if (then) then(); };
+}
+// (.stageshut while it closes: renderStage leaves the preview alone until then)
+function stageShut() {
+  const stick = $("stick"); stick.classList.add("stageshut");
+  stageEase(document.querySelector(".stagebox").offsetHeight, 0, () => {
+    if (!stick.classList.contains("stageshut")) return; // (opened again meanwhile)
+    stick.classList.remove("stageshut"); if (!SCENES[section]) { stick.hidden = !grouped; stick.classList.add("noscene"); $("stage").innerHTML = ""; }
+  });
+}
+function stageStop() { previewResize?.cancel(); $("stick").classList.remove("stageshut"); }
 function cancelSwitch() {
   if (switching) { clearTimeout(switching.timer); switching = null; markTab(section); }
   previewResize?.cancel();
@@ -434,6 +459,7 @@ function switchSection(id, after, resultKey) {
   const me = switching = { h0, timer: 0 };
   me.timer = setTimeout(() => {
     if (switching !== me) return; switching = null;
+    const h0 = previewResize && shown(box) ? box.offsetHeight : me.h0; stageStop(); // (a frame still closing carries on from where it is)
     resetToSection(id);
     $("scroller").scrollTop = 0;
     // (going to a card: the tab as far as that card and a screen more, its place is needed at once)
@@ -506,9 +532,9 @@ function goToSetting(k, after) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { fT, openFor, selectQuiet, select, ghostTimers, ghost, unghost, canToggle, toggle, sizeAnim, changeRefused,
-  afterChange, fromColor, ensureMod, coerce, quickSection, menuCovers, switching, cancelSwitch, switchSection,
-  goToSetting };
+export { fT, openFor, selectQuiet, select, ghostTimers, ghost, unghost, canToggle, toggle, SIZE_MS, sizeAnim,
+  changeRefused, afterChange, fromColor, ensureMod, coerce, quickSection, menuCovers, previewResize, switching,
+  stageEase, stageShut, cancelSwitch, switchSection, goToSetting };
 expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQuiet: () => selectQuiet,
   focusSetting: () => focusSetting, drawnSel: () => drawnSel, select: () => select,
   pointToParents: () => pointToParents, lend: () => lend, ghostTimers: () => ghostTimers, stageEls: () => stageEls,
@@ -520,9 +546,10 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, ancestorsOf: () => ancestorsOf,
   afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
   resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
-  parts0: () => parts0, switching: () => switching, previewResize: () => previewResize,
-  cancelSwitch: () => cancelSwitch, switchSection: () => switchSection, screenKids: () => screenKids,
-  screenLead: () => screenLead, goToSetting: () => goToSetting },
+  parts0: () => parts0, switching: () => switching, previewResize: () => previewResize, stageEase: () => stageEase,
+  stageShut: () => stageShut, stageStop: () => stageStop, cancelSwitch: () => cancelSwitch,
+  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
+  goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), drawnSel: v => (drawnSel = v), select: v => (select = v),
   pointToParents: v => (pointToParents = v), lend: v => (lend = v), clearGhost: v => (clearGhost = v),
@@ -532,5 +559,6 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
   fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
   resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
-  previewResize: v => (previewResize = v), cancelSwitch: v => (cancelSwitch = v),
-  switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });
+  previewResize: v => (previewResize = v), stageEase: v => (stageEase = v), stageShut: v => (stageShut = v),
+  stageStop: v => (stageStop = v), cancelSwitch: v => (cancelSwitch = v), switchSection: v => (switchSection = v),
+  screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

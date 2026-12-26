@@ -4,6 +4,8 @@ Hyperthymesia stores authored rules, learned facts, settings, and cached vectors
 
 Each chat's memory is a chain of checkpoints, and each collection of rules is a chain of releases: every save or delete of a rule adds one, and importing a story's wiki adds one for all its rules. What a checkpoint or release holds never changes. A chat pins the release it uses of each collection it turned on.
 
+What the player asks under "기억에 대해 묻기" and the answers are kept in memory only, never in the database or an export.
+
 ## Export and import
 
 **"기억 내보내기·가져오기"** on the shared screen saves every chat's memory to one file in the Download folder and imports such a file on this device or another.
@@ -39,6 +41,8 @@ A vector stays while a retained memory has its text and its model is still one o
 **"이 채팅의 기억 초기화"** under "기억 관리" on a chat's page confirms once and gives that chat a new root checkpoint that pins the releases the chat used. It counts as learned through no message, so the chat learns its history again from the first message if learning is on, and a fork never picks up checkpoints after the reset. Switches, learning settings, the encoder, and delivery records stay. Nothing is deleted immediately: the old chain is removed on the next start unless a fork's head or a rewind it shows still reaches it, and the change history starts at the reset. A fork that has not yet adopted its original's checkpoints finds only the reset after the original resets.
 
 The same action under "채팅별 기억 관리" resets the chat the same way but wakes no learning.
+
+**"이 시점으로 초기화"** in "기억 변경 기록" ([Resetting to a change](settings.md#resetting-to-a-change)) moves the chat's head back to that checkpoint. The checkpoints after it go at the next start unless a fork still reads them.
 
 ### Removing a chat Crack no longer has
 

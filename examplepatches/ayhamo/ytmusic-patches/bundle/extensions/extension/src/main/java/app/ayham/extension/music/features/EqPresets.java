@@ -26,9 +26,6 @@ import java.util.Map;
 public final class EqPresets {
     private static final String TAG = "AyhamEqualizer";
     private static final Map<Integer, AudioEffect[]> effects = new HashMap<>();
-    private static final Map<Integer, String> presets = new HashMap<>();
-    /** Sessions in the order YT opened them; the last is the newest player. */
-    private static final java.util.List<Integer> order = new java.util.ArrayList<>();
     private static boolean registered;
     /** Our own sessions as announced to the system's equalizers. */
     private static final EffectSessions announced = new EffectSessions();
@@ -69,6 +66,7 @@ public final class EqPresets {
                 if (open) attach(session); else release(session);
             }
         };
+        // exported, or Android 14 doesn't deliver YT's own broadcast either; fromUs() keeps other apps out
         if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
         else context.registerReceiver(receiver, filter);
         // a change in the settings applies at once to every open session
@@ -101,8 +99,6 @@ public final class EqPresets {
             release(s);
             if (deck) decks.add(s);
             attach(s);
-            // a deck stays out of YT's player order (as attachDeck keeps it)
-            if (deck) order.remove(s);
         }
         Log.i(TAG, "settings changed: " + sessions.size() + " sessions now on '" + Features.props().getProperty("eq", "off") + "'");
     }
@@ -126,7 +122,6 @@ public final class EqPresets {
             }
             decks.add(session);
             attach(session);
-            order.remove((Integer) session);
         }
         announce(events);
     }
@@ -194,9 +189,6 @@ public final class EqPresets {
                 reverb = r;
             }
             effects.put(session, new AudioEffect[]{eq, reverb});
-            presets.put(session, preset);
-            order.remove((Integer) session);
-            order.add(session);
             Log.i(TAG, "session " + session + ": equalizer '" + preset + "' on (" + bands + " bands, enabled="
                     + eq.getEnabled() + ") " + levels + (reverb != null ? "+ room reverb" : ""));
         } catch (Throwable t) {
@@ -214,8 +206,6 @@ public final class EqPresets {
     }
 
     private static synchronized void release(int session) {
-        order.remove((Integer) session);
-        presets.remove(session);
         AudioEffect[] e = effects.remove(session);
         if (e == null) return;
         // each on its own: one that throws must not leave the other held
@@ -238,39 +228,6 @@ public final class EqPresets {
             for (AudioEffect a : e) if (a != null && !a.hasControl()) return false;
             return true;
         } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** Newest open session, or -1. */
-    static synchronized int newest() {
-        return order.isEmpty() ? -1 : order.get(order.size() - 1);
-    }
-
-    /** The session opened before the newest, or -1. */
-    static synchronized int previous() {
-        return order.size() < 2 ? -1 : order.get(order.size() - 2);
-    }
-
-    /**
-     * Automix: the preset plus a bass offset (bands under 400 Hz) and a treble offset (bands from
-     * 2.5 kHz), in dB, clamped to the equalizer's range. Used for the bass swap and filter sweeps.
-     */
-    static synchronized boolean shape(int session, int bassDb, int trebleDb) {
-        AudioEffect[] e = effects.get(session);
-        if (e == null || !(e[0] instanceof Equalizer)) return false;
-        try {
-            Equalizer eq = (Equalizer) e[0];
-            String preset = presets.get(session);
-            short[] range = eq.getBandLevelRange();
-            for (short b = 0; b < eq.getNumberOfBands(); b++) {
-                int hz = eq.getCenterFreq(b) / 1000;
-                int db = hz < 400 ? low(preset) + bassDb : hz < 2500 ? mid(preset) : high(preset) + trebleDb;
-                eq.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], db * 100)));
-            }
-            return true;
-        } catch (Throwable t) {
-            Log.w(TAG, "shape failed on session " + session, t);
             return false;
         }
     }

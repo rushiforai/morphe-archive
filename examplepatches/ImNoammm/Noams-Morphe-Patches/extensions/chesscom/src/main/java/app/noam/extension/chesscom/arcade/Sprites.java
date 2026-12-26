@@ -32,7 +32,7 @@ final class Sprites {
     private static final float FPS = 24f;
     private static final long RETRY_MS = 60_000;
 
-    /** Accent colours of the website's Arcade renderer. */
+    /** Accent colors of the website's Arcade renderer. */
     static final String WHITE = "#38DCFF";
     static final String BLACK = "#FF5252";
 

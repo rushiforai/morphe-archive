@@ -37,6 +37,13 @@ Save your switches and list choices to a file, with your muted words and colors.
 Settings exported, but the app holding it blocked the check.	Ayarlar dışa aktarıldı ama dosyayı tutan uygulama kontrolü engelledi.
 The file's app is too slow. Nothing was changed.	Dosyanın uygulaması çok yavaş. Hiçbir şey değiştirilmedi.
 The app with the last settings file hasn't answered. Try later.	Son ayar dosyasını tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
+# context: A switch's name, on the page with Export settings
+Keep a backup file	Yedek dosyası tut
+Pick a file once, and HushPinterest saves your settings to it again a few seconds after you change one. It holds what Export settings saves, so you can import it after a reinstall. If the file can't be written, this turns itself off and tells you.	Bir kez dosya seç, HushPinterest bir ayarı değiştirmenden birkaç saniye sonra ayarlarını o dosyaya yeniden kaydeder. İçinde Ayarları dışa aktar'ın kaydettikleri olur, yani yeniden kurduktan sonra içe aktarabilirsin. Dosyaya yazılamazsa bu seçenek kendini kapatır ve sana haber verir.
+Backup file saved. It updates when you change a setting.	Yedek dosyası kaydedildi. Bir ayarı değiştirdiğinde güncellenir.
+# context: A message shown once, when a switch has turned itself off. It names that switch
+Couldn't update the backup file, so Keep a backup file is off.	Yedek dosyası güncellenemedi, Yedek dosyası tut kapatıldı.
+That app can't keep a backup file. Pick a place on this phone.	Bu uygulama yedek dosyasını tutamıyor. Telefonda bir yer seç.
 The file's app is too slow. Check the file before you use it.	Dosyanın uygulaması çok yavaş. Kullanmadan önce dosyayı kontrol et.
 Delete %1$s from %2$s, then tap Resume again.	%1$s dosyasını %2$s içinden sil, sonra yeniden Devam et'e dokun.
 Settings file saved but reads back wrong. Save it as a new file.	Ayar dosyası kaydedildi ama yanlış okunuyor. Yeni dosya olarak kaydet.
@@ -184,7 +191,7 @@ Interface	Arayüz
 Hide shopping and product pins	Alışveriş ve ürün Pinlerini gizle
 # context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
 Hide Paid link pins	"Ücretli bağlantı" pinlerini gizle
-Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Ürün pinlerini, alışveriş hikayelerini, başkalarının mağaza panolarını ve pinlerin altındaki Shop the look bölümünü gizler. Kendi panoların ve bir pinin ziyaret bağlantısı kalır.
+Hides product pins, shopping stories, other people's shop boards, Shop the look under pins and a Deal Board tab on Home. Your own boards and a pin's Visit button stay.	Ürün pinlerini, alışveriş hikayelerini, başkalarının mağaza panolarını, pinlerin altındaki Shop the look bölümünü ve Ana Sayfa'daki fırsat panosu sekmesini gizler. Kendi panoların ve bir pinin ziyaret bağlantısı kalır.
 # context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
 Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	"Ücretli bağlantı" etiketli, bağlantıları içerik üreticisine para kazandıran pinleri ana akışından, aramadan, ilgili pinlerden ve başkalarının panolarından kaldırır. Kendi pinlerin kalır.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
@@ -212,6 +219,8 @@ Pinterest's original signature is added to the app	Pinterest'in orijinal imzası
 GmsCore support	GmsCore desteği
 Google sign-in and push notifications go through microG-RE instead of Google Play services, so microG-RE has to stay installed. Set when patching. Patch again without it to go back.	Google ile giriş ve anlık bildirimler Google Play hizmetleri yerine microG-RE üzerinden geçer, bu yüzden microG-RE yüklü kalmalı. Yamalarken ayarlanır. Geri dönmek için bu yama olmadan yeniden yamala.
 Google sign-in and push notifications go through microG-RE	Google ile giriş ve anlık bildirimler microG-RE üzerinden geçer
+# context: Both are version names, MicroG 7 and MicroG 8. GmsCore support is a patch name and stays in English
+This build uses %1$s, but this phone only has %2$s, so Google sign-in and push notifications don't work. Install %1$s, or patch again and pick %2$s in GmsCore support's options.	Bu sürüm %1$s kullanıyor, ama bu telefonda yalnızca %2$s var, bu yüzden Google ile giriş ve anlık bildirimler çalışmıyor. %1$s yükle ya da yeniden yamala ve GmsCore support seçeneklerinde %2$s seç.
 Change package name	Paket adını değiştir
 This copy runs as %1$s, so it installs beside Pinterest with its own sign-in. Set when patching.	Bu kopya %1$s olarak çalışır, bu yüzden kendi oturumuyla Pinterest'in yanına kurulur. Yamalarken ayarlanır.
 This copy has its own package name, so it installs beside Pinterest	Bu kopyanın kendi paket adı var, bu yüzden Pinterest'in yanına kurulur
@@ -288,6 +297,9 @@ Turns off the soft tap you hear when you tap Save on a pin or pick a board to sa
 Custom splash logo	Özel açılış logosu
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Yamalama sırasında seçilen logoyu, Pinterest açılırken gördüğün ekranda Pinterest'inkinin yerine gösterir. Android 13 ve sonrası. Bir sonraki açılıştan itibaren görünür.
 Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Yamalarken seçtiğin logoyu, Pinterest açılırken gördüğün ekranda gösterir. Logo bu sürümün bir parçası olduğundan bu kapalıyken de görünebilir. Pinterest'in logosunu geri getirmek için logo seçmeden yeniden yamala.
+# context: Interface switch right under Custom splash logo. Around Christmas Pinterest plays a full-screen holiday animation as it opens. "Home" is Pinterest's Home tab.
+Hide holiday animation	Tatil animasyonunu gizle
+Skips the seasonal animation Pinterest plays when it opens, so the app goes straight to Home. Pinterest's own logo stays. The change shows the next time Pinterest starts.	Pinterest açılırken oynattığı mevsimlik animasyonu atlar, böylece uygulama doğrudan Ana Sayfa'ya gider. Pinterest'in kendi logosu kalır. Değişiklik, Pinterest bir sonraki açılışında görünür.
 Disable update nag	Güncelleme uyarısını kapat
 Download pin	Pini indir
 Share pin	Pini paylaş
@@ -473,16 +485,43 @@ New downloads wait for an unmetered network, usually home Wi-Fi. Metered Wi-Fi a
 No downloads while roaming	Dolaşımdayken indirme yapma
 New downloads avoid roaming data. They wait for Wi-Fi or your home mobile network. Queued downloads keep their original rule.	Yeni indirmeler dolaşım verisini kullanmaz. Wi-Fi'ı veya kendi mobil ağını bekler. Sıradaki indirmeler ilk kurallarını korur.
 Only the 32 most recent downloads and selection results are listed. Saved files are kept.	Yalnızca en son 32 indirme ve seçim sonucu listelenir. Kaydedilen dosyalar korunur.
+# context: The choice Download pin opens on a pin that has several pictures or videos to swipe through: save the one on screen (This picture, or This video when it's a video), or every one of them. %d is how many there are, always 2 or more.
+This picture	Bu görsel
+This video	Bu video
+All of them (%d)	Hepsi (%d)
 # context: Download board, a row in a board's own menu and its switch on the Pin actions page.
+# context: A small dialog counts the pins while the rest of the board loads, and Stop loading ends that early.
+# context: In the line about Pinterest's list, %1$d is the pins it gave and %2$d the pins it says the board has.
 Download board	Panoyu indir
-Downloads up to 500 loaded pins, skipping those in Download history. Needs Download pins on. Scroll the board to load more.	İndirme geçmişindekileri atlayarak yüklenen en fazla 500 pini indirir. Pinleri indir açık olmalı. Daha fazlasını yüklemek için panoyu kaydır.
+Loads the whole board, then downloads up to 5,000 pins, skipping those in Download history. Needs Download pins on.	Tüm panoyu yükler, ardından İndirme geçmişindekileri atlayarak en fazla 5.000 Pin indirir. Pinleri indir açık olmalı.
 Skipped because they're already in Download history: %d	İndirme geçmişinde olduğu için atlananlar: %d
-Only the pins Pinterest has loaded for this board so far are included, up to %d. To include more, scroll further down the board first.	Yalnızca Pinterest'in bu pano için şimdiye kadar yüklediği Pinler dahil edilir, en fazla %d. Daha fazlasını eklemek için önce panoda daha aşağı kaydır.
-This board's pins haven't loaded yet. Scroll it and try again.	Bu panonun Pinleri henüz yüklenmedi. Biraz kaydır ve tekrar dene.
+Loading the rest of this board. One pin loaded so far.	Bu panonun geri kalanı yükleniyor. Şimdiye kadar bir Pin yüklendi.
+Loading the rest of this board. %1$d pins loaded so far.	Bu panonun geri kalanı yükleniyor. Şimdiye kadar %1$d Pin yüklendi.
+Stop loading	Yüklemeyi durdur
+The one pin Pinterest lists for this board is included.	Pinterest'in bu panoda gösterdiği tek Pin dahil edildi.
+All %1$d pins Pinterest lists for this board are included.	Pinterest'in bu panoda gösterdiği %1$d Pin'in tümü dahil edildi.
+Pinterest's list for this board ended at %1$d of its %2$d pins. If the board has sections, open each one first to include its pins.	Pinterest'in bu pano için listesi, %2$d Pin'den %1$d tanesinde bitti. Panonun bölümleri varsa Pinlerini eklemek için önce her birini aç.
+Only the first %d pins loaded for this board are included, the most one download takes.	Bu panodan yüklenen yalnızca ilk %d Pin dahil edildi. Tek indirme en fazla bu kadarını alır.
+The whole board didn't load, so only the pins loaded so far are included.	Panonun tamamı yüklenmedi, bu yüzden yalnızca şimdiye kadar yüklenen Pinler dahil edildi.
+No pins loaded from this board. Open it again and try once more.	Bu panodan hiç Pin yüklenmedi. Panoyu yeniden aç ve tekrar dene.
 Every pin loaded from this board is already in Download history.	Bu panodan yüklenen her Pin zaten İndirme geçmişinde.
 Couldn't start the board download. Try again from its menu.	Pano indirmesi başlatılamadı. Menüsünden tekrar dene.
 board menus	pano menüleri
 loaded board pins	yüklenen pano Pinleri
+# context: Board folders, a switch under Download board on the Pin actions page. With it on, a board's pins go into a folder named after the board, inside the folder downloads go to. The last line is on the progress dialog of a board download, and %s is that folder, such as Download/Recipes.
+Board folders	Pano klasörleri
+Puts each board's pins in a folder with the board's name, inside your download folder. Needs Download board on.	Her panonun Pinlerini, indirme klasörünün içinde panonun adını taşıyan bir klasöre koyar. Panoyu indir açık olmalı.
+The files go to %s.	Dosyalar %s klasörüne gidiyor.
+# context: Shuffle boards, a switch under Download board on the Pin actions page, and the row it adds to a board's own menu. The row reads Shuffle, and then Original order once the pins are shuffled. The four sentences after them are short messages shown after the row is tapped. The last line names the row in a list of what this build covers.
+Shuffle boards	Panoları karıştır
+Adds Shuffle to a board's menu to mix up the pins loaded so far. The same row then reads Original order and puts them back. Nothing changes on Pinterest.	Bir panonun menüsüne Karıştır ekler ve şimdiye kadar yüklenen Pinleri karıştırır. Aynı satırın adı sonra Orijinal sıra olur ve onları geri dizer. Pinterest'te hiçbir şey değişmez.
+Shuffle	Karıştır
+Original order	Orijinal sıra
+Shuffled the pins loaded so far.	Şimdiye kadar yüklenen Pinler karıştırıldı.
+The pins are back in the board's order.	Pinler panonun sırasına döndü.
+This board is still loading. Try again in a moment.	Bu pano hâlâ yükleniyor. Birazdan tekrar dene.
+This board has no pins to shuffle yet.	Bu panoda henüz karıştırılacak Pin yok.
+Shuffle in board menus	Pano menülerinde Karıştır
 # context: Long-press download, a button added to the round menu a held pin opens, and its switch on the Pin actions page.
 Long-press download	Uzun basarak indirme
 Adds Download to a grid pin's long-press menu. Slide onto it and release. Needs Download pins on.	Izgaradaki bir pine basılı tutunca açılan menüye İndir'i ekler. Parmağını üzerine kaydırıp bırak. Pinleri indir açık olmalı.
@@ -547,6 +586,9 @@ Refine your recommendations	Önerilerinizi daraltın
 AI content	Yapay Zeka içeriği
 Autoplay videos on cellular data	Hücresel veri ile videoları otomatik oynat
 Turned off, videos don't start on their own on cellular data. Pinterest may still load some of a video ahead of time.	Kapalıyken videolar mobil veride kendiliğinden başlamaz. Pinterest yine de bir videonun bir kısmını önceden yükleyebilir.
+# context: Pinterest's own name for this setting (settings_social_permissions_autoplay_wifi_title), next to the cellular one
+Autoplay videos on Wi-Fi	Wi-Fi ile videoları otomatik oynat
+Turned off, videos don't start on their own on Wi-Fi. Pinterest may still load some of a video ahead of time.	Kapalıyken videolar Wi-Fi'da kendiliğinden başlamaz. Pinterest yine de bir videonun bir kısmını önceden yükleyebilir.
 Social permissions	Sosyal izinler
 In Pinterest: %1$s	Pinterest'te: %1$s
 Pick a download folder	İndirme klasörü seç
@@ -583,7 +625,7 @@ Bookmarks file (HTML)	Yer imleri dosyası (HTML)
 Imports into browsers and bookmark apps.	Tarayıcılara ve yer imi uygulamalarına aktarılabilir.
 JSON file	JSON dosyası
 Keeps every detail, for other tools.	Tüm ayrıntıları saklar, başka araçlar için.
-This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, of the kind chosen. Pins further down the board aren't in it.	Bu liste yalnızca kaydedildiği sırada Pinterest'in panodan yüklediği, seçilen türdeki en fazla %d Pin'i içerir. Panonun daha aşağısındaki Pinler listede yok.
+This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. Pins that hadn't, such as those in a section that wasn't opened, aren't in it.	Bu liste, kaydedildiği sırada pano için yüklenmiş olan, seçilen türdeki en fazla %d Pin'i içerir. Açılmamış bir bölümdekiler gibi yüklenmemiş Pinler listede yok.
 This list has only the pins chosen from those on screen when it was saved.	Bu liste yalnızca kaydedildiği sırada ekrandakiler arasından seçilen Pinleri içerir.
 A source link is "missing" when the pin had none, and "omitted" when it couldn't be kept exactly as given, such as a link with tracking details or one to a private network.	Pin'in kaynak bağlantısı yoksa bağlantı "missing", olduğu gibi saklanamadıysa "omitted" olarak yazılır. Örneğin izleme bilgisi taşıyan ya da özel bir ağa giden bağlantılar saklanmaz.
 HushPinterest closed with the picker open. Pick and save again.	Seçici açıkken HushPinterest kapandı. Seç ve yeniden kaydet.
@@ -697,12 +739,14 @@ Hides pins whose title or description has a word or phrase you add here. None ye
 Hiding pins that mention %1$d word or phrase. Tap to change the list.	%1$d kelime veya ifade geçen pinler gizleniyor. Listeyi değiştirmek için dokun.
 # context: the same line for any other number of entries
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	%1$d kelime veya ifadeden birinin geçtiği pinler gizleniyor. Listeyi değiştirmek için dokun.
-# context: example shown in the empty Muted words box: two everyday words or phrases in this language, separated by a comma
-cake, wedding dress	pasta, gelinlik
+# context: example shown in the empty Muted words box: two everyday words or phrases in this language and a website, separated by commas. Keep example.com
+cake, wedding dress, example.com	pasta, gelinlik, example.com
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Her kelimeyi ya da ifadeyi ayrı bir satıra veya virgülden sonra yaz. En fazla %1$d tane, her biri en fazla %2$d karakter. Büyük küçük harf fark etmez ve yalnızca tam kelimeler sayılır.
 # context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
 Add @username to hide the pins that account saves or makes too.	O hesabın kaydettiği veya oluşturduğu pinleri de gizlemek için @kullaniciadi ekle.
+# context: the last sentence in the Muted words dialog, after the @username one. A website is typed as its address, like example.com, which stays as it is; "it" is that website
+Add a website, like example.com, to hide the pins that link to it too.	Bir siteye bağlanan pinleri de gizlemek için example.com gibi bir site ekle.
 # context: button in the Muted words box that saves the list
 Save	Kaydet
 # context: button in the Muted words box that empties the list at once
@@ -775,7 +819,13 @@ Full screen	Tam ekran
 Pinterest's own height	Pinterest'in kendi yüksekliği
 Save right away	Hemen kaydet
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Açtığın bir pinden kaydederken Pinterest, bir panoya dokunduktan sonra kaydetmeden önce kısa bir süre bekler. Bu açıkken hemen kaydeder ve sayfayı kapatır. Kaydetme başarısız olursa yine haber verir.
-Install microG-RE to use Google sign-in.	Google ile giriş için microG-RE'yi yükle.
+# context: a switch under Save right away. Pinterest has a search field in its Save to sheet, the list of your boards, and shows it only to some accounts; the switch turns it on.
+Board search box	Pano arama kutusu
+Adds Pinterest's own search box to the Save to sheet, so you can find a board by typing its name. Pinterest shows it once you have more than 10 boards. The change shows the next time you save a pin.	Kaydet sayfasına Pinterest'in kendi arama kutusunu ekler, böylece bir panoyu adını yazarak bulabilirsin. Pinterest bunu 10'dan fazla panon olunca gösterir. Değişiklik bir sonraki pin kaydedişinde görünür.
+# context: %s is a version name, MicroG 7 or MicroG 8, and stays as it is
+Install %s to use Google sign-in.	Google ile giriş için %s yükle.
+# context: Both are version names, MicroG 7 and MicroG 8. The phone has the second one only
+Install %1$s. This build can't use %2$s.	%1$s yükle. Bu sürüm %2$s kullanamaz.
 Turn on microG-RE to use Google sign-in.	Google ile giriş için microG-RE'yi aç.
 microG-RE didn't answer. Open it, then try again.	microG-RE yanıt vermedi. Açıp tekrar dene.
 This build sends Google sign-in to microG-RE. Add your Google account in microG-RE first. If your phone limits background apps, let microG-RE start on its own.	Bu sürüm Google ile girişi microG-RE'ye yönlendirir. Önce Google hesabını microG-RE'ye ekle. Telefonun arka plan uygulamalarını kısıtlıyorsa microG-RE'nin kendi kendine başlamasına izin ver.
@@ -790,6 +840,9 @@ Save and download	Kaydet ve indir
 # context: an Interface switch that removes Pinterest's AI Assistant from the search page, boards and pins; "Assistant" is that feature's name
 Hide Assistant	Asistanı gizle
 Takes Pinterest's AI Assistant out of search, boards and pins. Search works as usual. The change shows the next time the screen updates.	Pinterest'in yapay zeka Asistanı'nı aramadan, panolardan ve pinlerden kaldırır. Arama her zamanki gibi çalışır. Değişiklik, ekran bir sonraki güncellendiğinde görünür.
+# context: a switch under Hide Assistant. On some pins Pinterest shows a box labeled "AI TIP" with a sentence or two its AI wrote; the switch leaves that box out.
+Hide AI tips on pins	Pinlerdeki yapay zeka ipuçlarını gizle
+Leaves out the box marked AI tip that Pinterest's AI writes on some pins you open. Only some accounts get it. The change shows on the next pin you open.	Açtığın bazı pinlerde Pinterest'in yapay zekasının yazdığı, yapay zeka ipucu etiketli kutuyu kaldırır. Yalnızca bazı hesaplarda çıkar. Değişiklik açtığın bir sonraki pinde görünür.
 # context: a Feed switch from the Filter feed patch. It takes pins the person has already saved to a board out of their home feed only; boards still show them, and the switch under it covers search. The title is also the name of that part of the patch in the build report.
 Hide pins you've already saved	Kaydettiğin pinleri gizle
 Takes pins you've saved out of your home feed. Your boards still show them.	Kaydettiğin pinleri ana akışından kaldırır. Panoların onları göstermeye devam eder.
@@ -854,6 +907,7 @@ Leaves the Updates section out of your Inbox, and Pinterest doesn't load it. You
 saved pins in search	aramadaki kayıtlı pinler
 saved pins in More to explore	"Daha fazlasını keşfet" bölümündeki kayıtlı pinler
 Shop the look under pins	pinlerin altındaki Shop the look bölümü
+the Deal Board tab on Home	Ana Sayfa'daki fırsat panosu sekmesi
 Back leaves Home right away	Geri, Ana Sayfa'dan hemen çıkar
 When you've scrolled down Home, Back leaves Pinterest instead of jumping to the top and loading new pins first.	Ana Sayfa'da aşağı kaydırdığında Geri, önce en üste atlayıp yeni pinler yüklemek yerine Pinterest'ten çıkar.
 Hide download toasts	İndirme bildirimlerini gizle
@@ -862,6 +916,9 @@ Black toasts	Siyah bildirimler
 In dark mode, paints the messages Pinterest pops up, such as the one after you save or download a pin, pure black. Light mode stays as it is. The change shows on the next message.	Karanlık modda, bir pini kaydettikten veya indirdikten sonra çıkan gibi Pinterest mesajlarını tam siyaha boyar. Açık mod olduğu gibi kalır. Değişiklik bir sonraki mesajda görünür.
 Hide Home tabs	Ana sayfa sekmelerini gizle
 Takes the row of tabs, All and your board names, off the top of Home. The change shows the next time Home updates.	Tümü ve pano adlarının bulunduğu sekme satırını Ana sayfanın üstünden kaldırır. Değişiklik Ana sayfa bir sonraki güncellenişinde görünür.
+# context: a switch on the Interface page, before Second Search tap opens the keyboard. Pinterest is trying a layout on some accounts with the search bar at the bottom of the screen and fewer buttons in the bottom bar; the switch goes back to the usual layout.
+Search bar at the top	Arama çubuğu üstte
+Some accounts have the search bar at the bottom of the screen, where the keyboard can cover it. This puts it back at the top and brings back the usual bottom bar. Restart Pinterest to see the change.	Bazı hesaplarda arama çubuğu ekranın altındadır ve klavye onu kapatabilir. Bu ayar çubuğu yeniden üste alır ve bildiğin alt çubuğu geri getirir. Değişikliği görmek için Pinterest'i yeniden başlat.
 Blank Search page	Boş Arama sayfası
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Ara sayfasında yalnızca arama çubuğunu bırakır, altında hiçbir şey kalmaz. Arama her zamanki gibi çalışır. Değişiklik sayfa bir sonraki güncellenişinde görünür.
 Second Search tap opens the keyboard	Ara'ya ikinci dokunuş klavyeyi açar
@@ -909,7 +966,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Pin başlığını ve açıklamasını gizle
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Açtığın pinin altındaki başlığı ve açıklamayı kaldırır. Beğeni ve yorum çubuğu kalır, açıksa paylaşım tarihi ve görsel boyutu da kalır. Değişiklik açtığın bir sonraki pinde görünür.
 Show image size	Görsel boyutunu göster
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin boyutunu altında, açıksa paylaşım tarihinin yanında gösterir. Ne göstereceğini sonraki satırda seç. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur. İndirmenin kaydettiği orijinali seçmediğin sürece bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
+Shows a picture's size and file type under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin boyutunu ve dosya türünü altında, açıksa paylaşım tarihinin yanında gösterir. Ne göstereceğini sonraki satırda seç. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur. İndirmenin kaydettiği orijinali seçmediğin sürece bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
 Hide blue highlight ring	Mavi vurgu halkasını gizle
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Pinterest'in bir özelliği göstermek için Kaydet gibi düğmelerin üzerine çizdiği kalın mavi halkayı durdurur.
@@ -1146,6 +1203,17 @@ Pinterest doesn't allow changed versions of its app. So far we haven't seen any 
 Got it	Anladım
 # context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
 Pinterest can see this.	Pinterest bunu görebilir.
+# context: a switch on the Privacy page under Hide advertising ID, shown from Android 13. Android's recent apps screen (the overview of open apps) shows a picture of each app's last screen; the switch leaves Pinterest's out
+Hide recent apps preview	Son uygulamalarda önizlemeyi gizle
+Keeps Pinterest's picture off Android's recent apps screen, so the boards and searches you had open don't show there. Screenshots still work. The change shows the next time you leave Pinterest.	Pinterest'in görüntüsünü Android'in son uygulamalar ekranından uzak tutar, böylece açık panoların ve aramaların orada görünmez. Ekran görüntüsü almak çalışmaya devam eder. Değişiklik Pinterest'ten bir sonraki çıkışında görünür.
+# context: a button in the Switches Pinterest can see list, shown once a change there waits for Pinterest to restart; it restarts Pinterest
+Restart Pinterest	Pinterest'i yeniden başlat
+# context: a button in the Switches Pinterest can see list that turns off every switch in it that's on, with Undo after
+Turn them all off	Hepsini kapat
+The switches Pinterest can see are off.	Pinterest'in görebildiği anahtarlar kapalı.
+# context: a row at the end of the Privacy page and the title of the list it opens: every switch marked with the red ! (the ones that change what the app tells Pinterest), each ticked while it's on
+Switches Pinterest can see	Pinterest'in görebildiği anahtarlar
+Every switch with the red ! in one list, ticked while it's on. Turn them off here one at a time or all at once.	Kırmızı ! işaretli tüm anahtarlar tek listede, açık oldukları sürece işaretli. Onları buradan tek tek ya da hepsini birden kapat.
 # context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Tüm ayarları liste olarak göster
 # context: the button under search while that list shows, back to the category cards
@@ -1185,14 +1253,17 @@ Tap to apply changes	Değişiklikleri uygulamak için dokun
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
 # context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
 Your color	Rengin
-# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+# context: a switch and a choice on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
 Hide See more and See less in the long-press menu	Uzun basma menüsünde Daha fazla gör ve Daha az gör'ü gizle
 Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Kalbi ve üstü çizili gözü ızgaradaki bir pinin uzun basma menüsünden çıkarır.
-Long-press menu as a list	Liste olarak uzun basma menüsü
-Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Izgaradaki bir pine uzun basınca yuvarlak menü yerine Pinterest'in adlı düğmelerden oluşan listesi açılır. Uzun basma menüsünü açık tut yalnızca yuvarlak menüde çalışır.
+Long-press menu	Uzun basma menüsü
+%s. Picks which menu opens when you long-press a grid pin, Pinterest's round one or its list of named buttons. Keep the long-press menu open works only on the round one.	%s. Izgaradaki bir pine uzun bastığında hangi menünün açılacağını seçer: Pinterest'in yuvarlak menüsü ya da adlı düğmelerden oluşan listesi. Uzun basma menüsünü açık tut yalnızca yuvarlak menüde çalışır.
+# context: the other two choices of the Long-press menu row (#69), beside "Pinterest's choice". Round menu is Pinterest's circle of icon buttons around your finger; List of buttons is its other menu, a column of buttons with names. The picked one also starts the row's description, before a period.
+Round menu	Yuvarlak menü
+List of buttons	Düğme listesi
 # context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
 hiding See more and See less in the long-press menu	uzun basma menüsünde Daha fazla gör ve Daha az gör'ü gizleme
-the long-press menu as a list	liste olarak uzun basma menüsü
+the long-press menu choice	uzun basma menüsü seçimi
 # context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
 %1$d choice will change.	%1$d seçim değişecek.
 # context: the same for any other number

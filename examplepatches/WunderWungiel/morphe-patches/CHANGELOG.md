@@ -1,3 +1,35 @@
+## [1.12.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.2...v1.12.0) (2026-12-25)
+
+### Features
+
+* **flame:** support ARMv7 ([9992922](https://github.com/WunderWungiel/morphe-patches/commit/9992922947b8c32cc4a6402bd512b4f15adef8b0))
+* **fruitninja:** support ARMv7 ([7f85729](https://github.com/WunderWungiel/morphe-patches/commit/7f8572924dcd543ca1d83b1f4bbc08d6caf8cb06))
+* **niagara:** support ARMv7 ([8baef96](https://github.com/WunderWungiel/morphe-patches/commit/8baef9623e5519d9aebf0dcd31e1804da4d0246e))
+* **niagara:** support x86 and x86_64 ([f1b2302](https://github.com/WunderWungiel/morphe-patches/commit/f1b2302363e675bc6f65ba82e81e3eafc701645c))
+* **stepsapp:** support ARMv7 ([75d738d](https://github.com/WunderWungiel/morphe-patches/commit/75d738d2c517b48587df9f1eef63370f29181a40))
+
+### Bug Fixes
+
+* **eduvulcan:** stop when ARM64 is stripped ([1c3e199](https://github.com/WunderWungiel/morphe-patches/commit/1c3e1991d241b79305e891441b4f2dc1f68adebf))
+* remove unpatched native libraries ([bcbbc2d](https://github.com/WunderWungiel/morphe-patches/commit/bcbbc2d955f073fbfea2413ec63e27017564233b))
+
+## [1.11.2](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.1...v1.11.2) (2026-12-25)
+
+### 🚀 Updated App Support
+
+* **stepsapp:** support 6.21.1 ([7058274](https://github.com/WunderWungiel/morphe-patches/commit/7058274c67b319377eed280d54448d5eeb64ca25))
+
+## [1.11.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-25)
+
+### Bug Fixes
+
+* **niagara:** keep the closing app's icon in place when scrolling ([5f0f57d](https://github.com/WunderWungiel/morphe-patches/commit/5f0f57d9087401c969c1a613398bdca220d13973))
+* **niagara:** let the list scroll right after swiping home ([8cee05f](https://github.com/WunderWungiel/morphe-patches/commit/8cee05f6fd9a3eca608a1a32923a5b2dcd4ea8b0))
+
+### 🚀 Updated App Support
+
+* **eduvulcan:** support 26.09.02 ([e008d77](https://github.com/WunderWungiel/morphe-patches/commit/e008d77fe8c40d4e98d6668ba374d9b99bf90e08))
+
 ## [1.11.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-24)
 
 ### Features

@@ -1,0 +1,6 @@
+{
+  "name": "TubeStream — Stremio Patch for YouTube",
+  "description": "Custom Morphe patch builder, source repository generator, and live Stremio addon preview tailored for YouTube on Android 12.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

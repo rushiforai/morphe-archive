@@ -24,6 +24,10 @@ internal enum class LocalOriginalsPlan {
 
 /** The wording of the Safe Offload confirmations. */
 internal object SafeOffloadText {
+    private const val NOT_KEPT =
+        "Not kept on the copy: descriptions, a date or place you changed inside Google Photos, " +
+            "and shared albums. Leave out photos where these matter."
+
     @JvmStatic
     @JvmOverloads
     fun confirmation(
@@ -31,12 +35,11 @@ internal object SafeOffloadText {
         sizeText: String,
         quotaItemCount: Int,
         local: LocalOriginalsPlan = LocalOriginalsPlan.LEAVE,
-        filters: String = "",
     ): String = buildString {
-        appendLine("Safe Offload guarantees zero data loss:")
+        appendLine("How Safe Offload frees your storage:")
         appendLine()
         appendLine("1. Original photos/videos will be exported to Pictures/GooglePhotos_Export.")
-        appendLine("2. Download integrity is verified byte-by-byte.")
+        appendLine("2. Each download is checked to be complete.")
         appendLine("3. Dedup links are broken so future backups won't consume storage.")
         appendLine(
             "4. An original is moved to the Photos trash only after its copy is confirmed in " +
@@ -45,12 +48,11 @@ internal object SafeOffloadText {
         appendLine("5. Storage is freed once the Photos trash is emptied.")
         appendLine("6. ${localOriginals(local)}")
         appendLine()
+        appendLine(NOT_KEPT)
+        appendLine()
         appendLine("Items: $itemCount ($sizeText)")
         if (quotaItemCount > 0) {
             appendLine("Quota-consuming items: $quotaItemCount")
-        }
-        if (filters.isNotEmpty()) {
-            appendLine("Filters: $filters")
         }
         appendLine()
         append("Would you like to start Safe Offload?")
@@ -76,7 +78,6 @@ internal object SafeOffloadText {
         sizeText: String,
         local: LocalOriginalsPlan,
         alreadyFreeCount: Int = 0,
-        filters: String = "",
     ): String = buildString {
         appendLine("Your files are not changed. For each one whose cloud original uses storage:")
         appendLine()
@@ -88,11 +89,9 @@ internal object SafeOffloadText {
         appendLine("3. The copy is put in this folder, under a slightly different name.")
         appendLine("4. ${localOriginals(local)}")
         appendLine()
+        appendLine(NOT_KEPT)
+        appendLine()
         append("Files: $itemCount ($sizeText)")
-        if (filters.isNotEmpty()) {
-            appendLine()
-            append("Filters: $filters")
-        }
         if (alreadyFreeCount > 0) {
             appendLine()
             appendLine()

@@ -5,7 +5,7 @@ Concise guide for coding agents working in `Kevz-ozz/Bettercord-Patches`.
 ## Repo Rules & Branch Safety
 
 - **Never modify `main` or `dev`**, force-push, rewrite release tags, or publish releases without explicit user approval.
-- Keep `main` on stable (`v0.0.13`) and `dev` on pre-release (`v0.0.14-beta.2`). Experimental builds belong in the private lab repo (`bettercord-patch-lab`).
+- Keep `main` on the latest stable release and `dev` on pre-release (read current versions from `gradle.properties`, never hardcode here). Promote `dev` → `main` via PR only; experimental builds belong in the private lab repo (`bettercord-patch-lab`).
 - Keep `.github/FUNDING.yml` intact (`Kevz-ozz` / `kpatch`).
 - Be transparent about what ran vs. what is unconfirmed on device. Never claim a patch is fixed from lint alone.
 
@@ -16,6 +16,7 @@ Concise guide for coding agents working in `Kevz-ozz/Bettercord-Patches`.
 - `extensions/` — Android Kotlin runtime extensions (diagnostics, media, image editor, etc.).
 - `patches/src/main/resources/bettercord/i18n/` — localization packs (29 non-English languages + English fallbacks).
 - `scripts/build.py` — stitches/builds/signs `.mpp` and regenerates `PATCHES.md`.
+- `scripts/sync_release_meta.py` — verifies/syncs `README.md`, `PATCHES.md`, `patches-list.json`, and GitHub About metadata.
 - `scripts/hbc/signature_audit.py` & `scripts/hbc/runtime_audit.cjs` — HBC98 contract, AST, Rules-of-Hooks, and Node UI render audits.
 - `tests/` — regression hooks and UI lint checks.
 

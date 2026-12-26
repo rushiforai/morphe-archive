@@ -1,11 +1,11 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.4.1",
   "patches": [
     {
       "name": "Chessbook local gates",
       "description": "Remove local move admission/locks, skip optional onboarding account/link prompts and disable automatic OTA. Server auth/billing and explicit login remain unchanged.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -19,6 +19,60 @@
           "targets": [
             {
               "version": "1.3.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Collegia remove ads",
+      "description": "Removes the automatic fullscreen popup ads (interstitials and app open) and banner ads by failing the AdMob loads; opt-in rewarded ads keep working. Also passes the PairIP local installer check so the re-signed build starts without the license dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anonymousaliens.cu",
+          "name": "Collegia",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B6EF3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.046",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Imposter full access",
+      "description": "Unlocks premium/full access by adding an active premium access level to the Adapty profile the app reads, and passes the PairIP local installer check so a patched build starts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sokak.imposter",
+          "name": "Imposter",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#CBFF3B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.41",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

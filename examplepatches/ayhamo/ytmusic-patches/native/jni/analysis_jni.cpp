@@ -24,7 +24,6 @@
 #include <vector>
 
 #include "analyzer/audio_analysis.h"
-#include "analyzer/resampler.h"
 
 namespace {
 
@@ -180,36 +179,6 @@ Java_app_ayham_extension_music_natives_TrackFeatures_nativeSampleRate(
     jclass /* clazz */) {
   // The rate the analyzer's window and hop constants assume.
   return 11025.0;
-}
-
-// Converts mono float PCM to the analyzer's rate. Separate from nativeAnalyze
-// because the caller decodes at whatever rate the container carries and only
-// then knows what conversion is needed.
-JNIEXPORT jfloatArray JNICALL
-Java_app_ayham_extension_music_natives_TrackFeatures_nativeResample(
-    JNIEnv* env,
-    jclass /* clazz */,
-    jfloatArray samples,
-    jdouble input_rate,
-    jdouble output_rate) {
-  const jsize count = env->GetArrayLength(samples);
-  std::vector<float> input(static_cast<size_t>(count));
-  if (count > 0) {
-    env->GetFloatArrayRegion(samples, 0, count, input.data());
-  }
-
-  const std::vector<float> resampled =
-      automix::smart::Resample(input, input_rate, output_rate);
-
-  const jsize produced = static_cast<jsize>(resampled.size());
-  jfloatArray result = env->NewFloatArray(produced);
-  if (result == nullptr) {
-    return nullptr;  // OOM; the exception is already pending.
-  }
-  if (produced > 0) {
-    env->SetFloatArrayRegion(result, 0, produced, resampled.data());
-  }
-  return result;
 }
 
 }  // extern "C"

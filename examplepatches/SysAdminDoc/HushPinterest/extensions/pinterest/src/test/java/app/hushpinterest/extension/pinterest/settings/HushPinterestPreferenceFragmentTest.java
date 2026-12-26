@@ -100,6 +100,7 @@ public class HushPinterestPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.DISABLE_ANALYTICS, "Disable analytics");
         ROW_TITLES.put(PatchFamily.STRIP_LINK_TRACKING, "Strip link tracking");
         ROW_TITLES.put(PatchFamily.HIDE_ADVERTISING_ID, "Hide advertising ID");
+        ROW_TITLES.put(PatchFamily.HIDE_RECENTS_PREVIEW, "Hide recent apps preview");
         ROW_TITLES.put(PatchFamily.LIKE_COMMENT_HISTORY, "Like and comment history");
         ROW_TITLES.put(PatchFamily.REMOVE_AD_TRACKING_PERMISSIONS, "Remove ad tracking permissions");
         ROW_TITLES.put(PatchFamily.SPOOF_SIGNATURE, "Spoof signature for Google sign-in");
@@ -188,6 +189,7 @@ public class HushPinterestPreferenceFragmentTest {
 
             Set<String> switchKeys = new HashSet<>();
             for (PatchFamily family : PatchFamily.values()) {
+                if (!offeredHere(family)) continue;
                 for (BooleanSetting setting : family.switches) switchKeys.add(setting.key);
             }
             // The settings entry's own switches are Pause's to turn off too.
@@ -209,11 +211,41 @@ public class HushPinterestPreferenceFragmentTest {
             int pause = indexOfKey(rows, BaseSettings.PAUSED.key);
             assertTrue("the Pause row is missing", pause >= 0);
             for (String key : switchKeys) {
+                // Keep a backup file sits with Export and Import, which come after Pause.
+                if (key.equals(Settings.KEEP_BACKUP.key)) continue;
                 assertTrue(key + " is drawn below the Pause row", indexOfKey(rows, key) < pause);
             }
             assertTrue("Debug logging is drawn above the Pause row", indexOfKey(rows, BaseSettings.DEBUG.key) > pause);
             assertTrue(String.valueOf(rows.get(pause).getSummary()),
                     String.valueOf(rows.get(pause).getSummary()).contains("every HushPinterest switch except Debug logging the next time Pinterest starts. What you chose when you patched stays"));
+        }
+    }
+
+    /** Hide recent apps preview's switch is offered only where Android has its call, 13 and newer. */
+    private static boolean offeredHere(PatchFamily family) {
+        return family != PatchFamily.HIDE_RECENTS_PREVIEW
+                || app.hushpinterest.extension.pinterest.privacy.RecentsPreview.supported();
+    }
+
+    /** From Android 13 Hide recent apps preview sits under Hide advertising ID and starts off. Before, it isn't there. */
+    @Test
+    @Config(sdk = {30, 33})
+    public void hideRecentAppsPreviewIsOfferedFromAndroid13() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            Preference row = page.findPreference(Settings.HIDE_RECENTS_PREVIEW.key);
+            if (android.os.Build.VERSION.SDK_INT < 33) {
+                assertNull("offered on Android " + android.os.Build.VERSION.SDK_INT, row);
+                return;
+            }
+            assertNotNull(row);
+            assertEquals("Hide recent apps preview", String.valueOf(row.getTitle()));
+            assertFalse("starts off", ((SwitchPreference) row).isChecked());
+            assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).contains("Screenshots still work."));
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertEquals(indexOfKey(rows, Settings.HIDE_ADVERTISING_ID.key) + 1, indexOfKey(rows, Settings.HIDE_RECENTS_PREVIEW.key));
         }
     }
 
@@ -240,14 +272,15 @@ public class HushPinterestPreferenceFragmentTest {
                 Set<String> titles = new HashSet<>();
                 for (Preference row : rows) titles.add(String.valueOf(row.getTitle()));
                 for (Map.Entry<PatchFamily, String> row : ROW_TITLES.entrySet()) {
-                    if (build.contains(row.getKey()) != titles.contains(row.getValue())) {
-                        wrong.add(build + ": " + row.getValue() + (build.contains(row.getKey()) ? " is missing" : " is shown"));
+                    boolean offered = build.contains(row.getKey()) && offeredHere(row.getKey());
+                    if (offered != titles.contains(row.getValue())) {
+                        wrong.add(build + ": " + row.getValue() + (offered ? " is missing" : " is shown"));
                     }
                 }
                 for (PatchFamily family : PatchFamily.values()) {
                     for (BooleanSetting setting : family.switches) {
                         boolean drawn = page.findPreference(setting.key) != null;
-                        if (drawn != build.contains(family)) wrong.add(build + ": " + setting.key + (drawn ? " is drawn" : " isn't drawn"));
+                        if (drawn != (build.contains(family) && offeredHere(family))) wrong.add(build + ": " + setting.key + (drawn ? " is drawn" : " isn't drawn"));
                     }
                 }
 
@@ -336,6 +369,14 @@ public class HushPinterestPreferenceFragmentTest {
                     String kept = String.valueOf(page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
                     assertTrue(kept, kept.startsWith("Lets the page show through "));
                     assertFalse(kept, kept.contains("scrolls up under it"));
+                    assertFalse(kept, kept.contains("This build"));
+                    continue;
+                }
+                if (missing == PatchFamily.Capability.HOLIDAY_LAUNCH) {
+                    // Its own row goes, and the logo's row, whole without it, keeps what it says.
+                    assertNull(page.findPreference(Settings.HIDE_HOLIDAY_ANIMATION.key));
+                    String kept = String.valueOf(page.findPreference(Settings.CUSTOM_SPLASH_LOGO.key).getSummary());
+                    assertTrue(kept, kept.startsWith("Shows the logo picked when patching "));
                     assertFalse(kept, kept.contains("This build"));
                     continue;
                 }
@@ -1098,11 +1139,11 @@ public class HushPinterestPreferenceFragmentTest {
     }
 
     /**
-     * #69: Hide See more and See less and Long-press menu as a list come right after the four hide
-     * switches, start off, and each shows only where its own experiment answer went in.
+     * #69: Hide See more and See less and Long-press menu come right after the four hide switches,
+     * start off and at Pinterest's choice, and each shows only where its own experiment answer went in.
      */
     @Test
-    public void seeMoreAndListSwitchesShowAfterTheHidesOnlyWhereTheirAnswerWentIn() {
+    public void seeMoreAndTheMenuChoiceShowAfterTheHidesOnlyWhereTheirAnswerWentIn() {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         Set<PatchFamily.Capability> withoutThem = EnumSet.allOf(PatchFamily.Capability.class);
         withoutThem.remove(PatchFamily.Capability.LONG_PRESS_SEE_MORE);
@@ -1111,7 +1152,7 @@ public class HushPinterestPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.LONG_PRESS_HIDE_SEE_MORE.key));
-            assertNull(page.findPreference(Settings.LONG_PRESS_LIST.key));
+            assertNull(page.findPreference("action_long_press_menu"));
             assertNotNull("the other hides stay", page.findPreference(Settings.LONG_PRESS_HIDE_SEARCH.key));
         }
         Set<PatchFamily.Capability> listOnly = EnumSet.allOf(PatchFamily.Capability.class);
@@ -1120,7 +1161,7 @@ public class HushPinterestPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.LONG_PRESS_HIDE_SEE_MORE.key));
-            assertNotNull(page.findPreference(Settings.LONG_PRESS_LIST.key));
+            assertNotNull(page.findPreference("action_long_press_menu"));
         }
         PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -1128,15 +1169,15 @@ public class HushPinterestPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             SwitchPreference seeMore = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_HIDE_SEE_MORE.key);
-            SwitchPreference list = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_LIST.key);
+            Preference menu = page.findPreference("action_long_press_menu");
             assertNotNull(seeMore);
-            assertNotNull(list);
+            assertNotNull(menu);
             assertEquals("Hide See more and See less in the long-press menu", String.valueOf(seeMore.getTitle()));
-            assertEquals("Long-press menu as a list", String.valueOf(list.getTitle()));
+            assertEquals("Long-press menu", String.valueOf(menu.getTitle()));
             assertFalse("Hide See more and See less starts off", seeMore.isChecked());
-            assertFalse("the list menu starts off", list.isChecked());
+            assertTrue(String.valueOf(menu.getSummary()), String.valueOf(menu.getSummary()).startsWith("Pinterest's choice. "));
             assertEquals(indexOfKey(rows, Settings.LONG_PRESS_HIDE_SEARCH.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_HIDE_SEE_MORE.key));
-            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_HIDE_SEE_MORE.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_LIST.key));
+            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_HIDE_SEE_MORE.key) + 1, indexOfKey(rows, "action_long_press_menu"));
         }
     }
 
@@ -1371,6 +1412,24 @@ public class HushPinterestPreferenceFragmentTest {
             assertFalse("it starts off", row.isChecked());
             assertTrue("under the save sound it leaves playing",
                     indexOfKey(rows, Settings.CUSTOM_SAVE_SOUND.key) < indexOfKey(rows, Settings.SILENT_SAVE_TAPS.key));
+        }
+    }
+
+    /** Hide holiday animation (#75) sits right under Custom splash logo and starts off. */
+    @Test
+    public void hideHolidayAnimationFollowsTheSplashLogoAndStartsOff() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.HIDE_HOLIDAY_ANIMATION.key);
+            assertNotNull(row);
+            assertEquals("Hide holiday animation", String.valueOf(row.getTitle()));
+            assertFalse("it starts off", row.isChecked());
+            assertEquals(indexOfKey(rows, Settings.CUSTOM_SPLASH_LOGO.key) + 1,
+                    indexOfKey(rows, Settings.HIDE_HOLIDAY_ANIMATION.key));
         }
     }
 
@@ -1841,6 +1900,12 @@ public class HushPinterestPreferenceFragmentTest {
             assertFalse(roaming.isChecked());
             // Unmetered isn't the same as Wi-Fi, and the summary says so.
             assertTrue(String.valueOf(unmetered.getSummary()).contains("Metered Wi-Fi"));
+            // Board folders is Download board's second switch, right under it, and starts off too.
+            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_BOARD.key) + 1, indexOfKey(rows, Settings.BOARD_FOLDERS.key));
+            assertFalse(((SwitchPreference) page.findPreference(Settings.BOARD_FOLDERS.key)).isChecked());
+            // Shuffle boards, its third, comes right after and starts off as well.
+            assertEquals(indexOfKey(rows, Settings.BOARD_FOLDERS.key) + 1, indexOfKey(rows, Settings.SHUFFLE_BOARDS.key));
+            assertFalse(((SwitchPreference) page.findPreference(Settings.SHUFFLE_BOARDS.key)).isChecked());
         }
     }
 

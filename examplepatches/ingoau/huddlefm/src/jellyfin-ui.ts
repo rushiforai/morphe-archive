@@ -412,9 +412,7 @@ export class JellyfinUi {
     if (link.serverId && link.serverId !== info.id) {
       await this.update(
         viewId,
-        this.messageView(
-          "That link names a different server from the one it points to.",
-        ),
+        this.messageView("That link points to a different server."),
       );
       return;
     }
@@ -476,14 +474,14 @@ export class JellyfinUi {
               },
             },
             {
-              hint: "The address you open Jellyfin at. It has to be reachable from the internet.",
+              hint: "Enter your Jellyfin address. It must be reachable from the internet.",
             },
           ),
           dispatch_action: true,
         },
         context(
           "jellyfin_about",
-          "HuddleFM signs in with Quick Connect, so your password never goes through Slack. Only you can use what you link, and you can unlink it any time.",
+          "Quick Connect keeps your password out of Slack. Only you can use your linked servers. Unlink them anytime.",
         ),
       ],
       state,
@@ -504,14 +502,14 @@ export class JellyfinUi {
           block_id: `jellyfin_server_${server.serverId}`,
           text: {
             type: "mrkdwn",
-            text: `*${escape(server.name)}* · ${escape(host(server.baseUrl))} · linked ${slackDate(server.linkedAt)}${server.revoked ? "\nStopped working; link it again to use it." : ""}`,
+            text: `*${escape(server.name)}* · ${escape(host(server.baseUrl))} · linked ${slackDate(server.linkedAt)}${server.revoked ? "\nConnection lost. Link this server again." : ""}`,
           },
           accessory: button("jellyfin_unlink", plain("Unlink"), {
             style: "danger",
             value: server.serverId,
             confirm: confirm(
               `Unlink ${truncate(server.name, 60)}?`,
-              "HuddleFM signs out of it, and anything you queued from it stops playing.",
+              "HuddleFM signs out and stops playing anything you queued from this server.",
               "Unlink",
             ),
           }),
@@ -563,7 +561,7 @@ export class JellyfinUi {
     if (!baseUrl) {
       await this.update(
         interaction.viewId,
-        this.addressView(state, "Type the address you open Jellyfin at."),
+        this.addressView(state, "Enter your Jellyfin address."),
       );
       return;
     }
@@ -624,7 +622,7 @@ export class JellyfinUi {
         await this.update(
           viewId,
           this.messageView(
-            `Quick Connect is off on *${escape(info.name)}*, which HuddleFM links with. Its admin can turn it on in Dashboard › General.`,
+            `Quick Connect is off on *${escape(info.name)}*. Ask the server admin to enable it in Dashboard › General.`,
             state,
             "Link Jellyfin",
           ),
@@ -702,7 +700,7 @@ export class JellyfinUi {
           this.id,
           "Link Jellyfin",
           [
-            section("That code expired before it was approved."),
+            section("That code expired."),
             actions("jellyfin_expired", [
               button("jellyfin_new_code", plain("New code"), {
                 style: "primary",
@@ -742,7 +740,7 @@ export class JellyfinUi {
       "Link Jellyfin",
       [
         section(
-          `Link *${escape(info.name)}*${state.itemId ? " to watch this" : ""}. Approve this code in Jellyfin:`,
+          `Approve this code in Jellyfin to link *${escape(info.name)}*${state.itemId ? " and watch this" : ""}.`,
         ),
         { type: "header", text: plain(code) },
         actions("jellyfin_approve", [
@@ -753,7 +751,7 @@ export class JellyfinUi {
         ]),
         context(
           "jellyfin_waiting",
-          "Waiting for approval… You’ll need an account on this server. If the code isn’t filled in for you, type it in Quick Connect under your profile in Jellyfin.",
+          "You’ll need an account on this server. If the code is blank, enter it in Jellyfin under your profile › Quick Connect.",
         ),
       ],
       state,
@@ -833,7 +831,7 @@ export class JellyfinUi {
     if (!server || server.revoked)
       return {
         error:
-          "That server isn’t linked any more. Link it again under Accounts and more in Slack.",
+          "Server unlinked. Link it again in Slack under Accounts and more.",
         linkNeeded: true,
       };
     try {
@@ -847,7 +845,7 @@ export class JellyfinUi {
         this.host.store.revokeJellyfinServer(server.userId, server.serverId);
         this.host.serversChanged?.(server.userId);
         return {
-          error: `HuddleFM’s link to ${server.name} stopped working. Link it again under Accounts and more in Slack.`,
+          error: `Connection to ${server.name} lost. Link it again in Slack under Accounts and more.`,
           linkNeeded: true,
         };
       }
@@ -882,8 +880,7 @@ export class JellyfinUi {
     const server = this.host.store.jellyfinServer(interaction.userId, serverId);
     if (!server || server.revoked)
       return {
-        error:
-          "Link this Jellyfin server first, under Accounts and more in Slack.",
+        error: "Link this server in Slack under Accounts and more.",
         linkNeeded: true,
       };
     return this.pick(interaction, itemValue("open", serverId, link.itemId));
@@ -952,11 +949,11 @@ export class JellyfinUi {
     const children = (await jellyfin.children(server, item.Id)).filter(
       isPlayable,
     );
-    if (!children.length) return { error: "There’s nothing in that to play." };
+    if (!children.length) return { error: "No playable items." };
     return queue(
       "add-bulk",
       children.map((child) => itemTrack(server.serverId, child)),
-      `Added ${children.length} ${children.length === 1 ? "item" : "items"} from ${item.Name ?? "it"} to the queue.`,
+      `Queued ${children.length} ${children.length === 1 ? "item" : "items"} from ${item.Name ?? "it"}.`,
     );
   }
 
@@ -1086,7 +1083,7 @@ export class JellyfinUi {
       if (!children.length) {
         await this.update(
           viewId,
-          this.messageView(`${prefix}There’s nothing in that to play.`),
+          this.messageView(`${prefix}No playable items.`),
         );
         return;
       }
@@ -1099,7 +1096,7 @@ export class JellyfinUi {
         await this.update(
           viewId,
           this.messageView(
-            `${prefix}Added ${children.length} ${children.length === 1 ? "item" : "items"} from ${escape(item.Name ?? "it")} to the queue.`,
+            `${prefix}Queued ${children.length} ${children.length === 1 ? "item" : "items"} from ${escape(item.Name ?? "it")}.`,
           ),
         );
       else await this.closeWith(viewId, notice);
@@ -1138,7 +1135,7 @@ export class JellyfinUi {
       await this.update(
         viewId,
         this.messageView(
-          `HuddleFM’s link to *${escape(server.name)}* stopped working. Link it again under Settings › You.`,
+          `Connection to *${escape(server.name)}* lost. Link it again in Settings › You.`,
         ),
       );
       return;
@@ -1325,7 +1322,7 @@ export class JellyfinUi {
               episodes.length > shown.length,
               context(
                 "jellyfin_more",
-                `Showing the first ${shown.length} of ${episodes.length} episodes.`,
+                `First ${shown.length} of ${episodes.length} episodes`,
               ),
             ),
           ],
@@ -1662,8 +1659,7 @@ export class JellyfinUi {
   }
 }
 
-const relinkText =
-  "That server isn’t linked any more. Link it again under Settings › You.";
+const relinkText = "Server unlinked. Link it again in Settings › You.";
 
 function addedText(item: JellyfinItem, startAt?: number) {
   return `Added *${escape(item.Name ?? "it")}* to the queue${startAt ? `, from ${formatClock(startAt)}` : ""}.`;
@@ -1673,7 +1669,7 @@ function errorText(error: unknown) {
   if (error instanceof TrackError) return error.message;
   if (error instanceof JellyfinError)
     return error.status
-      ? "The server turned HuddleFM away."
+      ? "The server rejected the request."
       : "The server didn’t answer.";
   return "Something went wrong.";
 }

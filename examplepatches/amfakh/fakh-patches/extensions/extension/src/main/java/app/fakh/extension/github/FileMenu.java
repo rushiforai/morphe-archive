@@ -21,7 +21,7 @@ public final class FileMenu {
     }
 
     /**
-     * Adds Download, and Preview for an HTML file, each while its switch is on.
+     * Adds Download and Preview for supported files while their switches are on.
      *
      * @param menu    The file screen's menu, just inflated.
      * @param context The screen's context.
@@ -32,7 +32,8 @@ public final class FileMenu {
         RepoFile file = RepoFile.of(address);
         if (file == null) return;
         String name = file.name().toLowerCase(Locale.ROOT);
-        if (Features.on("fakh_html_preview") && (name.endsWith(".html") || name.endsWith(".htm"))) {
+        if ((Features.on("fakh_html_preview") && (name.endsWith(".html") || name.endsWith(".htm")))
+                || (Features.on("fakh_svg_images") && name.endsWith(".svg"))) {
             menu.add(I18n.tr("Preview")).setOnMenuItemClickListener(item -> {
                 Activity activity = MaterialYou.activity(context);
                 if (activity != null) HtmlPreview.open(activity, file);

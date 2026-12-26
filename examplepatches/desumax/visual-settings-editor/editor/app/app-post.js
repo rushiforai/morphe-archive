@@ -7,7 +7,7 @@ import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
 import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, CAT, changedPrefs, state, bulkPrefs,
-  isCompanion, loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
+  isCompanion, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
@@ -132,7 +132,7 @@ if (INAPP) {
     // every change is saved, and Morphe answers each
     let simSeen = "", simDue = 0;
     (function simWatch() {
-      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
+      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(state[k])).join("|") : "";
       if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; ext.simAnswer(); }, SIM_ANSWER_MS); }
       if (!sig) simSeen = "";
       requestAnimationFrame(simWatch);
@@ -510,20 +510,26 @@ if (INAPP) {
   // menu the one behind each card, on a screen its group's other tabs (not while a setting is selected: its preview plays).
   const READY_REST = 500; // ms since the last finger
   const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
+  // A transition still running on the screen as the menu covers it (content-visibility, app.css) never ends for the
+  // browser: the resting menu asked for a frame for ever, so no idle moment was longer than one, and at 120 Hz (8 ms)
+  // nothing was made ready at all (Dec 25)
+  const endCovered = () => document.querySelector(".editor").getAnimations({ subtree: true }).forEach(a => { if (a.playState === "finished" && a instanceof CSSTransition) a.cancel(); });
   let readyT = 0;
   function getReady() {
     clearTimeout(readyT); if (!window.requestIdleCallback) return;
     const mine = readyT = setTimeout(() => {
-      let tries = 100; // (a page that is never idle long enough is left alone)
+      let tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
-        if (deadline.timeRemaining() < 10 || readyNext(readyIds())) return requestIdleCallback(step);
+        if (nav.is("menu")) endCovered();
+        // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
+        if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
         if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
-      requestIdleCallback(step);
+      requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step); }));
     }, READY_REST);
   }
   ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, e => { if (!trial?.box.contains(e.target)) getReady(); }, { capture: true, passive: true }));

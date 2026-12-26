@@ -70,13 +70,13 @@ object Constants {
         ),
     )
 
-    // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
+    // HTTP Sniffer 3.1.2-ad_mob (version code 187), distributed as an APKCube
     // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
     // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
     // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
     // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 0d8cacdbf5b74663c5377c7147006b478dcc9471c3162035ab31d787eaece74e).
+    // 2ae4ec5612cd1463607007968bd154efe930b3ad760d3fc0e8269982bf679669).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
         name = "HTTP Sniffer",
         packageName = "com.anetcapture.mock",
@@ -84,8 +84,8 @@ object Constants {
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "3.1.1-ad_mob",
-                versionCode = 186,
+                version = "3.1.2-ad_mob",
+                versionCode = 187,
                 minSdk = 29,
             ),
         ),
@@ -344,11 +344,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261221.19 (version code 26122119), distributed as an XAPK
+    // Claude 1.261223.19 (version code 26122319), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 12L+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // d7061e17bf052ba1b592ab7f9627a105da9cf25b8f8ff12dca95e93dac49bb8c).
+    // 9544940b0d35adb05d5accdce7523643ec3a1162d05ddde8d8951965627f0f98).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -360,8 +360,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261221.19",
-                versionCode = 26122119,
+                version = "1.261223.19",
+                versionCode = 26122319,
                 minSdk = 32,
             ),
         ),

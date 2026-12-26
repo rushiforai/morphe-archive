@@ -367,19 +367,13 @@ final class VideoCanvas {
     private static final int LOOSE_S = 150, TIGHT_S = 4;
 
     /**
-     * {videoId, title} of the song's music video, or null. Signed out, YouTube no longer pairs songs with their
-     * videos in `next`, so it is found as Prism does: a video search, then once more with "official video", and the
-     * first result Prism's MusicVideoMatch takes ([pick]). [durationSec] 0: the song's length is unknown.
-     */
-    /**
      * canvas.md §5 rules 1-12: {videoId, title} of the song's video that passes the gate (ClipGate),
      * or null with why in why[0]. Not a song (a podcast episode, an upload, a live stream) is never
-     * looked up.
+     * looked up. Signed out, YouTube no longer pairs songs with their videos in `next`, so it is found as
+     * Prism does: a video search, then once more with "official video", and the first result its
+     * MusicVideoMatch takes ([pick]). [askedSec] 0: the song's length is unknown. Throws when nothing
+     * passed and an answer was missing: that is not "no video", which is kept for a day.
      */
-    static String[] gatedVideo(String songId, String title, String artist, long durationSec, String[] why) throws Exception {
-        return gatedVideo(songId, title, artist, durationSec, why, null);
-    }
-
     static String[] gatedVideo(String songId, String title, String artist, long askedSec, String[] why, CanvasChoices.Song ch) throws Exception {
         final java.util.Set<String> rejected = ch == null ? java.util.Collections.emptySet() : ch.rejected;
         String[] artists = artists(artist);
@@ -403,6 +397,7 @@ final class VideoCanvas {
         final long durationSec = length;
         final java.util.Map<String, String> titles = new java.util.HashMap<>();
         final List<List<String[]>> searches = new ArrayList<>();
+        final Throwable[] unanswered = new Throwable[1];
         String[] qs = {title + " " + artists[0], title + " " + artists[0] + " official video"};
         java.util.function.IntFunction<List<String[]>> search = i -> {
             while (searches.size() <= i) {
@@ -412,6 +407,7 @@ final class VideoCanvas {
                             new JSONObject().put("clientName", "WEB_REMIX").put("clientVersion", "1.20251101.01.00").put("hl", "en").put("gl", "US")));
                     results(post(MUSIC_SEARCH, body, "Mozilla/5.0", "https://music.youtube.com"), found);
                 } catch (Throwable t) {
+                    unanswered[0] = t;
                     Log.w(TAG, "canvas video: search failed: " + t);
                 }
                 for (String[] v : found) titles.put(v[0], v[1]);
@@ -450,6 +446,7 @@ final class VideoCanvas {
                         }
                     };
                 } catch (Throwable t) {
+                    unanswered[0] = t;
                     Log.w(TAG, "canvas video: " + id + " not read: " + t);
                 }
                 seen.put(id, v);
@@ -471,6 +468,7 @@ final class VideoCanvas {
             ClipGate.Result p = ClipGate.find(title, false, null, look, picked, ch.only, false);
             Log.i(TAG, "canvas video: the listener's video " + picked + ": " + p);
             if (p.videoId != null || ch.only) {
+                if (p.videoId == null && unanswered[0] != null) throw new java.io.IOException("not answered: " + unanswered[0]);
                 why[0] = p.why;
                 return p.videoId == null ? null : new String[]{p.videoId, ""};
             }
@@ -490,6 +488,7 @@ final class VideoCanvas {
         ClipGate.Result r = ClipGate.find(title, notASong, first == null ? null : first[0], look, null, false, own);
         Log.i(TAG, "canvas video: the gate: " + r + (first != null ? " (found first: " + first[0] + " '" + first[1] + "')" : ""));
         why[0] = r.why;
+        if (r.videoId == null && unanswered[0] != null) throw new java.io.IOException("not answered: " + unanswered[0]);
         if (r.videoId == null) return null;
         String t = titles.get(r.videoId);
         return new String[]{r.videoId, t == null ? "" : t};
@@ -513,23 +512,6 @@ final class VideoCanvas {
                 new JSONObject().put("clientName", "WEB_REMIX").put("clientVersion", "1.20251101.01.00").put("hl", "en").put("gl", "US")));
         results(post(MUSIC_SEARCH, body, "Mozilla/5.0", "https://music.youtube.com"), found);
         return found;
-    }
-
-    static String[] findVideo(String title, String artist, long durationSec) throws Exception {
-        String[] artists = artists(artist);
-        if (title == null || title.trim().isEmpty() || artists.length == 0) return null;
-        for (String q : new String[]{title + " " + artists[0], title + " " + artists[0] + " official video"}) {
-            JSONObject body = new JSONObject().put("query", q).put("params", VIDEOS).put("context", new JSONObject().put("client",
-                    new JSONObject().put("clientName", "WEB_REMIX").put("clientVersion", "1.20251101.01.00").put("hl", "en").put("gl", "US")));
-            List<String[]> found = new ArrayList<>();
-            results(post(MUSIC_SEARCH, body, "Mozilla/5.0", "https://music.youtube.com"), found);
-            String[] v = pick(title, artists, durationSec, found);
-            if (v != null) return new String[]{v[0], v[1]};
-            StringBuilder seen = new StringBuilder();
-            for (int i = 0; i < Math.min(5, found.size()); i++) seen.append("; '").append(found.get(i)[1]).append("' by ").append(found.get(i)[2]);
-            Log.i(TAG, "canvas video: none for '" + q + "' among" + seen);
-        }
-        return null;
     }
 
     /** {videoId, title, channel, length s or "0"} of each search result (the length from the fixed column, else the subtitle). */
@@ -668,10 +650,6 @@ final class VideoCanvas {
     }
 
     /** A lyric video, a lesson, a re-tuned copy and the like (unless the song's own title says so). */
-    private static boolean never(String text, String song) {
-        return never(text, song, false);
-    }
-
     private static boolean never(String text, String song, boolean lyricsOk) {
         return has(lyricsOk ? NEVER_BUT_LYRICS : NEVER, text, song) || HZ.matcher(text).find() && !HZ.matcher(song).find();
     }

@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // recommendations. It queries the TV provider for its preview programs and
 // loops over the cursor without checking it. Where the TV provider is missing,
 // as on a phone, the query returns null and the app crashes at launch with a
-// NullPointerException on Cursor.moveToNext() (reported in tv-morphe-patches#1).
+// NullPointerException on Cursor.moveToNext() (reported in tv-stream-patches#1).
 // This returns early when the cursor is null. On a TV the cursor is never null,
 // so nothing changes there.
 internal object RecommendationsReceiveFingerprint : Fingerprint(

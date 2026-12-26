@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
@@ -12,9 +13,12 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import semicoloncolonel.mobilestream.patches.abcnews.shared.Constants
+import semicoloncolonel.mobilestream.patches.shared.misc.forEachMatchingMethod
 
 // ABC News for Android TV 11.12.0 uses the same Disney player as the phone
 // app. The player inserts ads it asks Disney's ad service for, one pod at a
@@ -29,10 +33,16 @@ import semicoloncolonel.mobilestream.patches.abcnews.shared.Constants
 // player configuration turns that on. That handler takes the same path. When
 // the live ads are stitched in, the "Mask live ad breaks" option covers them.
 //
+// In 11.14.0 R8 obfuscates the player and folds each handler into a lambda
+// class that serves many callers, chosen by a switch. The PodResponse name
+// survives, so the handlers are found where they read its pod list, and each
+// takes its own "no pod" branch from there.
+//
 // The TV app has no ads in its feeds and no Taboola, unlike the phone app.
 
 private const val AD_RESOLVER = "Lcom/disney/dmp/sgai/service/RemoteAdResolverImpl;"
-private const val POD_RESPONSE = "Lcom/disney/dmp/sgai/service/PodResponse;"
+private const val SGAI_SERVICE = "Lcom/disney/dmp/sgai/service/"
+private const val POD_RESPONSE = "${SGAI_SERVICE}PodResponse;"
 
 internal object PodHandlerFingerprint : Fingerprint(
     definingClass = AD_RESOLVER,
@@ -71,6 +81,31 @@ private fun MutableMethod.answerEmptyPod() {
     addInstructionsWithLabels(0, "goto :empty", ExternalLabel("empty", empty))
 }
 
+private fun Instruction.readsPodList() = opcode == Opcode.IGET_OBJECT &&
+    ((this as ReferenceInstruction).reference as FieldReference).let {
+        it.definingClass == POD_RESPONSE && it.type == "Ljava/util/List;"
+    }
+
+private fun BytecodePatchContext.answerEmptyPodsInLambdas() {
+    val handlers = forEachMatchingMethod(
+        classFilter = { !it.type.startsWith(SGAI_SERVICE) },
+        methodFilter = { method -> method.implementation?.instructions?.any { it.readsPodList() } == true },
+    ) { method ->
+        val instructions = method.instructions.toList()
+        val reads = instructions.indices.filter { instructions[it].readsPodList() }
+        // From the last read to the first, so the indices stay valid.
+        reads.reversed().forEach { read ->
+            // The null check on the list follows the read directly.
+            val check = (read + 1..read + 3).firstOrNull { instructions.getOrNull(it)?.opcode == Opcode.IF_EQZ }
+                ?: throw PatchException("${method.definingClass}->${method.name} has no empty-pod check")
+            val empty = (instructions[check] as BuilderOffsetInstruction).target.location.instruction
+                ?: throw PatchException("${method.definingClass}->${method.name} empty-pod branch not found")
+            method.addInstructionsWithLabels(check, "goto/32 :empty", ExternalLabel("empty", empty))
+        }
+    }
+    if (handlers != 3) throw PatchException("Expected 3 ad pod handlers, found $handlers")
+}
+
 @Suppress("unused")
 val skipAdsPatch = bytecodePatch(
     name = "Skip ads",
@@ -89,10 +124,14 @@ val skipAdsPatch = bytecodePatch(
     )
 
     execute {
-        PodHandlerFingerprint.method.answerEmptyPod()
-        PauseAdHandlerFingerprint.method.answerEmptyPod()
-        // Only some player versions ask for live pods.
-        LivePodHandlerFingerprint.methodOrNull?.answerEmptyPod()
+        if (PodHandlerFingerprint.methodOrNull != null) {
+            PodHandlerFingerprint.method.answerEmptyPod()
+            PauseAdHandlerFingerprint.method.answerEmptyPod()
+            // Only some player versions ask for live pods.
+            LivePodHandlerFingerprint.methodOrNull?.answerEmptyPod()
+        } else {
+            answerEmptyPodsInLambdas()
+        }
         if (maskLiveAds == true) maskLiveAdBreaks()
     }
 }

@@ -22,7 +22,8 @@ The latest supported pair is **Google 17.86.10.ve.arm64 or 17.86.10.sa.arm64 (st
 | Gemini 444, Android 12L+ | Play Store base used for the initial 444 tests | API 32 |
 | Gemini launcher, default input | `1.0.995038376` / versionCode `345` | API 32 (Android 12L) |
 | Gemini launcher, arm64/arm variant | Same version; [Android 10+ download](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-995038376-release/google-gemini-1-0-995038376-3-android-apk-download/) | API 29 |
-| microG RE | [Latest stable](https://github.com/MorpheApp/MicroG-RE/releases/latest), package `app.revanced.android.gms` | Check microG's own requirements |
+| Morphe MicroG 8.x (recommended) | [Latest stable release](https://github.com/MorpheApp/MicroG-RE/releases/latest), package `app.morphe.android.gms` | Check microG's own requirements |
+| microG RE 7.x (supported, not recommended) | [7.x releases](https://github.com/MorpheApp/MicroG-RE/releases), package `app.revanced.android.gms` | Check microG's own requirements |
 
 The default Gemini build input requires Android 12L or later. For Android 12, choose one of the compatible variants above. [Signed-in tests](testing/google-17.86.10.md#signed-in-tests)
 
@@ -63,13 +64,13 @@ Never enable these historical experiments:
 
 They previously broke synchronization or token acquisition. They are disabled by default, and the patcher now rejects them before modifying DEX. “Select every patch” is not a supported configuration.
 
-The GmsCore redirect targets `app.revanced.android.gms`. Use the latest stable microG RE in the same profile as Gemini.
+The default GmsCore redirect selects Morphe MicroG 8.x (`app.morphe.android.gms`) when it is the available provider. microG RE 7.x (`app.revanced.android.gms`) remains supported but is not recommended. Install the chosen provider in the same profile as Gemini. If both are installed, the patch prefers the provider with an accessible account and otherwise falls back to 7.x. A 7.x account does not transfer to 8.x; sign in to 8.x separately.
 
-If microG RE is missing from the current profile, **Get microG RE** opens the official release page. In Secure Folder, install microG RE inside the folder too. If it is disabled, **Open App info** takes you to its settings. Some devices require using the same tool you used to disable it. These checks run locally. Dismissing the prompt mutes that condition for 24 hours.
+If the selected microG is missing from the current profile, its download prompt opens the official release page. In Secure Folder, install it inside the folder too. If it is disabled, **Open App info** takes you to its settings. Some devices require using the same tool you used to disable it. These checks run locally. Dismissing the prompt mutes that condition for 24 hours.
 
-In builds with the update check, the default **MicroG Account Permissions** patch checks the public GitHub Releases API for MorpheApp/MicroG-RE in the background when Gemini starts. It caches a successful response for 24 hours. If the check fails, Gemini can still open and the next attempt waits at least an hour. The request does not include your Google account or installed version. GitHub receives the normal network request, including your IP address.
+In builds with the update check, the default **MicroG Account Permissions** patch checks the public GitHub Releases API for MorpheApp/MicroG-RE in the background when Gemini starts. It caches a successful response for 24 hours. If the check fails, Gemini can still open and it retries on a later launch. The request does not include your Google account or installed version. GitHub receives the normal network request, including your IP address.
 
-If a newer stable release is available, **View update** opens the official release page. **Not now** dismisses that version. No APK is downloaded or installed automatically. If the account permission dialog is open, the update prompt waits until a later launch.
+If an update is available for your installed series, **View update** opens the official release page. **Not now** dismisses that version. No APK is downloaded or installed automatically. If the account permission dialog is open, the update prompt waits until a later launch.
 
 ## Initial account permissions
 

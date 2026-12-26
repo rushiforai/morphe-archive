@@ -485,7 +485,7 @@ public final class CleanChatList {
             String convId = ConversationMenuRegistry.extractConvId(rowModel);
             boolean clean = ConversationMenuRegistry.isCleanChatListPatchApplied();
             boolean tags = ConversationMenuRegistry.isChatTagsPatchApplied()
-                && ChatTags.isEnabled(context) && ChatTags.isRowBadgeEnabled(context);
+                && ChatTags.isRowBadgeEnabled(context);
             if (!clean && !tags) return;
             int prevFlags = HIDDEN_STATE.containsKey(rowView) ? HIDDEN_STATE.get(rowView) : 0;
             int nextFlags = 0;
@@ -574,8 +574,7 @@ public final class CleanChatList {
                         }
                         if (hasChatTags) {
                             boolean dark = ZaloUi.isDarkMode(context, rowView);
-                            CharSequence decorated = ChatTags.decoratePreviewWithTags(
-                                context, convId, nextPreview == null ? "" : nextPreview, dark);
+                            CharSequence decorated = ChatTags.decoratePreviewWithTags(context, convId, nextPreview, dark);
                             if (decorated != nextPreview) {
                                 nextPreview = decorated;
                                 previewChanged = true;

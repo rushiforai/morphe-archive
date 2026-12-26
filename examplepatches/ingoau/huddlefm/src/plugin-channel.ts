@@ -400,7 +400,7 @@ export class PluginChannel {
     )
       return this.refuse(userId, id, client, request, {
         error: "rate_limited",
-        message: "Searching too fast; try again in a moment.",
+        message: "Too many searches. Try again in a moment.",
       });
     await this.answer(
       userId,

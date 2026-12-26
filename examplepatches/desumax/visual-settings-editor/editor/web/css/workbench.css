@@ -136,7 +136,7 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .shared > .kin.duo2 > .unit { grid-column: 1 / -1; } .shared > .kin.duo2 > .unit > .row { padding: 8px 10px 8px 8px; min-height: 50px; gap: 6px; } .shared > .kin.duo2 > .unit > .row.row { border-top: 0; } .shared > .kin.duo2 > .unit > .row > .side > :is(.lt7, .sw) { margin-right: 0; } /* a switch with sub-settings in an area box lines up with the toggles round it (the top bar's Settings button, Dec 11) */
 /* a locked card in two columns takes the whole width, with its "Needs ..." line and its button to the setting that
    unlocks it (Hide 'Lock screen' menu sat in half a box with neither) */
-:is(.kids, .shared) > .kin.duo2 > .row.dis { grid-column: 1 / -1; }
+:is(.kids, .shared) > .kin.duo2 > .row.dis:not(.closing) { grid-column: 1 / -1; } /* (.closing: its lock still shutting, holdRelocks: it keeps its half until then) */
 :is(.kids, .shared) > .kin.duo2 .ttl { font-size: calc(14px * var(--tx, 1)); }
 /* toggles in two columns keep the size of every other toggle (Channel page's were smaller than Explore menu's) */
 /* a title beside a toggle stays on one line: when it doesn't fit it fades out with an ellipsis under the
@@ -273,7 +273,7 @@ html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(1
 .stage *, .canvas *, .phone, .phone * { scrollbar-width: none !important; }
 .stage .inner-scroll { overflow-x: hidden; }
 .navbar .ntab { flex: 1 1 0; min-width: 0; transition: flex .5s var(--ease), opacity var(--dur) var(--ease); }
-.navbar.narrow .ntab { flex: 0 0 52px; }
+.navbar.narrow .ntab { flex: 0 1 var(--nw, 52px); }
 .navbar .ntab.sizing { flex: 0 0 auto !important; }
 /* the glass navigation bar (stories/nav.js): a floating capsule, buttons sized by Maximum width and Button spacing */
 /* the glass navigation bar (stories/nav.js, after YouTubeGlassNavigationBar): a capsule as wide as its buttons,
@@ -287,6 +287,7 @@ html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(1
 .navbar .ntab > div { zoom: var(--nfit, 1); }
 .fitrow { transition: --nfit .3s var(--ease); } .fitrow > .c > .pbtn { zoom: var(--nfit, 1); }
 /* (on the button's content, positioned against the button: the part's own ::before and ::after are its ring and glow) */
+.lgrow { display: flex; justify-content: center; align-items: flex-start; } .lgrow > * { flex: none; }
 .navbar.glassnav .ntab.gsel > div { position: static !important; }
 .navbar.glassnav .ntab.gsel > div::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 50%; width: min(calc(100% - 8px), 96px); translate: -50% 0; border-radius: max(0px, calc(var(--gr, 16px) - 4px)); background: rgba(255,255,255,.15); pointer-events: none; }
 .navbar.glassnav .ntab.gsel > div > * { position: relative; }
@@ -357,6 +358,7 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 
 /* A group of locked sub-settings says what unlocks it once, at its top (list-render.js groupNotice; Dec 11, Max, UX review) */
 .kidnote { display: flex; align-items: center; gap: 10px; margin: 8px 12px 6px; padding: 9px 10px 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--m-warning, #f7c948) 9%, transparent); border: 1px solid color-mix(in srgb, var(--m-warning, #f7c948) 32%, transparent); color: var(--m-warning, #f7c948); font-size: calc(13.5px * var(--tx, 1)); font-weight: 500; line-height: 1.3; }
+.kidnote.sizing { overflow: hidden; }
 .kidnote .kidnote-ico { width: 18px; height: 18px; flex: none; fill: currentColor; }
 .kidnote .kidnote-t { flex: 1; min-width: 0; }
 .kidnote .kidnote-go { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; background: var(--m-primary-container, #0b3b66); color: var(--m-on-primary-container, #8fd0ff); font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }

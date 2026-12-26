@@ -168,6 +168,8 @@ public final class SettingsEntry {
             if (PatchFamily.Capability.IMAGE_SIZES.installed()) SharperImages.registerMemoryCallbacks(context);
             // Before the settings are ready, reading the marker would load them with no context.
             if (Utils.settingsReady()) ReopenSettingsAfterRestart.reopenIfPending(SettingsEntry::reopenOn);
+            // A tag hidden from a post changes a setting the copy carries, settings screen or not.
+            if (Utils.settingsReady()) AutoExport.watch();
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }

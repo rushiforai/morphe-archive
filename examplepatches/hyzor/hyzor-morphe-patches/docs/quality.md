@@ -1,12 +1,8 @@
 # Quality gates
 
-CI runs on pull requests into `dev` (`.github/workflows/ci.yml`). The automated
-`dev` → `main` PR repeats nothing: every commit was already checked on its PR to `dev`,
-and Release runs the Gradle gates on the `dev`/`main` push before publishing. On pushes
-to `dev`/`main`, CI only submits the Gradle dependency graph when Gradle configuration
-changes. CodeQL runs on pushes to `main` and weekly (`.github/workflows/codeql.yml`),
-not on PRs. Release itself triggers only on `dev`/`main` pushes, and only
-patch-relevant pushes run its jobs.
+CI runs on pull requests into `dev` (`.github/workflows/ci.yml`). The automated `dev` → `main` PR repeats
+nothing, because every commit was already checked. When Release runs is described in
+[release-workflow.md](release-workflow.md).
 
 ## What runs where
 
@@ -68,12 +64,8 @@ default 250, or `MAX_MUTABLE_PERCENT`, default 2%).
 
 ## Keeping the gates green
 
-- New public patches must have a name, a description ending in a period, and
-  `compatibleWith(...)`.
 - Renaming an extension class or method requires updating every `Ldev/hyzor/extension/...;`
   descriptor and `->method(...)` reference; the descriptor test fails when one is left behind.
 - A version bump must update `Constants.kt`, the app page in `docs/apps/`, and
   `TARGETS` in `tools/verify_fingerprints.py` together; the consistency test fails on
   drift.
-- Do not add `mutableClassDefBy` inside a `classDefForEach` lambda; collect the class
-  first and make only that class mutable.

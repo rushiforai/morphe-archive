@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.words.searchPostBuilders
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -22,19 +23,28 @@ import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * The reaction preview under a post (#158). Read from 583, 2026-10-18, arm64 and armv7; the
  * obfuscated names here are for reviewers, the code never writes one down.
  *
- * Two drawers paint it, and both are made to return before painting while the switch is on. The
- * views keep their size and their click handlers, so a tap where the preview was still works.
+ * Two drawers paint it, and while the switch is on the facepile returns before painting and the
+ * bar skips its reaction segments (#721). The views keep their size and their click handlers, so a
+ * tap where the preview was still works.
  * - The stacked reaction faces at the end of the button row: the Litho component Facebook names
  *   FDSInlineReactions (arm64 LX/3Ec;) has one static factory that returns a Drawable subclass (arm64
  *   LX/3Ed;, the facepile), whose draw(Canvas) paints each face and the ring between them.
@@ -81,7 +91,8 @@ internal fun MutableMethod.skipDrawWhen(ask: String) {
 
 /**
  * Finds the facepile through FDSInlineReactions and the bling bar by its kept class name, and has
- * each draw method return early while the switch is on. Refuses unless each step finds one.
+ * the facepile's draw return early and the bar's onDraw skip its reaction segments while the switch
+ * is on. Refuses unless each step finds one.
  */
 internal fun hideReactionPreview() {
     val components = classDefByStrings(INLINE_REACTIONS, StringComparisonType.EQUALS)
@@ -98,6 +109,11 @@ internal fun hideReactionPreview() {
     val bar = classDefByOrNull(PILLS_BLING_BAR) ?: throw PatchException("$PATCH: $PILLS_BLING_BAR isn't in this build")
     val barDraws = bar.methods.filter { isDrawMethod(it, "onDraw") }
     if (barDraws.size != 1) throw PatchException("$PATCH: expected one onDraw(Canvas) in ${bar.type}, found ${barDraws.size}")
+    // The bar asks about each segment it paints, so its comment, share and view counts stay (#721).
+    val segments = reactionSegments(bar)
+        ?: throw PatchException("$PATCH: ${bar.type} fills its segments where the reaction ones can't be told apart")
+    val paint = segmentDraw(barDraws.single(), segments)
+        ?: throw PatchException("$PATCH: ${bar.type}'s onDraw paints no segment where it can be asked about")
 
     val factories = component.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == facepile }
     val factory = factories.singleOrNull() ?: throw PatchException(
@@ -109,8 +125,108 @@ internal fun hideReactionPreview() {
     // The count beside a comment's faces asks with the same flag (#483).
     hideCommentCounts(component)
     mutableClassDefBy(facepile).methods.single { isDrawMethod(it, "draw") }.skipDrawWhen(facepileAsk(facepile))
-    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
-        .skipDrawWhen("invoke-static { }, $HIDE_REACTION_PREVIEW")
+    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }.askAboutSegmentAt(paint, segments.mask)
+}
+
+/*
+ * The bling bar's segments (#721). Read from 591 and 589, arm64 and armv7, 2026-12-25. onDraw loops
+ * over one array of segments (591 LX/0BQ2) and paints each one the bar shows with the segment's
+ * draw(Canvas), moving the canvas by its width around the call. A static method on the bar (591 A01)
+ * fills that array in one filled-new-array from ten fields, each checked for null with its name:
+ * segmentTokenPile, segmentSocialSentence, segmentReactorsCount, segmentPresenceFacepile,
+ * segmentProfileVideoViewsCount, segmentCommentsCount, segmentSharesCount, segmentViewsCount,
+ * segmentSeenByCount, segmentFacepileSeenByCount. Returning before the whole onDraw took the
+ * comment, share and view counts with the reactions, so only the reaction segments' draw is
+ * skipped, each keeping its width and its taps.
+ */
+
+/** The names Facebook gives the reaction segments: the icons, the names line and the count. */
+internal val REACTION_SEGMENTS = listOf("segmentTokenPile", "segmentSocialSentence", "segmentReactorsCount")
+internal const val BLING_BAR_SEGMENT = "$POST_PROMPTS->blingBarSegment(II)Z"
+
+/** The bling bar's segment type and the bits of its segment array that hold the reaction segments. */
+internal data class ReactionSegments(val type: String, val mask: Int)
+
+/**
+ * The segment type and the reaction segments' bits in [bar]'s array: bit i for array index i. Null
+ * unless exactly one static method names every [REACTION_SEGMENTS] name and fills one array, and
+ * each name is the null check's of a register that array is filled from, read once for both.
+ */
+internal fun reactionSegments(bar: ClassDef): ReactionSegments? {
+    val fillers = bar.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && REACTION_SEGMENTS.all { name ->
+            method.implementation?.instructions?.any { it.loadsString(name) } == true
+        }
+    }
+    val filler = fillers.singleOrNull() ?: return null
+    val code = filler.implementation!!.instructions.toList()
+    val fills = code.indices.filter { code[it].opcode == Opcode.FILLED_NEW_ARRAY || code[it].opcode == Opcode.FILLED_NEW_ARRAY_RANGE }
+    val fill = fills.singleOrNull() ?: return null
+    val arrayType = ((code[fill] as ReferenceInstruction).reference as? TypeReference)?.type ?: return null
+    if (!arrayType.startsWith("[L")) return null
+    val registers = code[fill].callRegisters()
+    var mask = 0
+    for (name in REACTION_SEGMENTS) {
+        val names = code.indices.filter { code[it].loadsString(name) }
+        val check = names.singleOrNull()?.minus(1)?.takeIf { it >= 0 && code[it].opcode == Opcode.IF_NEZ } ?: return null
+        val register = (code[check] as OneRegisterInstruction).registerA
+        val position = registers.indexOf(register)
+        if (position < 0 || registers.lastIndexOf(register) != position || position > 31) return null
+        val read = filler.writersReaching(check, register)
+        if (read.size != 1 || read.single() < 0 || filler.writersReaching(fill, register) != read) return null
+        mask = mask or (1 shl position)
+    }
+    return ReactionSegments(arrayType.substring(1), mask)
+}
+
+private fun Instruction.loadsString(value: String): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as? StringReference)?.string == value
+
+/** Where [draw] paints a segment: the draw call, the register holding the segment's index, a free local. */
+internal data class SegmentDraw(val call: Int, val index: Int, val free: Int)
+
+/**
+ * The one call in [draw] to a [segments] type method taking a Canvas, or null unless the segment it
+ * paints was read from an array in one aget-object, that index is what the call sees, only the
+ * instruction before the call leads to it, and a local under v16 is free there.
+ */
+internal fun segmentDraw(draw: Method, segments: ReactionSegments): SegmentDraw? {
+    val code = draw.implementation?.instructions?.toList() ?: return null
+    val calls = code.indices.filter { index ->
+        code[index].opcode == Opcode.INVOKE_VIRTUAL &&
+            ((code[index] as ReferenceInstruction).reference as? MethodReference)?.let {
+                it.definingClass == segments.type && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS)
+            } == true
+    }
+    val call = calls.singleOrNull()?.takeIf { it > 0 && it + 1 < code.size } ?: return null
+    val flow = ControlFlow.of(draw)
+    if (code.indices.any { it != call - 1 && (call in flow.normal[it] || call in flow.exceptional[it]) }) return null
+    val segment = code[call].callRegisters().first()
+    val reads = draw.writersReaching(call, segment)
+    val read = reads.singleOrNull()?.takeIf { it >= 0 && code[it].opcode == Opcode.AGET_OBJECT } ?: return null
+    val index = (code[read] as ThreeRegisterInstruction).registerC
+    if (index > 15 || draw.writersReaching(call, index) != draw.writersReaching(read, index)) return null
+    val parameters = draw.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
+        if (AccessFlags.STATIC.isSet(draw.accessFlags)) 0 else 1
+    val locals = draw.implementation!!.registerCount - parameters
+    val live = RegisterLiveness.of(draw).liveInto(call)
+    val free = (0 until minOf(locals, 16)).firstOrNull { it !in live && it != index } ?: return null
+    return SegmentDraw(call, index, free)
+}
+
+/** Asks the extension about the segment right before it's painted, and goes past the paint on a yes. */
+internal fun MutableMethod.askAboutSegmentAt(at: SegmentDraw, mask: Int) {
+    addInstructions(
+        at.call,
+        """
+            const v${at.free}, $mask
+            invoke-static { v${at.free}, v${at.index} }, $BLING_BAR_SEGMENT
+            move-result v${at.free}
+            if-nez v${at.free}, :segment_painted
+        """,
+        ExternalLabel("segment_painted", getInstruction(at.call + 1)),
+    )
 }
 
 /*
@@ -249,4 +365,85 @@ internal fun hideBlingBarCount() {
     }
     val method = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
     calls.asReversed().forEach { method.askAboutBlingBarCountAt(it) }
+}
+
+/*
+ * The reaction count on a post card in search results (#778). Read from 591 and 589 arm64,
+ * 2026-12-25. Search's post cards, in All and Posts, aren't drawn by the feed's story, so nothing
+ * above reaches them. The static builder each card hands its post to (searchPostBuilders: 591
+ * LX/0EWG;->A01, 589 LX/0D1R;->A00) reads the one item the card shows under the post off an object
+ * with two Strings on one interface: the item's text, the count (591 0H1K's Eul, 589 0DrE's EnZ),
+ * and its icon's name (EVe, EP3), which the FDS icon enum's valueOf turns into the icon, the
+ * thumbs-up LIKE on the reporter's cards. The card leaves the item out, icon and count together,
+ * when its text is null, as on a post that has none (591 LX/0EZt's render, in both its layouts).
+ */
+internal const val SEARCH_REACTION_COUNT = "$POST_PROMPTS->searchReactionCount(Ljava/lang/String;)Ljava/lang/String;"
+
+/** Whether [reference] has an enum's valueOf shape: one String in, its own class out. */
+private fun isEnumValueOf(reference: MethodReference) =
+    reference.name == "valueOf" && reference.returnType == reference.definingClass &&
+        reference.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+
+/** The interface call at [index] of [code] when it takes no arguments and answers a String, or null. */
+private fun stringGetterAt(code: List<Instruction>, index: Int): MethodReference? {
+    val call = code.getOrNull(index) ?: return null
+    if (call.opcode != Opcode.INVOKE_INTERFACE && call.opcode != Opcode.INVOKE_INTERFACE_RANGE) return null
+    val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return null
+    return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType == STRING }
+}
+
+/**
+ * The index of the move-result-object that takes the text of the item under a search post's card in
+ * [builder], or null unless there is exactly one. The icon's name reaches an enum's valueOf from a
+ * String getter with no arguments, taken by the move-result-object right after it (a null moved in
+ * on the way past a post without the item is let be), and the text is the one other String getter
+ * with no arguments on that getter's interface, its answer taken the same way.
+ */
+internal fun searchCountTextResult(builder: Method): Int? {
+    val view = builder.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return null
+    val icons = code.indices.flatMap { at ->
+        val call = code[at]
+        if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return@flatMap emptyList()
+        val reference = (call as ReferenceInstruction).reference as? MethodReference
+        if (reference == null || !isEnumValueOf(reference)) return@flatMap emptyList()
+        view.writersReaching(at, call.namedRegisters().single()).mapNotNull { writer ->
+            if (writer < 1 || code[writer].opcode != Opcode.MOVE_RESULT_OBJECT) null else stringGetterAt(code, writer - 1)
+        }
+    }.distinctBy { it.toString() }
+    val icon = icons.singleOrNull() ?: return null
+    val texts = code.indices.filter { at ->
+        stringGetterAt(code, at)?.let { it.definingClass == icon.definingClass && it.name != icon.name } == true &&
+            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    return texts.singleOrNull()?.plus(1)
+}
+
+/** Hands the item's text to the extension right after [result] takes it, the answer in the same register. */
+internal fun MutableMethod.askAboutSearchCountAt(result: Int) {
+    val text = getInstruction<OneRegisterInstruction>(result).registerA
+    addInstructions(
+        result + 1,
+        """
+            invoke-static/range { v$text .. v$text }, $SEARCH_REACTION_COUNT
+            move-result-object v$text
+        """,
+    )
+}
+
+/** Finds each search post builder and has the text of its item asked about. Refuses unless each holds one. */
+internal fun hideSearchReactionCount() {
+    val builders = searchPostBuilders().ifEmpty {
+        throw PatchException("$PATCH: no search results card hands its post to a builder that reads the post's words")
+    }
+    for (builder in builders) {
+        val method = classDefByOrNull(builder.definingClass)?.methods?.singleOrNull {
+            it.name == builder.name && it.returnType == builder.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
+        } ?: throw PatchException("$PATCH: ${builder.definingClass}->${builder.name}, a search post builder, has no body")
+        val result = searchCountTextResult(method) ?: throw PatchException(
+            "$PATCH: ${builder.definingClass}->${builder.name} reads no one text beside an icon's name for the item under a search post",
+        )
+        mutableClassDefBy(builder.definingClass).findMutableMethodOf(method).askAboutSearchCountAt(result)
+    }
 }

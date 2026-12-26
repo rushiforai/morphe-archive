@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -57,6 +57,40 @@
       "description": "Enables Locket's built-in account data export in Privacy settings. Applies after restart.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Account switcher",
+      "description": "Adds an Accounts screen to Locket Extra to add, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.",
+      "default": true,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -279,12 +313,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -368,6 +402,40 @@
       "description": "Copies every photo moment you send into DCIM/Locket. Controlled by a Locket Extra switch (off by default).",
       "default": false,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Battery caption",
+      "description": "Adds a battery level caption card, and {battery} for custom captions.",
+      "default": true,
+      "category": "Captions",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -641,12 +709,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -1104,12 +1172,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1138,12 +1206,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1460,6 +1528,40 @@
     {
       "name": "Camera grid overlay",
       "description": "Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera level line",
+      "description": "Shows a thin horizon line that turns yellow when the phone is level. It is never in the photo.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1971,6 +2073,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Crop & rotate photos",
+      "description": "Adds a Crop button to the photo review screen with rotate and straighten.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -2880,12 +3016,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3050,12 +3186,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3182,12 +3318,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -3200,7 +3336,7 @@
     },
     {
       "name": "Disable all telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied.",
+      "description": "Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch is applied.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -4150,12 +4286,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4398,6 +4534,40 @@
       "options": []
     },
     {
+      "name": "Double-tap widget to like",
+      "description": "Double-tap the photo on the home-screen widget to send a yellow heart without opening Locket. A single tap opens Locket about 0.3 seconds later. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Widget",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Download without login",
       "description": "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
       "default": true,
@@ -4425,6 +4595,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dual camera",
+      "description": "Adds a viewfinder tool that takes one photo with the back and front cameras, with a small picture you can move or swap. Photos only.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -4493,12 +4697,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4736,12 +4940,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -4770,12 +4974,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -5375,7 +5579,7 @@
     },
     {
       "name": "Force Families block type",
-      "description": "Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.",
+      "description": "Sets the initial 1.1.1.1 Families block type (none/malware/malware+adult) when no preference is stored, while leaving the DNS settings option switchable.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -5407,7 +5611,7 @@
         {
           "key": "familiesBlockType",
           "title": "Families block type",
-          "description": "Value emitted by the FamiliesBlockTypeStore flowable and used for resolver routing.",
+          "description": "Initial value used when the Families block type preference is not stored yet; it can still be changed in DNS settings.",
           "required": true,
           "type": "kotlin.String",
           "default": "block_malware_adult",
@@ -5437,12 +5641,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -5557,7 +5761,7 @@
     },
     {
       "name": "Friend list username, UID & user info",
-      "description": "Shows each friend's @username and UID in the Friends list; tap to view full user info and copy UID/username.",
+      "description": "Shows each friend's username and UID on a second line in the friend list. Tap a friend to copy it, or long-press for full user info.",
       "default": true,
       "category": "Friends",
       "compatiblePackages": [
@@ -6995,6 +7199,40 @@
       "options": []
     },
     {
+      "name": "Low-data mode",
+      "description": "On mobile data and hotspots, video Lockets show their still picture and load only when you tap Play. Photos are unaffected because Locket serves them in one size. Turn it on in Locket Extra.",
+      "default": true,
+      "category": "Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Managed device posture bypass",
       "description": "Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests.",
       "default": false,
@@ -7210,12 +7448,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7747,7 +7985,7 @@
     },
     {
       "name": "Monthly Rewind 24/7",
-      "description": "Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart.",
+      "description": "Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart.",
       "default": true,
       "category": "History",
       "compatiblePackages": [
@@ -8070,6 +8308,40 @@
       ]
     },
     {
+      "name": "Pin friends & groups",
+      "description": "Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Post-quantum toggle",
       "description": "Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.",
       "default": false,
@@ -8118,6 +8390,40 @@
     {
       "name": "Privacy Choices setting",
       "description": "Shows the Privacy Choices row in Locket settings. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Private upload (Only me)",
+      "description": "Adds an Only me choice to the send row. The Locket is uploaded to your own History and sent to nobody. It is still stored on Locket's servers. A Locket Extra switch controls it.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -9001,12 +9307,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -9703,12 +10009,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10309,12 +10615,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261221.19",
+              "version": "1.261223.19",
               "versionCodes": {
-                "ARM64_V8A": 26122119,
-                "ARMEABI_V7A": 26122119,
-                "X86_64": 26122119,
-                "X86": 26122119
+                "ARM64_V8A": 26122319,
+                "ARMEABI_V7A": 26122319,
+                "X86_64": 26122319,
+                "X86": 26122319
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10557,12 +10863,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -11161,12 +11467,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -11361,12 +11667,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.1-ad_mob",
+              "version": "3.1.2-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 186,
-                "ARMEABI_V7A": 186,
-                "X86_64": 186,
-                "X86": 186
+                "ARM64_V8A": 187,
+                "ARMEABI_V7A": 187,
+                "X86_64": 187,
+                "X86": 187
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -11803,6 +12109,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Widget friends",
+      "description": "Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra.",
+      "default": true,
+      "category": "Widget",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Widget refresh interval",

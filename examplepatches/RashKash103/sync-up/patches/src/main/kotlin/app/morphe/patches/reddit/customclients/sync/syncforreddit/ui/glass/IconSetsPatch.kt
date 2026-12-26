@@ -280,7 +280,15 @@ val iconSetsPatch = bytecodePatch(
             "$EXTENSION->watch(Landroid/app/Application;)V",
             "$EXTENSION->voted(Landroid/view/View;Z)V",
             "$EXTENSION->settle(Lpa/d;)V",
+            "$EXTENSION->sheetStarting(Ljava/lang/Object;)V",
         )
+
+        // The base of Sync's sheets, as it starts and before it is shown: the post menu's
+        // rows are all bound and worded by then.
+        (mutableClassDefBy("Ls9/f;").methods.firstOrNull {
+            it.name == "m2" && it.parameterTypes.isEmpty()
+        } ?: throw PatchException("Sync's sheets no longer start in m2"))
+            .addInstruction(0, "invoke-static { p0 }, $EXTENSION->sheetStarting(Ljava/lang/Object;)V")
 
         // Before any window exists, so the first screen is drawn with the chosen set.
         applicationStartsFingerprint.method.addInstruction(

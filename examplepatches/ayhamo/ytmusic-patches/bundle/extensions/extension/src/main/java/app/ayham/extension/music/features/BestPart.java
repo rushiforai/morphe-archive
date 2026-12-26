@@ -253,11 +253,20 @@ final class BestPart {
         return h;
     }
 
+    /** The curves past their time are deleted, once a run. */
+    private static volatile boolean swept;
+
     private static java.io.File curveFile(String id) {
         android.content.Context c = Features.appContext;
         if (c == null || id == null) return null;
         java.io.File d = new java.io.File(c.getCacheDir(), "bestpart");
         if (!d.isDirectory() && !d.mkdirs()) return null;
+        if (!swept) {
+            swept = true;
+            java.io.File[] all = d.listFiles();
+            if (all != null) for (java.io.File f : all) //noinspection ResultOfMethodCallIgnored
+                if (System.currentTimeMillis() - f.lastModified() > CURVE_DAYS * 86_400_000L) f.delete();
+        }
         return new java.io.File(d, id.replaceAll("[^A-Za-z0-9_-]", "_"));
     }
 
@@ -380,6 +389,8 @@ final class BestPart {
             b.setMinWidth(0);
             b.setMinimumWidth(0);
             b.setOnClickListener(v -> {
+                // "Now" and "Listen" are the playing song's: another one plays by now
+                if (k >= 2 && !id.equals(app.ayham.extension.music.automix.Automix.currentId())) return;
                 if (k == 0) at[0] = Math.max(0, at[0] - 5000);
                 else if (k == 1) at[0] = Math.min(dur, at[0] + 5000);
                 else if (k == 2) at[0] = Math.max(0, app.ayham.extension.music.automix.Automix.positionMs());

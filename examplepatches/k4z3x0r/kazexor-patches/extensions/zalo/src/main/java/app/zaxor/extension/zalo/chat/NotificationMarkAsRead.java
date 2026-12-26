@@ -25,17 +25,16 @@ import android.text.TextUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.passcode.BiometricLock;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
@@ -59,10 +58,9 @@ public final class NotificationMarkAsRead {
     private static final String KEY_SUB_TYPE = "EXTRA_KEY_SUB_TYPE";
 
     private static final String EXTRA_CONV_ID = "zaxor_conv_id";
-    private static final String EXTRA_TYPE = "zaxor_noti_type";
-    private static final String EXTRA_SUB_TYPE = "zaxor_noti_sub_type";
-    private static final String EXTRA_NOTIFICATION_ID = "zaxor_noti_id";
     private static final String EXTRA_ACCOUNT = "zaxor_account";
+    private static final String POSTED_SESSION = "app.zaxor.quick_read.session";
+    private static String sessionAccount, sessionToken;
     /** Marker put into our Notification.Action extras so a re-posted Notification is not decorated twice. */
     private static final String ACTION_MARKER = "zaxor_mark_read_action";
 
@@ -72,14 +70,7 @@ public final class NotificationMarkAsRead {
 
     /** Types whose EXTRA_KEY_SUB_TYPE is the conversation id (uid or group_xxx). */
     private static final Set<String> CONVERSATION_TYPES = new HashSet<>(Arrays.asList(
-        "chat_1_1", "chat_group", "hidden", "chat_reaction", "group_reaction", "message_error",
-        "miss_call_zalo", "miss_call_stranger_zalo"));
-    /**
-     * Group event types Zalo still maps to channels (kbu). No 26.11.01 code path posts them, so the
-     * sub-type is only trusted when it is evidently a group conversation id.
-     */
-    private static final Set<String> GROUP_EVENT_TYPES = new HashSet<>(Arrays.asList(
-        "change_background", "change_group_info", "create_poll", "add_member", "set_admin"));
+        "chat_1_1", "chat_group"));
 
     /** Colour of Zalo's own notification action icons (icn_notification_action_*.png). */
     private static final int ZALO_ACTION_ICON_COLOR = 0xFF979797;
@@ -107,30 +98,29 @@ public final class NotificationMarkAsRead {
     /** Called at the start of Zalo's notification poster with the final id and built Notification. */
     public static void decorate(int id, Notification notification) {
         try {
-            if (notification == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
+            if (notification == null || notification.visibility == Notification.VISIBILITY_SECRET
+                    || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
             Bundle extras = notification.extras;
             String convId = conversationId(extras);
             if (convId == null) return;
             Context context = ZaloEnv.appContext(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
-            if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
-
-            String type = extras.getString(KEY_TYPE);
-            String subType = extras.getString(KEY_SUB_TYPE);
+            if (context == null || ZaxorPrefs.isMasterPaused(context) || !privateReceiver(context)) return;
             String account = ZaloEnv.currentAccount(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
+            String session = sessionFor(account);
+            if (session == null || BiometricLock.isChatLockedForAccount(context, account, convId)) return;
+            String posted = extras.getString(POSTED_SESSION);
+            if (posted != null && !session.equals(posted)) return;
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, context);
 
-            Intent one = receiverIntent(context, ACTION_MARK_READ, account)
-                .putExtra(EXTRA_CONV_ID, convId)
-                .putExtra(EXTRA_TYPE, type)
-                .putExtra(EXTRA_SUB_TYPE, subType)
-                .putExtra(EXTRA_NOTIFICATION_ID, id);
+            Intent one = receiverIntent(context, ACTION_MARK_READ, account, session)
+                .putExtra(EXTRA_CONV_ID, convId);
             Notification.Action markRead = action(context,
                 vietnamese ? "Đánh dấu đã đọc" : "Mark as read",
                 PendingIntent.getBroadcast(context, id ^ REQUEST_CODE_SALT, one, flags()), true);
 
             Notification.Action markAll = null;
-            if (activeConversationCount(context, id, convId) >= 2) {
-                Intent all = receiverIntent(context, ACTION_MARK_ALL_READ, account);
+            if (activeConversationCount(context, account, session, id, convId) >= 2) {
+                Intent all = receiverIntent(context, ACTION_MARK_ALL_READ, account, session);
                 markAll = action(context,
                     vietnamese ? "Đánh dấu tất cả đã đọc" : "Mark all as read",
                     PendingIntent.getBroadcast(context, REQUEST_CODE_MARK_ALL, all, flags()), false);
@@ -151,6 +141,8 @@ public final class NotificationMarkAsRead {
             result.add(markRead);
             if (markAll != null) result.add(markAll);
             result.addAll(others);
+            if (!canDispatch(context, account, session)) return;
+            extras.putString(POSTED_SESSION, session);
             notification.actions = result.toArray(new Notification.Action[0]);
         } catch (Throwable failure) {
             ZaxorLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to add mark as read action", failure);
@@ -173,7 +165,7 @@ public final class NotificationMarkAsRead {
         try {
             Context app = context != null && context.getApplicationContext() != null
                 ? context.getApplicationContext() : ZaloEnv.appContext(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
-            if (app == null) return true;
+            if (app == null || !privateReceiver(app)) return true;
             Runnable work = () -> process(app, intent, ACTION_MARK_ALL_READ.equals(action));
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 new Thread(work, "zaxor-noti-mark-read").start();
@@ -188,64 +180,84 @@ public final class NotificationMarkAsRead {
 
     private static void process(Context context, Intent intent, boolean all) {
         try {
+            String account = intent.getStringExtra(EXTRA_ACCOUNT);
+            String session = intent.getStringExtra(POSTED_SESSION);
+            if (!canDispatch(context, account, session)) return;
             LinkedHashSet<String> convIds = new LinkedHashSet<>();
-            // Notification (tag, id) pairs to dismiss; key is "tag|id" to de-duplicate.
-            Map<String, Object[]> dismiss = new LinkedHashMap<>();
 
             if (all) {
                 for (StatusBarNotification sbn : activeNotifications(context)) {
-                    String convId = conversationId(sbn.getNotification() == null ? null : sbn.getNotification().extras);
-                    if (convId == null) continue;
-                    convIds.add(convId);
-                    dismiss.put(sbn.getTag() + "|" + sbn.getId(), new Object[] { sbn.getTag(), sbn.getId() });
+                    String convId = ownedConversation(context, sbn.getNotification(), account, session);
+                    if (convId != null) convIds.add(convId);
                 }
             } else {
                 String convId = intent.getStringExtra(EXTRA_CONV_ID);
-                if (!TextUtils.isEmpty(convId)) convIds.add(convId);
-                int id = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0);
-                if (id != 0) dismiss.put("null|" + id, new Object[] { null, id });
-                String type = intent.getStringExtra(EXTRA_TYPE);
-                String subType = intent.getStringExtra(EXTRA_SUB_TYPE);
-                if (type != null) {
-                    int hashed = Objects.hash(type, subType);
-                    dismiss.put("null|" + hashed, new Object[] { null, hashed });
+                for (StatusBarNotification sbn : activeNotifications(context)) {
+                    String visible = ownedConversation(context, sbn.getNotification(), account, session);
+                    if (visible != null && visible.equals(convId)) {
+                        convIds.add(visible);
+                        break;
+                    }
                 }
             }
 
-            String tappedAccount = intent.getStringExtra(EXTRA_ACCOUNT);
-            String account = ZaloEnv.currentAccount(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
-            boolean sameAccount = tappedAccount == null || account == null || tappedAccount.equals(account);
-            if (!sameAccount) {
-                ZaxorLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Account changed since the notification was posted; dismiss only");
-            } else if (!convIds.isEmpty()) {
-                try {
-                    markRead(new ArrayList<>(convIds));
-                } catch (Throwable failure) {
-                    ZaxorLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to mark conversations read", failure);
-                }
-            }
-            ZaxorLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, (all ? "Mark all" : "Mark one") + ": conversations=" + convIds.size()
-                + ", notifications=" + dismiss.size());
-
-            NotificationManager manager = context.getSystemService(NotificationManager.class);
-            if (manager == null) return;
-            for (Object[] entry : dismiss.values()) {
-                try {
-                    manager.cancel((String) entry[0], (Integer) entry[1]);
-                } catch (Throwable failure) {
-                    ZaxorLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "notification cancel failed", failure);
-                }
-            }
+            if (convIds.isEmpty() || !canDispatch(context, account, session)) return;
+            // The use case is asynchronous. Only the stock flow may dismiss an alert.
+            markRead(new ArrayList<>(convIds), context, account, session);
         } catch (Throwable failure) {
             ZaxorLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
         }
     }
 
     /** MarkAsReadConversation: avj.l0().b0(new hrf(ids)), called once for all ids. */
-    private static void markRead(ArrayList<String> ids) throws Exception {
+    private static void markRead(ArrayList<String> ids, Context context, String account, String session) throws Exception {
         Object useCase = Class.forName("avj").getMethod("l0").invoke(null);
         Object request = Class.forName("hrf").getConstructor(List.class).newInstance(ids);
-        useCase.getClass().getMethod("b0", Object.class).invoke(useCase, request);
+        java.lang.reflect.Method dispatch = useCase.getClass().getMethod("b0", Object.class);
+        if (canDispatch(context, account, session)) dispatch.invoke(useCase, request);
+    }
+
+    static boolean sameAccount(String expected, String current) {
+        return expected != null && !expected.isEmpty() && !"0".equals(expected)
+            && !"default".equals(expected) && expected.equals(current);
+    }
+
+    private static synchronized String sessionFor(String account) {
+        if (!sameAccount(account, account)) {
+            sessionAccount = null;
+            sessionToken = null;
+            return null;
+        }
+        if (!account.equals(sessionAccount)) {
+            sessionToken = UUID.randomUUID().toString();
+            sessionAccount = account;
+        }
+        return sessionToken;
+    }
+
+    private static boolean canDispatch(Context context, String account, String session) {
+        String current = ZaloEnv.currentAccount(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
+        String currentSession = sessionFor(current);
+        return !ZaxorPrefs.isMasterPaused(context)
+            && sameAccount(account, current) && session != null && session.equals(currentSession);
+    }
+
+    private static boolean privateReceiver(Context context) {
+        try {
+            android.content.pm.ActivityInfo info = context.getPackageManager().getReceiverInfo(
+                new ComponentName(context.getPackageName(), RECEIVER), 0);
+            return info.enabled && !info.exported;
+        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private static String ownedConversation(Context context, Notification notification, String account, String session) {
+        Bundle extras = notification == null || notification.visibility == Notification.VISIBILITY_SECRET
+            ? null : notification.extras;
+        if (extras == null || session == null || !session.equals(extras.getString(POSTED_SESSION))) return null;
+        String id = conversationId(extras);
+        return id != null && !BiometricLock.isChatLockedForAccount(context, account, id) ? id : null;
     }
 
     /** Conversation id for an eligible notification, or null. */
@@ -255,17 +267,16 @@ public final class NotificationMarkAsRead {
         String subType = extras.getString(KEY_SUB_TYPE);
         if (type == null || TextUtils.isEmpty(subType)) return null;
         if (CONVERSATION_TYPES.contains(type)) return subType;
-        if (GROUP_EVENT_TYPES.contains(type) && subType.startsWith("group_")) return subType;
         return null;
     }
 
     /** Distinct eligible conversations currently shown, counting the notification being posted. */
-    private static int activeConversationCount(Context context, int postingId, String postingConvId) {
+    private static int activeConversationCount(Context context, String account, String session, int postingId, String postingConvId) {
         Set<String> convIds = new HashSet<>();
         convIds.add(postingConvId);
         for (StatusBarNotification sbn : activeNotifications(context)) {
             if (sbn.getId() == postingId && sbn.getTag() == null) continue; // replaced by this post
-            String convId = conversationId(sbn.getNotification() == null ? null : sbn.getNotification().extras);
+            String convId = ownedConversation(context, sbn.getNotification(), account, session);
             if (convId != null) convIds.add(convId);
         }
         return convIds.size();
@@ -282,14 +293,15 @@ public final class NotificationMarkAsRead {
         return new StatusBarNotification[0];
     }
 
-    private static Intent receiverIntent(Context context, String action, String account) {
-        Intent intent = new Intent(action).setComponent(new ComponentName(context.getPackageName(), RECEIVER));
-        if (account != null) intent.putExtra(EXTRA_ACCOUNT, account);
-        return intent;
+    private static Intent receiverIntent(Context context, String action, String account, String session) {
+        return new Intent(action).setComponent(new ComponentName(context.getPackageName(), RECEIVER))
+            .setData(android.net.Uri.fromParts("zaxor-quick-read", UUID.randomUUID().toString(), null))
+            .putExtra(EXTRA_ACCOUNT, account)
+            .putExtra(POSTED_SESSION, session);
     }
 
     private static int flags() {
-        return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.FLAG_IMMUTABLE;
     }
 
     private static Notification.Action action(Context context, String label, PendingIntent intent, boolean markRead) {

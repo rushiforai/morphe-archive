@@ -95,4 +95,26 @@ public class ShoppingTest {
         List<Model> page = Collections.singletonList(product);
         assertSame(page, FeedFilter.filter(page));
     }
+    static final class Tab {
+        @Json("name") final String name;
+        @Json("tab_type") final String type;
+        Tab(String name, String type) { this.name = name; this.type = type; }
+    }
+    /** The Deal Board leaves the tabs Home is given, and every other tab keeps its place. */
+    @Test public void theDealBoardLeavesHomesTabsAndYourBoardsStay() {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.DEAL_BOARD_TAB));
+        Tab garden = new Tab("Garden", "board_more_ideas"), deals = new Tab("Deals", "deal_ads_board"), plain = new Tab("Kitchen", null);
+        List<Tab> tabs = Collections.unmodifiableList(Arrays.asList(garden, deals, plain));
+        assertSame("off by default", tabs, Shopping.withoutDealBoards(tabs));
+        Settings.HIDE_SHOPPING.save(true);
+        assertEquals(Arrays.asList(garden, plain), Shopping.withoutDealBoards(tabs));
+        List<Tab> own = Arrays.asList(garden, plain);
+        assertSame("nothing to take", own, Shopping.withoutDealBoards(own));
+        assertNull(Shopping.withoutDealBoards(null));
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.FEED_SHOPPING));
+        assertSame("no hook, no change", tabs, Shopping.withoutDealBoards(tabs));
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.DEAL_BOARD_TAB));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame("paused", tabs, Shopping.withoutDealBoards(tabs));
+    }
 }

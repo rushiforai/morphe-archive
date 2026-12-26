@@ -142,21 +142,29 @@ val mainFeedActionBarButtonPatch =
             val binding = BindMainFeedActionBarFingerprint.method
             val container = ActionButtonsContainerFingerprint.instructionMatches.last()
                 .instruction.getReference<FieldReference>()!!
-            // The same container is read from several methods (layout switches and the main bind).
-            // Any read passes the same view, so prefer the main bind (the one taking UserSession)
-            // and inject once instead of requiring a unique read.
-            val containers = mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.flatMap { method ->
+            val candidates = mutableListOf(binding)
+            // Newer versions move the layout update into a method on the action bar itself.
+            val calls = binding.instructions.mapNotNull {
+                it.getReference<MethodReference>()?.takeIf { reference ->
+                    reference.definingClass == MAIN_FEED_ACTION_BAR && reference.returnType == "V" &&
+                        USER_SESSION_CLASS in reference.parameterTypes
+                }
+            }.distinctBy { it.toString() }
+            for (call in calls) {
+                candidates += mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.single { method ->
+                    method.name == call.name && method.parameterTypes == call.parameterTypes &&
+                        method.returnType == call.returnType
+                }
+            }
+            val containers = candidates.flatMap { method ->
                 method.instructions.withIndex()
                     .filter { (_, read) ->
                         read.opcode == Opcode.IGET_OBJECT && read.getReference<FieldReference>() == container
                     }
                     .map { (index, _) -> method to index }
             }
-            val (method, index) = containers.firstOrNull { (candidate, _) ->
-                candidate.parameterTypes.any { it.toString() == USER_SESSION_CLASS }
-            } ?: containers.firstOrNull { (candidate, _) -> candidate.name == binding.name }
-                ?: containers.firstOrNull()
-                ?: throw PatchException("Expected a main feed action button container")
+            val (method, index) = containers.singleOrNull()
+                ?: throw PatchException("Expected one main feed action button container")
             val layoutRegister = method.getInstruction(index).registersUsed.first()
             method.addInstruction(
                 index + 1,

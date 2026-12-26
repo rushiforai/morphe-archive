@@ -32,22 +32,22 @@ internal val callAutomationPatch = patch {
 }
 
 internal val voiceNoteDspPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, bugLogPatch, highQualityVoiceMessagesPatch, voiceNoteToolsPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(highQualityVoiceMessagesPatch, voiceNoteToolsPatch)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         registerApplied(PatchId.VOICE_NOTE_DSP, selfReportedHook = true)
         attachZaxorSettings("attachVoiceNoteDsp")
+        enableMessageMenuContributor("isVoiceDspPatchApplied")
     }
 }
-
 internal val mediaAutoPurgePatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch, bugLogPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         registerApplied(PatchId.MEDIA_AUTO_PURGE, selfReportedHook = true)
         attachZaxorSettings("attachMediaAutoPurge")
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/CacheReview;", "appliedBinding", "ready")
     }
 }
 

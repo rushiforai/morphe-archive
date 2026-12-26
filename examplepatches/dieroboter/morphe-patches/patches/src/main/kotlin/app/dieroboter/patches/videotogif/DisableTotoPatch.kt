@@ -1,6 +1,7 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
@@ -45,17 +46,29 @@ val disableTotoPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
+        // Each prepended block writes v0; it must exist in every target.
+        val totoInit = TotoInitFingerprint.method
+        val totoPostConfig = TotoPostConfigFingerprint.method
+        val totoRegisterFcmToken = TotoRegisterFcmTokenFingerprint.method
+        for (method in listOf(totoInit, totoPostConfig, totoRegisterFcmToken)) {
+            if ((method.implementation?.registerCount ?: 0) < 1) {
+                throw PatchException(
+                    "Toto anchor failed: ${method.definingClass}->${method.name} " +
+                        "has no registers for the v0 write"
+                )
+            }
+        }
         // NOT a Unit return: initToto returns an LCa/a result and its caller
         // check-casts it. Return the SDK's neutral singleton instance instead.
-        TotoInitFingerprint.method.addInstructions(
+        totoInit.addInstructions(
             0,
             """
                 sget-object v0, LCa/a${'$'}b;->d:LCa/a${'$'}b;
                 return-object v0
             """
         )
-        TotoPostConfigFingerprint.method.addInstructions(0, RETURN_UNIT)
-        TotoRegisterFcmTokenFingerprint.method.addInstructions(0, RETURN_UNIT)
+        totoPostConfig.addInstructions(0, RETURN_UNIT)
+        totoRegisterFcmToken.addInstructions(0, RETURN_UNIT)
         TotoScheduleRegisterFingerprint.method.addInstructions(0, "return-void")
     }
 }

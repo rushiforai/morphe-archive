@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.imgur.api;
 
+import app.edbfi.behaviour.net.http.WebLinks;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -18,6 +19,7 @@ public final class ImgurLinks {
     private static final Pattern TITLED_ID = Pattern.compile("[A-Za-z0-9]{5}|[A-Za-z0-9]{7}");
     // Where an ID ends: a query, a fragment, an extension, or a backtick left over from Markdown.
     private static final char[] ID_END = {'#', '?', '&', '.', '`'};
+    private static final List<String> SITE = Arrays.asList("imgur.com", "www.imgur.com", "m.imgur.com", "i.imgur.com");
     // The path of rif's album URLs on its developer's proxy: …/album/<id> or …/gallery/album/<id>.
     private static final String RIF_PROXY_PATH = "/api/imgur/3/";
 
@@ -109,26 +111,10 @@ public final class ImgurLinks {
         }
     }
 
-    /**
-     * Whether the URL is a page on Imgur's own site: http or https, imgur.com, www., m. or i.imgur.com, without a port
-     * or user info.
-     */
+    /** Whether the URL is a plain web link ({@link WebLinks#parse}) to a page on Imgur's own site. */
     public static boolean isPage(String url) {
-        if (url == null) return false;
-        try {
-            URI uri = new URI(url);
-            String scheme = uri.getScheme();
-            String host = uri.getHost();
-            if (scheme == null || host == null) return false;
-            scheme = scheme.toLowerCase(Locale.ROOT);
-            host = host.toLowerCase(Locale.ROOT);
-            return (scheme.equals("https") || scheme.equals("http"))
-                    && (host.equals("imgur.com") || host.equals("www.imgur.com") || host.equals("m.imgur.com")
-                            || host.equals("i.imgur.com"))
-                    && uri.getPort() == -1 && uri.getRawUserInfo() == null;
-        } catch (URISyntaxException notAUrl) {
-            return false;
-        }
+        URI uri = WebLinks.parse(url);
+        return uri != null && SITE.contains(WebLinks.host(uri));
     }
 
     private static List<String> segments(String url) {

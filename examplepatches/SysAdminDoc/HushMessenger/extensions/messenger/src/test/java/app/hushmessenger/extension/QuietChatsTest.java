@@ -1,5 +1,6 @@
 package app.hushmessenger.extension;
 
+import android.app.NotificationManager;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -101,6 +102,33 @@ public class QuietChatsTest {
         assertSame(Folder.RESTRICTED, Settings.notificationFolder(Folder.RESTRICTED));
         Settings.loudChat(CHAT);
         assertFalse(QuietChats.isQuiet(CHAT));
+    }
+
+    /** #377: with Android showing none of Messenger's notifications, the push registration still says they're on. */
+    @Test public void thePushRegistrationHearsNotificationsAreOn() {
+        assertTrue(Settings.pushShown(false));
+        assertTrue(Settings.pushShown(true));
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, Settings.pushImportance(NotificationManager.IMPORTANCE_NONE));
+        assertEquals("A channel that's on keeps its own importance", NotificationManager.IMPORTANCE_HIGH,
+            Settings.pushImportance(NotificationManager.IMPORTANCE_HIGH));
+        assertEquals("No channel found stays no channel", -1, Settings.pushImportance(-1));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void withTheSwitchOffPauseOrSafeModeThePushRegistrationHearsTheTruth() {
+        for (String state : new String[] {"switch", "log", "paused", "safe_mode"}) {
+            reset();
+            if (state.equals("switch")) Settings.preferences.edit().putBoolean(QuietChats.KEY, false).commit();
+            else if (state.equals("log")) Settings.preferences.edit().putBoolean(MessageLog.KEY, false).commit();
+            else {
+                Settings.preferences.edit().putBoolean(state, true).commit();
+                CrashGuard.resetForTests();
+                CrashGuard.onProcessStart(RuntimeEnvironment.getApplication());
+            }
+            assertFalse(state, Settings.pushShown(false));
+            assertTrue(state, Settings.pushShown(true));
+            assertEquals(state, NotificationManager.IMPORTANCE_NONE, Settings.pushImportance(NotificationManager.IMPORTANCE_NONE));
+        }
     }
 
     @Test public void withOnlyTheMessageLogOnAMutedChatStillStops() {

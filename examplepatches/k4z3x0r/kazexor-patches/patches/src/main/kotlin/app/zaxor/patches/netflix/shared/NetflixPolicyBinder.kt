@@ -41,12 +41,6 @@ internal object NetflixPolicyBinder {
         val bypassLabel: String,
     )
 
-    data class JsonBooleanKeyRule(
-        val jsonKey: String,
-        val unObfuscatedGetterName: String,
-        val runtimeFilterMethod: String,
-    )
-
     data class BooleanFieldReaderSpec(
         val fieldName: String,
         val runtimeWrapperMethod: String,
@@ -262,68 +256,6 @@ internal object NetflixPolicyBinder {
                 )
                 count++
             }
-        }
-        return count
-    }
-
-    /**
-     * Resolves profile boolean getters structurally via JSON serialization string keys (survives R8 renaming)
-     * as well as explicit un-obfuscated method names, and wraps each getter's return value cleanly.
-     */
-    fun bindProfileJsonBooleanGetters(
-        rules: List<JsonBooleanKeyRule>,
-        description: String,
-    ): Int {
-        val byKey = rules.associateBy { it.jsonKey }
-        val byName = rules.associateBy { it.unObfuscatedGetterName }
-        val discovered = linkedMapOf<String, MutableSet<Pair<String, String>>>()
-
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            for (m in cls.methods) {
-                if (m.returnType == "Z" && m.parameterTypes.isEmpty() && m.implementation != null) {
-                    byName[m.name]?.let { rule ->
-                        discovered.getOrPut(cls.type) { linkedSetOf() }.add(m.name to rule.runtimeFilterMethod)
-                    }
-                }
-                val insns = m.implementation?.instructions?.toList() ?: continue
-                for (i in insns.indices) {
-                    val lit = insns[i].stringConstantOrNull() ?: continue
-                    val rule = byKey[lit] ?: continue
-                    val callerMethod = (i - 1 downTo maxOf(0, i - 6))
-                        .map { insns[it] }
-                        .firstOrNull { prev ->
-                            (prev.opcode == Opcode.INVOKE_VIRTUAL || prev.opcode == Opcode.INVOKE_INTERFACE) &&
-                                ((prev as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
-                                    ref.returnType == "Z" && ref.parameterTypes.isEmpty()
-                                } == true
-                        }
-                        ?.let { ((it as ReferenceInstruction).reference as MethodReference).name }
-                    if (callerMethod != null) {
-                        discovered.getOrPut(cls.type) { linkedSetOf() }.add(callerMethod to rule.runtimeFilterMethod)
-                    }
-                }
-            }
-        }
-
-        if (discovered.isEmpty()) {
-            throw PatchException("Netflix policy target '$description' found no matching JSON boolean getters")
-        }
-
-        var count = 0
-        for ((ownerType, pairs) in discovered) {
-            val mutCls = mutableClassDefBy(ownerType)
-            for ((methodName, wrapper) in pairs) {
-                mutCls.methods.firstOrNull {
-                    it.name == methodName && it.returnType == "Z" && it.parameterTypes.isEmpty() && it.implementation != null
-                }?.let { mutMethod ->
-                    mutMethod.wrapBooleanReturn(wrapper)
-                    count++
-                }
-            }
-        }
-        if (count == 0) {
-            throw PatchException("Netflix policy target '$description' failed to bind any getters")
         }
         return count
     }

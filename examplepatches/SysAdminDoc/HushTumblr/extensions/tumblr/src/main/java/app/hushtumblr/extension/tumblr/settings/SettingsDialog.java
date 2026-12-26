@@ -82,6 +82,9 @@ public final class SettingsDialog extends DialogFragment {
     private static final String PAGE_HOME_STATE = "hushtumblr_page_home";
     private static final String PAGE_QUERY_STATE = "hushtumblr_page_query";
     private static final String PAGE_RESULTS_STATE = "hushtumblr_page_results";
+    private static final String SEARCH_FOCUS_STATE = "hushtumblr_search_focus";
+    private static final String SEARCH_START_STATE = "hushtumblr_search_start";
+    private static final String SEARCH_END_STATE = "hushtumblr_search_end";
     /** The argument naming the page the screen opens on: a route of {@link SettingsNavigation}. */
     static final String START_PAGE = "hushtumblr_start_page";
 
@@ -138,6 +141,13 @@ public final class SettingsDialog extends DialogFragment {
     private boolean settingSearch;
     /** True while a search the user typed (or cleared) is being shown, so it keeps the keyboard. */
     private boolean typing;
+    /**
+     * Search had focus when the screen last stopped, with its caret here: a rotation or a trip to
+     * another app rebuilds or hides the dialog, and hiding it takes focus from every field in it.
+     */
+    private boolean searchFocusPending;
+    private int searchStart;
+    private int searchEnd;
     private FrameLayout container;
     private ScrollView recovery;
     private boolean mountFailed;
@@ -187,6 +197,9 @@ public final class SettingsDialog extends DialogFragment {
             mountedHome = savedInstanceState.getBoolean(PAGE_HOME_STATE);
             mountedQuery = savedInstanceState.getString(PAGE_QUERY_STATE, "");
             mountedResults = savedInstanceState.getInt(PAGE_RESULTS_STATE, -1);
+            searchFocusPending = savedInstanceState.getBoolean(SEARCH_FOCUS_STATE);
+            searchStart = savedInstanceState.getInt(SEARCH_START_STATE);
+            searchEnd = savedInstanceState.getInt(SEARCH_END_STATE);
         }
     }
 
@@ -448,6 +461,9 @@ public final class SettingsDialog extends DialogFragment {
         });
         search.setOnEditorActionListener((view, action, event) -> {
             if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return false;
+            // Search ends the typing: without the focus, a rotation doesn't hand the field back
+            // as if the user were still in it.
+            search.clearFocus();
             hideKeyboard();
             return true;
         });
@@ -1081,10 +1097,39 @@ public final class SettingsDialog extends DialogFragment {
         super.onStart();
         // The framework restores an existing child's view after this dialog's onViewCreated.
         if (mountFailed && recovery != null) coverChild();
+        boolean refocus = searchFocusPending;
+        searchFocusPending = false;
+        // The field gets focus and its caret back, not the keyboard: Android 17 no longer brings
+        // the keyboard back after a rotation, and one tap on the focused field does.
+        if (refocus && !mountFailed && search != null && searchBox.getVisibility() == View.VISIBLE) {
+            search.requestFocus();
+            int length = search.length();
+            search.setSelection(Math.min(Math.max(searchStart, 0), length), Math.min(Math.max(searchEnd, 0), length));
+        }
+    }
+
+    @Override public void onStop() {
+        // Stopping hides the dialog, which clears focus from its views before the state is saved.
+        searchFocusPending = false;
+        noteSearchFocus();
+        super.onStop();
+    }
+
+    /** Remembers that Search has focus now, and where its caret is. */
+    private void noteSearchFocus() {
+        if (search == null || !search.isFocused()) return;
+        searchFocusPending = true;
+        searchStart = search.getSelectionStart();
+        searchEnd = search.getSelectionEnd();
     }
 
     @Override public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        // Before Android 9 the state is saved while the dialog still shows, before onStop.
+        noteSearchFocus();
+        outState.putBoolean(SEARCH_FOCUS_STATE, searchFocusPending);
+        outState.putInt(SEARCH_START_STATE, searchStart);
+        outState.putInt(SEARCH_END_STATE, searchEnd);
         outState.putBoolean(MOUNT_FAILED_STATE, mountFailed);
         outState.putBoolean(REPLACE_CHILD_STATE, replaceFailedChild);
         outState.putCharSequence(PAGE_TITLE_STATE, mountedTitle);

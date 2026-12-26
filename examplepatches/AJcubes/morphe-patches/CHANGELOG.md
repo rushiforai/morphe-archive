@@ -1,3 +1,27 @@
+## [1.40.0](https://github.com/AJcubes/morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-26)
+
+### ✨ New Features
+
+* fix MacroDroid tamper screen error ([b998e50](https://github.com/AJcubes/morphe-patches/commit/b998e50ecef528fdf66e27dd63d784307f271023))
+
+## [1.39.0](https://github.com/AJcubes/morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-26)
+
+### ✨ New Features
+
+* fix small error in MacroDroid ([82c3a30](https://github.com/AJcubes/morphe-patches/commit/82c3a3064fb1544a6fcb5958be4768f3092c586a))
+
+## [1.38.0](https://github.com/AJcubes/morphe-patches/compare/v1.37.0...v1.38.0) (2026-12-26)
+
+### ✨ New Features
+
+* update MacroDroid Patch to work on 6.4.2 ([20cdf82](https://github.com/AJcubes/morphe-patches/commit/20cdf82d44aed386685adddda1cb43eee3583a19))
+
+## [1.37.0](https://github.com/AJcubes/morphe-patches/compare/v1.36.0...v1.37.0) (2026-12-25)
+
+### ✨ New Features
+
+* bump up Macrodroid version to 6.4.2 ([aeb29dd](https://github.com/AJcubes/morphe-patches/commit/aeb29dd243018d7589962752a80c88feed023cb5))
+
 ## [1.36.0](https://github.com/AJcubes/morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-18)
 
 ### ✨ New Features

@@ -5,11 +5,15 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
-import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private object NotificationRulesPostFingerprint : Fingerprint(
     returnType = "V",
@@ -25,9 +29,8 @@ private object NotificationRulesPostFingerprint : Fingerprint(
 )
 
 internal val notificationRulesPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -38,21 +41,40 @@ internal val notificationRulesPatch = patch {
         attachZaxorSettings("attachNotificationRules")
     }
 
-    // Insert at index 0 in finalize so Notification Rules always runs BEFORE Notification Cooldown
-    // and Notification History (blocked notifications never trip cooldown or pollute history).
+    // Run only after stock account acceptance, but before history and cooldown.
     finalize {
-        val post = NotificationRulesPostFingerprint.method
-        check(post.implementation!!.registerCount >= 5)
-        val first = post.implementation!!.instructions.first()
-        post.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static/range {p1 .. p2}, $NOTIFICATION_RULES->shouldBlockNotification(ILandroid/app/Notification;)Z
-                move-result v0
-                if-eqz v0, :zaxor_notif_rules_allow
-                return-void
-            """.trimIndent(),
-            ExternalLabel("zaxor_notif_rules_allow", first),
-        )
+        insertAcceptedNotificationRules(NotificationRulesPostFingerprint.method)
     }
+}
+
+internal fun insertAcceptedNotificationRules(post: MutableMethod) {
+    val implementation = checkNotNull(post.implementation)
+    val code = implementation.instructions.toList()
+    val clock = acceptedNotificationHookIndex(post)
+    val entry = acceptedNotificationHookIndex(post, beforeObservers = true)
+    val result = code[clock + 1]
+    check(result.opcode == Opcode.MOVE_RESULT_WIDE)
+    val scratch = (result as OneRegisterInstruction).registerA
+    check(scratch in 0..255 && scratch + 1 < implementation.registerCount - 4)
+    val entryAddress = code.take(entry).sumOf { it.codeUnits }
+    check(implementation.tryBlocks.none {
+        entryAddress >= it.startCodeAddress && entryAddress < it.startCodeAddress + it.codeUnitCount
+    })
+    val original = if (entry == clock) NOTIFICATION_POST_CLOCK else
+        "invoke-static/range {p1 .. p2}, ${(code[entry] as ReferenceInstruction).reference}"
+    // Keep the native branch label at entry. The original call remains on the allow path.
+    post.replaceInstruction(
+        entry,
+        "invoke-static/range {p1 .. p2}, $NOTIFICATION_RULES->shouldBlockNotification(ILandroid/app/Notification;)Z",
+    )
+    post.addInstructions(
+        entry + 1,
+        """
+            move-result v$scratch
+            if-eqz v$scratch, :zaxor_notif_rules_allow
+            return-void
+            :zaxor_notif_rules_allow
+            $original
+        """.trimIndent(),
+    )
 }

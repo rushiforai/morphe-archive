@@ -6,9 +6,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import semicoloncolonel.mobilestream.patches.nytimes.shared.Constants
 
 private const val MOBILE_UNIT = "Lcom/nytimes/onsitemessaging/core/MobileUnit;"
@@ -24,7 +27,7 @@ private val UPSELL_UNITS = listOf("MOBILE_NEWS_FSTO", "MOBILE_NEWS_TOP_APP")
 // The paywall, regiwall and truncator are a separate system (FrictionKind)
 // and are not touched. Article and home units are also left as they are,
 // because the article unit can carry the paywall gate.
-private fun unitIndex(instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, unit: String) =
+private fun unitIndex(instructions: List<Instruction>, unit: String) =
     instructions.indexOfFirst {
         it.opcode == Opcode.SGET_OBJECT &&
             ((it as ReferenceInstruction).reference as FieldReference).let { field ->
@@ -53,10 +56,26 @@ internal object OmaUnitListFingerprint : Fingerprint(
     },
 )
 
+// 12.4.0 and 12.5.0. During a free trial, a bar at the top counts the days left
+// and links to a subscription offer ("Save up to 70%"). The link is an optional
+// part of the bar, the second argument of its content, so the patch passes null
+// and the bar keeps only the day count. Versions without the bar are skipped.
+internal object FreeTrialBannerFingerprint : Fingerprint(
+    strings = listOf("free-month-banner"),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lcom/nytimes/android/features/abovenavbanner/freemonth/")
+    },
+)
+
+private fun Instruction.buildsBannerContent() = opcode == Opcode.INVOKE_DIRECT_RANGE &&
+    ((this as ReferenceInstruction).reference as MethodReference).parameterTypes.map { it.toString() }.let {
+        it.size == 6 && it.first() == "Ljava/util/List;" && it.last() == "I"
+    }
+
 @Suppress("unused")
 val hideUpsellPopupsPatch = bytecodePatch(
     name = "Hide upsell pop-ups",
-    description = "Stops the full-screen subscription takeover and the promo banner at the top.",
+    description = "Stops the full-screen subscription takeover and the promo banner at the top, and removes the offer link next to the free trial's day count.",
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)
@@ -79,6 +98,14 @@ val hideUpsellPopupsPatch = bytecodePatch(
                     val register = (instructions[check] as OneRegisterInstruction).registerA
                     addInstruction(check, "const/16 v$register, 0x0")
                 }
+        }
+
+        FreeTrialBannerFingerprint.methodOrNull?.apply {
+            val index = implementation!!.instructions.indexOfFirst { it.buildsBannerContent() }
+            if (index < 0) throw PatchException("Free trial banner content not found")
+            // The new object comes first, then the text, then the link.
+            val link = (implementation!!.instructions.elementAt(index) as RegisterRangeInstruction).startRegister + 2
+            addInstruction(index, "const/16 v$link, 0x0")
         }
     }
 }

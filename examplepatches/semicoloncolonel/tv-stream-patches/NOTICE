@@ -29,31 +29,36 @@ Credits:
   native-adstrip-toolkit: the in-process inflate/SSL_read interception
   methodology, the bundle/load native hook patch scaffolding, and the
   manifest-filter + reassembly design. The DASH period-stripping rules
-  follow HuluMpdFilter, itself after ajstrick81's PlutoDashManifestProbe.
+  follow HuluMpdFilter (the Hulu phone patch in mobile-enhancement-patches),
+  itself after ajstrick81's PlutoDashManifestProbe.
   The Prime Video (Android TV) ad strip (libpvhook.so) is ajstrick81's
   primevideo-libignite-native hook: the libignite memcpy/memmove GOT import
   hook, the intraTitlePlaylist remote-strip, and the regolith getVideoAds
-  empty. It is their source, built here for arm64-v8a (which the original
-  never shipped) and armeabi-v7a, with one change: the v7a-only
-  chapteringAdBreak inline patch reports "not applicable" on arm64 rather
-  than logging every tick.
+  empty. It is their source, built here for arm64-v8a and armeabi-v7a,
+  with these changes: the v7a-only chapteringAdBreak inline patch reports "not
+  applicable" on arm64 rather than logging every tick, and the library also
+  keeps the player's timeline message for Auto-skip, with a switch for each
+  part. The modified source is in extensions-native/pvhook.
   Source: https://github.com/ajstrick81/morphe-androidtv-patches
+  libpvhook.so source: https://github.com/ajstrick81/morphe-androidtv-patches/tree/main/experimental/primevideo-libignite-native
 
-- RookieEnough
+- g9q and oSumAtrIX (ReVanced, Disney+ "Skip ads"), GPL-3.0
   Disney+ ad-insertion fingerprint logic, which ajstrick81's Disney+ patch
   was forked from and which this project's Disney+ patch (and the ESPN
-  patch that reuses it) carries forward.
+  patch that reuses it) carries forward. ajstrick81's NOTICE credits
+  RookieEnough for this code. ReVanced's history shows g9q wrote it, with
+  oSumAtrIX as co-author (ReVanced #6343).
   Source:
-  https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/ads/Fingerprints.kt
+  https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/Fingerprints.kt
 
-- farotv-patches (jair1c/farotv-patches), GPL-3.0
-  Author: Gabriel Jair (github.com/jair1c)
+- farotv-patches (KyVexo/farotv-patches), GPL-3.0
+  Author: Gabriel Jair (github.com/KyVexo)
   The YouTube TV (Android TV) script injection (TvScripts, the Cobalt
   StartupGuardNavigationObserver hook reaching
   WebContents.evaluateJavaScript), the script-bundle generator, and the
   ad-strip rules are ported from FaroTV. This project re-targets them at
   the YouTube TV living-room web app.
-  Source: https://github.com/jair1c/farotv-patches
+  Source: https://github.com/KyVexo/farotv-patches
 
 - morphe-patches (ysamjo/morphe-patches), GPL-3.0
   Author: ysamjo (github.com/ysamjo)
@@ -93,16 +98,26 @@ Credits:
 
 - hoo-dles (hoo-dles/morphe-patches), GPL-3.0
   The approach of this project's "Disable Pairip license check" patch comes
-  from hoo-dles' universal patch of the same name.
-  Source: https://github.com/hoo-dles/morphe-patches
+  from hoo-dles' universal patch of the same name, together with
+  kondratjev's (below).
+  Source: https://github.com/hoo-dles
+  (GitHub disabled the hoo-dles/morphe-patches repository on 2026-11-18.)
 
-- Morphe (MorpheApp/morphe-patches)
+- kondratjev (kondratjev/morphe-patches), GPL-3.0
+  The Pairip license-check approach, together with hoo-dles, that this
+  project's "Disable Pairip license check" patch uses.
+  Source: https://github.com/kondratjev/morphe-patches
+
+- Morphe (MorpheApp/morphe-patcher), GPL-3.0
   The patcher and the patch framework these patches are built on.
-  Source: https://github.com/MorpheApp/morphe-patches
+  Source: https://github.com/MorpheApp/morphe-patcher
 
-- ReVanced Project
-  The project Morphe's patcher and many of its patches were forked from.
-  Source: https://github.com/ReVanced
+- ReVanced Project (ReVanced/revanced-patches), GPL-3.0
+  The project Morphe's patcher and many of its patches were forked from,
+  including the GmsCore support code and the Disney+ fingerprints credited
+  here. GitHub blocks the revanced-patches repository, so its code is linked
+  on GitLab.
+  Source: https://gitlab.com/ReVanced/revanced-patches
 
 - Morphe and ReVanced, "GmsCore support", GPL-3.0
   This project's GmsCore support patch (used by JustWatch) and its
@@ -114,8 +129,11 @@ Credits:
   YouTube TV rename patch uses the same manifest-rename approach.
   Source: https://github.com/MorpheApp/morphe-patches/tree/main/patches/src/main/kotlin/app/morphe/patches/shared/misc/gms
   Original: https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+  (GitHub blocks that link. The same commit is at
+  https://gitlab.com/ReVanced/revanced-patches/-/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799)
 
-  Morphe's NOTICE, which applies to those ports:
+  Morphe's NOTICE, which applies to those ports and to the YouTube TV
+  rename patch:
 
     GPLv3 Section 7b: Preservation of User Notices
 
@@ -139,14 +157,41 @@ Credits:
     to use the name "Morphe" or any of the Program's trade names, trademarks,
     service marks, or logos.
 
-- MicroG and ReVanced GmsCore
-  The GmsCore support patch depends on MicroG RE, the ReVanced fork of
-  MicroG, for Google sign-in in a re-signed app.
+- ReVanced GmsCore and MicroG RE, Apache-2.0
+  The GmsCore support patch needs a microG build for Google sign-in in a
+  re-signed app. The patch's download prompt links ReVanced GmsCore, and
+  Morphe's MicroG RE uses the same vendor ID and also works. Both are forks
+  of microG GmsCore.
   Source: https://github.com/ReVanced/GmsCore
+  Source: https://github.com/MorpheApp/MicroG-RE
 
 - Morphe patches template (MorpheApp/morphe-patches-template), GPL-3.0
   The generator that writes patches-list.json.
   Source: https://github.com/MorpheApp/morphe-patches-template
+
+  The template's NOTICE, which applies to this project:
+
+    Morphe NOTICE
+    =============
+
+    7c. Project Name Restriction
+    ----------------------------
+
+    This license does not grant permission to use the name "Morphe", or any
+    name, logo, or branding that is confusingly similar, as the name or
+    primary identifying mark of any modified version, fork, or derivative work.
+
+    Any redistribution or derivative work must adopt a distinct name and
+    branding that clearly differentiates it from the Morphe project and does
+    not cause confusion as to source or origin.
+
+    References to Morphe are permitted solely for descriptive compatibility
+    purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+    provided that such references:
+
+    - Are accurate, factual, and non-misleading;
+    - Do not suggest authorship by the Morphe project; and
+    - Appear only in a secondary or descriptive context, not as part of the product or project name.
 
 - ShadowHook (bytedance/android-inline-hook), MIT
   The Hulu (Android TV) native libraries (libhuluhook.so, libhulutrack.so)
@@ -294,6 +339,11 @@ Credits:
 
     3. This notice may not be removed or altered from any source
     distribution.
+
+- YouTube TV icons
+  The YT TV+ launcher icon and Android TV banner are Google's YouTube TV
+  artwork, taken from the YouTube TV app. They identify the app and belong to
+  Google.
 
 All original authors keep credit for their contributions. Thank you to
 everyone above, and to everyone who reports a broken patch or sends a fix.

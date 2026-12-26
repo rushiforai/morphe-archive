@@ -1,0 +1,318 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.locket.friends;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.privacy.LocketPrivateUpload;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
+
+/**
+ * Keeps pinned friends and groups first in the friend list, recipient strip, History friend
+ * picker and chat inbox. Hooked into the constructors of the screen states ({@code Llg6;},
+ * {@code La5e;}, {@code Lqq7;}, {@code Lb78;}), so every rebuild of a list is already sorted.
+ */
+public final class LocketPins {
+    private static final String TAG = "LocketPins";
+    private static final int MAX_OWNERS = 16;
+    private static final Set<String> STATE_CLASSES =
+            new LinkedHashSet<>(Arrays.asList("lg6", "a5e", "qq7", "b78"));
+
+    private static final Map<String, String> GROUPS = new LinkedHashMap<>();
+    private static final List<WeakReference<Object>> OWNERS = new ArrayList<>();
+
+    /** A sorted list that remembers the stock order, so unpinning puts a row back. */
+    private static final class SortedList extends ArrayList<Object> {
+        private static final long serialVersionUID = 1L;
+        private final transient List<?> stock;
+
+        SortedList(List<?> stock) {
+            super(stock.size());
+            this.stock = stock;
+        }
+    }
+
+    private LocketPins() {}
+
+    static Set<String> parse(String raw) {
+        Set<String> ids = new LinkedHashSet<>();
+        if (raw != null) {
+            for (String part : raw.split(",")) {
+                String id = part.trim();
+                if (!id.isEmpty()) {
+                    ids.add(id);
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** Pinned friend uids and group ids, in the order they were pinned. */
+    public static Set<String> pinnedIds() {
+        return parse(LocketSettings.PINNED_IDS.get());
+    }
+
+    public static boolean isPinned(String id) {
+        return id != null && pinnedIds().contains(id);
+    }
+
+    /** Pins or unpins {@code id}; returns whether it is pinned afterwards. */
+    public static boolean toggle(Context context, String id) {
+        if (id == null || id.isEmpty()) {
+            return false;
+        }
+        Set<String> ids = pinnedIds();
+        boolean pinned = ids.add(id);
+        if (!pinned) {
+            ids.remove(id);
+        }
+        LocketSettings.PINNED_IDS.set(context, String.join(",", ids));
+        LocketPreferences.flush(context);
+        refreshLists();
+        return pinned;
+    }
+
+    /** Known friends (id to name), then groups, for pickers. Groups appear once the inbox loaded. */
+    public static Map<String, String> knownPeople(boolean includeGroups) {
+        Map<String, String> people = new LinkedHashMap<>(LocketFriendRows.friends());
+        if (includeGroups) {
+            synchronized (GROUPS) {
+                people.putAll(GROUPS);
+            }
+        }
+        return people;
+    }
+
+    private static void rememberGroups(List<?> rows) {
+        for (Object row : rows) {
+            if (row != null && "k68".equals(row.getClass().getName())) {
+                String name = LocketFriendRows.readString(row, "c");
+                synchronized (GROUPS) {
+                    GROUPS.put(idOf(row), name == null || name.isEmpty() ? idOf(row) : name);
+                }
+            }
+        }
+    }
+
+    /** Multi-select sheet of friends and groups; replaces the pinned set on save. */
+    public static void showManager(Activity activity) {
+        showPicker(activity, LocketStrings.t("locket.manage_pins"), knownPeople(true), pinnedIds(), ids -> {
+            LocketSettings.PINNED_IDS.set(activity, String.join(",", ids));
+            LocketPreferences.flush(activity);
+            refreshLists();
+        });
+    }
+
+    /** Shared multi-choice dialog. Ids that are selected but no longer known are kept. */
+    public static void showPicker(Activity activity, String title, Map<String, String> people,
+            Set<String> selected, Consumer<Set<String>> onSave) {
+        if (!LocketUiKit.isActivityAlive(activity)) {
+            return;
+        }
+        if (people.isEmpty()) {
+            LocketUiKit.toast(activity, LocketStrings.t("locket.friends_not_loaded"));
+            return;
+        }
+        List<String> ids = new ArrayList<>(people.keySet());
+        String[] names = people.values().toArray(new String[0]);
+        boolean[] checked = new boolean[names.length];
+        for (int i = 0; i < checked.length; i++) {
+            checked[i] = selected.contains(ids.get(i));
+        }
+        Set<String> result = new LinkedHashSet<>(selected);
+        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
+                .setTitle(title)
+                .setMultiChoiceItems(names, checked, (dialog, which, isChecked) -> {
+                    if (isChecked) {
+                        result.add(ids.get(which));
+                    } else {
+                        result.remove(ids.get(which));
+                    }
+                })
+                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
+                .setPositiveButton(LocketStrings.t("locket.save"), (dialog, which) -> onSave.accept(result))
+                .create());
+    }
+
+    /** Hook: returns {@code list} with pinned entries first and everything else in its own order. */
+    public static List<?> sort(List<?> list) {
+        if (list != null) {
+            rememberGroups(list);
+        }
+        if (list == null || list.size() < 2 || !LocketSettings.PIN_FRIENDS.isActive()) {
+            return list;
+        }
+        try {
+            return sort(list, new ArrayList<>(pinnedIds()));
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "sort skipped", error);
+            return list;
+        }
+    }
+
+    static List<?> sort(List<?> input, List<String> pinned) {
+        List<?> list = input instanceof SortedList && ((SortedList) input).stock != null
+                ? ((SortedList) input).stock
+                : input;
+        if (pinned.isEmpty()) {
+            return list;
+        }
+        List<List<Object>> buckets = new ArrayList<>();
+        for (int i = 0; i <= pinned.size(); i++) {
+            buckets.add(new ArrayList<>());
+        }
+        SortedList sorted = new SortedList(list);
+        for (Object row : list) {
+            String id = idOf(row);
+            if (LocketPrivateUpload.ONLY_ME.equals(id)) {
+                sorted.add(row);
+                continue;
+            }
+            int rank = pinned.indexOf(id);
+            buckets.get(rank < 0 ? pinned.size() : rank).add(row);
+        }
+        for (List<Object> bucket : buckets) {
+            sorted.addAll(bucket);
+        }
+        return sorted;
+    }
+
+    /** Friend uid or group id of a list row; direct chats ({@code Li68;}) keep the peer uid in b. */
+    public static String idOf(Object row) {
+        if (row == null) {
+            return null;
+        }
+        try {
+            Field field = row.getClass().getField("i68".equals(row.getClass().getName()) ? "b" : "a");
+            Object value = field.get(row);
+            return value instanceof String ? (String) value : null;
+        } catch (ReflectiveOperationException error) {
+            return null;
+        }
+    }
+
+    /** Hook: remembers a view model whose state flows are re-emitted after a pin changes. */
+    public static void trackOwner(Object owner) {
+        if (owner == null) {
+            return;
+        }
+        synchronized (OWNERS) {
+            OWNERS.removeIf(ref -> ref.get() == null || ref.get() == owner);
+            if (OWNERS.size() >= MAX_OWNERS) {
+                OWNERS.remove(0);
+            }
+            OWNERS.add(new WeakReference<>(owner));
+        }
+    }
+
+    /** Rebuilds the current list states so an open screen re-sorts at once. */
+    public static void refreshLists() {
+        List<WeakReference<Object>> owners;
+        synchronized (OWNERS) {
+            owners = new ArrayList<>(OWNERS);
+        }
+        Set<Object> done = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (WeakReference<Object> ref : owners) {
+            Object owner = ref.get();
+            if (owner == null) {
+                continue;
+            }
+            for (Field field : owner.getClass().getDeclaredFields()) {
+                try {
+                    field.setAccessible(true);
+                    Object flow = field.get(owner);
+                    if (flow != null && "zhc".equals(flow.getClass().getName())) {
+                        flow = flow.getClass().getField("a").get(flow);
+                    }
+                    if (flow != null && "bwe".equals(flow.getClass().getName()) && done.add(flow)) {
+                        reemit(flow);
+                    }
+                } catch (Throwable error) {
+                    LocketLogger.w(TAG, "list refresh skipped", error);
+                }
+            }
+        }
+    }
+
+    private static void reemit(Object flow) throws ReflectiveOperationException {
+        Object state = flow.getClass().getMethod("getValue").invoke(flow);
+        if (state == null || !STATE_CLASSES.contains(state.getClass().getName())) {
+            return;
+        }
+        Object copy = copyOf(state);
+        if (copy != null) {
+            Method update = flow.getClass().getMethod("m", Object.class, Object.class);
+            update.invoke(flow, null, copy);
+        }
+    }
+
+    /** Re-runs the full constructor of an immutable state class with its own field values. */
+    static Object copyOf(Object state) throws ReflectiveOperationException {
+        List<Field> fields = new ArrayList<>();
+        for (Field field : state.getClass().getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) {
+                field.setAccessible(true);
+                fields.add(field);
+            }
+        }
+        // Fields are named a, b, ... z, A, B, ... in constructor order.
+        fields.sort((x, y) -> Integer.compare(order(x.getName()), order(y.getName())));
+        for (Constructor<?> constructor : state.getClass().getDeclaredConstructors()) {
+            Class<?>[] types = constructor.getParameterTypes();
+            if (types.length != fields.size()) {
+                continue;
+            }
+            Object[] args = new Object[types.length];
+            boolean matches = true;
+            for (int i = 0; i < types.length && matches; i++) {
+                matches = types[i] == fields.get(i).getType();
+                args[i] = fields.get(i).get(state);
+            }
+            if (matches) {
+                constructor.setAccessible(true);
+                return constructor.newInstance(args);
+            }
+        }
+        return null;
+    }
+
+    private static int order(String name) {
+        char c = name.charAt(0);
+        return name.length() * 1000 + (Character.isLowerCase(c) ? c : c + 100);
+    }
+}

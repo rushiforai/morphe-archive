@@ -17,8 +17,11 @@ package app.morphe.extension.youtube.patches.video;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
@@ -92,6 +95,9 @@ public class AdvancedVideoQualityMenuPatch {
     private static final float DRAG_HANDLE_WIDTH_DIP = 40;
     private static final float DRAG_HANDLE_HEIGHT_DIP = 4;
     private static final float DRAG_HANDLE_TOP_MARGIN_DIP = 8;
+
+    /** Width of the newer sheets of the player in landscape. */
+    private static final float LANDSCAPE_SHEET_WIDTH_DIP = 400;
 
     /**
      * Injection point.
@@ -356,6 +362,31 @@ public class AdvancedVideoQualityMenuPatch {
      */
     public static int getQualityListStyle(int style) {
         return Settings.ADVANCED_VIDEO_QUALITY_MENU.get() ? QUALITY_LIST_WITH_CURRENT_QUALITY_STYLE : style;
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * The list of the qualities is one of the older sheets of the app, which are as wide as the screen on phones.
+     * The app no longer opens them from the player in landscape, where its newer sheets are a panel in the middle
+     * of the screen, so in landscape they get the width of that panel instead of covering the whole player.
+     *
+     * @param width Width that the app gives to the window, which is the whole screen on phones.
+     */
+    public static int getSheetWidth(Window window, int width) {
+        try {
+            if (width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                return width;
+            }
+
+            DisplayMetrics metrics = window.getContext().getResources().getDisplayMetrics();
+            if (metrics.widthPixels > metrics.heightPixels) {
+                return Math.min(metrics.widthPixels, Utils.dipToPixels(LANDSCAPE_SHEET_WIDTH_DIP));
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "getSheetWidth failure", ex);
+        }
+        return width;
     }
 
     /**

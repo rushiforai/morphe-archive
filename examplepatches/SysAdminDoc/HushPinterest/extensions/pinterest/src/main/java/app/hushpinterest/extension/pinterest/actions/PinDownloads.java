@@ -24,6 +24,7 @@ import android.widget.Button;
 import androidx.annotation.Nullable;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -167,14 +168,17 @@ public final class PinDownloads {
             row.setContentDescription(supported ? title : title + ". " + refusalMessage(media.refusal));
             // The menu takes a moment to close, and a second tap in that time would queue the pin again.
             AtomicBoolean started = new AtomicBoolean();
+            AtomicReference<AlertDialog> choice = new AtomicReference<>();
             row.setOnClickListener(ignored -> {
                 if (!active() || started.get()) return;
                 if (!supported) { showDetails(media); return; }
                 try {
-                    if (start(pin, layout.getContext())) {
+                    Runnable close = () -> {
                         started.set(true);
                         dismiss(controller, sheet);
-                    }
+                    };
+                    if (chooseSlides(pin, layout.getContext(), choice, close)) return;
+                    if (start(pin, layout.getContext())) close.run();
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "dismiss download menu", failure);
                 }
@@ -318,6 +322,47 @@ public final class PinDownloads {
                 child.setVisibility(View.GONE);
                 HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "Pinterest's download row replaced");
             }
+        }
+    }
+
+    /** The slides of a pin that a download can save, in order, each still carrying its own number. */
+    private static List<PinMedia.Resolution> savable(Object pin) {
+        List<PinMedia.Resolution> found = new ArrayList<>();
+        for (PinMedia.Resolution part : PinMedia.every(pin)) if (part.source != null) found.add(part);
+        return found;
+    }
+
+    /**
+     * On a pin with several pictures, asks whether Download means the one on screen or all of them, and
+     * runs [close] once the pick has started. The menu stays open behind the choice, so Cancel goes back
+     * to it. False when the pin has one picture or there's no screen to ask on: the caller downloads
+     * straight away, as it does for every other pin.
+     */
+    private static boolean chooseSlides(Object pin, Context context, AtomicReference<AlertDialog> open, Runnable close) {
+        AlertDialog asked = open.get();
+        if (asked != null && asked.isShowing()) return true;
+        int count = savable(pin).size();
+        Activity activity = Utils.getActivity();
+        if (count < 2 || activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        boolean video = PinMedia.kind(PinMedia.onScreen(pin)) == PinMedia.Kind.VIDEO;
+        CharSequence[] names = {video ? L10n.t("This video") : L10n.t("This picture"), L10n.f("All of them (%d)", count)};
+        AlertDialog dialog = HushDialogs.builder(activity)
+                .setTitle(L10n.t("Download pin"))
+                .setItems(names, (shown, which) -> chosen(pin, context, which > 0, close))
+                .setNegativeButton(L10n.t("Cancel"), null).create();
+        HushDialogs.prepareChoices(dialog);
+        dialog.show();
+        HushDialogs.paint(dialog);
+        open.set(dialog);
+        HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "asked which pictures to save");
+        return true;
+    }
+
+    private static void chosen(Object pin, Context context, boolean all, Runnable close) {
+        try {
+            if (all ? startAll(pin, context) : start(pin, context)) close.run();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "dismiss download menu", failure);
         }
     }
 
@@ -564,6 +609,11 @@ public final class PinDownloads {
 
     /** The callback reports the actual native enqueue outcome, not worker submission. */
     static boolean start(Object pin, Context context, Consumer<Result> listener) {
+        return start(pin, context, null, listener);
+    }
+
+    /** Saves in [chosenFolder], or for null in the folder downloads go to when the worker gets to it. */
+    private static boolean start(Object pin, Context context, @Nullable String chosenFolder, Consumer<Result> listener) {
         AtomicBoolean reported = new AtomicBoolean();
         Consumer<Result> after = listener == null ? null : result -> {
             if (reported.compareAndSet(false, true)) listener.accept(result);
@@ -588,7 +638,7 @@ public final class PinDownloads {
                     if (!active()) { report(after, Result.SKIPPED); return; }
                     DownloadManager manager = (DownloadManager) app.getSystemService(Context.DOWNLOAD_SERVICE);
                     if (manager == null) throw new IllegalStateException("Download service unavailable");
-                    String folder = DownloadFolder.current();
+                    String folder = chosenFolder != null ? chosenFolder : DownloadFolder.current();
                     if (chosen.stream) {
                         // Android's Downloads can't fetch a stream, so HushPinterest saves it (#27).
                         if (!InAppDownloads.online(app)) {
@@ -651,17 +701,57 @@ public final class PinDownloads {
      * {@link #start} saves. [listener] hears one result for the pin once each slide has its own.
      */
     static boolean startEvery(Object pin, Context context, Consumer<Result> listener) {
-        if (listener == null || !active()) return start(pin, context, listener);
+        return startEvery(pin, context, null, listener);
+    }
+
+    /** The same into [folder], or for null the folder downloads go to. */
+    static boolean startEvery(Object pin, Context context, @Nullable String folder, Consumer<Result> listener) {
+        if (listener == null || !active()) return start(pin, context, folder, listener);
         List<PinMedia.Resolution> parts = PinMedia.every(pin);
-        if (parts.size() < 2) return start(pin, context, listener);
+        if (parts.size() < 2) return start(pin, context, folder, listener);
+        return startParts(parts, context, folder, results -> listener.accept(combined(results)));
+    }
+
+    /**
+     * Every picture of one pin from its own menu, each saved and named the way a batch saves it. One
+     * toast answers for them all: the usual one when they all started, else how many did.
+     */
+    static boolean startAll(Object pin, Context context) {
+        if (!active()) return false;
+        List<PinMedia.Resolution> parts = savable(pin);
+        if (context == null || parts.isEmpty()) return false;
+        // Read once, so every file and the toast agree on where they go.
+        String folder = DownloadFolder.current();
+        boolean any = startParts(parts, context, folder, results -> allStarted(results, folder));
+        if (any) SaveAndDownload.downloaded(pin);
+        return any;
+    }
+
+    private static void allStarted(Result[] results, @Nullable String folder) {
+        int[] counts = new int[Result.values().length];
+        for (Result result : results) counts[result.ordinal()]++;
+        int untracked = counts[Result.QUEUED_UNTRACKED.ordinal()];
+        int queued = counts[Result.QUEUED.ordinal()] + untracked;
+        if (queued == results.length) {
+            HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "every picture of a pin queued");
+            started(untracked == 0, folder);
+            return;
+        }
+        Utils.showToastLong(L10n.f("%1$s: queued %2$d, skipped %3$d, unsupported %4$d, failed %5$d.", L10n.t("Download pin"),
+                queued, counts[Result.SKIPPED.ordinal()], counts[Result.UNSUPPORTED.ordinal()], counts[Result.FAILED.ordinal()]));
+    }
+
+    /** Starts each of [parts]. [done] hears their results in the same order, on the main thread, once every one has its own. */
+    private static boolean startParts(List<PinMedia.Resolution> parts, Context context, @Nullable String folder,
+                                      Consumer<Result[]> done) {
         Result[] results = new Result[parts.size()];
         AtomicInteger waiting = new AtomicInteger(parts.size());
         boolean any = false;
         for (int at = 0; at < parts.size(); at++) {
             int slot = at;
-            any |= start(parts.get(at), context, result -> {
+            any |= start(parts.get(at), context, folder, result -> {
                 results[slot] = result;
-                if (waiting.decrementAndGet() == 0) listener.accept(combined(results));
+                if (waiting.decrementAndGet() == 0) done.accept(results);
             });
         }
         return any;

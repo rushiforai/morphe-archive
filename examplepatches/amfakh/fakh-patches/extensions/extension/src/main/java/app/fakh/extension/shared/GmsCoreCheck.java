@@ -11,6 +11,7 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -27,7 +28,7 @@ import android.widget.Toast;
  * never tap "Sign in with Google", and also exposes {@link #require} for sign-in entry points.
  */
 public final class GmsCoreCheck {
-    private static final String GMS_CORE = "app.revanced.android.gms";
+    private static final String LEGACY_GMS_CORE = "app.revanced.android.gms";
     private static final String PREFS = "fakh_gmscore";
     private static final String KEY_IGNORE_MISSING = "ignore_missing";
     private static final String KEY_IGNORE_BATTERY = "ignore_battery";
@@ -36,6 +37,24 @@ public final class GmsCoreCheck {
     private static boolean checked;
 
     private GmsCoreCheck() {
+    }
+
+    /** Returns the provider selected when the app was patched. */
+    public static String packageName(Context context) {
+        try {
+            ApplicationInfo info = context.getPackageManager().getApplicationInfo(
+                    context.getPackageName(), PackageManager.GET_META_DATA);
+            if (info.metaData != null) {
+                return info.metaData.getString("app.revanced.MICROG_PACKAGE_NAME", LEGACY_GMS_CORE);
+            }
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
+        return LEGACY_GMS_CORE;
+    }
+
+    /** Uses the selected provider's name in prompts. */
+    private static String providerName(Context context) {
+        return LEGACY_GMS_CORE.equals(packageName(context)) ? "ReVanced MicroG" : "Morphe MicroG";
     }
 
     /**
@@ -71,7 +90,7 @@ public final class GmsCoreCheck {
         SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
 
         try {
-            activity.getPackageManager().getPackageInfo(GMS_CORE, 0);
+            activity.getPackageManager().getPackageInfo(packageName(activity), 0);
         } catch (PackageManager.NameNotFoundException missing) {
             if (prefs.getBoolean(KEY_IGNORE_MISSING, false)) {
                 checked = true;
@@ -79,8 +98,8 @@ public final class GmsCoreCheck {
             }
             try {
                 new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(I18n.tr("microG RE not installed"))
-                        .setMessage(I18n.tr("Google sign-in and push notifications need microG RE. Install it, or repatch with GmsCore support off if you do not need them."))
+                        .setTitle(I18n.tr("microG RE not installed").replace("microG RE", providerName(activity)))
+                        .setMessage(I18n.tr("Google sign-in and push notifications need microG RE. Install it, or repatch with GmsCore support off if you do not need them.").replace("microG RE", providerName(activity)))
                         .setPositiveButton(android.R.string.ok, null)
                         .setNegativeButton(I18n.tr("Don't show again"), (d, w) ->
                                 prefs.edit().putBoolean(KEY_IGNORE_MISSING, true).apply())
@@ -93,11 +112,11 @@ public final class GmsCoreCheck {
 
         if (Build.VERSION.SDK_INT >= 23 && !prefs.getBoolean(KEY_IGNORE_BATTERY, false)) {
             PowerManager power = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
-            if (power != null && !power.isIgnoringBatteryOptimizations(GMS_CORE)) {
+            if (power != null && !power.isIgnoringBatteryOptimizations(packageName(activity))) {
                 try {
                     new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                             .setTitle(I18n.tr("Disable battery optimization"))
-                            .setMessage(I18n.tr("Battery optimization is on for microG RE, which can block push notifications. Set microG RE to unrestricted battery usage."))
+                            .setMessage(I18n.tr("Battery optimization is on for microG RE, which can block push notifications. Set microG RE to unrestricted battery usage.").replace("microG RE", providerName(activity)))
                             .setPositiveButton(I18n.tr("Open settings"), (d, w) -> openBatterySettings(activity))
                             .setNeutralButton(I18n.tr("Later"), null)
                             .setNegativeButton(I18n.tr("Don't show again"), (d, w) ->
@@ -115,7 +134,7 @@ public final class GmsCoreCheck {
 
     /** Opens the system battery-optimization prompt for microG RE, falling back to its App Info screen. */
     private static void openBatterySettings(Activity activity) {
-        Uri pkg = Uri.fromParts("package", GMS_CORE, null);
+        Uri pkg = Uri.fromParts("package", packageName(activity), null);
         try {
             activity.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg));
             return;
@@ -137,10 +156,11 @@ public final class GmsCoreCheck {
         Application app = AppRuntime.application();
         if (app == null || warned) return;
         try {
-            app.getPackageManager().getPackageInfo(GMS_CORE, 0);
+            app.getPackageManager().getPackageInfo(packageName(app), 0);
         } catch (PackageManager.NameNotFoundException missing) {
             warned = true;
-            String message = I18n.f("\"%1$s\" needs microG RE. Install it and sign in to a Google account, then try again.", button);
+            String message = I18n.f("\"%1$s\" needs microG RE. Install it and sign in to a Google account, then try again.", button)
+                    .replace("microG RE", providerName(app));
             new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app, message, Toast.LENGTH_LONG).show());
         }
     }

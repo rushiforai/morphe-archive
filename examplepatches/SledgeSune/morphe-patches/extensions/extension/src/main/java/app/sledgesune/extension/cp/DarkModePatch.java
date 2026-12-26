@@ -43,6 +43,7 @@ public final class DarkModePatch {
     private static final float[] MATRIX = buildMatrix();
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
+    private static boolean listening;
 
     /** The patch writes the chosen mode here: 0 = auto (follow phone), 1 = always dark, 2 = off (light). */
     public static int mode() {
@@ -59,10 +60,15 @@ public final class DarkModePatch {
             }
             // After onCreate, when the window has its views.
             new Handler(Looper.getMainLooper()).post(() -> apply(activity));
-            activity.registerComponentCallbacks(new ComponentCallbacks() {
+            if (listening) return;
+            listening = true;
+            // Once for the whole app: it outlives the activity, so it must not hold on to one.
+            activity.getApplication().registerComponentCallbacks(new ComponentCallbacks() {
                 @Override
                 public void onConfigurationChanged(Configuration newConfig) {
-                    apply(activity); // The phone's dark theme was switched; the activity isn't restarted.
+                    // The phone's dark theme was switched; the activity isn't restarted.
+                    Activity shown = currentActivity.get();
+                    if (shown != null) apply(shown);
                 }
 
                 @Override

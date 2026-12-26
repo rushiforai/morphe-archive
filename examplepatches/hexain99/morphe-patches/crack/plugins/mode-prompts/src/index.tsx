@@ -71,8 +71,7 @@ palace.plugin({
             chips: [],
             current: () => promptOf(room) === text,
             cleanup: 'firstChunk',
-            fit: (maxCodePoints) =>
-              Array.from(text).length <= maxCodePoints ? { text, chips: [] } : null,
+            fit: (maxLength) => (text.length <= maxLength ? { text, chips: [] } : null),
           };
         },
       }),

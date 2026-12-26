@@ -168,7 +168,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
         const look = async (sel, prefs) => { for (const [k, v] of Object.entries(prefs)) setPref(k, v); commit(); goToSetting(sel); await wait(900); const e = document.querySelector("#stage .look7"); return e ? getComputedStyle(e).backgroundColor : "none"; };
-        const ed = () => getComputedStyle($("phone")).getPropertyValue("--m-bg").trim();
+        const ed = () => getComputedStyle($("stick")).getPropertyValue("--m-bg").trim();
         setPicker(false);
         out.light = await look("morphe_theme_color_light", { morphe_theme_color_light: "LIGHT_GREEN" });
         out.custom = await look("morphe_theme_color_dark_custom", { morphe_theme_color_dark: "CUSTOM", morphe_theme_color_dark_custom: "#80123456" });
@@ -625,8 +625,9 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
         const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => ext.booted); // (a page still starting on a slow machine saves over the state below)
         await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
-        await p.reload(); await sleep(1500);
+        await p.reload(); await p.evaluate(() => ext.booted); await sleep(1500); // (until the page has started its design is the default, Clean: read too early on a slow machine)
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const r = await p.evaluate(() => {
           const de = document.querySelector('#pickGrid .seg3[data-seg="design"]'), ui = document.querySelector('#pickGrid .seg3[data-seg="ui"]');

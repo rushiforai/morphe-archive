@@ -4,7 +4,7 @@ patches {
     // TODO: Update this section with your project details.
     about {
         name = "Raj's Patches"
-        description = "Patches for Canon Connect"
+        description = "Patches for Canon Connect and Track it"
         source = "git@github.com:RajDave69/rajs-morphe-patches.git"
         author = "Raj Dave"
         contact = "na"

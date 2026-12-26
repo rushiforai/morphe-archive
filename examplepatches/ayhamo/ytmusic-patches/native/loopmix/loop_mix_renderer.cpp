@@ -10,54 +10,10 @@ namespace automix::loopmix {
 
 namespace {
 
-/** Filter coefficients are recomputed at most this often; gains ramp per sample. */
-constexpr int kControlFrames = 64;
 /** The incoming deck's last fade, to its own player: identical audio crossed this fast is heard as one. */
 constexpr double kFadeSeconds = 0.025;
-constexpr double kPi = 3.14159265358979323846;
 
 }  // namespace
-
-float Envelope::at(double time) const {
-  if (times.empty()) return 0;
-  if (time <= times.front()) return values.front();
-  if (time >= times.back()) return values.back();
-  // Envelopes are a handful of points; a linear scan beats a search's branches.
-  size_t i = 1;
-  while (i < times.size() && times[i] < time) ++i;
-  const double t0 = times[i - 1], t1 = times[i];
-  const double f = t1 > t0 ? (time - t0) / (t1 - t0) : 1.0;
-  const double v0 = values[i - 1], v1 = values[i];
-  if (exponential && v0 > 0 && v1 > 0) return float(v0 * std::pow(v1 / v0, f));
-  return float(v0 + (v1 - v0) * f);
-}
-
-void Biquad::lowShelf(double sampleRate, double frequency, double gainDb) {
-  // RBJ cookbook, shelf slope 1: the Web Audio lowshelf the web player's EQ uses.
-  const double a = std::pow(10.0, gainDb / 40.0);
-  const double w0 = 2 * kPi * frequency / sampleRate;
-  const double cosw = std::cos(w0), sinw = std::sin(w0);
-  const double alpha = sinw / 2 * std::sqrt(2.0);
-  const double sq = 2 * std::sqrt(a) * alpha;
-  const double a0 = (a + 1) + (a - 1) * cosw + sq;
-  b0 = float(a * ((a + 1) - (a - 1) * cosw + sq) / a0);
-  b1 = float(2 * a * ((a - 1) - (a + 1) * cosw) / a0);
-  b2 = float(a * ((a + 1) - (a - 1) * cosw - sq) / a0);
-  a1 = float(-2 * ((a - 1) + (a + 1) * cosw) / a0);
-  a2 = float(((a + 1) + (a - 1) * cosw - sq) / a0);
-}
-
-void Biquad::highPass(double sampleRate, double frequency, double q) {
-  const double w0 = 2 * kPi * frequency / sampleRate;
-  const double cosw = std::cos(w0), sinw = std::sin(w0);
-  const double alpha = sinw / (2 * q);
-  const double a0 = 1 + alpha;
-  b0 = float((1 + cosw) / 2 / a0);
-  b1 = float(-(1 + cosw) / a0);
-  b2 = b0;
-  a1 = float(-2 * cosw / a0);
-  a2 = float((1 - alpha) / a0);
-}
 
 int64_t Deck::sampleAt(int64_t unwrapped) const {
   int64_t index = unwrapped;
@@ -71,19 +27,6 @@ int64_t Deck::sampleAt(int64_t unwrapped) const {
     }
   }
   return (index >= 0 && index < int64_t(left.size())) ? index : -1;
-}
-
-double Deck::trackSecondsAt(double unwrapped, double sampleRate) const {
-  double position = unwrapped;
-  const double length = double(loopEnd - loopStart);
-  if (length > 0 && unwrapped >= double(loopEnd)) {
-    if (unwrapped < releaseAt) {
-      position = loopStart + std::fmod(unwrapped - loopStart, length);
-    } else {
-      position = loopEnd + (unwrapped - releaseAt);
-    }
-  }
-  return regionStart + position / sampleRate;
 }
 
 double Deck::releasedPositionOf(double seconds, double sampleRate) const {
@@ -118,10 +61,6 @@ void Renderer::prepare() {
     deck.stretch.presetCheaper(2, float(sampleRate_), true);
     deck.started = false;
     deck.finished = deck.left.empty() || deck.knotTimes.size() < 2;
-    deck.shelf.bypass();
-    deck.highPass.bypass();
-    deck.shelfDb = 0;
-    deck.highPassFreq = 0;
   }
 }
 
@@ -231,54 +170,18 @@ void Renderer::renderDeck(Deck& deck, int64_t frame, int frames) {
 
   const double heardStart = deck.heardPos;
   deck.heardPos = heardEnd;
-  deck.heard.store(deck.trackSecondsAt(heardEnd, sr), std::memory_order_relaxed);
 
-  // Gain, bass shelf and high-pass, in control blocks; the gain ramps per sample.
   const double fadeAt = deck.fadeOutAt.load(std::memory_order_relaxed);
   const double fadeSamples = kFadeSeconds * sr;
-  for (int at = 0; at < frames; at += kControlFrames) {
-    const int count = std::min(kControlFrames, frames - at);
-    const double t0 = (frame + at) / sr;
-    const double t1 = (frame + at + count) / sr;
-    if (!deck.lowDb.empty()) {
-      const float db = deck.lowDb.at((t0 + t1) / 2);
-      if (std::abs(db - deck.shelfDb) > 0.01f) {
-        deck.shelfDb = db;
-        if (std::abs(db) < 0.01f) {
-          deck.shelf.bypass();
-        } else {
-          deck.shelf.lowShelf(sr, 250, db);
-        }
-      }
+  for (int n = 0; n < frames; ++n) {
+    float g = deck.level;
+    if (fadeAt >= 0) {
+      const double heard = heardStart + (heardEnd - heardStart) * (double(n) / frames);
+      const double fade = std::clamp((fadeAt + fadeSamples - heard) / fadeSamples, 0.0, 1.0);
+      g *= float(fade);
     }
-    if (!deck.highPassHz.empty()) {
-      const float hz = deck.highPassHz.at((t0 + t1) / 2);
-      if (std::abs(hz - deck.highPassFreq) > 0.5f) {
-        deck.highPassFreq = hz;
-        if (hz <= 20.5f) {
-          deck.highPass.bypass();
-        } else {
-          deck.highPass.highPass(sr, hz, 0.7);
-        }
-      }
-    }
-    const float g0 = deck.gain.empty() ? 1.f : deck.gain.at(t0);
-    const float g1 = deck.gain.empty() ? 1.f : deck.gain.at(t1);
-    for (int i = 0; i < count; ++i) {
-      const int n = at + i;
-      float g = (g0 + (g1 - g0) * (float(i) / count)) * deck.level;
-      if (fadeAt >= 0) {
-        const double heard = heardStart + (heardEnd - heardStart) * (double(n) / frames);
-        const double fade = std::clamp((fadeAt + fadeSamples - heard) / fadeSamples, 0.0, 1.0);
-        g *= float(fade);
-      }
-      float l = deck.shelf.tick(0, outLeft_[n]);
-      float r = deck.shelf.tick(1, outRight_[n]);
-      l = deck.highPass.tick(0, l);
-      r = deck.highPass.tick(1, r);
-      mixLeft_[n] += l * g;
-      mixRight_[n] += r * g;
-    }
+    mixLeft_[n] += outLeft_[n] * g;
+    mixRight_[n] += outRight_[n] * g;
   }
   if (fadeAt >= 0 && heardStart > fadeAt + fadeSamples) deck.finished = true;
 }

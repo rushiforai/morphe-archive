@@ -15,6 +15,8 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // Apple TV Android TV 17.0.2. The app is Apple's native engine (libluna).
 // Promos for other titles are part of the video, with a "Skip" button, and
 // recaps and intros have "Skip Recap" and "Skip Intro" buttons.
+// Apple's servers send those labels in the viewer's language, and nothing else
+// separates a recap from an intro, so SkipLabels reads the words.
 // The engine describes its screen to Android as JSON for screen readers
 // (LunaAccessibilityNodeProvider.updateAXTree), but only while it believes a
 // screen reader is on. Every Native.onScreenReaderStatusChanged call is routed

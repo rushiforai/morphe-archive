@@ -382,7 +382,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html", { light: true });
       const r = await p.evaluate(async () => {
         theme = "glass"; applyTheme(); setYtTheme("light"); await new Promise(r => setTimeout(r, 300));
-        const cs = getComputedStyle($("phone")), card = cs.getPropertyValue("--g-card").trim(), bg = cs.getPropertyValue("--g-bg").trim();
+        const cs = getComputedStyle($("phone")), card = cs.getPropertyValue("--g-card").trim(), bg = cs.getPropertyValue("--page").trim();
         const probe = document.createElement("i"); document.body.appendChild(probe); const rgb = c => { probe.style.color = ""; probe.style.color = c; return getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); };
         const b = rgb(bg), c = rgb(card); probe.remove(); const a = c[3] === undefined ? 1 : c[3];
         const mix = c.slice(0, 3).map((v, i) => v * a + b[i] * (1 - a));

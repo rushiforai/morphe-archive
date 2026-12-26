@@ -205,6 +205,15 @@ class SpoofSelfReadsTest {
         assertContains(shape.message.orEmpty(), "LX/odd;->A00(Landroid/content/Context;)J reads its version with")
     }
 
+    /** Only a field or method reference reads the version: a string that spells one out is no read. */
+    @Test fun aStringThatSpellsTheFieldIsNoRead() {
+        val spelled = fixtureMethod("LX/spelled;->A00()Ljava/lang/String;", """
+            const-string v0, "$VERSION_FIELD"
+            return-object v0
+        """.trimIndent(), 1, static)
+        assertEquals(emptyMap(), ids(listOf(spelled)))
+    }
+
     @Test fun spoofBringsTheSelfReadsWithIt() {
         assertTrue(spoofSelfReadsPatch in spoofPackageVersionPatch.dependencies)
     }
@@ -223,17 +232,21 @@ class SpoofSelfReadsTest {
                 miscounts += "${apk.fileName} ${reads.values.sum()} not $expected: ${reads.entries.map { "${it.key.hookId()} x${it.value}" }.sorted()}"
                 continue
             }
-            val found = planSelfVersionReads(methods)
+            // The finder keeps or drops each method by itself, so planning over the readers gives the answer every method would,
+            // without decoding the whole build again.
+            val found = planSelfVersionReads(reads.keys)
             // The obfuscated owners move between builds, so those two go by the version check's log line and the trace hook's name.
-            val versionCheck = methods.filter { m ->
-                m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(VERSION_CHECK_LOG) == true } == true
-            }.map { it.hookId() }.distinct()
+            // One pass over the build finds both lines.
+            val logged = mapOf(VERSION_CHECK_LOG to sortedSetOf<String>(), JOB_CHECK_LOG to sortedSetOf())
+            for (m in methods) for (instruction in m.implementation?.instructions ?: continue) {
+                val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                for ((line, owners) in logged) if (string.startsWith(line)) owners += m.hookId()
+            }
+            val versionCheck = logged.getValue(VERSION_CHECK_LOG)
             assertEquals(1, versionCheck.size, "$apk $versionCheck")
             assertContains(found, versionCheck.single(), "$apk")
             // #120: the job scheduler's check reads Messenger's own code and was missed before.
-            val jobCheck = methods.filter { m ->
-                m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(JOB_CHECK_LOG) == true } == true
-            }.map { it.hookId() }.distinct()
+            val jobCheck = logged.getValue(JOB_CHECK_LOG)
             assertEquals(1, jobCheck.size, "$apk $jobCheck")
             assertContains(found, jobCheck.single(), "$apk")
             assertEquals(1, found.count { it.startsWith("LX/") && it.contains(";->logOnTraceEnd(") }, "$apk $found")

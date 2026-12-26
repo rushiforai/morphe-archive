@@ -168,6 +168,7 @@ public final class TdtuM3eStrings {
         put("exams_jump_next_week", "Tuần thi gần nhất", "Next exam week");
         put("exams_jump_short", "Gần nhất", "Nearest");
         put("exams_date_tbd", "Chưa có ngày thi", "Date TBD");
+        put("exams_time_tbd", "Chưa có giờ thi", "Time TBD");
         put("exams_overlap_banner", "Phát hiện %d cặp trùng giờ thi", "%d overlapping exam pairs");
         put("exams_upcoming_count", "%d môn sắp thi", "%d upcoming exams");
         put("exams_filter_all", "Tất cả", "All");
@@ -539,6 +540,9 @@ public final class TdtuM3eStrings {
         put("widget_countdown", "Đếm ngược", "Countdown");
         put("widget_section", "Widget", "Widgets");
         put("widget_add", "Thêm widget", "Add widget");
+        put("widget_add_launcher", "Nhấn giữ màn hình chính, chọn Widget rồi tìm TDTU Student.",
+                "Touch and hold the Home screen, choose Widgets, then find TDTU Student.");
+        put("field_required", "Không được để trống.", "This field is required.");
         put("widget_save", "Lưu", "Save");
         put("widget_appearance", "Giao diện", "Appearance");
         put("widget_content", "Nội dung", "Content");
@@ -588,14 +592,21 @@ public final class TdtuM3eStrings {
         put("widget_header_top", "Trên", "Top");
         put("widget_header_bottom", "Dưới", "Bottom");
         put("widget_header_hidden", "Ẩn", "Hidden");
-        put("widget_invert", "Đảo màu chữ", "Invert text colour");
+        put("widget_invert_appearance", "Đảo sáng và tối", "Invert light and dark");
         put("widget_target", "Đếm ngược đến", "Count down to");
         put("widget_target_next", "Buổi học hoặc thi kế tiếp", "Next class or exam");
+        put("widget_no_targets", "Chưa có môn sắp tới để chọn", "No upcoming courses to choose from");
+        put("widget_preview", "Xem trước widget", "Widget preview");
+        put("widget_sample_preview", "Xem trước bằng dữ liệu mẫu", "Preview with sample data");
         put("widget_sign_in", "Đăng nhập TDTU Student để xem lịch", "Sign in to TDTU Student to see your schedule");
+        put("widget_sign_in_short", "Đăng nhập", "Sign in");
         put("widget_no_data", "Chưa có dữ liệu. Chạm để tải lại.", "No data yet. Tap to refresh.");
+        put("widget_no_data_short", "Chạm để tải", "Tap to reload");
         put("widget_empty", "Không có lịch sắp tới", "Nothing coming up");
+        put("widget_empty_short", "Không có lịch", "No plans");
         put("widget_empty_day", "Không có lịch", "Nothing scheduled");
         put("widget_nothing_left", "Hôm nay không còn lịch", "Nothing left today");
+        put("widget_partial_data", "Lịch chưa tải đầy đủ", "Schedule not fully loaded");
         put("widget_makeup", "Dạy bù", "Makeup");
         put("widget_refresh", "Làm mới", "Refresh");
         put("widget_prev_month", "Tháng trước", "Previous month");

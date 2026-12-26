@@ -3,6 +3,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.navigation
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -41,6 +42,11 @@ private const val CATEGORY_TITLE = "Navigation pill"
 
 private const val CATEGORY_HEADER =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
+private const val ROW = "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
+
+private const val BUTTONS_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/navigation/PillButtons;"
+
 private const val CHECK_BOX =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference"
 private const val LIST =
@@ -58,33 +64,6 @@ private val DIRECTIONS = listOf(
 
 /** The prefix of each button's own switch. */
 private const val SHOW = "${KEY}_show_"
-
-/**
- * Each button's switch, in the order the pill carries them. Where a button only appears in some
- * places, its summary says where, so a switch that is on and a button that is not there are not
- * read as a fault.
- */
-private val BUTTONS = listOf(
-    Triple("refresh", "Refresh" to
-        "On feeds only. Goes to the top and loads the feed again", "false"),
-    Triple("top", "Top" to "Goes to the first post, comment, or picture", "false"),
-    Triple("previous", "Previous" to
-        "Up a post or a comment, or back a picture. Hold it to go to the top", "true"),
-    Triple("position", "Picture count" to
-        "In an album only. Which picture is showing, such as 2 / 5", "true"),
-    Triple("open", "Open" to
-        "On feeds and in a post. Opens the post, or the post's picture, gallery, or video",
-        "true"),
-    Triple("next", "Next" to
-        "Down a post or a comment, or on a picture. Hold it to go to the end of a post or an " +
-            "album", "true"),
-    Triple("end", "End" to
-        "In a post or an album only. Goes to the last comment or picture", "false"),
-    Triple("comments", "Comments" to
-        "In the picture and video viewer only. Opens the post's comments", "true"),
-    Triple("back", "Back" to "Everywhere but the main feed. Goes back, as the back gesture does",
-        "true"),
-)
 
 private val OPACITIES = listOf(100, 90, 80, 70, 60, 50).map { "$it" to "$it%" }
 
@@ -137,8 +116,6 @@ private val navigationPillSettingsPatch = resourcePatch(
             asScreen = true,
             icon = "outline_expand_more_24",
         )
-        // The buttons under a heading of their own on that page.
-        GatheredSettings.gather(CATEGORY_TITLE, ours = listOf(SHOW), section = "Buttons")
 
         // The preview's row is a frame the preview fills in as it is drawn.
         get("res/layout/$PREVIEW_LAYOUT.xml").writeText(
@@ -193,6 +170,16 @@ private val navigationPillSettingsPatch = resourcePatch(
             switches.first().let { (key, words, default) ->
                 switch(key, words.first, words.second, default)
             }
+            // One row, opening the editor, where each button used to have a switch of its own
+            // in a category of its own. The switches' settings are kept and written by the
+            // editor, so backups from either side of the change read the same.
+            document.createElement(ROW).let { row ->
+                row.setAttribute("android:key", "${SHOW}order")
+                row.setAttribute("android:title", "Pill buttons")
+                row.setAttribute("android:summary",
+                    "Which buttons the pill carries, and the order they stand in")
+                category.appendChild(row)
+            }
             list("${KEY}_style", "Style", "always")
             list("${KEY}_size", "Size", "medium")
             list("${KEY}_direction", "Direction", "vertical")
@@ -203,17 +190,6 @@ private val navigationPillSettingsPatch = resourcePatch(
             }
             gestures.parentNode.insertBefore(category, gestures.nextSibling)
 
-            // The buttons, in a category of their own beside it rather than inside it: Sync's
-            // settings search reads one level of categories and no further.
-            val buttons = document.createElement("PreferenceCategory")
-            document.createElement(CATEGORY_HEADER).let { header ->
-                header.setAttribute("app:categoryTitle", "$CATEGORY_TITLE buttons")
-                buttons.appendChild(header)
-            }
-            BUTTONS.forEach { (name, words, default) ->
-                switch("$SHOW$name", words.first, words.second, default, buttons)
-            }
-            category.parentNode.insertBefore(buttons, category.nextSibling)
         }
 
         document("res/values/arrays.xml").use { document ->
@@ -258,6 +234,7 @@ val navigationPillPatch = bytecodePatch(
 
     execute {
         requireExtensionMethods(
+            "$BUTTONS_CLASS_DESCRIPTOR->settle(Lpa/d;)V",
             "$EXTENSION_CLASS_DESCRIPTOR->$WATCH_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$COMMENTS_METHOD",
         )
@@ -299,6 +276,19 @@ val navigationPillPatch = bytecodePatch(
             } != true
         ) {
             throw PatchException("$POST_HOLDER has no way to its feed's callback")
+        }
+
+        // The buttons' row, wired as any settings screen finishes loading its rows.
+        Fingerprint(
+            definingClass = "Lpa/d;",
+            name = "t3",
+            parameters = listOf("I"),
+            returnType = "V",
+        ).method.apply {
+            addInstructions(
+                instructions.count() - 1,
+                "invoke-static { p0 }, $BUTTONS_CLASS_DESCRIPTOR->settle(Lpa/d;)V",
+            )
         }
 
         // Before any window exists, so the first screen opened is watched too.

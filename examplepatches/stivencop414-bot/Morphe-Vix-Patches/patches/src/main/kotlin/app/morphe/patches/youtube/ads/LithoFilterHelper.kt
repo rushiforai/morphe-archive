@@ -55,6 +55,8 @@ internal fun installLithoComponentFilter(
     helperMethodName: String,
     predicateDescriptor: String,
     predicateMethodName: String,
+    enabledCheckDescriptor: String? = null,
+    enabledCheckMethodName: String? = null,
 ) {
     val emptyCreatorMethod: MethodReference
     val emptyBuildMethod: MethodReference
@@ -111,6 +113,16 @@ internal fun installLithoComponentFilter(
             "const/4 v2, 0x0"
         }
 
+        val enabledGuardSmali = if (enabledCheckDescriptor != null && enabledCheckMethodName != null) {
+            """
+                invoke-static {}, $enabledCheckDescriptor->$enabledCheckMethodName()Z
+                move-result v0
+                if-eqz v0, :pass
+            """.trimIndent()
+        } else {
+            ""
+        }
+
         cls.methods.add(
             ImmutableMethod(
                 cls.type,
@@ -132,6 +144,7 @@ internal fun installLithoComponentFilter(
                     """
                         :try_start
                         if-eqz p3, :pass
+                        $enabledGuardSmali
                         invoke-interface { p3 }, ${idCall.definingClass}->${idCall.name}()Ljava/lang/String;
                         move-result-object v0
                         if-eqz p2, :no_sb

@@ -24,7 +24,8 @@ private const val PATCH = "Filter feed"
  * each kind of pin on its own switch. Video pins are a pin marked `is_video`, one whose `videos`
  * list has an entry, or an idea pin whose `story_pin_data` runs for more than zero seconds. Muted
  * words are a list of words and phrases matched whole against a pin's title, grid title and
- * description. The fields are read by JSON name at run time; a GIF is an image to Pinterest and stays.
+ * description, or a website matched against the pin's `domain`. The fields are read by JSON name at
+ * run time; a GIF is an image to Pinterest and stays.
  * Saved pins go from Home on two hooks of their own ([installHomeFields], [installHomePage]), and from
  * search and More to explore on a switch and hooks of their own ([installSavedElsewhere]), never on the
  * list hook, which boards go through too. Pins you've already seen leave Home's and search's pages on
@@ -41,8 +42,8 @@ private const val PATCH = "Filter feed"
 @Suppress("unused")
 val filterFeedPatch = patch(
     name = PATCH,
-    description = "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from " +
-        "people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +
+    description = "Lets you take video pins (photos and GIFs stay), pins that mention words you mute, pins from " +
+        "websites you mute and pins from people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +
         "to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out " +
         "of your home feed. Muted pins and blocked people's pins can stay in place instead, blurred until you tap " +
         "one. It can also open your boards on All saves instead of Pinterest's recommendations. " +

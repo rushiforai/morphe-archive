@@ -34,14 +34,17 @@ function passages(texts: ReadonlyArray<string>): Array<string> {
   });
 }
 
-/** The ranking a learner asks for (`LearnerDeps.rank`), by the room's semantic search when there is one. */
+/**
+ * The ranking a learner asks for (`LearnerDeps.rank`), by the room's semantic search when there is one.
+ * Null while semantic search is on and cannot encode.
+ */
 export function createRanker(
   semantic: () => Pick<Semantic, 'on' | 'ranked'> | undefined,
 ): (
   known: ReadonlyArray<Known>,
   texts: ReadonlyArray<string>,
   signal: AbortSignalLike,
-) => Promise<Array<number>> {
+) => Promise<Array<number> | null> {
   return async (known, texts, signal) => {
     const recent = [...known].sort(byRecency);
     const encoder = semantic();
@@ -51,7 +54,7 @@ export function createRanker(
         passages(texts),
         signal,
       );
-      return (near || []).map((match) => match.revision);
+      return near && near.map((match) => match.revision);
     }
     const index = indexEntries(
       recent.map(({ revision, nodeId, kind, title, body, source }) => ({

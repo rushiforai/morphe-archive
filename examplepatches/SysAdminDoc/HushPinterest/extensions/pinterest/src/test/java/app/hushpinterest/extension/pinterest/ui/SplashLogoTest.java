@@ -92,6 +92,7 @@ public class SplashLogoTest {
 
     private void reset() {
         Settings.CUSTOM_SPLASH_LOGO.resetToDefault();
+        Settings.HIDE_HOLIDAY_ANIMATION.resetToDefault();
         BaseSettings.PAUSED.save(false);
         BaseSettings.SAFE_MODE.save(false);
         PauseForTests.resume();
@@ -280,6 +281,23 @@ public class SplashLogoTest {
         assertFalse(Settings.CUSTOM_SPLASH_LOGO.get());
         assertEquals(0, SplashLogo.holidayLaunch(1));
         assertTrue(HookStatus.report().get(0).contains(SplashLogo.HOLIDAY_SKIPPED));
+
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertEquals("paused, Pinterest's answer stands", 1, SplashLogo.holidayLaunch(1));
+    }
+
+    /**
+     * #75: Hide holiday animation skips the animation on its own, and Pinterest's logo stays: the
+     * next start isn't handed the picked one. Paused, Pinterest's answer stands.
+     */
+    @Test
+    public void theHolidaySwitchSkipsTheAnimationAndLeavesPinterestsLogo() {
+        Settings.HIDE_HOLIDAY_ANIMATION.save(true);
+        assertEquals(0, SplashLogo.holidayLaunch(1));
+        assertEquals(0, SplashLogo.holidayLaunch(0));
+        assertTrue(HookStatus.report().get(0).contains(SplashLogo.HOLIDAY_SKIPPED));
+        assertFalse(Settings.CUSTOM_SPLASH_LOGO.get());
+        assertFalse(SplashLogo.wanted(activity));
 
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertEquals("paused, Pinterest's answer stands", 1, SplashLogo.holidayLaunch(1));

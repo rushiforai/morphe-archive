@@ -48,7 +48,8 @@ public final class DjPersonalityEngine {
                     "in natural, modern conversational English");
         }
         StringBuilder sb = new StringBuilder(baseStyle);
-        sb.append("\n\n").append(moodDeliveryCue(mood, energyLevel));
+        sb.append("\n\n").append(personaDeliveryCue(DjSettings.getHostPersona()));
+        sb.append(" ").append(moodDeliveryCue(mood, energyLevel));
         if (en) {
             sb.append(" Speak naturally in warm, modern conversational English.");
         } else {
@@ -77,11 +78,31 @@ public final class DjPersonalityEngine {
         } else {
             sb.append("Speak like a charismatic, warm, youthful Latin American music DJ with a subtle Colombian warmth");
         }
-        sb.append(". ").append(moodDeliveryCue(mood, energyLevel));
+        sb.append(". ").append(personaDeliveryCue(DjSettings.getHostPersona()));
+        sb.append(" ").append(moodDeliveryCue(mood, energyLevel));
         if (isMidSong) {
             sb.append(" Keep it breezy and concise so it glides over the track.");
         }
         return sb.toString();
+    }
+
+    private static String personaDeliveryCue(DjSettings.HostPersona persona) {
+        DjSettings.HostPersona eff = persona != null ? persona : DjSettings.HostPersona.NATURAL;
+        switch (eff) {
+            case LATE_NIGHT:
+                return "Persona: hushed late-night radio host, velvety unhurried phrasing, intimate pause between thoughts.";
+            case CLUB_HOST:
+                return "Persona: crisp club selector with agile bounce and clean momentum, never shouting or theatrical.";
+            case MELOMANO:
+                return "Persona: thoughtful music curator who sounds genuinely fascinated by records and contrasts.";
+            case WITTY:
+                return "Persona: playful friend with subtle dry smile and light cheeky timing.";
+            case MINIMAL:
+                return "Persona: calm, understated, whisper-light delivery that steps right out of the music's way.";
+            case NATURAL:
+            default:
+                return "Persona: authentic, relaxed friend on mic with effortless conversational timing.";
+        }
     }
 
     private static String moodDeliveryCue(DjSettings.Mood mood, int energyLevel) {
@@ -131,21 +152,22 @@ public final class DjPersonalityEngine {
 
     public static String getProfileSummary() {
         DjSettings.VoiceProvider vp = DjSettings.getVoiceProvider();
+        String personaTag = DjSettings.getHostPersona().shortLabel();
         if (vp == DjSettings.VoiceProvider.ELEVENLABS) {
             String voiceLabel = resolveVoiceLabel(DjSettings.ELEVENLABS_VOICES, DjSettings.getElevenLabsVoiceId());
-            return "ElevenLabs · " + voiceLabel + " · " + DjSettings.getElevenLabsModelId();
+            return personaTag + " · ElevenLabs · " + voiceLabel + " · " + DjSettings.getElevenLabsModelId();
         }
         if (vp == DjSettings.VoiceProvider.DEEPGRAM) {
-            return "Deepgram Aura-2 · " + DjSettings.getDeepgramVoiceEs() + " / " + DjSettings.getDeepgramVoiceEn();
+            return personaTag + " · Deepgram Aura-2 · " + DjSettings.getDeepgramVoiceEs() + " / " + DjSettings.getDeepgramVoiceEn();
         }
         if (vp == DjSettings.VoiceProvider.ANDROID_LOCAL) {
-            return "Android Neural TTS";
+            return personaTag + " · Android Neural TTS";
         }
         if (vp == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
-            return "OpenAI / TTS · " + DjSettings.getVoiceName() + " · " + DjSettings.getTtsModel();
+            return personaTag + " · OpenAI / TTS · " + DjSettings.getVoiceName() + " · " + DjSettings.getTtsModel();
         }
         String status = hasOriginalStyleV41() ? "V4.1" : DjI18n.t("Personalizado", "Custom");
-        return "Gemini (" + status + ") · " + DjSettings.getGeminiVoiceName() + " · " + DjSettings.getGeminiTtsModel();
+        return personaTag + " · Gemini (" + status + ") · " + DjSettings.getGeminiVoiceName() + " · " + DjSettings.getGeminiTtsModel();
     }
 
     private static String resolveVoiceLabel(DjSettings.VoiceOption[] options, String id) {

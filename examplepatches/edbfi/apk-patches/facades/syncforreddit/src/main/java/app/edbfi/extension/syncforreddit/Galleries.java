@@ -2,13 +2,14 @@
 package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.runtime.syncforreddit.network.GalleryResponse;
+import app.edbfi.runtime.syncforreddit.network.SyncHttp;
 import app.reseam.runtime.Export;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 
 /** Sync's gallery request, sent to the post's page and read back as the listing Sync expects: {@link GalleryResponse}. */
 public final class Galleries {
-    private static final GalleryResponse GALLERY = new GalleryResponse(Volley::client);
+    private static final GalleryResponse GALLERY = new GalleryResponse(new SyncHttp(Volley::client));
 
     private Galleries() {}
 

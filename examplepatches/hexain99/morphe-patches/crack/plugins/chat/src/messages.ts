@@ -19,6 +19,9 @@
 //   reply:  awaited --chunk--> started --replied--> finished      (or awaited --replied--> finished)
 //   stored: no --stored--> yes
 //
+// A reply that fails counts as finished, and so does one the player stops before it starts, of which
+// Crack says nothing more.
+//
 // The blocks that leave with the reply are taken out as soon as the exchange is both stored and
 // has a reply started or finished, whichever comes last. A piece of a reply or a finished reply
 // also takes them out of every message of its chat that is stored by then, whichever exchange it
@@ -35,14 +38,16 @@
 //
 // A branch of a chat copies its messages under the same IDs, and from then on the two are edited
 // apart. So a record is of a message in one chat: what happens in a branch leaves the record of the
-// chat it was made from alone, and the other way around. A reroll in a branch of a message that
-// still reads as another chat's record starts from a copy of that record, which is then the
-// branch's own.
+// chat it was made from alone, and the other way around. When Crack makes a branch, it gets copies
+// of the records whose blocks are still to leave, and takes them out by its own replies and turns.
+// Crack does not say which messages it copied, so a copied record can be of a message the branch
+// lacks, and goes like that of a deleted one. A branch made outside this app has no records: a
+// reroll in it of a message that still reads as another chat's record starts from a copy of that.
 //
 // A message is edited only while Crack still stores it as recorded. One the player changed or
 // deleted is the player's from then on, and its record is dropped. One whose blocks could not be
-// taken out after a few tries is left as it is, and its record kept, so what it holds is still
-// known. Edits of one message run one after another. The records are stored, so a block is still taken out after the app restarts, and
+// taken out in a few turns of its chat is left as it is, and its record kept, so what it holds is still
+// known. However often it fails within one turn, as while the connection is gone, counts once. Edits of one message run one after another. The records are stored, so a block is still taken out after the app restarts, and
 // whether its plugin is switched on or even running does not matter for that.
 import type { Block, Draft, Receipt, Room, Snapshot } from './api.ts';
 import { assemble } from './compose.ts';
@@ -52,7 +57,7 @@ import { errorMessage } from '../../lib/util.ts';
 
 /** How many records are kept at most. The oldest go first: their blocks stay in their messages. */
 const KEPT = 300;
-/** How often taking a block out is tried before its message is left as it is. */
+/** In how many of its chat's turns taking a block out may fail before its message is left as it is. */
 const ATTEMPTS = 5;
 
 type Cleanup = Snapshot['cleanup'];
@@ -80,7 +85,7 @@ export interface Tracked extends MessageRef {
   blocks: ReadonlyArray<Held>;
   /** The message as Crack last stored it. */
   text: string;
-  /** How often taking a block out has failed since the last edit Crack took. */
+  /** In how many of the chat's turns taking a block out has failed since the last edit Crack took. */
   attempts: number;
 }
 
@@ -150,10 +155,14 @@ export interface Messages {
   stored(exchange: Exchange, messageId: string, content: string, sent: Sent | undefined): void;
   /** A piece of a reply that has text arrived. */
   chunk(room: Room): void;
-  /** A reply has finished. */
+  /** A reply has finished, or failed. */
   replied(room: Room): void;
-  /** The player entered the chat. */
+  /** The player stopped a reply. One that had started still finishes, and one that had not never will. */
+  stopped(room: Room): void;
+  /** Crack let the player into the chat, and tells from here on what happens in it. */
   entered(room: Room): void;
+  /** Crack made the chat `branch` with the messages of the room up to one of them. */
+  branched(room: Room, branch: string): void;
   /**
    * A reroll or an autoPlay is going out. Resolves when it may go out, once the message it answers
    * holds what the new reply should be given. Null when it may go out at once. Neither throws nor
@@ -209,6 +218,8 @@ export function createMessages(deps: MessagesDeps): Messages {
   const working = new Map<string, Promise<void>>();
   /** Per chat with a reroll out: the message it answers and the blocks it was given, until Crack answers. */
   const rerolls = new Map<string, { messageId: string; added: ReadonlyArray<[Held, Block]> }>();
+  /** By `refKey`, the messages that an edit has failed for since the player's last message in their chat. */
+  const failing = new Set<string>();
   /** False until the stored records are read, and for good when they cannot be: nothing is written over them. */
   let writable = false;
   let writing: Promise<unknown> = Promise.resolve();
@@ -284,18 +295,27 @@ export function createMessages(deps: MessagesDeps): Messages {
       .edit(room, messageId, text)
       .catch((error: unknown) => ({ ok: false, status: 0, error: errorMessage(error) }));
 
-  /** Takes out of the message those of its blocks that `leaves` names. */
-  function takeOut(ref: MessageRef, leaves: (block: Held) => boolean): Promise<void> {
+  /** Takes out of the message those of its blocks that `leaves` names. With `once`, not when that has failed this turn. */
+  function takeOut(
+    ref: MessageRef,
+    leaves: (block: Held) => boolean,
+    { once = false } = {},
+  ): Promise<void> {
     return next(ref, async () => {
       const { room, messageId } = ref;
-      const record = records.get(refKey(ref));
+      const key = refKey(ref);
+      if (once && failing.has(key)) {
+        return;
+      }
+      const record = records.get(key);
       const leaving = record?.blocks.filter(leaves) ?? [];
       if (!record || !leaving.length || record.attempts >= ATTEMPTS) {
         return;
       }
       const failed = (why: string) => {
         deps.warn(`Cannot take a block out of message ${messageId}: ${why}`);
-        put({ ...record, attempts: record.attempts + 1 });
+        put({ ...record, attempts: record.attempts + (failing.has(key) ? 0 : 1) });
+        failing.add(key);
         if (!record.attempts) {
           leaving.forEach(({ pluginId }) =>
             deps.tell(pluginId, { room, messageId, what: 'stuck' }),
@@ -342,10 +362,39 @@ export function createMessages(deps: MessagesDeps): Messages {
     exchanges.get(keyOf(room))?.find((exchange) => exchange.reply !== 'finished');
 
   /** Takes out the blocks of the chat's messages that leave with a reply. */
-  function replyStarted(room: Room): void {
+  function takeOutReplied(room: Room, options?: { once: boolean }): void {
     for (const record of of(room)) {
       if (record.blocks.some(withReply)) {
-        void takeOut(record, withReply);
+        void takeOut(record, withReply, options);
+      }
+    }
+  }
+
+  /**
+   * Takes out what should have left while the player was away. Crack sends the pieces of a reply
+   * still being written to a player who comes back, but nothing of one written meanwhile. So a
+   * block that leaves with the reply goes now when anything follows its message.
+   */
+  async function catchUp(room: Room): Promise<void> {
+    await loaded;
+    const late = new Map<Tracked, Set<Held>>();
+    for (const record of of(room)) {
+      if (record.blocks.some(expired)) {
+        void takeOut(record, expired);
+      }
+      if (record.blocks.some(withReply)) {
+        late.set(record, new Set(record.blocks.filter(withReply)));
+      }
+    }
+    if (!late.size) {
+      return;
+    }
+    const recent = await deps.recent(room);
+    const newest = recent[recent.length - 1]?.id;
+    for (const [record, blocks] of late) {
+      if (record.messageId !== newest) {
+        // A reroll may have given the message new blocks since, which its own reply takes out.
+        void takeOut(record, (block) => blocks.has(block));
       }
     }
   }
@@ -461,6 +510,7 @@ export function createMessages(deps: MessagesDeps): Messages {
           blocks: record.blocks.map((block) => ({ ...block, turns: block.turns + 1 })),
         };
         records.set(refKey(record), counted);
+        failing.delete(refKey(record));
         changed.push(counted);
         // A reply that never started leaves its blocks to the next message.
         if (counted.blocks.some((block) => withReply(block) || expired(block))) {
@@ -503,7 +553,7 @@ export function createMessages(deps: MessagesDeps): Messages {
       if (exchange?.reply === 'awaited') {
         exchange.reply = 'started';
       }
-      replyStarted(room);
+      takeOutReplied(room, { once: true });
     },
 
     replied(room) {
@@ -514,15 +564,33 @@ export function createMessages(deps: MessagesDeps): Messages {
           over(exchange);
         }
       }
-      replyStarted(room);
+      takeOutReplied(room);
+    },
+
+    stopped(room) {
+      const exchange = answered(room);
+      if (exchange?.stored && exchange.reply === 'awaited') {
+        over(exchange);
+      }
+      takeOutReplied(room);
     },
 
     entered(room) {
+      catchUp(room).catch((error: unknown) =>
+        deps.warn(`Cannot take out what is left in a chat: ${errorMessage(error)}`),
+      );
+    },
+
+    branched(room, branch) {
+      const into: Room = { chatId: branch, kind: room.kind };
       void loaded.then(() => {
-        for (const record of of(room)) {
-          if (record.blocks.some(expired)) {
-            void takeOut(record, expired);
-          }
+        const copies = of(room)
+          .filter((record) => record.blocks.some((block) => block.cleanup !== 'keep'))
+          .map((record) => ({ ...record, room: into, attempts: 0 }));
+        if (copies.length) {
+          copies.forEach((copy) => records.set(refKey(copy), copy));
+          save(copies);
+          listeners.forEach((listener) => listener(into));
         }
       });
     },

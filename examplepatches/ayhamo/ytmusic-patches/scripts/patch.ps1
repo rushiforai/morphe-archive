@@ -13,7 +13,7 @@
 # so every build installs over the previous one.
 param(
     [string]$Apk = "com.google.android.apps.youtube.music@9.35.54.xapk",
-    [string]$MorpheBundle = "patches-2.7.0.mpp",
+    [string]$MorpheBundle = "patches-2.8.0.mpp",
     [switch]$Install
 )
 $ErrorActionPreference = "Stop"

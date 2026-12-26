@@ -32,6 +32,8 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
+import me.toidicakhia.extension.locket.friends.LocketFriendRows;
+import me.toidicakhia.extension.locket.friends.LocketPins;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -474,6 +476,11 @@ public final class LocketChatPreview {
                 .setTitle(LocketStrings.t("locket.chat_preview_s", convo.peerName))
                 .setMessage(msg.toString())
                 .setPositiveButton(LocketStrings.t("locket.close"), null);
+        if (LocketSettings.PIN_FRIENDS.isActive() && !convo.peerUid.isEmpty()) {
+            builder.setNeutralButton(
+                    LocketStrings.t(LocketPins.isPinned(convo.peerUid) ? "locket.unpin" : "locket.pin_to_top"),
+                    (dialog, which) -> LocketFriendRows.togglePin(activity, convo.peerUid, convo.peerName));
+        }
         LocketUiKit.showIfAlive(activity, builder.create());
     }
 

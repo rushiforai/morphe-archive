@@ -66,9 +66,9 @@ public final class MapsLocationSource extends Binder {
                 reply.recycle();
                 data.recycle();
             }
-            NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Map location source installed");
+            NezumiLog.i(Patch.CORE, TAG, "Map location source installed");
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG,
+            NezumiLog.w(Patch.CORE, TAG,
                 "Map location source not installed, my-location may stall on microG", failure);
         }
     }
@@ -130,7 +130,7 @@ public final class MapsLocationSource extends Binder {
                 requesting = true;
             }
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "location updates unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.CORE, TAG, "location updates unavailable", failure);
         }
     }
 
@@ -141,7 +141,7 @@ public final class MapsLocationSource extends Binder {
             LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
             if (manager != null) manager.removeUpdates(updates);
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "location updates not removed", failure);
+            NezumiLog.swallowedOnce(Patch.CORE, TAG, "location updates not removed", failure);
         }
     }
 
@@ -178,7 +178,7 @@ public final class MapsLocationSource extends Binder {
             target.transact(ON_LOCATION_CHANGED, data, reply, 0);
             reply.readException();
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "location not delivered to map", failure);
+            NezumiLog.swallowedOnce(Patch.CORE, TAG, "location not delivered to map", failure);
         } finally {
             reply.recycle();
             data.recycle();

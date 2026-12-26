@@ -190,6 +190,10 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_VIDEO_QUALITY);
     }
 
+    public static void attachTranslateWithGoogle(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_TRANSLATE);
+    }
+
     public static void attachBlockTelemetry(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_TELEMETRY);
     }
@@ -250,6 +254,7 @@ public final class NezumiSettings {
             case "attachHighQualityVoice": return NezumiSettingsPage.FEATURE_HIGH_QUALITY_VOICE;
             case "attachRemovePhotoMetadata": return NezumiSettingsPage.FEATURE_PHOTO_METADATA;
             case "attachSendVideosInHighQuality": return NezumiSettingsPage.FEATURE_VIDEO_QUALITY;
+            case "attachTranslateWithGoogle": return NezumiSettingsPage.FEATURE_TRANSLATE;
             case "attachBlockTelemetry": return NezumiSettingsPage.FEATURE_TELEMETRY;
             case "attachZVault": return NezumiSettingsPage.FEATURE_ZVAULT;
             default: return 0;

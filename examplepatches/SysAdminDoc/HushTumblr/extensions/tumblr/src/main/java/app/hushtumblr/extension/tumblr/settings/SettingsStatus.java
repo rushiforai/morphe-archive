@@ -57,8 +57,16 @@ public final class SettingsStatus {
     public static boolean longPostExpand() { return false; }
     public static boolean unfoldLongText() { return false; }
     public static boolean longText() { return false; }
+    public static boolean selectPostText() { return false; }
+    public static boolean postTextSelection() { return false; }
     public static boolean noReplyKeyboard() { return false; }
     public static boolean replyKeyboard() { return false; }
+    public static boolean rememberCommentSort() { return false; }
+    public static boolean commentSortFlags() { return false; }
+    public static boolean openExactReblog() { return false; }
+    public static boolean exactReblog() { return false; }
+    public static boolean restoreDashboardPlace() { return false; }
+    public static boolean dashboardPlace() { return false; }
     public static boolean videoLinkPress() { return false; }
     public static boolean showPostTimestamps() { return false; }
     public static boolean nativePostTimestamps() { return false; }
@@ -79,11 +87,14 @@ public final class SettingsStatus {
     public static boolean advertisingId() { return false; }
     public static boolean sanitizeSharingLinks() { return false; }
     public static boolean shareLinkTag() { return false; }
+    public static boolean stripPhotoLocation() { return false; }
+    public static boolean photoUploads() { return false; }
     public static boolean removeAdTrackingPermissions() { return false; }
     public static boolean spoofSignature() { return false; }
     public static boolean analyticsFlags() { return false; }
     public static boolean liveRampStartup() { return false; }
     public static boolean crashReports() { return false; }
+    public static boolean krakenEvents() { return false; }
     public static boolean hideAdFreeBanner() { return false; }
     public static boolean adFreeBannerFlags() { return false; }
     public static boolean hideTumblrTv() { return false; }
@@ -103,6 +114,8 @@ public final class SettingsStatus {
     public static boolean lineBetweenPosts() { return false; }
     public static boolean postLine() { return false; }
     public static boolean pauseAnimatedAvatars() { return false; }
+    public static boolean hideNameBadges() { return false; }
+    public static boolean nameBadges() { return false; }
     public static boolean animatedAvatarFlags() { return false; }
     public static boolean appFont() { return false; }
     public static boolean fontChoice() { return false; }
@@ -131,6 +144,8 @@ public final class SettingsStatus {
     public static boolean readableTabs() { return false; }
     public static boolean plainPostText() { return false; }
     public static boolean postTextStyle() { return false; }
+    public static boolean fillReaderName() { return false; }
+    public static boolean readerNameText() { return false; }
     public static boolean darkSearchBarAndFollow() { return false; }
     public static boolean darkControls() { return false; }
     public static boolean morePostsLikeThis() { return false; }
@@ -170,6 +185,8 @@ public final class SettingsStatus {
     public static boolean repeatedReblogs() { return false; }
     public static boolean dimSeenPosts() { return false; }
     public static boolean seenPosts() { return false; }
+    public static boolean markRebloggedPosts() { return false; }
+    public static boolean rebloggedPosts() { return false; }
     public static boolean hideLikedPosts() { return false; }
     public static boolean likedPosts() { return false; }
     public static boolean hideFollowedInForYou() { return false; }
@@ -185,6 +202,8 @@ public final class SettingsStatus {
     public static boolean tagPress() { return false; }
     public static boolean hideFilteredPosts() { return false; }
     public static boolean filteredPosts() { return false; }
+    public static boolean showFilteredPostTags() { return false; }
+    public static boolean filteredCoverTags() { return false; }
     public static boolean darkBackground() { return false; }
     public static boolean themeBackground() { return false; }
     public static boolean blogHeaderImages() { return false; }

@@ -654,7 +654,7 @@ Assert-True (@(ConvertTo-ManifestDeltaEntries -Delta $unchanged).Count -eq 0) `
 # apps renames the two permissions Facebook shares with Messenger, Lite, Business Suite and
 # Workplace, which the receipt reads as the two new names asked for and the two old ones no longer
 # asked for. Open in Facebook and Share to Facebook chats (#568) each export a share target,
-# GmsCore support swaps Google's push RECEIVE permission for microG-RE's, Clone install (#417)
+# GmsCore support swaps Google's push RECEIVE permission for Morphe MicroG's, Clone install (#417)
 # moves Facebook's own five permissions to the copy's package, and Pick the app icon adds an off
 # copy of Facebook's launcher alias per Icon style.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
@@ -672,7 +672,7 @@ $reviewedEntries = @(
     'permission-removed com.facebook.receiver.permission.ACCESS',
     'exported-added activity:app.morphe.extension.facebook.misc.OpenInFacebook',
     'exported-added activity:app.morphe.extension.facebook.chats.ShareToChats',
-    'permission-added app.revanced.android.c2dm.permission.RECEIVE',
+    'permission-added app.morphe.android.c2dm.permission.RECEIVE',
     'permission-removed com.google.android.c2dm.permission.RECEIVE') +
     @($clonePermissionsAdded | ForEach-Object { "permission-added $_" }) +
     @($clonePermissionsRemoved | ForEach-Object { "permission-removed $_" }) +
@@ -1227,7 +1227,7 @@ try {
         param($r)
         foreach ($target in $r.targets) {
             $target.manifestDelta.permissionsAdded = @('app.hushfacebook.permission.prod.FB_APP_COMMUNICATION',
-                'app.hushfacebook.receiver.permission.ACCESS', 'app.revanced.android.c2dm.permission.RECEIVE') +
+                'app.hushfacebook.receiver.permission.ACCESS', 'app.morphe.android.c2dm.permission.RECEIVE') +
                 $clonePermissionsAdded
             $target.manifestDelta.permissionsRemoved = @('com.facebook.permission.prod.FB_APP_COMMUNICATION',
                 'com.facebook.receiver.permission.ACCESS', 'com.google.android.c2dm.permission.RECEIVE') +
@@ -1263,7 +1263,7 @@ try {
         & $withRename $r
         foreach ($target in $r.targets) {
             $target.manifestDelta.permissionsAdded = @('app.hushfacebook.permission.prod.FB_APP_COMMUNICATION',
-                'app.revanced.android.c2dm.permission.RECEIVE') + $clonePermissionsAdded
+                'app.morphe.android.c2dm.permission.RECEIVE') + $clonePermissionsAdded
             $target.manifestDelta.permissionsRemoved = @('com.facebook.permission.prod.FB_APP_COMMUNICATION',
                 'com.google.android.c2dm.permission.RECEIVE') + $clonePermissionsRemoved
         }
@@ -3616,8 +3616,8 @@ try {
         'exit 0')
     # The runtime tests start through HUSHFACEBOOK_BUILD_WRAPPER, which the hook reads from the
     # user's environment when this process lacks it, so a stub stands in for it here: it records
-    # that the tests were asked for and builds nothing. The credentials the build path wants first
-    # are dummies. The build sections further down put stubs of their own in its place.
+    # that the tests were asked for and builds nothing. No GitHub token is set, since the build
+    # needs none. The build sections further down put stubs of their own in its place.
     $buildMarker = Join-Path $hookRoot 'build-ran.txt'
     $routingBuild = Join-Path $hookRoot 'routing-build.ps1'
     Set-Content -LiteralPath $routingBuild -Encoding UTF8 -Value @(
@@ -3625,8 +3625,14 @@ try {
         "Set-Content -LiteralPath '$buildMarker' -Value (`$Tasks -join ',')",
         'exit 0')
     $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
-    $env:GITHUB_ACTOR = 'contract'
-    $env:GITHUB_TOKEN = 'contract'
+    $env:GITHUB_ACTOR = $null
+    $env:GITHUB_TOKEN = $null
+    # The cases that only need to know a push reached the build gates point the wrapper at this
+    # file, which is never written. The first thing those gates do is look for their wrapper, and
+    # nothing else in the hook does, so the refusal naming it says they were reached, before a
+    # gate worktree is made or a build could start.
+    $gatesReached = Join-Path $hookRoot 'gates-reached.ps1'
+    $gatesReachedRefusal = '*HUSHFACEBOOK_BUILD_WRAPPER names *gates-reached.ps1, which is not there*'
 
     function Invoke-Hook {
         param([string[]]$Paths)
@@ -4047,19 +4053,12 @@ try {
     # that commit from a new branch push. The destination advertises this branch as new.
     & git -C $hookRoot update-ref refs/remotes/origin/stale $firstCommit
     $newBranchRefs = "refs/heads/new $newBranchHead refs/heads/new $('0' * 40)"
-    $savedNewBranchPath = $env:PATH
-    $savedNewBranchActor = $env:GITHUB_ACTOR
-    $savedNewBranchToken = $env:GITHUB_TOKEN
     try {
-        $env:PATH = Split-Path -Parent (Get-Command git).Source
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $gatesReached
         Assert-Throws { & $prePushScript -Root $hookRoot -PushedRefs $newBranchRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A new branch checked only its documentation tip and skipped earlier code.'
+            $gatesReachedRefusal 'A new branch checked only its documentation tip and skipped earlier code.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
     }
 
 
@@ -4071,19 +4070,8 @@ try {
     & git -C $hookRoot tag -a release-same-tree -m 'release' $newBranchHead
     $tagObject = (& git -C $hookRoot rev-parse refs/tags/release-same-tree).Trim()
     $tagRefs = "refs/tags/release-same-tree $tagObject refs/tags/release-same-tree $('0' * 40)"
-    # Git hooks put git-core first. Keeping only that directory breaks Windows Git's local
-    # transport because its runtime DLLs live elsewhere. Hide gh, not Git's dependencies.
-    $pathWithoutGh = (@($savedNewBranchPath -split [IO.Path]::PathSeparator | Where-Object {
-        $directory = $_.Trim('"')
-        $directory -and -not (@('gh', 'gh.exe', 'gh.cmd', 'gh.bat') | Where-Object {
-            Test-Path -LiteralPath (Join-Path $directory $_) -PathType Leaf
-        })
-    }) -join [IO.Path]::PathSeparator)
     try {
-        $env:PATH = $pathWithoutGh
-        Assert-True (-not (Get-Command gh -ErrorAction SilentlyContinue)) 'The tag fixture still exposes gh.'
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $gatesReached
         & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $tagRefs 6> $null
         Assert-True ($LASTEXITCODE -eq 0) 'An annotated tag of the advertised remote tree reran file-change gates.'
         $lightTagRefs = "refs/tags/light $newBranchHead refs/tags/light $('0' * 40)"
@@ -4094,15 +4082,13 @@ try {
         # remote advertisement above can qualify; unknown targets retain the full-tree gate.
         $unknownTagRefs = "refs/tags/unknown $firstCommit refs/tags/unknown $('0' * 40)"
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $unknownTagRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A tag not matching an advertised remote branch skipped code checks.'
+            $gatesReachedRefusal 'A tag not matching an advertised remote branch skipped code checks.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs "$tagRefs`n$newBranchRefs" 6> $null } `
-            '*GITHUB_ACTOR*' 'A known tag suppressed checks for a new branch in the same push.'
+            $gatesReachedRefusal 'A known tag suppressed checks for a new branch in the same push.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl (Join-Path $hookRoot 'missing-remote.git') -PushedRefs $tagRefs 6> $null } `
             '*remote branches*' 'An unavailable remote was treated as proof that a tag target was already hosted.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
     }
 
     # The scan every push gets. A doc naming the maintainer's notes folder or a phone's serial
@@ -4179,14 +4165,9 @@ try {
         }
     }
     # A new branch is checked from its whole tree, code included, so a scan that let it through
-    # would reach the build gates. With no credentials and no gh they refuse by name instead.
-    $savedScanPath = $env:PATH
-    $savedScanActor = $env:GITHUB_ACTOR
-    $savedScanToken = $env:GITHUB_TOKEN
+    # would reach the build gates. With the wrapper missing they refuse by name instead.
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $gatesReached
         foreach ($refs in @("refs/heads/main $droppedSerial refs/heads/main $cleanCommit",
                 "refs/heads/topic $droppedSerial refs/heads/topic $('0' * 40)")) {
             Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote -PushedRefs $refs 6> $null } `
@@ -4194,9 +4175,7 @@ try {
                 "A push went through with a phone serial in an earlier commit than its tip: $refs"
         }
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
     }
 
     # Commits that cancel each other out change no file, and each still goes out. The scan runs
@@ -4230,17 +4209,13 @@ try {
     & git -C $hookRoot commit --quiet -m 'takes it out on a new branch'
     $staleDropped = (& git -C $hookRoot rev-parse HEAD).Trim()
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $gatesReached
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote `
                 -PushedRefs "refs/heads/topic2 $staleDropped refs/heads/topic2 $('0' * 40)" 6> $null } `
             "*commit $staleNamed name*${staleNamed}:docs/phone.md:1:*" `
             'A new branch went through with a commit only a stale remote-tracking ref held.'
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
     }
 
     # The scan hands git grep its commits a batch at a time. Batches of two over five commits
@@ -4310,41 +4285,29 @@ try {
 
     # The build branch, which runs the Gradle gates that hold the Bouncy Castle graphs to the
     # reviewed release. Starting a real build from a contract test would be absurd, so the case
-    # reads the first thing that branch does instead: with no GitHub credentials and no gh on
-    # the path, it refuses by name, and nothing else in the hook says that. A push that moved
-    # only a pin used to take the release path and never reach this. Git stays on the path for
-    # the scan every push makes; only gh goes.
-    $savedPath = $env:PATH
-    $savedActor = $env:GITHUB_ACTOR
-    $savedToken = $env:GITHUB_TOKEN
+    # reads the first thing that branch does instead: with the wrapper missing, it refuses by
+    # naming it, and nothing else in the hook says that. A push that moved only a pin used to
+    # take the release path and never reach this.
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $gatesReached
         foreach ($pin in @('gradle/libs.versions.toml', 'gradle/verification-metadata.xml',
                 'gradle/tooling-scopes.txt', 'settings.gradle.kts', 'build.gradle.kts', 'patches/build.gradle.kts')) {
             Assert-Throws { & $prePushScript -Root $hookRoot -ChangedPaths @($pin) 6> $null } `
-                '*GITHUB_ACTOR*' "A push that changed $pin did not reach the build gates."
+                $gatesReachedRefusal "A push that changed $pin did not reach the build gates."
         }
         # And the control: a file the build branch has no interest in must not reach it.
         & $prePushScript -Root $hookRoot -ChangedPaths @('LICENSE') 6> $null
         Assert-True ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) `
             'A file no gate reads was routed into the build gates.'
     } finally {
-        $env:PATH = $savedPath
-        $env:GITHUB_ACTOR = $savedActor
-        $env:GITHUB_TOKEN = $savedToken
+        $env:HUSHFACEBOOK_BUILD_WRAPPER = $routingBuild
     }
 
     # The build wrapper. HUSHFACEBOOK_BUILD_WRAPPER names the script that runs Gradle on this
     # machine, and the hook hands it the repository and the tasks. A stub stands in for it and
     # records what it was given, so no build starts.
     $savedWrapper = $env:HUSHFACEBOOK_BUILD_WRAPPER
-    $savedActor = $env:GITHUB_ACTOR
-    $savedToken = $env:GITHUB_TOKEN
     try {
-        $env:GITHUB_ACTOR = 'contract'
-        $env:GITHUB_TOKEN = 'contract'
         $wrapperMarker = Join-Path $hookRoot 'wrapper-ran.txt'
         $wrapperStub = Join-Path $hookRoot 'build-wrapper.ps1'
         Set-Content -LiteralPath $wrapperStub -Encoding UTF8 -Value @(
@@ -4814,8 +4777,6 @@ try {
         }
     } finally {
         $env:HUSHFACEBOOK_BUILD_WRAPPER = $savedWrapper
-        $env:GITHUB_ACTOR = $savedActor
-        $env:GITHUB_TOKEN = $savedToken
     }
 } finally {
     $env:HUSHFACEBOOK_SKIP_PRE_PUSH = $savedSkip
@@ -5246,6 +5207,38 @@ try {
         function Invoke-WebRequest { [pscustomobject]@{ StatusCode = 200 } }
         Assert-UrlReachable -Uri ([Uri]'https://github.com/example/patches.mpp') -Description 'test bundle URL' `
             -FailureHint 'hint' 6> $null
+    }
+
+    # The repository description the release facts read: through gh when it answers, else from
+    # GitHub's public API, which needs no token, so a machine where gh isn't signed in still runs
+    # the check. Stand-ins for both, so no case needs the network.
+    & {
+        function gh { $global:LASTEXITCODE = 0; 'Patches for Facebook, from gh.' }
+        function Invoke-WebRequest { throw 'the public API was asked although gh answered' }
+        Assert-True ((Get-GitHubRepositoryDescription -Slug 'example/repo') -ceq 'Patches for Facebook, from gh.') `
+            'The description was not read through a signed-in gh.'
+    }
+    & {
+        function gh { $global:LASTEXITCODE = 1 }
+        $asked = New-Object System.Collections.Generic.List[string]
+        function Invoke-WebRequest {
+            param($Uri, $Headers, $TimeoutSec, [switch]$UseBasicParsing)
+            if (-not $UseBasicParsing) { throw "Invoke-WebRequest $Uri without -UseBasicParsing" }
+            if (-not $Headers -or -not $Headers['User-Agent']) { throw 'GitHub refuses an API request with no User-Agent.' }
+            $asked.Add([string]$Uri)
+            [pscustomobject]@{ StatusCode = 200; Content = '{"description":" Patches for Facebook, from the API. "}' }
+        }
+        Assert-True ((Get-GitHubRepositoryDescription -Slug 'example/repo') -ceq 'Patches for Facebook, from the API.') `
+            'With gh signed out, the description was not read from the public API.'
+        Assert-True ($asked.Count -eq 1 -and $asked[0] -ceq 'https://api.github.com/repos/example/repo') `
+            "The public API was asked for [$($asked -join ', ')]."
+    }
+    & {
+        function gh { $global:LASTEXITCODE = 1 }
+        function Invoke-WebRequest { throw (New-NotFoundAnswer) }
+        Assert-Throws { Get-GitHubRepositoryDescription -Slug 'example/none' } `
+            '*Could not read the description of example/none*-SkipUrlCheck*' `
+            'A description neither gh nor the public API could read came back as if it had been read.'
     }
 } finally {
     $env:HUSHFACEBOOK_DESKTOP_JAR = $savedJar
@@ -5842,14 +5835,14 @@ try {
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
     # Facebook asks for the two permissions it shares with Meta's other apps, for Google's push and
     # for five of its own, and the patched build asks for the two under the names Install beside
-    # Meta's apps gives them, for microG-RE's push in place of Google's and for its own five under
+    # Meta's apps gives them, for Morphe MicroG's push in place of Google's and for its own five under
     # the copy's package (Clone install), and exports the share targets of Open in Facebook and
     # Share to Facebook chats and the launcher aliases of Pick the app icon: the changes the
     # checked-in allowlist approves, and the only ones the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Renamed,
             [string]$Package = $releaseTarget.PackageName) {
         $prefix = if ($Renamed) { 'app.hushfacebook.' } else { 'com.facebook.' }
-        $push = if ($Renamed) { 'app.revanced.android.c2dm.' } else { 'com.google.android.c2dm.' }
+        $push = if ($Renamed) { 'app.morphe.android.c2dm.' } else { 'com.google.android.c2dm.' }
         $own = if ($Renamed) { 'com.facebook.katana.hush.' } else { 'com.facebook.katana.' }
         $ownLines = @($clonePermissionNames | ForEach-Object {
             '      E: uses-permission (line=14)'
@@ -8330,9 +8323,8 @@ try {
     & git -C $flowRepo commit --quiet -m 'release fixture'
     $flowScript = Join-Path $flowRepo 'scripts/release/release.ps1'
     $env:HUSHFACEBOOK_BUILD_WRAPPER = $flowWrapper
-    $env:GITHUB_ACTOR = 'contract'
-    $env:GITHUB_TOKEN = 'contract'
-    Remove-Item -LiteralPath Env:\BUILD_QUEUE_PRIORITY -ErrorAction SilentlyContinue
+    # No GitHub token: the build needs none, and gh, a stand-in here, keeps its own sign-in.
+    Remove-Item -LiteralPath Env:\GITHUB_ACTOR, Env:\GITHUB_TOKEN, Env:\BUILD_QUEUE_PRIORITY -ErrorAction SilentlyContinue
     function Read-FlowLog {
         if (-not (Test-Path -LiteralPath $flowLog -PathType Leaf)) { return }
         Get-Content -LiteralPath $flowLog
@@ -8460,14 +8452,24 @@ try {
     # The walk publish holds the bundle to: a full PASS on a release phone, written the way
     # device-audit writes it, naming the identity the staged bundle carries. -Change bends one field.
     $flowWalk = Join-Path $releaseFlow 'walk-receipt.json'
+    # The power step's block, as device-audit writes it: a paused baseline, then the patched run.
+    function New-FlowPower([long]$PatchedMs = 44000, [bool]$Full = $true) {
+        $run = { param([string]$State, [long]$CpuMs) [ordered]@{ device = 'SM-S908U1'; serial = 'TESTPHONE01'; install = 'patched'
+            hushfacebook = $State; cpuMs = $CpuMs; processes = 3; processesLost = 0; wakeups = 12; alarms = 18; frames = 5000
+            jankyFrames = 300; jankyShare = 0.06; feedSwipes = 24; reelSwipes = 12; seconds = 560 } }
+        $seconds = if ($Full) { @(120, 120, 300) } else { @(10, 10, 30) }
+        return New-WalkPower -Baseline paused -BaselineReason 'the audit runs on a phone (TESTPHONE01)' -FeedSeconds $seconds[0] `
+            -ReelsSeconds $seconds[1] -IdleSeconds $seconds[2] -FullRoute $Full -CpuShareAllowed 0.25 `
+            -BaselineRun (& $run 'paused (marker_file)' 40000) -PatchedRun (& $run 'running' $PatchedMs)
+    }
     function Write-FlowWalk([hashtable]$Change = @{}) {
         $walkIdentity = 'sha256=' + (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $flowAssets 'patches-1.2.3.mpp')).Hash.ToLowerInvariant() +
             '; source=clean:' + ('1' * 40) + '; tree=' + ('2' * 40) + '; inputs=' + ('3' * 64)
         $walkReceipt = New-WalkReceipt -Result PASS -Full $true -Serial 'TESTPHONE01' -Device 'SM-S908U1' -Facebook '589.0.0.103.55' `
             -PatchBuild $walkIdentity -InstalledApkSha256 ('4' * 64) -Started '2026-10-21T16:00:00Z' -Finished '2026-10-21T16:30:00Z' `
-            -FamiliesRan 120 -Families 160 -Crashes 0
+            -FamiliesRan 120 -Families 160 -Crashes 0 -Power (New-FlowPower)
         foreach ($key in $Change.Keys) { $walkReceipt[$key] = $Change[$key] }
-        Set-Content -LiteralPath $flowWalk -Value ($walkReceipt | ConvertTo-Json -Depth 4) -Encoding ASCII
+        Set-Content -LiteralPath $flowWalk -Value ($walkReceipt | ConvertTo-Json -Depth 6) -Encoding ASCII
     }
     Write-FlowWalk
     # Nor without the device register check's receipt, written the way verify-injected-registers.ps1
@@ -8647,7 +8649,13 @@ try {
             @{ Why = 'another phone'; Change = @{ device = 'Pixel 9' }; Pattern = "*Pixel 9 isn't one of the release walk phones*" },
             @{ Why = 'a phone posing as an emulator'; Change = @{ device = 'Pixel 9'; emulator = $true }; Pattern = "*Pixel 9 isn't one of the release walk phones*" },
             @{ Why = 'another bundle'; Change = @{ patchBuild = 'sha256=' + ('9' * 64) + '; source=clean:' + ('1' * 40) }; Pattern = '*walked app reported patch build*' },
-            @{ Why = 'another schema'; Change = @{ schema = 2 }; Pattern = "*walk receipt isn't schema 1*" })) {
+            @{ Why = 'another schema'; Change = @{ schema = 2 }; Pattern = "*walk receipt isn't schema 1*" },
+            # Nor a walk whose power step didn't run, ran short, or found the patched app costing a
+            # third more CPU time than the baseline over the same route.
+            @{ Why = 'no power step'; Change = @{ power = $null }; Pattern = '*walk receipt has no power step*' },
+            @{ Why = 'a short power route'; Change = @{ power = (New-FlowPower 41000 $false) }; Pattern = '*power step ran a short route*' },
+            @{ Why = 'too much CPU'; Change = @{ power = (New-FlowPower 53000) }
+                Pattern = '*patched Facebook used 32.5% more CPU time than the paused baseline, over the 25% allowed*' })) {
         Write-FlowWalk $badWalk.Change
         Assert-Throws { & $flowScript -Stage publish -Version 1.2.3 -Walk $flowWalk -Verifier $flowVerifier 6> $null 3> $null } $badWalk.Pattern `
             "Publish went ahead on $($badWalk.Why)."

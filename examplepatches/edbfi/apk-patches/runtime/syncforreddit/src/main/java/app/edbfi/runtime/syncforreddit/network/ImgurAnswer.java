@@ -7,15 +7,8 @@ import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.edbfi.behaviour.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import okhttp3.Call;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.RequestBody;
-import okhttp3.Response;
 
 /**
  * Answers Sync's Imgur requests from Imgur's own API, on Volley's network threads. Sync loads albums and single images
@@ -32,18 +25,15 @@ public final class ImgurAnswer {
     private static final String UPLOAD_SWITCH =
             "https://raw.githubusercontent.com/laurencedawson/reddit-sync-development/master/api/upload.json";
     private static final byte[] UPLOAD_ON = "{\"enabled\":true}".getBytes(StandardCharsets.UTF_8);
-    // An upload sends the whole image, and Imgur answers once it has processed it.
-    private static final int UPLOAD_TIMEOUT_S = 60;
     /** The most of an answer Sync gets, which it read without a limit: as much as of a Reddit page. */
     private static final int MAX_REPLY_BYTES = 16 * 1024 * 1024;
-    // Imgur sends no cache headers, so the app would store its answers already expired: it would ask again on every
-    // open and forget the album page it was on. An hour, as the app caches its own gallery answers.
+    // An upload sends the whole image, and Imgur answers once it has processed it.
+    private static final int UPLOAD_TIMEOUT_MS = 60_000;
+    // An hour, as the app caches its own gallery answers. Without it the app would store an answer already expired: it
+    // would ask again on every open and forget the album page it was on.
     private static final String KEPT = "max-age=3600";
-
-    /** Imgur's API: Sync's client on the phone, a fake in tests. */
-    interface Api {
-        Http.Reply send(String method, String path, byte[] body, String contentType) throws IOException;
-    }
+    // Sync caches every upload's answer under the same key: never let one answer the next.
+    private static final String NOT_KEPT = "no-store";
 
     private ImgurAnswer() {}
 
@@ -61,70 +51,42 @@ public final class ImgurAnswer {
     public static NetworkResponse answer(Request<?> request, String clientId, SyncHttp.Client client) {
         String url = request.getUrl();
         if (!handles(url)) return null;
+        // Sync cancels the call its request has at that moment, which may have been the one before this.
+        Http.Transport transport = new SyncHttp(client, call -> {
+            request.setCall(call);
+            if (request.isCanceled()) call.cancel();
+        });
         try {
-            boolean upload = url.startsWith(UPLOAD);
-            byte[] body = upload ? request.getBody() : null;
-            String contentType = upload ? request.getBodyContentType() : null;
-            Http.Reply reply = reply(url, body, contentType, over(request, clientId, client));
-            return new NetworkResponse(reply.status, reply.body, reply.headers, false, 0);
+            if (url.equals(UPLOAD_SWITCH)) return response(UPLOAD_ON, NOT_KEPT);
+            if (url.startsWith(UPLOAD)) return response(upload(request, clientId, transport), NOT_KEPT);
+            return response(load(url, ImgurAlbums.over(transport, clientId, Answers.TIMEOUT_MS, MAX_REPLY_BYTES)), KEPT);
         } catch (Exception error) {
             if (!request.isCanceled()) Log.w(Answers.TAG, "Imgur request failed: " + url, error);
             return Answers.failure();
         }
     }
 
-    /** Imgur's API over Sync's client. Sync cancels the call with its request. */
-    private static Api over(Request<?> request, String clientId, SyncHttp.Client client) {
-        return (method, path, body, contentType) -> {
-            OkHttpClient http = client.get();
-            if (body != null) {
-                http = http.newBuilder().writeTimeout(UPLOAD_TIMEOUT_S, TimeUnit.SECONDS)
-                        .readTimeout(UPLOAD_TIMEOUT_S, TimeUnit.SECONDS).build();
-            }
-            RequestBody form = body == null ? null
-                    : RequestBody.create(body, contentType == null ? null : MediaType.parse(contentType));
-            okhttp3.Request.Builder api = new okhttp3.Request.Builder().url(ImgurAlbums.API + path).method(method, form);
-            for (Map.Entry<String, String> header : ImgurAlbums.headers(clientId).entrySet()) api.header(header.getKey(), header.getValue());
-            Call call = http.newCall(api.build());
-            request.setCall(call);
-            // Sync cancels the call the request has at that moment, which may have been the one before this.
-            if (request.isCanceled()) call.cancel();
-            try (Response response = call.execute()) {
-                return SyncHttp.reply(response, MAX_REPLY_BYTES);
-            }
-        };
+    private static NetworkResponse response(byte[] body, String cacheControl) {
+        Map<String, String> headers = Answers.jsonHeaders();
+        headers.put("Cache-Control", cacheControl);
+        return new NetworkResponse(200, body, headers, false, 0);
     }
 
-    /** Imgur's answer to Sync's request: the upload switch, an upload, an image, or an album. */
-    static Http.Reply reply(String url, byte[] body, String contentType, Api api) throws Exception {
-        if (url.equals(UPLOAD_SWITCH)) {
-            return withCacheControl(new Http.Reply(200, UPLOAD_ON, Answers.jsonHeaders()), "no-store");
-        }
-        if (url.startsWith(UPLOAD)) {
-            if (body == null) throw new IllegalArgumentException("Upload without a body");
-            // Sync caches every upload's answer under the same key: never let one answer the next.
-            return withCacheControl(api.send("POST", "image", body, contentType), "no-store");
-        }
+    private static byte[] upload(Request<?> request, String clientId, Http.Transport transport) throws Exception {
+        byte[] form = request.getBody();
+        if (form == null) throw new IllegalArgumentException("Upload without a body");
+        Map<String, String> headers = ImgurAlbums.headers(clientId);
+        headers.put("Content-Type", request.getBodyContentType());
+        Http.Reply reply = transport.send("POST", ImgurAlbums.API + "image", headers, form, UPLOAD_TIMEOUT_MS, MAX_REPLY_BYTES);
+        if (reply.status != 200) throw new IllegalStateException("Imgur answered " + reply.status + " for an upload");
+        return reply.body;
+    }
+
+    /** The image or album one of Sync's mirror URLs names. */
+    static byte[] load(String url, ImgurAlbums.Api api) throws Exception {
         String id = mirrorId(url);
         if (id == null) throw new IllegalArgumentException("Unexpected Imgur URL: " + url);
-        if (url.startsWith(IMAGE_MIRROR)) return cached(api.send("GET", "image/" + id, null, null));
-        Http.Reply album = api.send("GET", "album/" + id, null, null);
-        if (album.status != 404) return cached(album);
-        // Links to a single image posted to Imgur's gallery look like album links.
-        Http.Reply image = api.send("GET", "image/" + id, null, null);
-        if (image.status != 200) return cached(album);
-        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), Answers.jsonHeaders()));
-    }
-
-    /** The answer, which Sync's cache may keep for a while if it is a 200. */
-    private static Http.Reply cached(Http.Reply reply) {
-        return reply.status == 200 ? withCacheControl(reply, KEPT) : reply;
-    }
-
-    private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {
-        Http.Reply copy = new Http.Reply(reply.status, reply.body, reply.headers);
-        copy.headers.put("Cache-Control", cacheControl);
-        return copy;
+        return url.startsWith(IMAGE_MIRROR) ? ImgurAlbums.image(id, api) : ImgurAlbums.album(id, api);
     }
 
     /** The ID at the end of Sync's mirror URL, {@code …/a/<hash>/<id>}, or null. Imgur IDs are case-sensitive. */

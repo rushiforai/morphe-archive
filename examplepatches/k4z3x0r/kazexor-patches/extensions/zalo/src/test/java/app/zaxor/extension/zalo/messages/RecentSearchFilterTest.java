@@ -7,7 +7,11 @@ package app.zaxor.extension.zalo.messages;
 import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import static org.junit.Assert.*;
 
 public class RecentSearchFilterTest {
@@ -18,6 +22,36 @@ public class RecentSearchFilterTest {
         assertTrue(RecentSearchFilter.active(false, false, Collections.singleton("b")));
         assertTrue(RecentSearchFilter.active(true, false, Collections.emptySet()));
         assertTrue(RecentSearchFilter.active(false, true, Collections.emptySet()));
+    }
+
+    @Test public void rejectsStaleShieldedResultsButOtherwiseKeepsStockOnAccountChange() {
+        List<String> filtered = Collections.singletonList("a");
+        assertSame(filtered, RecentSearchFilter.finishForAccount(rows, filtered, true, "first", "first"));
+        assertTrue(RecentSearchFilter.finishForAccount(rows, filtered, true, "first", "second").isEmpty());
+        assertTrue(RecentSearchFilter.finishForAccount(rows, filtered, true, null, "second").isEmpty());
+        assertSame(rows, RecentSearchFilter.finishForAccount(rows, filtered, false, "first", "second"));
+    }
+
+    @Test public void malformedOptionalOaPrefsAreNotReadAsTypedSets() {
+        assertTrue(RecentSearchFilter.stringEntries("old-format").isEmpty());
+        assertTrue(RecentSearchFilter.stringEntries(null).isEmpty());
+        assertEquals(Collections.singleton("valid"),
+            RecentSearchFilter.stringEntries(new HashSet<>(Arrays.asList("valid", 42, null))));
+    }
+
+    @Test public void emptyLockBucketsDoNotTurnUnknownResultsIntoHiddenChats() {
+        String prefix = ZaxorPrefs.BIOMETRIC_LOCK_CHAT_IDS;
+        Map<String, Object> snapshot = new HashMap<>();
+        snapshot.put("unrelated", Collections.singleton("a"));
+        snapshot.put(prefix + "account-one", Collections.emptySet());
+        assertFalse(RecentSearchFilter.hasLockEntries(snapshot));
+        assertFalse(RecentSearchFilter.active(false, false, Collections.emptySet()));
+        assertTrue(RecentSearchFilter.active(false, false, Collections.singleton("oa")));
+        snapshot.put(prefix + "account-two", Collections.singleton("a"));
+        assertTrue(RecentSearchFilter.hasLockEntries(snapshot));
+        snapshot.put(prefix + "account-two", "unreadable");
+        assertTrue(RecentSearchFilter.hasLockEntries(snapshot));
+        assertTrue(RecentSearchFilter.hasLockEntries(null));
     }
 
     @Test public void blockedWinsOverAllowedWithoutChangingStorage() {
@@ -97,6 +131,30 @@ public class RecentSearchFilterTest {
         assertSame(rows, RecentSearchFilter.select(rows, true, false, (row, id) -> false, id -> false, reader));
         assertNull(RecentSearchFilter.typedAccounts(null));
         assertSame(Collections.emptyList(), RecentSearchFilter.typedContacts(Collections.emptyList()));
+    }
+
+    @Test public void directProfilesAndWrappersUseTheSameLockCheck() {
+        Profile visible = new Profile("visible", "Visible contact");
+        Profile locked = new Profile("locked", "Locked contact");
+        StockSearchRow wrapped = new StockSearchRow(visible, visible);
+        List<Object> rows = Arrays.asList(visible, locked, wrapped, new Object(), visible);
+        RecentSearchFilter.ProfileReader reader = new RecentSearchFilter.ProfileReader(Profile.class.getName(), "id", "display");
+        assertEquals(Arrays.asList(visible, wrapped, visible), RecentSearchFilter.select(rows, true, false,
+            (row, id) -> false, "locked"::equals, reader));
+        assertEquals("Visible contact", reader.title(visible));
+        assertEquals(5, rows.size());
+    }
+
+    private static final class InvalidProfile {
+        static final String id = "wrong-account";
+        final int display = 1;
+    }
+
+    @Test public void staticIdentityAndNonStringTitleAreNotAccepted() {
+        RecentSearchFilter.ProfileReader reader = new RecentSearchFilter.ProfileReader(
+            InvalidProfile.class.getName(), "id", "display");
+        assertNull(reader.apply(new InvalidProfile()));
+        assertNull(reader.title(new InvalidProfile()));
     }
 
     private static final class Snippet { final Data data = new Data(); }

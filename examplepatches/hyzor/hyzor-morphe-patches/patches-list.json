@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.25.1",
+  "version": "1.26.0",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -1180,7 +1180,78 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE (app.revanced.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing.",
+      "description": "Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.10.38-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.duolingo",
+          "name": "Duolingo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#58CC02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "6.107.4",
+              "versionCodes": {
+                "ARM64_V8A": 2510,
+                "ARMEABI_V7A": 2510,
+                "X86_64": 2510,
+                "X86": 2510
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Makes signing in with Google (and push notifications) work through Morphe MicroG instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it; without it the app says once that Morphe MicroG is missing.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1203,6 +1274,38 @@
               },
               "isExperimental": false,
               "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snorelab.app",
+          "name": "SnoreLab",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5A9A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.34.0.8791",
+              "versionCodes": {
+                "ARM64_V8A": 87910,
+                "ARMEABI_V7A": 87910,
+                "X86_64": 87910,
+                "X86": 87910
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]

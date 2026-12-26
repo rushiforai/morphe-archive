@@ -31,7 +31,7 @@ import java.util.concurrent.Executors;
  * installed this helper (the keyboard installs it, whatever key either was signed with) and for apps
  * signed with this helper's key.
  *
- * <p>{@code content://app.nogoogle.gifproxy/fetch?u=<url>} (GIF sites, at most 25 MB) opens a pipe
+ * <p>{@code content://app.nogoogle.gifproxy/fetch?u=<url>} (GIF sites and Emoji Kitchen, at most 25 MB) opens a pipe
  * carrying the HTTP status code (4 bytes, big-endian) and then the body.
  * {@code .../download?u=<url>&from=<offset>} (model hosts and Google's keyboard dictionary and
  * handwriting model folders, any size, resumable) carries the status,
@@ -47,11 +47,28 @@ public final class FetchProvider extends ContentProvider {
     // Model downloads: Hugging Face (and its hf.co file CDN), Mozilla's Firefox Translations models.
     private static final String[] MODEL_HOSTS = {"huggingface.co", "hf.co",
             "firefox.settings.services.mozilla.com", "firefox-settings-attachments.cdn.mozilla.net"};
-    // Gboard's dictionaries and handwriting models (each when turned on in its settings): only these
-    // folders of these hosts.
-    private static final String[][] GOOGLE_FOLDERS = {
+    // Gboard's dictionaries, handwriting models and theme list (each when turned on in its settings): only these
+    // folders of these hosts, the ones Dictionaries in the extension asks for.
+    private static final String[][] MODEL_FOLDERS = {
             {"www.gstatic.com", "/android/keyboard/dictionarypack/"},
+            {"www.gstatic.com", "/android/keyboard/hmmpack/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/emoji/"},
+            {"www.gstatic.com", "/android/keyboard/emoji/"},
+            {"www.gstatic.com", "/android/keyboard/emoticon_content_desc/"},
+            {"www.gstatic.com", "/android/keyboard/next_word_predictor/"},
+            {"www.gstatic.com", "/android/keyboard/spell_checker/"},
+            {"www.gstatic.com", "/android/keyboard/langid/"},
+            {"www.gstatic.com", "/android/keyboard/kc_triggering_model/"},
+            {"edgedl.me.gvt1.com", "/edgedl/gboard/klp/dict/"},
+            {"dl.google.com", "/dl/edgedl/japanese-ime/dictionary/"},
             {"dl.google.com", "/handwriting/models/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/theme_indices/"},
+            {"www.gstatic.com", "/android/keyboard/theme/"},
+    };
+    // Emoji Kitchen's pictures and Gboard's themes (each when turned on in Gboard's settings).
+    private static final String[][] GIF_FOLDERS = {
+            {"www.gstatic.com", "/android/keyboard/emojikitchen/"},
+            {"www.gstatic.com", "/android/keyboard/theme/"},
     };
     private static final long MAX_GIF_BYTES = 25 << 20;
     private static final long MAX_MODEL_BYTES = 4L << 30;
@@ -119,8 +136,8 @@ public final class FetchProvider extends ContentProvider {
     }
 
     /**
-     * HTTPS on the default port: GIF requests to the GIF domains or their subdomains, downloads to the
-     * model domains (or their subdomains) or Google's folders.
+     * HTTPS on the default port: GIF requests to the GIF domains (or their subdomains) or folders, downloads to
+     * the model domains (or their subdomains) or folders.
      */
     static URL allowed(String target, boolean download) throws FileNotFoundException {
         if (target != null) {
@@ -133,8 +150,8 @@ public final class FetchProvider extends ContentProvider {
                         if (host.equals(d) || host.endsWith("." + d)) return url;
                     }
                     String path = url.getPath();
-                    for (String[] f : GOOGLE_FOLDERS) {
-                        if (download && host.equals(f[0]) && path.startsWith(f[1])
+                    for (String[] f : download ? MODEL_FOLDERS : GIF_FOLDERS) {
+                        if (host.equals(f[0]) && path.startsWith(f[1])
                                 && !path.contains("..") && path.indexOf('%') < 0) {
                             return url;
                         }

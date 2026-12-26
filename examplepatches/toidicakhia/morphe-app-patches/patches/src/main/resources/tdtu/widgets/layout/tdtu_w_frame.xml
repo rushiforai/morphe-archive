@@ -13,6 +13,8 @@
         android:src="@drawable/tdtu_w_root" />
 
     <LinearLayout
+        android:id="@+id/tdtu_w_body"
+        android:clipToPadding="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
@@ -89,5 +91,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </LinearLayout>
+
+        <!-- Manual only, where no header has a refresh. -->
+        <FrameLayout
+            android:id="@+id/tdtu_w_end"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="-6dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/tdtu_w_end_bg"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:scaleType="fitXY"
+                android:src="@drawable/tdtu_w_pill" />
+
+            <ImageView
+                android:id="@+id/tdtu_w_end_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

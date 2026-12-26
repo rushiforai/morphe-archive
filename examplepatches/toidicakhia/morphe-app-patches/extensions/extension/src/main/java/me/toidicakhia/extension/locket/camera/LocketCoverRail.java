@@ -1152,7 +1152,7 @@ public final class LocketCoverRail {
      * Empirically gl2.F goes true once the camera becomes ready and
      * flips false the moment the viewer opens (before the expand
      * animation and preview-host detachment), while the compose
-     * flags a/g stay false. The ready latch ignores the startup
+     * review flags a/n stay false. The ready latch ignores the startup
      * phase where F is still false.
      */
     private static boolean isHistoryViewerOpen(Object state) {
@@ -1163,7 +1163,12 @@ public final class LocketCoverRail {
             gl2ReadySeen = true;
             return false;
         }
-        return gl2ReadySeen && !readGl2Boolean(state, "a") && !readGl2Boolean(state, "g");
+        return gl2ReadySeen && !isReviewOpen(state);
+    }
+
+    /** 2.6.2 wm2 (CaptureUi): a = review, n = videoReview; g is fastPhotoCapture. */
+    static boolean isReviewOpen(Object state) {
+        return readGl2Boolean(state, "a") || readGl2Boolean(state, "n");
     }
 
     private static boolean readGl2Boolean(Object state, String name) {
@@ -1763,22 +1768,30 @@ public final class LocketCoverRail {
             return;
         }
         cachePickedThumbnail(uri);
-        Object dispatcher = pickDispatcher;
-        if (dispatcher != null) {
-            try {
-                Method dispatch = dispatcher.getClass().getMethod("i", Object.class);
-                dispatch.setAccessible(true);
-                dispatch.invoke(dispatcher, uri);
-                return;
-            } catch (Throwable e) {
-                LocketLogger.w(TAG, "Cover rail pick dispatch failed", e);
-            }
+        if (dispatchPick(pickDispatcher, uri)) {
+            return;
         }
         if (invokeFunction1(pickFunctionA, uri, "pickA") || invokeFunction1(pickFunctionB, uri, "pickB")) {
             return;
         }
         LocketLogger.w(TAG, "Cover rail picked media but no pick callback accepted it");
         LocketLogger.d(TAG, "Cover rail unaccepted pick uri=" + uri);
+    }
+
+    /** Hands the pick to the stock result callback: 2.6.2 {@code hn.e(Object)} (onActivityResult). */
+    static boolean dispatchPick(Object dispatcher, Object uri) {
+        if (dispatcher == null) {
+            return false;
+        }
+        try {
+            Method dispatch = dispatcher.getClass().getMethod("e", Object.class);
+            dispatch.setAccessible(true);
+            dispatch.invoke(dispatcher, uri);
+            return true;
+        } catch (Throwable e) {
+            LocketLogger.w(TAG, "Cover rail pick dispatch failed", e);
+            return false;
+        }
     }
 
     private static boolean invokeFunction1(Object function, Object arg, String label) {
@@ -1919,7 +1932,7 @@ public final class LocketCoverRail {
             previewRect = null;
         } else if (previewRect == null && show) {
             Object state = cameraState;
-            boolean captured = state != null && (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"));
+            boolean captured = isReviewOpen(state);
             if (captured) {
                 // Compose state: the preview host is gone once the
                 // captured media replaces it, so fall back to the
@@ -1957,7 +1970,7 @@ public final class LocketCoverRail {
             int bottomCentreY = previewRect.top + bottomOffset;
             Object state = cameraState;
             boolean compose = state != null
-                    ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
+                    ? isReviewOpen(state)
                     : !hasLiveSurface(cachedPreviewViewRef.get());
             // Cover the whole stock footer column beside the preview
             // (end-aligned capture row and compose send/captions/

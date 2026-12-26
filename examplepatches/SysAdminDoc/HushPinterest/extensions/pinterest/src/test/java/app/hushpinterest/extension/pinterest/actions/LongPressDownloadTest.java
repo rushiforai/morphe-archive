@@ -20,7 +20,10 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.junit.After;
 import org.junit.Before;
@@ -946,6 +949,58 @@ public class LongPressDownloadTest {
         activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
         assertEquals(List.of(true), menu.closes);
         assertTrue("with the menu let go, Back goes back", activity.isFinishing());
+    }
+
+    /**
+     * An app that takes back callbacks gets no Back key, so from Android 13 on a kept menu has a
+     * callback too: registered while it's held, gone once it closes, whichever way that was.
+     */
+    @Config(sdk = {33, 36})
+    @Test public void aKeptMenuHasABackCallbackUntilItCloses() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        BackHost host = new BackHost(activity);
+        ((ViewGroup) menu.getParent()).removeView(menu);
+        host.addView(menu);
+        activity.setContentView(host);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        openAndLift(menu);
+        assertEquals(1, host.dispatcher.callbacks.size());
+        host.dispatcher.callbacks.get(0).onBackInvoked();
+        assertEquals("Pinterest's own animated close", List.of(true), menu.closes);
+        assertTrue(host.dispatcher.callbacks.isEmpty());
+        assertFalse(menu.isFocused());
+
+        openAndLift(menu);
+        assertEquals(1, host.dispatcher.callbacks.size());
+        tap(menu, 160, 50, 160, 50);
+        assertTrue(host.dispatcher.callbacks.isEmpty());
+    }
+
+    /** The menu's parent in a window that takes back callbacks, with the ones registered now. */
+    static final class BackHost extends FrameLayout {
+        final BackCalls dispatcher = new BackCalls();
+
+        BackHost(Context context) { super(context); }
+
+        @Override public OnBackInvokedDispatcher findOnBackInvokedDispatcherForChild(View child, View requester) {
+            return dispatcher;
+        }
+    }
+
+    static final class BackCalls implements OnBackInvokedDispatcher {
+        final List<OnBackInvokedCallback> callbacks = new ArrayList<>();
+
+        @Override public void registerOnBackInvokedCallback(int priority, OnBackInvokedCallback callback) {
+            assertEquals(PRIORITY_OVERLAY, priority);
+            callbacks.add(callback);
+        }
+
+        @Override public void unregisterOnBackInvokedCallback(OnBackInvokedCallback callback) {
+            assertTrue(callbacks.remove(callback));
+        }
     }
 
     /** Off, paused or in a build without its hook, the lift on no button closes the menu as Pinterest does. */

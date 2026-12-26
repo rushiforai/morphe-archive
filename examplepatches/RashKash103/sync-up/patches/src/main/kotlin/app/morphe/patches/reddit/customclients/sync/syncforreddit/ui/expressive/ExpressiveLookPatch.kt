@@ -125,6 +125,8 @@ private val PAGE = listOf(
             "the votes as a group, the comments, and save with a menu", true),
         Switch("${KEY}_view_slides", "Slides", "Material's controls under each post: the " +
             "votes as a group, the comments as a pill, and save with a menu", true),
+        Switch("${KEY}_round_slides", "Rounded slides", "Each slide a rounded card set in " +
+            "from the edges. Needs Slides", true),
         Switch("${KEY}_thread_post", "The post in a thread", "The post at the top of a " +
             "thread with the same controls as the feed's", true),
     ),
@@ -147,10 +149,16 @@ private val PAGE = listOf(
         Switch("${KEY}_split_sort", "Sort as a split button",
             "The sort chip split into the sort and a menu button", true),
         Switch("${KEY}_wavy", "Wavy progress",
-            "A download's progress as a wavy line around the circle. Needs Loading indicator",
+            "A download's progress, and a page's loading bar, as a wavy line. Needs Loading " +
+                "indicator",
             true),
         Switch("${KEY}_viewer", "Viewer controls",
             "The video's position as Material's slider, and its buttons as icon buttons", true),
+        Switch("${KEY}_wavy_seek", "Wavy video position",
+            "The part of the video played as a wave that moves as it plays. Needs Viewer " +
+                "controls", false),
+        Switch("${KEY}_round_banner", "Rounded banner",
+            "A subreddit's banner set in from the edges with rounded ends", true),
         Switch("${KEY}_shapes", "Shaped icons",
             "Subreddit icons and avatars in Material's cookie shape. Android 13 and later", true),
     ),

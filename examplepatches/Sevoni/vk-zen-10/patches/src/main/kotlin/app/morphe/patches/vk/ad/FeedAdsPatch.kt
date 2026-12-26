@@ -41,6 +41,17 @@ internal object PostDisplayItemsBuilderGFingerprint : Fingerprint(
     )
 )
 
+// PostDisplayItemsBuilder.g in VK 10.4 is an 8-param entry point (the extra ruo0 trailing arg);
+// it handles ad/fave entries itself and delegates regular entries to the 7-param method below.
+internal object PostDisplayItemsBuilderF8Fingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.sourceFile == "PostDisplayItemsBuilder.kt" &&
+            method.parameterTypes.none { it.toString() == POST_INTERACT }
+    },
+    returnType = "V",
+    parameters = listOf(NEWS_ENTRY, "L", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/ArrayList;", "L", "L", "L")
+)
+
 // PostDisplayItemsBuilder.f (main entry point for building display items); its sibling with
 // the same shape takes PostInteract instead of the last two helpers
 internal object PostDisplayItemsBuilderFFingerprint : Fingerprint(
@@ -268,6 +279,20 @@ val feedAdsPatch = bytecodePatch(
                     new-instance v0, Ljava/util/ArrayList;
                     invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
                     return-object v0
+                    :cond_not_ad
+                """
+            )
+        }
+
+        // Modern MVI newsfeed: PostDisplayItemsBuilder.g (8-param entry point) suppresses ad items
+        PostDisplayItemsBuilderF8Fingerprint.method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->isAdItem(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :cond_not_ad
+                    return-void
                     :cond_not_ad
                 """
             )

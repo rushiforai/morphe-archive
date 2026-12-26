@@ -544,4 +544,44 @@ class LocketCoverRailTest {
                 scaleSrc.contains("LocketCoverRail.onCoverLayoutChanged("),
                 "LocketCompactPreviewScale must notify LocketCoverRail.onCoverLayoutChanged on fold/unfold");
     }
+
+    /** Mirrors stock {@code hn}: mode byte in {@code a}, ActivityResultCallback method {@code e}. */
+    public static final class FakePickDispatcher {
+        public final byte a = 6;
+        Object received;
+
+        public void e(Object uri) {
+            received = uri;
+        }
+    }
+
+    @Test
+    void railPickIsDeliveredThroughTheStockResultCallback() {
+        FakePickDispatcher dispatcher = new FakePickDispatcher();
+        Object uri = new Object();
+        assertTrue(LocketCoverRail.dispatchPick(dispatcher, uri));
+        org.junit.jupiter.api.Assertions.assertSame(uri, dispatcher.received);
+        assertFalse(LocketCoverRail.dispatchPick(null, uri));
+        assertFalse(LocketCoverRail.dispatchPick(new Object(), uri));
+    }
+
+    @Test
+    void reviewStateReadsPhotoAndVideoReviewButNotFastCapture() {
+        assertTrue(LocketCoverRail.isReviewOpen(new FakeCaptureUi(true, false, false)));
+        assertTrue(LocketCoverRail.isReviewOpen(new FakeCaptureUi(false, false, true)));
+        assertFalse(LocketCoverRail.isReviewOpen(new FakeCaptureUi(false, true, false)));
+        assertFalse(LocketCoverRail.isReviewOpen(null));
+    }
+
+    public static final class FakeCaptureUi {
+        public final boolean a;
+        public final boolean g;
+        public final boolean n;
+
+        FakeCaptureUi(boolean review, boolean fastPhotoCapture, boolean videoReview) {
+            this.a = review;
+            this.g = fastPhotoCapture;
+            this.n = videoReview;
+        }
+    }
 }

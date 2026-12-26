@@ -41,6 +41,12 @@ public final class GboardSwiftKeyRuntime {
     private static long lastShiftPressMs, lastShiftChordUpMs = -1L;
     private static boolean chordUsedDuringShift, sawShiftActionInHold, pushingCaseModeToStrip;
     private static String pendingAutocorrectWord;
+    /**
+     * True only when the trailing space in front of the cursor came from the user's Space key or a
+     * Rambler strip commit. Gboard's own auto-space after a picked suggestion stays false: Gboard
+     * removes that space itself on punctuation, and trimming it twice replaced the word's last glyph.
+     */
+    private static volatile boolean spacePendingTrim;
 
     private GboardSwiftKeyRuntime() {}
 
@@ -75,18 +81,29 @@ public final class GboardSwiftKeyRuntime {
             if (!isShiftKeyCode(code) && shiftDownDepth > 0) chordUsedDuringShift = true;
             if (cfg.statsEnabled && press && !isShiftKeyCode(code)) recordTypingStats(ims, code, payload);
             boolean nonSensitive = !isSensitiveField(ims.getCurrentInputEditorInfo());
+            char punct = press && !isShiftKeyCode(code) ? extractTrimPunctuation(code, payload) : 0;
+            boolean spacePress = press && shiftDownDepth == 0 && (code == KeyEvent.KEYCODE_SPACE
+                    || (payload instanceof CharSequence cs && cs.length() == 1 && cs.charAt(0) == ' '));
+            if (press && !isShiftKeyCode(code) && spacePress) spacePendingTrim = true;
+            boolean allowSmartTrim = spacePendingTrim;
+            if (press && !isShiftKeyCode(code) && !spacePress) spacePendingTrim = false;
             if (cfg.backspaceUndoEnabled && press && code == KeyEvent.KEYCODE_DEL && shiftDownDepth == 0 && nonSensitive
                     && Boolean.TRUE.equals(callStrip("tryUndoLastSuggestionOnBackspace", new Class<?>[] {Object.class}, ims))) {
                 pendingAutocorrectWord = null; lastShiftPressMs = 0L;
                 if (caseMode != CASE_NONE) setCaseMode(ims, CASE_NONE, caseMode != CASE_UPPER);
                 return true;
             }
-            if (press && nonSensitive) {
-                char punct = extractTrimPunctuation(code, payload);
+            if (press && nonSensitive && (cfg.autoCapIEnabled || cfg.punctTrimEnabled)) {
                 InputConnection ic = punct != 0 ? ims.getCurrentInputConnection() : null;
                 if (ic != null && isNoSelection(ic)) {
                     if (cfg.autoCapIEnabled) tryAutoCapStandaloneI(ic);
-                    if (cfg.punctTrimEnabled && shouldTrimSpaceBeforePunctuation(ic.getTextBeforeCursor(4, 0), punct)) ic.deleteSurroundingText(1, 0);
+                    if (cfg.punctTrimEnabled && punct != 0 && allowSmartTrim
+                            && shouldTrimSpaceBeforePunctuation(ic.getTextBeforeCursor(4, 0), punct)) {
+                        // Finish any composing region (e.g. a just-applied suggestion) before trimming the
+                        // separator, so web/JS editors never fold the trailing space into the word's last glyph.
+                        ic.finishComposingText();
+                        ic.deleteSurroundingText(1, 0);
+                    }
                 }
             }
             if (press && code == KeyEvent.KEYCODE_SPACE && shiftDownDepth == 0 && nonSensitive) {
@@ -138,6 +155,14 @@ public final class GboardSwiftKeyRuntime {
 
     public static void invalidateCache() { cachedConfig = null; }
 
+    /** Gboard committed one of its own suggestions; its tracked auto-space must be trimmed by Gboard. */
+    public static void noteNativeSuggestionAccepted() { spacePendingTrim = false; }
+
+    /** Rambler's strip committed text; allow smart trim when that commit ended with our own trailing space. */
+    public static void noteSuggestionCommitted(boolean trailingSpace) { spacePendingTrim = trailingSpace; }
+
+    public static boolean isSpacePendingTrimForTesting() { return spacePendingTrim; }
+
     public static void onSettingsChanged(Context context) {
         cachedConfig = null;
         pushFeatureEnabledToStrip(context != null && GboardSwiftKeySettings.readEnabled(context) && GboardSwiftKeySettings.readShiftCaseEnabled(context));
@@ -162,12 +187,12 @@ public final class GboardSwiftKeyRuntime {
     }
 
     public static void onKeyboardSessionReset() {
-        GboardSwiftKeyTypingStats.flushPending(); caseMode = CASE_NONE; clearShiftTrackers(true, true); pendingAutocorrectWord = null;
+        GboardSwiftKeyTypingStats.flushPending(); caseMode = CASE_NONE; clearShiftTrackers(true, true); pendingAutocorrectWord = null; spacePendingTrim = false;
     }
 
     public static void resetForTesting() {
         cachedConfig = null; caseMode = CASE_NONE; clearShiftTrackers(true, true);
-        pushingCaseModeToStrip = lastPushedFeatureEnabled = hasPushedFeatureEnabled = false; pendingAutocorrectWord = null;
+        pushingCaseModeToStrip = lastPushedFeatureEnabled = hasPushedFeatureEnabled = false; pendingAutocorrectWord = null; spacePendingTrim = false;
     }
 
     private static void clearShiftTrackers(boolean clearPress, boolean clearChordUp) {

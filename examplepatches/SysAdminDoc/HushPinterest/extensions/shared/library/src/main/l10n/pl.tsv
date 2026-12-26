@@ -44,6 +44,13 @@ Save your switches and list choices to a file, with your muted words and colors.
 Settings exported, but the app holding it blocked the check.	Wyeksportowano ustawienia, ale aplikacja z plikiem zablokowała sprawdzenie.
 The file's app is too slow. Nothing was changed.	Aplikacja z tym plikiem działa zbyt wolno. Nic nie zmieniono.
 The app with the last settings file hasn't answered. Try later.	Aplikacja z ostatnim plikiem ustawień nie odpowiedziała. Spróbuj później.
+# context: A switch's name, on the page with Export settings
+Keep a backup file	Utrzymuj plik kopii zapasowej
+Pick a file once, and HushPinterest saves your settings to it again a few seconds after you change one. It holds what Export settings saves, so you can import it after a reinstall. If the file can't be written, this turns itself off and tells you.	Wybierz plik raz, a HushPinterest zapisze w nim ustawienia ponownie kilka sekund po każdej zmianie. Zawiera to samo, co zapisuje „Eksportuj ustawienia”, więc możesz go zaimportować po ponownej instalacji. Jeśli pliku nie da się zapisać, opcja sama się wyłączy i da ci znać.
+Backup file saved. It updates when you change a setting.	Zapisano plik kopii zapasowej. Aktualizuje się po każdej zmianie.
+# context: A message shown once, when a switch has turned itself off. It names that switch
+Couldn't update the backup file, so Keep a backup file is off.	Nie udało się zapisać. „Utrzymuj plik kopii zapasowej” jest wyłączone.
+That app can't keep a backup file. Pick a place on this phone.	Ta aplikacja nie może przechowywać kopii. Wybierz miejsce w telefonie.
 The file's app is too slow. Check the file before you use it.	Aplikacja z plikiem działa zbyt wolno. Sprawdź plik, zanim go użyjesz.
 Delete %1$s from %2$s, then tap Resume again.	Usuń %1$s z folderu %2$s i ponownie kliknij „Wznów”.
 Settings file saved but reads back wrong. Save it as a new file.	Plik zapisano, ale jego odczyt daje inne dane. Zapisz go jako nowy plik.
@@ -195,7 +202,7 @@ Interface	Interfejs
 Hide shopping and product pins	Ukrywaj Piny zakupowe i produktowe
 # context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
 Hide Paid link pins	Ukrywaj Piny z oznaczeniem „Płatny link”
-Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Ukrywa Piny produktów, relacje zakupowe, cudze tablice ze sklepami i „Kupuj w tym stylu” pod Pinami. Twoje własne tablice i przycisk „Odwiedź” na Pinie zostają.
+Hides product pins, shopping stories, other people's shop boards, Shop the look under pins and a Deal Board tab on Home. Your own boards and a pin's Visit button stay.	Ukrywa Piny produktów, relacje zakupowe, cudze tablice ze sklepami, „Kupuj w tym stylu” pod Pinami i kartę z tablicą okazji na stronie głównej. Twoje własne tablice i przycisk „Odwiedź” na Pinie zostają.
 # context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
 Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	Usuwa Piny z oznaczeniem „Płatny link”, których linki przynoszą twórcy pieniądze, z Aktualności, wyszukiwania, podobnych Pinów i cudzych tablic. Twoje własne Piny zostają.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
@@ -223,6 +230,8 @@ Pinterest's original signature is added to the app	Oryginalny podpis Pinteresta 
 GmsCore support	Obsługa GmsCore
 Google sign-in and push notifications go through microG-RE instead of Google Play services, so microG-RE has to stay installed. Set when patching. Patch again without it to go back.	Logowanie przez Google i powiadomienia push działają przez microG-RE zamiast Usług Google Play, więc aplikacja microG-RE musi pozostać zainstalowana. Ustawiane podczas łatania. Aby wrócić do poprzedniego stanu, załataj aplikację ponownie bez tej łatki.
 Google sign-in and push notifications go through microG-RE	Logowanie przez Google i powiadomienia push działają przez microG-RE
+# context: Both are version names, MicroG 7 and MicroG 8. GmsCore support is a patch name and stays in English
+This build uses %1$s, but this phone only has %2$s, so Google sign-in and push notifications don't work. Install %1$s, or patch again and pick %2$s in GmsCore support's options.	Ta wersja używa %1$s, ale na tym telefonie jest tylko %2$s, więc logowanie przez Google i powiadomienia push nie działają. Zainstaluj %1$s albo załataj aplikację ponownie i wybierz %2$s w opcjach GmsCore support.
 Change package name	Zmień nazwę pakietu
 This copy runs as %1$s, so it installs beside Pinterest with its own sign-in. Set when patching.	Ta kopia działa jako %1$s, więc instaluje się obok Pinteresta i ma osobne logowanie. Ustawiane podczas łatania.
 This copy has its own package name, so it installs beside Pinterest	Ta kopia ma własną nazwę pakietu, więc instaluje się obok Pinteresta
@@ -299,6 +308,9 @@ Turns off the soft tap you hear when you tap Save on a pin or pick a board to sa
 Custom splash logo	Własne logo na ekranie startowym
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Na ekranie widocznym podczas uruchamiania Pinteresta pokazuje logo wybrane przy łataniu zamiast logo Pinteresta. Android 13 i nowsze. Pojawi się od następnego uruchomienia.
 Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Na ekranie widocznym podczas uruchamiania Pinteresta pokazuje logo wybrane przez Ciebie przy łataniu. Jest częścią tej wersji, więc może się pojawiać także po wyłączeniu tej opcji. Aby przywrócić logo Pinteresta, załataj aplikację ponownie bez wybierania logo.
+# context: Interface switch right under Custom splash logo. Around Christmas Pinterest plays a full-screen holiday animation as it opens. "Home" is Pinterest's Home tab.
+Hide holiday animation	Ukrywaj animację świąteczną
+Skips the seasonal animation Pinterest plays when it opens, so the app goes straight to Home. Pinterest's own logo stays. The change shows the next time Pinterest starts.	Pomija sezonową animację, którą Pinterest odtwarza przy otwieraniu, więc aplikacja od razu przechodzi do strony głównej. Logo Pinteresta zostaje. Zmiana będzie widoczna przy następnym uruchomieniu Pinteresta.
 Disable update nag	Wyłącz ponaglenia o aktualizacji
 Download pin	Pobierz Pina
 Share pin	Udostępnij Pina
@@ -488,16 +500,47 @@ New downloads wait for an unmetered network, usually home Wi-Fi. Metered Wi-Fi a
 No downloads while roaming	Nie pobieraj w roamingu
 New downloads avoid roaming data. They wait for Wi-Fi or your home mobile network. Queued downloads keep their original rule.	Nowe pobierania nie używają danych w roamingu. Czekają na Wi-Fi lub domową sieć komórkową. Pobierania w kolejce zachowują swoją pierwotną regułę.
 Only the 32 most recent downloads and selection results are listed. Saved files are kept.	Widać tylko 32 ostatnie pobierania i wyniki wyboru. Zapisane pliki zostają.
+# context: The choice Download pin opens on a pin that has several pictures or videos to swipe through: save the one on screen (This picture, or This video when it's a video), or every one of them. %d is how many there are, always 2 or more.
+This picture	Ten obraz
+This video	Ten film
+All of them (%d)	Wszystkie (%d)
 # context: Download board, a row in a board's own menu and its switch on the Pin actions page.
+# context: A small dialog counts the pins while the rest of the board loads, and Stop loading ends that early.
+# context: In the line about Pinterest's list, %1$d is the pins it gave and %2$d the pins it says the board has.
 Download board	Pobierz tablicę
-Downloads up to 500 loaded pins, skipping those in Download history. Needs Download pins on. Scroll the board to load more.	Pobiera do 500 załadowanych Pinów, pomijając te, które są już w historii pobierania. Wymaga włączenia „Pobieraj Piny”. Przewiń tablicę, aby załadować więcej.
+Loads the whole board, then downloads up to 5,000 pins, skipping those in Download history. Needs Download pins on.	Ładuje całą tablicę, a potem pobiera do 5000 Pinów, pomijając te z historii pobierania. Wymaga włączenia „Pobieraj Piny”.
 Skipped because they're already in Download history: %d	Pominięte, bo są już w historii pobierania: %d
-Only the pins Pinterest has loaded for this board so far are included, up to %d. To include more, scroll further down the board first.	Obejmuje tylko te Piny z tej tablicy, które Pinterest już załadował, maksymalnie %d. Aby objąć więcej, najpierw przewiń tablicę dalej.
-This board's pins haven't loaded yet. Scroll it and try again.	Piny z tej tablicy jeszcze się nie załadowały. Przewiń ją i spróbuj ponownie.
+Loading the rest of this board. One pin loaded so far.	Ładowanie reszty tej tablicy. Załadowano dotąd jeden Pin.
+Loading the rest of this board. %1$d pins loaded so far.	Ładowanie reszty tej tablicy. Załadowano dotąd %1$d Pina.
+Loading the rest of this board. %1$d pins loaded so far.|few	Ładowanie reszty tej tablicy. Załadowano dotąd %1$d Piny.
+Loading the rest of this board. %1$d pins loaded so far.|many	Ładowanie reszty tej tablicy. Załadowano dotąd %1$d Pinów.
+Stop loading	Zatrzymaj ładowanie
+The one pin Pinterest lists for this board is included.	Obejmuje jedyny Pin, który Pinterest pokazuje na tej tablicy.
+All %1$d pins Pinterest lists for this board are included.	Obejmuje %1$d Pina z tej tablicy, czyli wszystkie, które pokazuje Pinterest.
+All %1$d pins Pinterest lists for this board are included.|few	Obejmuje wszystkie %1$d Piny, które Pinterest pokazuje na tej tablicy.
+All %1$d pins Pinterest lists for this board are included.|many	Obejmuje wszystkie %1$d Pinów, które Pinterest pokazuje na tej tablicy.
+Pinterest's list for this board ended at %1$d of its %2$d pins. If the board has sections, open each one first to include its pins.	Lista tej tablicy na Pintereście skończyła się na %1$d z %2$d Pinów. Jeśli tablica ma sekcje, najpierw otwórz każdą z nich, aby objąć jej Piny.
+Only the first %d pins loaded for this board are included, the most one download takes.	Obejmuje tylko pierwsze %d Pinów załadowanych z tej tablicy, czyli najwięcej, ile mieści jedno pobieranie.
+The whole board didn't load, so only the pins loaded so far are included.	Tablica nie załadowała się w całości, więc obejmuje to tylko dotąd załadowane Piny.
+No pins loaded from this board. Open it again and try once more.	Nie załadowano Pinów z tej tablicy. Otwórz ją ponownie i spróbuj jeszcze raz.
 Every pin loaded from this board is already in Download history.	Wszystkie załadowane Piny z tej tablicy są już w historii pobierania.
 Couldn't start the board download. Try again from its menu.	Nie udało się rozpocząć pobierania tablicy. Spróbuj ponownie z jej menu.
 board menus	menu tablic
 loaded board pins	załadowane Piny z tablicy
+# context: Board folders, a switch under Download board on the Pin actions page. With it on, a board's pins go into a folder named after the board, inside the folder downloads go to. The last line is on the progress dialog of a board download, and %s is that folder, such as Download/Recipes.
+Board folders	Foldery tablic
+Puts each board's pins in a folder with the board's name, inside your download folder. Needs Download board on.	Umieszcza Piny z każdej tablicy w folderze o nazwie tej tablicy, w Twoim folderze pobierania. Wymaga włączenia „Pobierz tablicę”.
+The files go to %s.	Pliki trafiają do %s.
+# context: Shuffle boards, a switch under Download board on the Pin actions page, and the row it adds to a board's own menu. The row reads Shuffle, and then Original order once the pins are shuffled. The four sentences after them are short messages shown after the row is tapped. The last line names the row in a list of what this build covers.
+Shuffle boards	Tasuj tablice
+Adds Shuffle to a board's menu to mix up the pins loaded so far. The same row then reads Original order and puts them back. Nothing changes on Pinterest.	Dodaje Tasuj do menu tablicy, by wymieszać Piny załadowane do tej pory. Ten sam wiersz nazywa się potem Pierwotna kolejność i przywraca ich układ. Na Pintereście nic się nie zmienia.
+Shuffle	Tasuj
+Original order	Pierwotna kolejność
+Shuffled the pins loaded so far.	Wymieszano Piny załadowane do tej pory.
+The pins are back in the board's order.	Piny wróciły do kolejności tablicy.
+This board is still loading. Try again in a moment.	Ta tablica wciąż się ładuje. Spróbuj za chwilę.
+This board has no pins to shuffle yet.	Ta tablica nie ma jeszcze Pinów do wymieszania.
+Shuffle in board menus	Tasowanie w menu tablic
 # context: Long-press download, a button added to the round menu a held pin opens, and its switch on the Pin actions page.
 Long-press download	Pobieranie po przytrzymaniu
 Adds Download to a grid pin's long-press menu. Slide onto it and release. Needs Download pins on.	Dodaje „Pobierz” do menu po przytrzymaniu Pina w siatce. Przesuń na ten przycisk i puść. Wymaga włączenia „Pobieraj Piny”.
@@ -562,6 +605,9 @@ Refine your recommendations	Uściślij swoje rekomendacje
 AI content	Treści AI
 Autoplay videos on cellular data	Autoodtwarzanie filmów w transmisji komórkowej
 Turned off, videos don't start on their own on cellular data. Pinterest may still load some of a video ahead of time.	Po wyłączeniu filmy nie uruchamiają się same w transmisji komórkowej. Pinterest nadal może ładować z wyprzedzeniem część filmu.
+# context: Pinterest's own name for this setting (settings_social_permissions_autoplay_wifi_title), next to the cellular one
+Autoplay videos on Wi-Fi	Automatyczne odtwarzanie filmów podczas korzystania z sieci Wi-Fi
+Turned off, videos don't start on their own on Wi-Fi. Pinterest may still load some of a video ahead of time.	Po wyłączeniu filmy nie uruchamiają się same w sieci Wi-Fi. Pinterest nadal może ładować z wyprzedzeniem część filmu.
 Social permissions	Uprawnienia społecznościowe
 In Pinterest: %1$s	W Pintereście: %1$s
 Pick a download folder	Wybierz folder pobierania
@@ -598,7 +644,7 @@ Bookmarks file (HTML)	Plik zakładek (HTML)
 Imports into browsers and bookmark apps.	Można go zaimportować do przeglądarek i aplikacji z zakładkami.
 JSON file	Plik JSON
 Keeps every detail, for other tools.	Zachowuje wszystkie szczegóły, dla innych narzędzi.
-This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, of the kind chosen. Pins further down the board aren't in it.	Ta lista zawiera tylko Piny wybranego typu, które Pinterest załadował dla tablicy w chwili zapisu, maksymalnie %d. Nie ma na niej Pinów położonych niżej na tablicy.
+This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. Pins that hadn't, such as those in a section that wasn't opened, aren't in it.	Ta lista zawiera Piny wybranego typu, które były załadowane dla tablicy w chwili zapisu, maksymalnie %d. Nie ma na niej Pinów, które się nie załadowały, na przykład z nieotwartej sekcji.
 This list has only the pins chosen from those on screen when it was saved.	Ta lista zawiera tylko Piny wybrane spośród tych, które były na ekranie w chwili zapisu.
 A source link is "missing" when the pin had none, and "omitted" when it couldn't be kept exactly as given, such as a link with tracking details or one to a private network.	Link do źródła ma wartość "missing", gdy Pin go nie miał, a "omitted", gdy nie można go było zachować dokładnie w podanej postaci, na przykład link z danymi śledzenia lub prowadzący do sieci prywatnej.
 HushPinterest closed with the picker open. Pick and save again.	HushPinterest zamknął się przy otwartym selektorze. Wybierz i zapisz ponownie.
@@ -718,12 +764,14 @@ Hiding pins that mention %1$d word or phrase. Tap to change the list.	Ukrywa Pin
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	Ukrywa Piny, które zawierają coś z %1$d słowa lub frazy. Kliknij, aby zmienić listę.
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.|few	Ukrywa Piny, które zawierają którekolwiek z %1$d słów lub fraz. Kliknij, aby zmienić listę.
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.|many	Ukrywa Piny, które zawierają którekolwiek z %1$d słów lub fraz. Kliknij, aby zmienić listę.
-# context: example shown in the empty Muted words box: two everyday words or phrases in this language, separated by a comma
-cake, wedding dress	ciasto, suknia ślubna
+# context: example shown in the empty Muted words box: two everyday words or phrases in this language and a website, separated by commas. Keep example.com
+cake, wedding dress, example.com	ciasto, suknia ślubna, example.com
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Wpisz każde słowo lub frazę w osobnym wierszu albo po przecinku. Maksymalnie %1$d, każde do %2$d znaków. Wielkość liter nie ma znaczenia i liczą się tylko całe słowa.
 # context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
 Add @username to hide the pins that account saves or makes too.	Dodaj @nazwaużytkownika, aby ukryć też Piny, które to konto zapisuje lub tworzy.
+# context: the last sentence in the Muted words dialog, after the @username one. A website is typed as its address, like example.com, which stays as it is; "it" is that website
+Add a website, like example.com, to hide the pins that link to it too.	Dodaj stronę, na przykład example.com, aby ukryć też Piny, które do niej prowadzą.
 # context: button in the Muted words box that saves the list
 Save	Zapisz
 # context: button in the Muted words box that empties the list at once
@@ -804,7 +852,13 @@ Full screen	Pełny ekran
 Pinterest's own height	Wysokość ustalona przez Pinterest
 Save right away	Zapisuj od razu
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Gdy zapisujesz z otwartego Pina, Pinterest po kliknięciu tablicy czeka chwilę z zapisem. Po włączeniu Pin zapisuje się od razu, a panel się zamyka. O nieudanym zapisie nadal się dowiesz.
-Install microG-RE to use Google sign-in.	Aby logować się przez Google, zainstaluj microG-RE.
+# context: a switch under Save right away. Pinterest has a search field in its Save to sheet, the list of your boards, and shows it only to some accounts; the switch turns it on.
+Board search box	Pole wyszukiwania tablic
+Adds Pinterest's own search box to the Save to sheet, so you can find a board by typing its name. Pinterest shows it once you have more than 10 boards. The change shows the next time you save a pin.	Dodaje do panelu „Zapisz w” pole wyszukiwania Pinteresta, dzięki któremu znajdziesz tablicę po nazwie. Pinterest pokazuje je, gdy masz ponad 10 tablic. Zmianę zobaczysz, gdy następnym razem zapiszesz Pina.
+# context: %s is a version name, MicroG 7 or MicroG 8, and stays as it is
+Install %s to use Google sign-in.	Aby logować się przez Google, zainstaluj %s.
+# context: Both are version names, MicroG 7 and MicroG 8. The phone has the second one only
+Install %1$s. This build can't use %2$s.	Zainstaluj %1$s. Ta wersja nie może używać %2$s.
 Turn on microG-RE to use Google sign-in.	Aby logować się przez Google, włącz microG-RE.
 microG-RE didn't answer. Open it, then try again.	microG-RE nie odpowiada. Otwórz tę aplikację i spróbuj ponownie.
 This build sends Google sign-in to microG-RE. Add your Google account in microG-RE first. If your phone limits background apps, let microG-RE start on its own.	Ta kompilacja kieruje logowanie przez Google do microG-RE. Najpierw dodaj konto Google w microG-RE. Jeśli telefon ogranicza aplikacje w tle, zezwól microG-RE na samodzielne uruchamianie.
@@ -819,6 +873,9 @@ Save and download	Zapisywanie i pobieranie
 # context: an Interface switch that removes Pinterest's AI Assistant from the search page, boards and pins; "Assistant" is that feature's name
 Hide Assistant	Ukrywaj Asystenta
 Takes Pinterest's AI Assistant out of search, boards and pins. Search works as usual. The change shows the next time the screen updates.	Usuwa Asystenta AI Pinteresta z wyszukiwania, tablic i Pinów. Wyszukiwanie działa jak zwykle. Zmianę zobaczysz po następnym odświeżeniu ekranu.
+# context: a switch under Hide Assistant. On some pins Pinterest shows a box labeled "AI TIP" with a sentence or two its AI wrote; the switch leaves that box out.
+Hide AI tips on pins	Ukryj wskazówki AI na Pinach
+Leaves out the box marked AI tip that Pinterest's AI writes on some pins you open. Only some accounts get it. The change shows on the next pin you open.	Usuwa ramkę z napisem „Wskazówka AI”, którą AI Pinteresta dodaje na niektórych otwieranych Pinach. Widzą ją tylko niektóre konta. Zmianę widać przy następnym otwartym Pinie.
 # context: a Feed switch from the Filter feed patch. It takes pins the person has already saved to a board out of their home feed only; boards still show them, and the switch under it covers search. The title is also the name of that part of the patch in the build report.
 Hide pins you've already saved	Ukrywaj już zapisane Piny
 Takes pins you've saved out of your home feed. Your boards still show them.	Usuwa zapisane przez Ciebie Piny z Aktualności. Na Twoich tablicach nadal je widać.
@@ -891,6 +948,7 @@ Leaves the Updates section out of your Inbox, and Pinterest doesn't load it. You
 saved pins in search	zapisane Piny w wyszukiwaniu
 saved pins in More to explore	zapisane Piny w „Więcej do odkrycia”
 Shop the look under pins	„Kupuj w tym stylu” pod Pinami
+the Deal Board tab on Home	karta z tablicą okazji na stronie głównej
 Back leaves Home right away	„Wstecz” od razu opuszcza stronę główną
 When you've scrolled down Home, Back leaves Pinterest instead of jumping to the top and loading new pins first.	Gdy strona główna jest przewinięta w dół, „Wstecz” wychodzi z Pinteresta, zamiast najpierw wracać na górę i ładować nowe Piny.
 Hide download toasts	Ukrywaj komunikaty o pobieraniu
@@ -899,6 +957,9 @@ Black toasts	Czarne komunikaty
 In dark mode, paints the messages Pinterest pops up, such as the one after you save or download a pin, pure black. Light mode stays as it is. The change shows on the next message.	W trybie ciemnym komunikaty wyświetlane przez Pinterest, na przykład po zapisaniu lub pobraniu Pina, stają się całkiem czarne. Tryb jasny się nie zmienia. Zmianę zobaczysz w następnym komunikacie.
 Hide Home tabs	Ukrywaj karty na stronie głównej
 Takes the row of tabs, All and your board names, off the top of Home. The change shows the next time Home updates.	Usuwa z góry strony głównej rząd kart, czyli „Wszystko” i nazwy Twoich tablic. Zmianę zobaczysz po następnym odświeżeniu strony głównej.
+# context: a switch on the Interface page, before Second Search tap opens the keyboard. Pinterest is trying a layout on some accounts with the search bar at the bottom of the screen and fewer buttons in the bottom bar; the switch goes back to the usual layout.
+Search bar at the top	Pasek wyszukiwania u góry
+Some accounts have the search bar at the bottom of the screen, where the keyboard can cover it. This puts it back at the top and brings back the usual bottom bar. Restart Pinterest to see the change.	Na niektórych kontach pasek wyszukiwania jest na dole ekranu, gdzie może go zasłonić klawiatura. Ta opcja przenosi go z powrotem na górę i przywraca zwykły dolny pasek. Uruchom ponownie Pinterest, aby zobaczyć zmianę.
 Blank Search page	Pusta strona wyszukiwania
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Zostawia na stronie wyszukiwania tylko pasek wyszukiwania, bez niczego pod nim. Wyszukiwanie działa jak zwykle. Zmianę zobaczysz po następnym odświeżeniu strony.
 Second Search tap opens the keyboard	Drugie kliknięcie „Szukaj” otwiera klawiaturę
@@ -946,7 +1007,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Ukrywaj tytuł i opis Pina
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Usuwa tytuł i opis pod otwartym Pinem. Pasek polubień i komentarzy zostaje, podobnie jak data publikacji i rozmiar obrazu, gdy są włączone. Zmianę zobaczysz w następnym otwartym Pinie.
 Show image size	Pokazuj rozmiar obrazu
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Pokazuje rozmiar obrazu pod nim, gdy otworzysz Pina, obok daty publikacji, jeśli jest włączona. W następnym wierszu wybierz, co ma być widoczne. Odczytuje największą kopię, jaką Pinterest wysyła aplikacji, a ta może być mniejsza niż przesłany oryginał, chyba że wybierzesz oryginał zapisywany przy pobieraniu. Dla filmów nic nie pokazuje. Zmianę zobaczysz w następnym otwartym Pinie.
+Shows a picture's size and file type under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Pokazuje pod obrazem jego rozmiar i typ pliku, gdy otworzysz Pina, obok daty publikacji, jeśli jest włączona. W następnym wierszu wybierz, co ma być widoczne. Odczytuje największą kopię, jaką Pinterest wysyła aplikacji, a ta może być mniejsza niż przesłany oryginał, chyba że wybierzesz oryginał zapisywany przy pobieraniu. Dla filmów nic nie pokazuje. Zmianę zobaczysz w następnym otwartym Pinie.
 Hide blue highlight ring	Ukrywaj niebieską obwódkę wyróżnienia
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Pinterest nie rysuje już grubej niebieskiej obwódki wokół przycisków, na przykład „Zapisz”, aby zwrócić uwagę na jakąś funkcję.
@@ -1195,6 +1256,17 @@ Pinterest doesn't allow changed versions of its app. So far we haven't seen any 
 Got it	Rozumiem
 # context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
 Pinterest can see this.	Pinterest to widzi.
+# context: a switch on the Privacy page under Hide advertising ID, shown from Android 13. Android's recent apps screen (the overview of open apps) shows a picture of each app's last screen; the switch leaves Pinterest's out
+Hide recent apps preview	Ukryj podgląd w ostatnich aplikacjach
+Keeps Pinterest's picture off Android's recent apps screen, so the boards and searches you had open don't show there. Screenshots still work. The change shows the next time you leave Pinterest.	Nie pokazuje obrazu Pinteresta na ekranie ostatnich aplikacji Androida, więc otwarte tablice i wyszukiwania nie są tam widoczne. Zrzuty ekranu dalej działają. Zmianę zobaczysz, gdy następnym razem wyjdziesz z Pinteresta.
+# context: a button in the Switches Pinterest can see list, shown once a change there waits for Pinterest to restart; it restarts Pinterest
+Restart Pinterest	Uruchom ponownie Pinterest
+# context: a button in the Switches Pinterest can see list that turns off every switch in it that's on, with Undo after
+Turn them all off	Wyłącz wszystkie
+The switches Pinterest can see are off.	Przełączniki, które Pinterest widzi, są wyłączone.
+# context: a row at the end of the Privacy page and the title of the list it opens: every switch marked with the red ! (the ones that change what the app tells Pinterest), each ticked while it's on
+Switches Pinterest can see	Przełączniki, które Pinterest widzi
+Every switch with the red ! in one list, ticked while it's on. Turn them off here one at a time or all at once.	Wszystkie przełączniki z czerwonym ! na jednej liście, zaznaczone, gdy są włączone. Wyłącz je tutaj pojedynczo albo wszystkie naraz.
 # context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Pokaż wszystkie ustawienia jako listę
 # context: the button under search while that list shows, back to the category cards
@@ -1234,14 +1306,17 @@ Tap to apply changes	Kliknij, aby zastosować zmiany
 Picture: %1$s, %2$s, then %3$s	Obraz: %1$s, %2$s, a potem %3$s
 # context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
 Your color	Twój kolor
-# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+# context: a switch and a choice on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
 Hide See more and See less in the long-press menu	Ukrywaj „Zobacz więcej” i „Zobacz mniej” w menu po przytrzymaniu
 Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Usuwa serce i przekreślone oko z menu po przytrzymaniu Pina w siatce.
-Long-press menu as a list	Menu po przytrzymaniu jako lista
-Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Przytrzymanie Pina w siatce otwiera listę przycisków z nazwami zamiast okrągłego menu Pinteresta. „Nie zamykaj menu po przytrzymaniu” działa tylko z okrągłym.
+Long-press menu	Menu po przytrzymaniu
+%s. Picks which menu opens when you long-press a grid pin, Pinterest's round one or its list of named buttons. Keep the long-press menu open works only on the round one.	%s. Określa, które menu otwiera się po przytrzymaniu Pina w siatce: okrągłe menu Pinteresta czy lista przycisków z nazwami. „Nie zamykaj menu po przytrzymaniu” działa tylko z okrągłym.
+# context: the other two choices of the Long-press menu row (#69), beside "Pinterest's choice". Round menu is Pinterest's circle of icon buttons around your finger; List of buttons is its other menu, a column of buttons with names. The picked one also starts the row's description, before a period.
+Round menu	Okrągłe menu
+List of buttons	Lista przycisków
 # context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
 hiding See more and See less in the long-press menu	ukrywanie „Zobacz więcej” i „Zobacz mniej” w menu po przytrzymaniu
-the long-press menu as a list	menu po przytrzymaniu w postaci listy
+the long-press menu choice	wybór menu po przytrzymaniu
 # context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
 %1$d choice will change.	Zmieni się %1$d wybór.
 # context: the same for any other number

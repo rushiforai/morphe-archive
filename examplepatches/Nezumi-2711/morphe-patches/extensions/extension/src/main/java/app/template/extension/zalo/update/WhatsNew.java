@@ -6,6 +6,7 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.template.extension.zalo.translate.TranslateTour;
 import app.template.extension.zalo.vault.VaultTour;
 
 /**
@@ -87,6 +88,12 @@ final class WhatsNew {
     }
 
     static {
+        add(new Entry("translate_with_google", "translate", "translate_with_google", TranslateTour::new,
+            "Dịch tin nhắn", "Message translation",
+            "Dịch tin nhắn ngay trong chat bằng Google, sang 22 ngôn ngữ. Tin được dịch sẽ gửi tới Google.",
+            "Translate messages right in the chat with Google, into 22 languages. Translated messages are sent to Google.",
+            "Bấm để đổi giữa bản dịch và tin gốc, hoặc bật tự động dịch cho từng chat.",
+            "Tap to switch between the translation and the original, or translate a chat automatically."));
         add(new Entry("backup_vault", "storage", "vault_status", VaultTour::new,
             "Kho sao lưu", "Backup vault",
             "Xem Chat File Keeper đã lưu gì trên S3, mở lại hoặc dọn bớt tệp ngay trong Zalo.",

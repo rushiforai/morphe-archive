@@ -67,3 +67,19 @@ object PlusManagerInitFingerprint : Fingerprint(
         "plus-manager"
     )
 )
+
+/**
+ * Matches the app-update lambda inside PeriodicUpdateJobFactory (LJ0/a$b$a; in mobile 4.17.0,
+ * LD0/a$b$a; in TV 4.16.2).
+ *
+ * This lambda calls updateManager.c("application", callback) to trigger the app update check.
+ * Patching its invoke method to return immediately disables app-update checking while leaving
+ * filter, DNS, extension, safebrowsing and CrLite updates untouched.
+ */
+object AppUpdateCheckFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("onComplete", "application"),
+    custom = { _, classDef ->
+        classDef.interfaces.any { it == "Lkotlin/jvm/functions/Function1;" }
+    }
+)

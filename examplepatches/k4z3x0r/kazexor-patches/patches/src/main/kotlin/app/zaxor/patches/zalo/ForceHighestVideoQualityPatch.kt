@@ -18,6 +18,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -47,9 +49,8 @@ private object VideoCompressParseFingerprint : Fingerprint(
 )
 
 internal val forceHighestVideoQualityPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -79,14 +80,41 @@ internal val forceHighestVideoQualityPatch = patch {
                 ref.parameterTypes.isEmpty() &&
                 ref.returnType == "V"
         }
-        val applyIndex = zeroArgSelfCalls.singleOrNull { i ->
-            ((parseInstructions[i] as ReferenceInstruction).reference as MethodReference).name == "c"
-        } ?: zeroArgSelfCalls.single()
+        val applyIndex = zeroArgSelfCalls.single()
+        check(parseInstructions[applyIndex + 1].opcode == Opcode.RETURN_VOID)
         val selfReg = when (val ins = parseInstructions[applyIndex]) {
             is FiveRegisterInstruction -> ins.registerC
             is RegisterRangeInstruction -> ins.startRegister
             else -> error("Unexpected invoke form at VideoNativeCompressConfig parse clamp site")
         }
+        val jsonRegister = parseMethod.implementation!!.registerCount - 1
+        check(selfReg == jsonRegister - 1)
+        val fields = listOf("resolution", "bitrate", "bitrateBlend", "frameRate", "profile", "preset").map { key ->
+            val read = (1 until applyIndex - 2).single { index ->
+                val invoke = parseInstructions[index] as? FiveRegisterInstruction ?: return@single false
+                val ref = (invoke as? ReferenceInstruction)?.reference as? MethodReference ?: return@single false
+                if (invoke.opcode != Opcode.INVOKE_STATIC || invoke.registerCount != 3 ||
+                    invoke.registerE != jsonRegister || ref.definingClass != VIDEO_COMPRESS_CONFIG ||
+                    ref.parameterTypes.map(CharSequence::toString) !=
+                        listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lorg/json/JSONObject;") ||
+                    ref.returnType != "Ljava/lang/String;"
+                ) return@single false
+                val keyLoad = parseInstructions.subList(maxOf(0, index - 2), index).lastOrNull {
+                    (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                        (it as OneRegisterInstruction).registerA == invoke.registerC
+                } as? ReferenceInstruction
+                (keyLoad?.reference as? StringReference)?.string == key
+            }
+            val result = parseInstructions[read + 1] as OneRegisterInstruction
+            val store = parseInstructions[read + 2] as TwoRegisterInstruction
+            val field = (store as ReferenceInstruction).reference as FieldReference
+            check(result.opcode == Opcode.MOVE_RESULT_OBJECT && store.opcode == Opcode.IPUT_OBJECT &&
+                store.registerA == result.registerA && store.registerB == selfReg &&
+                field.definingClass == VIDEO_COMPRESS_CONFIG && field.type == "Ljava/lang/String;")
+            field.name
+        }
+        check(fields.distinct().size == fields.size)
+        bakeStringStub(ZAXOR_EXTRAS, "bakedVideoConfigFields", fields.joinToString(","))
         parseMethod.addInstructions(
             applyIndex + 1,
             "invoke-static/range {v$selfReg .. v$selfReg}, $ZAXOR_EXTRAS->applyHighVideoQuality(Ljava/lang/Object;)V",

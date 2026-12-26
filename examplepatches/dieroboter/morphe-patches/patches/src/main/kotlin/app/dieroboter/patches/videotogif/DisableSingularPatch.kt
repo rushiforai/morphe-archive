@@ -1,6 +1,7 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
@@ -23,7 +24,15 @@ val disableSingularPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
-        SingularInitFingerprint.method.addInstructions(
+        val singularInit = SingularInitFingerprint.method
+        // The prepended block writes v0; it must exist.
+        if ((singularInit.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "SingularInitFingerprint anchor failed: ${singularInit.definingClass}->${singularInit.name} " +
+                    "has no registers for the v0 write"
+            )
+        }
+        singularInit.addInstructions(
             0,
             """
                 sget-object v0, Lec/B;->a:Lec/B;

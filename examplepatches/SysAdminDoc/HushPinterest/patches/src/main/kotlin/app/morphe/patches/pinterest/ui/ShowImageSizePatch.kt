@@ -21,8 +21,8 @@ internal const val IMAGE_SIZE_HOOK = "$EXTENSION_PACKAGE/ui/PostedDate;->showSiz
 @Suppress("unused")
 val showImageSizePatch = patch(
     name = "Show image size",
-    description = "Shows a picture's width and height, its file size or both under it when you open a pin, beside the " +
-        "posted date when that's on. Those are for the largest copy Pinterest sends the app, marked Original when " +
+    description = "Shows a picture's width and height, its file size or both under it when you open a pin, with its " +
+        "file type, beside the posted date when that's on. Those are for the largest copy Pinterest sends the app, marked Original when " +
         "that's the original upload. Pick the original a download saves instead and it reads the start of that file, " +
         "the original when Pinterest's media host has it. A file size takes one HEAD request to Pinterest's media " +
         "host per pin, and the original a few HEAD requests and one partial download. Videos show nothing. Starts " +

@@ -19,6 +19,7 @@ import java.util.Set;
 import app.noam.extension.chesscom.Features;
 import app.noam.extension.chesscom.Utils;
 import app.noam.extension.chesscom.stockfish.FishnetSearch;
+import kotlin.jvm.functions.Function2;
 
 /** Game Review, run locally with Stockfish instead of chess.com's quota-limited server review. */
 public final class GameReview {
@@ -161,6 +162,26 @@ public final class GameReview {
     }
 
     /**
+     * The color of the board badge's circle, a composable (composer, changed) that gives a Compose color:
+     * Lichess's where Lichess marks the move, made the way chess.com's own is.
+     */
+    public static Function2<Object, Object, Object> badgeColor(Function2<Object, Object, Object> own, Object classification) {
+        int color = lichessColor(classification);
+        Context context = Utils.context();
+        if (color == 0 || context == null) return own;
+        long value = ((long) context.getColor(color) & 0xFFFFFFFFL) << 32;
+        return (composer, changed) -> {
+            Object original = own.invoke(composer, changed);
+            try {
+                return original.getClass().getConstructor(long.class).newInstance(value);
+            } catch (ReflectiveOperationException e) {
+                Utils.logError("Lichess badge color failed", e);
+                return original;
+            }
+        };
+    }
+
+    /**
      * In a Lichess-style review: "inaccuracy", "mistake" or "blunder", or "" for a move Lichess does not
      * mark. Null for Book, Best, Miss, Good and (from Local Stockfish) Excellent, which keep chess.com's
      * marks, and anywhere else.
@@ -177,7 +198,7 @@ public final class GameReview {
         return shows(classification) ? name.toLowerCase(Locale.ROOT) : "";
     }
 
-    // How "Analyze with Lichess" works, picked on the welcome screens: Lichess's servers analyse
+    // How "Analyze with Lichess" works, picked on the welcome screens: Lichess's servers analyze
     // the game for the user's Lichess account, or the game opens on Lichess's analysis board without one.
 
     public static final String LICHESS_SERVERS = "servers";
@@ -271,6 +292,7 @@ public final class GameReview {
         String name = activity.getClass().getName();
         if (ONLINE_GAME_ACTIVITIES.contains(name)) return true;
         return name.startsWith("com.chess.realchess.")
+            || name.startsWith("com.chess.features.gameplayv6.")
             || name.startsWith("com.chess.features.daily.")
             || name.startsWith("com.chess.waitgame.")
             || name.startsWith("com.chess.chesstv.")

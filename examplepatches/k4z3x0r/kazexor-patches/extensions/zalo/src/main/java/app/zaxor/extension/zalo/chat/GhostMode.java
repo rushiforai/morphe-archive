@@ -36,7 +36,7 @@ public final class GhostMode {
         false,
         false,
         false,
-        true,
+        false,
         false
     };
 

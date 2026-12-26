@@ -512,6 +512,10 @@ public class LocketRuntimeModulesTest {
         LocketQuickSnap.dispatchSendForTest();
         assertEquals(0, reactorCalls.get());
 
+        // Fast photo capture (field g) is a camera flag, not an open review
+        LocketQuickSnap.onCameraState(new FakeGl2(false, false, true));
+        assertEquals(0, scheduleCount.get());
+
         // Open review -> schedules auto-send after 180ms
         LocketQuickSnap.onCameraState(new FakeGl2(true, false));
         assertEquals(1, scheduleCount.get());
@@ -533,7 +537,7 @@ public class LocketRuntimeModulesTest {
         capturedTask.run();
         assertEquals(0, reactorCalls.get());
 
-        // Re-opening review (via field g) and letting runnable fire while review stays open sends once
+        // Re-opening review (via videoReview, field n) and letting runnable fire while review stays open sends once
         LocketQuickSnap.onCameraState(new FakeGl2(false, true));
         assertEquals(2, scheduleCount.get());
         Runnable secondTask = pending.get();
@@ -657,10 +661,16 @@ public class LocketRuntimeModulesTest {
     private static final class FakeGl2 {
         private final boolean a;
         private final boolean g;
+        private final boolean n;
 
-        FakeGl2(boolean a, boolean g) {
-            this.a = a;
-            this.g = g;
+        FakeGl2(boolean review, boolean videoReview) {
+            this(review, videoReview, false);
+        }
+
+        FakeGl2(boolean review, boolean videoReview, boolean fastPhotoCapture) {
+            this.a = review;
+            this.g = fastPhotoCapture;
+            this.n = videoReview;
         }
     }
 

@@ -13,7 +13,13 @@ import semicoloncolonel.mobilestream.patches.shared.misc.HermesBundle
 //
 // The constant is set in the app's JavaScript (Hermes bytecode), in the
 // unnamed module function that also defines LOGOUT_TIMEOUT_MS and
-// SPLASH_SCREEN_DURATION_MS. In 2.18.1 it is loaded into register 3.
+// SPLASH_SCREEN_DURATION_MS. In 2.18.1 it is loaded into register 3, and it
+// still is in 2.19.3.
+//
+// In 2.19.3, three other unnamed functions happen to contain the bytes of both
+// string ids, so the function is no longer the only candidate. The patch looks
+// for the load instruction across every candidate and requires it exactly
+// once. Only the module function loads "1---" into register 3.
 
 private const val NO_CHOICE = "1---"
 private const val OPTED_OUT = "1YYN"
@@ -33,7 +39,7 @@ val optOutOfDataSalePatch = rawResourcePatch(
     execute {
         val file = get(HERMES_BUNDLE)
         val bundle = HermesBundle(file.readBytes())
-        bundle.replaceInstructions(
+        bundle.replaceInstructionsInAny(
             name = "",
             using = listOf("PRIVACY_PREFERENCE_DEFAULT", NO_CHOICE),
             forVersion = 98,

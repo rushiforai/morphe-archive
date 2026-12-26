@@ -158,7 +158,7 @@ public final class ArchiveTools {
         }finally{temp.delete();}
         File[] after=files(dir);for(int i=3;i<after.length;i++)after[i].delete();return true;
     }
-    public static void startup(){try{Context c=ctx();if(c==null)return;main.postDelayed(()->{if(!enabled(c,"backup"))return;String ac=account();if(!ConversationTools.valid(ac))return;
+    public static void startup(Context c){try{if(c==null)return;main.postDelayed(()->{if(!enabled(c,"backup"))return;String ac=account();if(!ConversationTools.valid(ac))return;
         io.execute(()->{try{if(enabled(c,"backup")&&ac.equals(account())){snapshot(folder(c,ac),ZaxorPrefs.of(c).getAll(),System.currentTimeMillis());Transparency.hit("backup");}}catch(Exception ignored){note(c,label(c,"Snapshot failed","Sao lưu thất bại"));}});},5000);}catch(RuntimeException ignored){}}
     static void restore(SharedPreferences prefs,String data)throws Exception{
         JSONObject root=new JSONObject(data);SettingsBackup.ParseResult parsed=SettingsBackup.parseBackupJson(root.getJSONObject("portable").toString());if(!parsed.isOk())throw new IOException();

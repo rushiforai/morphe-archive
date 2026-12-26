@@ -618,7 +618,17 @@ abstract class BoardRules extends MenuRules {
             else remove(m, at, at + 2);
         }
         boolean opened = boardSheetState(c.strings.get(1));
-        capability(c.callee, asked && opened);
+        // The grid sheet's view goes over first thing in its onViewCreated, among the other patches' hand-overs.
+        String viewHook = c.strings.get(2);
+        Method created = actual(viewCreated(picker));
+        List<Integer> handed = calls(created, viewHook, 1);
+        boolean viewed = false;
+        if (created != null && handed.size() == 1) {
+            viewed = leadsWithView(created, handed.get(0));
+            if (!viewed) fail(viewHook + " isn't among the first calls, on the sheet's view, in " + created);
+            else remove(created, handed.get(0), handed.get(0) + 1);
+        }
+        capability(c.callee, asked && opened && viewed);
     }
 
     static final String BOTTOM_SHEET = "Lcom/google/android/material/bottomsheet/BottomSheetBehavior;",

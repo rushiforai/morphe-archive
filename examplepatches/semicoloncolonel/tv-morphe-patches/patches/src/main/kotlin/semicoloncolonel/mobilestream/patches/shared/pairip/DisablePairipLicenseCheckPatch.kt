@@ -1,7 +1,10 @@
 /*
  * Same approach as hoo-dles' "Disable Pairip license check" (GPL-3.0):
  * https://github.com/hoo-dles/morphe-patches/tree/main/patches/src/main/kotlin/hoodles/morphe/patches/all/pairip/license
- * CREDIT FOR THE APPROACH GOES TO hoo-dles.
+ * (GitHub disabled that repository on 2026-11-18), and kondratjev's
+ * "Disable Pairip license check" (GPL-3.0):
+ * https://github.com/kondratjev/morphe-patches/tree/main/patches/src/main/kotlin/app/morphe/patches/all/pairip/license
+ * CREDIT FOR THE APPROACH GOES TO hoo-dles AND kondratjev.
  */
 
 package semicoloncolonel.mobilestream.patches.shared.pairip
@@ -21,6 +24,27 @@ import semicoloncolonel.mobilestream.patches.roku.shared.Constants as Roku
 // whether this install came from Play, and blocks the app when it did not.
 // Every re-signed app fails that check. This is the on-device license check
 // only; it does not touch Play Integrity attestation.
+//
+// On a device without the Play Store (Fire TV), binding to the licensing
+// service fails before Play sends any response, so the response patches
+// below never run and Pairip shows its "Check that Google Play is enabled"
+// dialog. Skipping the check where it starts, and dropping its error
+// handler, covers that case.
+
+internal object PairipInitializeLicenseCheckFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.type == "Lcom/pairip/licensecheck/LicenseClient;" && method.name == "initializeLicenseCheck"
+    },
+)
+
+internal object PairipHandleErrorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lcom/pairip/licensecheck/LicenseCheckException;"),
+    custom = { method, classDef ->
+        classDef.type == "Lcom/pairip/licensecheck/LicenseClient;" && method.name == "handleError"
+    },
+)
 
 internal object PairipProcessResponseFingerprint : Fingerprint(
     returnType = "V",
@@ -41,7 +65,7 @@ internal object PairipValidateResponseFingerprint : Fingerprint(
 @Suppress("unused")
 val disablePairipLicenseCheckPatch = bytecodePatch(
     name = "Disable Pairip license check",
-    description = "Lets the patched app start by skipping Google's Pairip license check.",
+    description = "Lets the patched app start by skipping Google's Pairip license check, including on devices without the Play Store.",
 ) {
     compatibleWith(FoxOne.COMPATIBILITY, Roku.COMPATIBILITY)
 
@@ -64,5 +88,10 @@ val disablePairipLicenseCheckPatch = bytecodePatch(
         }
         // Skip the signature check of the license response.
         PairipValidateResponseFingerprint.methodOrNull?.addInstructions(0, "return-void")
+        // Never start the check, so the app does not need the Play Store.
+        PairipInitializeLicenseCheckFingerprint.methodOrNull?.addInstructions(0, "return-void")
+        // A check started another way (trial end, repeated check) can still
+        // fail to bind; drop the error instead of showing the dialog.
+        PairipHandleErrorFingerprint.methodOrNull?.addInstructions(0, "return-void")
     }
 }

@@ -1,32 +1,51 @@
 package app.patchlab.youtubetv;
 
 import android.util.Log;
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Lightweight, privacy-respecting native HTTPS client for SponsorBlock, DeArrow, and
- * Return YouTube Dislike APIs. Runs outside Chromium CORS/CSP restrictions with bounded LRU
- * caching and zero Google account identifiers.
+ * Low-memory, privacy-respecting native HTTPS client for SponsorBlock, DeArrow, and
+ * Return YouTube Dislike APIs. Uses daemon threads that wind down when idle, bounded
+ * LRU caches, and a strict response byte cap for constrained Android TV hardware.
  */
 public final class PatchLabTvHttp {
     private static final String TAG = "PatchLabTV";
-    private static final int MAX_CACHE = 96;
+    private static final int MAX_CACHE = 64;
     private static final long CACHE_TTL_MS = 10 * 60 * 1000L;
     private static final int CONNECT_TIMEOUT_MS = 3500;
     private static final int READ_TIMEOUT_MS = 4500;
+    private static final int MAX_RESPONSE_BYTES = 262144; // 256 KB safety cap for low-RAM TVs
 
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
+    private static final ThreadPoolExecutor EXECUTOR = new ThreadPoolExecutor(
+        0,
+        2,
+        30L,
+        TimeUnit.SECONDS,
+        new LinkedBlockingQueue<Runnable>(32),
+        new ThreadFactory() {
+            private final AtomicInteger seq = new AtomicInteger(1);
+            @Override
+            public Thread newThread(Runnable r) {
+                Thread t = new Thread(r, "PatchLabTV-HTTP-" + seq.getAndIncrement());
+                t.setDaemon(true);
+                t.setPriority(Thread.MIN_PRIORITY + 1);
+                return t;
+            }
+        },
+        new ThreadPoolExecutor.DiscardOldestPolicy()
+    );
 
     private static final class CacheEntry {
         final String body;
@@ -37,30 +56,31 @@ public final class PatchLabTvHttp {
         }
     }
 
-    private static final Map<String, CacheEntry> SB_CACHE = new LinkedHashMap<String, CacheEntry>(MAX_CACHE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
-            return size() > MAX_CACHE;
+    private static final class HttpResult {
+        final int code;
+        final String body;
+        HttpResult(int code, String body) {
+            this.code = code;
+            this.body = body;
         }
-    };
+    }
 
-    private static final Map<String, CacheEntry> RYD_CACHE = new LinkedHashMap<String, CacheEntry>(MAX_CACHE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
-            return size() > MAX_CACHE;
-        }
-    };
-
-    private static final Map<String, CacheEntry> DEARROW_CACHE = new LinkedHashMap<String, CacheEntry>(MAX_CACHE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
-            return size() > MAX_CACHE;
-        }
-    };
+    private static final Map<String, CacheEntry> SB_CACHE = createLruMap();
+    private static final Map<String, CacheEntry> RYD_CACHE = createLruMap();
+    private static final Map<String, CacheEntry> DEARROW_CACHE = createLruMap();
 
     public static final AtomicInteger sbLookups = new AtomicInteger(0);
     public static final AtomicInteger rydLookups = new AtomicInteger(0);
     public static final AtomicInteger deArrowLookups = new AtomicInteger(0);
+
+    private static Map<String, CacheEntry> createLruMap() {
+        return new LinkedHashMap<String, CacheEntry>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
+                return size() > MAX_CACHE;
+            }
+        };
+    }
 
     private PatchLabTvHttp() {
     }
@@ -74,6 +94,14 @@ public final class PatchLabTvHttp {
             if (!ok) return false;
         }
         return true;
+    }
+
+    public static void clearCaches() {
+        synchronized (PatchLabTvHttp.class) {
+            SB_CACHE.clear();
+            RYD_CACHE.clear();
+            DEARROW_CACHE.clear();
+        }
     }
 
     public static void fetchSponsorBlockAsync(final String videoId) {
@@ -95,15 +123,21 @@ public final class PatchLabTvHttp {
                     String url = "https://sponsor.ajay.app/api/skipSegments?videoID="
                         + URLEncoder.encode(videoId, "UTF-8")
                         + "&categories=" + categories;
-                    String resp = httpGet(url);
-                    if (resp == null || !resp.trim().startsWith("[")) {
-                        resp = "[]";
+                    HttpResult res = httpGet(url);
+                    if (res.code == 404) {
+                        putCached(SB_CACHE, videoId, "[]");
+                        PatchLabTvRuntime.deliverJsCallback("__patchlabOnSb", videoId, "[]");
+                        return;
                     }
-                    putCached(SB_CACHE, videoId, resp);
-                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnSb", videoId, resp);
+                    if (res.body == null || !res.body.trim().startsWith("[")) {
+                        // Do not cache transient network/server errors so flaky TV Wi-Fi retries later.
+                        PatchLabTvRuntime.deliverJsCallback("__patchlabOnSb", videoId, "[]");
+                        return;
+                    }
+                    putCached(SB_CACHE, videoId, res.body);
+                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnSb", videoId, res.body);
                 } catch (Throwable t) {
                     Log.w(TAG, "SponsorBlock lookup failed for " + videoId + ": " + t.getMessage());
-                    putCached(SB_CACHE, videoId, "[]");
                     PatchLabTvRuntime.deliverJsCallback("__patchlabOnSb", videoId, "[]");
                 }
             }
@@ -124,12 +158,12 @@ public final class PatchLabTvHttp {
                     rydLookups.incrementAndGet();
                     String url = "https://returnyoutubedislikeapi.com/votes?videoId="
                         + URLEncoder.encode(videoId, "UTF-8");
-                    String resp = httpGet(url);
-                    if (resp == null || !resp.trim().startsWith("{")) {
+                    HttpResult res = httpGet(url);
+                    if (res.body == null || !res.body.trim().startsWith("{")) {
                         return;
                     }
-                    putCached(RYD_CACHE, videoId, resp);
-                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnRyd", videoId, resp);
+                    putCached(RYD_CACHE, videoId, res.body);
+                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnRyd", videoId, res.body);
                 } catch (Throwable t) {
                     Log.w(TAG, "RYD lookup failed for " + videoId + ": " + t.getMessage());
                 }
@@ -151,12 +185,12 @@ public final class PatchLabTvHttp {
                     deArrowLookups.incrementAndGet();
                     String url = "https://sponsor.ajay.app/api/branding?videoID="
                         + URLEncoder.encode(videoId, "UTF-8");
-                    String resp = httpGet(url);
-                    if (resp == null || !resp.trim().startsWith("{")) {
+                    HttpResult res = httpGet(url);
+                    if (res.body == null || !res.body.trim().startsWith("{")) {
                         return;
                     }
-                    putCached(DEARROW_CACHE, videoId, resp);
-                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnDeArrow", videoId, resp);
+                    putCached(DEARROW_CACHE, videoId, res.body);
+                    PatchLabTvRuntime.deliverJsCallback("__patchlabOnDeArrow", videoId, res.body);
                 } catch (Throwable t) {
                     Log.w(TAG, "DeArrow lookup failed for " + videoId + ": " + t.getMessage());
                 }
@@ -164,46 +198,59 @@ public final class PatchLabTvHttp {
         });
     }
 
-    private static synchronized String getCached(Map<String, CacheEntry> map, String key) {
-        CacheEntry entry = map.get(key);
-        if (entry == null) return null;
-        if (System.currentTimeMillis() > entry.expiresAt) {
-            map.remove(key);
-            return null;
+    private static String getCached(Map<String, CacheEntry> map, String key) {
+        synchronized (PatchLabTvHttp.class) {
+            CacheEntry entry = map.get(key);
+            if (entry == null) return null;
+            if (System.currentTimeMillis() > entry.expiresAt) {
+                map.remove(key);
+                return null;
+            }
+            return entry.body;
         }
-        return entry.body;
     }
 
-    private static synchronized void putCached(Map<String, CacheEntry> map, String key, String body) {
-        map.put(key, new CacheEntry(body, System.currentTimeMillis() + CACHE_TTL_MS));
+    private static void putCached(Map<String, CacheEntry> map, String key, String body) {
+        synchronized (PatchLabTvHttp.class) {
+            map.put(key, new CacheEntry(body, System.currentTimeMillis() + CACHE_TTL_MS));
+        }
     }
 
-    private static String httpGet(String urlStr) throws Exception {
+    private static HttpResult httpGet(String urlStr) throws Exception {
         HttpURLConnection conn = null;
+        InputStream is = null;
         try {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
-            conn.setUseCaches(false);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "PatchLab-YouTubeTV/2.0");
+            conn.setRequestProperty("Accept-Encoding", "identity");
+            conn.setRequestProperty("User-Agent", "PatchLab-YouTubeTV/3.0");
             int code = conn.getResponseCode();
             if (code == 404 || code < 200 || code >= 300) {
-                return null;
+                return new HttpResult(code, null);
             }
-            InputStream is = conn.getInputStream();
-            if (is == null) return null;
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
+            is = conn.getInputStream();
+            if (is == null) return new HttpResult(code, null);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(4096);
+            byte[] buf = new byte[4096];
+            int total = 0;
+            int n;
+            while ((n = is.read(buf)) != -1) {
+                total += n;
+                if (total > MAX_RESPONSE_BYTES) {
+                    Log.w(TAG, "Response exceeded " + MAX_RESPONSE_BYTES + " bytes, aborting read");
+                    return new HttpResult(code, null);
                 }
+                out.write(buf, 0, n);
             }
-            return sb.toString();
+            return new HttpResult(code, new String(out.toByteArray(), StandardCharsets.UTF_8));
         } finally {
+            if (is != null) {
+                try { is.close(); } catch (Throwable ignored) {}
+            }
             if (conn != null) {
                 conn.disconnect();
             }

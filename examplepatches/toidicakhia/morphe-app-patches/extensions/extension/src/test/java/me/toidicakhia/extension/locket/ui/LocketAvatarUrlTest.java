@@ -234,10 +234,24 @@ class LocketAvatarUrlTest {
         assertTrue(
                 src.contains("createCoroutineFailure(bridge.loader, cause)"),
                 "PointerEventLoop.onResume catch block must build kotlin.Result.Failure");
-        assertTrue(
-                src.contains("Class.forName(\"kotlin.ResultKt\"")
-                        && src.contains("Class.forName(\"kotlin.Result$Failure\""),
-                "createCoroutineFailure must support ResultKt.createFailure and Result$Failure ctor");
+    }
+
+    @Test
+    void coroutineFailureFallsBackToTheObfuscatedResultFailure() throws Exception {
+        IllegalStateException error = new IllegalStateException("boom");
+        // Stock 2.6.2 has no kotlin.ResultKt / kotlin.Result$Failure, only the renamed class.
+        ClassLoader stockLike = new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (name.startsWith("kotlin.Result")) {
+                    throw new ClassNotFoundException(name);
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        Object failure = LocketAvatarHook.createCoroutineFailure(stockLike, error);
+        assertEquals("h2d", failure == null ? null : failure.getClass().getName());
+        assertSame(error, failure.getClass().getField("a").get(failure));
     }
 
     @Test

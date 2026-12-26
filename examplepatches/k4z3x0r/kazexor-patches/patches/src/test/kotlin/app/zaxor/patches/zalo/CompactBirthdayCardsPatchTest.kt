@@ -105,7 +105,7 @@ class CompactBirthdayCardsPatchTest {
         assertTrue(compactBirthdayCardsPatch.dependencies.isEmpty())
         val host = checkNotNull(compactBirthdayCardsPatch.compatibility).single()
         assertEquals("com.zing.zalo", host.packageName)
-        assertEquals(2, host.targets.size)
+        assertEquals(3, host.targets.size)
         val target = host.targets.single { it.version == "26.12.01" }
         assertEquals("26.12.01", target.version)
         assertEquals(32, target.minSdk)
@@ -113,6 +113,10 @@ class CompactBirthdayCardsPatchTest {
         assertEquals(29, preview.minSdk)
         assertTrue(preview.isExperimental)
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 261202903), preview.versionCodes)
+        val r1 = host.targets.single { it.version == "26.12.02.r1" }
+        assertEquals(24, r1.minSdk)
+        assertTrue(r1.isExperimental)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 261202911), r1.versionCodes)
     }
 
     @Test fun onlyRedirectsArtworkToExistingCleanup() {

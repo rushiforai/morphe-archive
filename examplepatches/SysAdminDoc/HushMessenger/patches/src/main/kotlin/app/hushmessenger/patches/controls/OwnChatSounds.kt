@@ -249,7 +249,12 @@ internal fun Method.deliveredSoundSite(): DeliveredSoundSite? {
     return DeliveredSoundSite(at, hooked)
 }
 
-internal val deliveredSoundReceivers = methodCheck { _, method -> method.deliveredSoundSite() != null }
+/** A site always loads DELIVERED_TRACE, so the walk's string index goes first. */
+internal val deliveredSoundReceivers = MethodCheck {
+    val trace = StringMatch(DELIVERED_TRACE)
+    val test: MethodTest = { _, method -> trace.inCode(method) && method.deliveredSoundSite() != null }
+    test
+}
 
 internal fun findDeliveredChatSound(classes: Iterable<ClassDef>): List<Method> =
     listOfNotNull(deliveredSoundReceivers.methods(classes).singleOrNull())

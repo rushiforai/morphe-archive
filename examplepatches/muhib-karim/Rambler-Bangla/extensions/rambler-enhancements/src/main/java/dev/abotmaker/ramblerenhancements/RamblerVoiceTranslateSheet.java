@@ -151,7 +151,7 @@ public final class RamblerVoiceTranslateSheet {
         card.removeAllViews(); Context ctx = svc;
         RamblerVoiceTranslateSettings.Snapshot s = RamblerVoiceTranslateSettings.snapshot(ctx);
         boolean offlineMode = RamblerEnhancementsSettings.isOfflineVoiceMode(ctx);
-        String vm = RamblerEnhancementsSettings.readVoiceTypingMode(ctx);
+        String vm = RamblerEnhancementsSettings.readEffectiveVoiceTypingMode(ctx);
         String modeLabel = offlineMode ? "Offline"
                 : (RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(vm) ? "Standard Gboard" : "Rambler+");
 

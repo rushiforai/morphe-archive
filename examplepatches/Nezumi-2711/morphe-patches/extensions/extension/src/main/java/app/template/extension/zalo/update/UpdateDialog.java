@@ -257,7 +257,7 @@ final class UpdateDialog {
     }
 
     /** A small rounded chip: optional leading icon, text in {@code textColor} over {@code fill}. */
-    private static TextView chip(Context context, String value, int fill, int textColor, Drawable icon, boolean dark) {
+    static TextView chip(Context context, String value, int fill, int textColor, Drawable icon, boolean dark) {
         TextView chip = ZaloUi.text(context, value, dark);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         chip.setTextColor(textColor);

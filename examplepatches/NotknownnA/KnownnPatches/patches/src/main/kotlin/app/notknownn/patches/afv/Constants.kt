@@ -14,7 +14,7 @@ object Constants {
         appIconColor = 0x1565C0,
         targets = listOf(
             AppTarget(
-                version = "5.2",
+                version = "5.2.1",
                 // apktool.yml declares minSdkVersion 28, so this matches the APK.
                 minSdk = 28
             )
@@ -22,5 +22,5 @@ object Constants {
     )
 
     internal const val AFV_VERSION_HINT =
-        "This patch was written for Android File Viewer 5.2 (versionCode 8000230)."
+        "This patch was written for Android File Viewer 5.2.1 (versionCode 8000231)."
 }

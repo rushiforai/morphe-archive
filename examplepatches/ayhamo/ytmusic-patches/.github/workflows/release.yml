@@ -25,7 +25,7 @@ permissions:
 concurrency: release
 
 jobs:
-  # the same tests as every push (unit, Python, spec/), on this commit: no release from a failing one
+  # the same tests as every push (unit, Python), on this commit: no release from a failing one
   tests:
     uses: ./.github/workflows/tests.yml
 
@@ -33,9 +33,9 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -45,6 +45,9 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 1.2.3"; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "releases are cut from main"; exit 1; }
+          old=$(python3 -c 'import json; print(json.load(open("patches-bundle.json"))["version"])')
+          [ "$old" != "$VERSION" ] && [ "$(printf '%s\n' "$old" "$VERSION" | sort -V | tail -1)" = "$VERSION" ] || { echo "v$VERSION isn't newer than v$old"; exit 1; }
           if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then echo "v$VERSION exists already"; exit 1; fi
 
       - name: Release notes
@@ -61,7 +64,7 @@ jobs:
         working-directory: bundle
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ github.token }} # Morphe's Gradle plugin and patcher come from GitHub Packages
+          GITHUB_TOKEN: ${{ github.token }} # Morphe's patcher comes from GitHub Packages
           VERSION: ${{ inputs.version }}
         run: |
           sed -i "s/^version = .*/version = $VERSION/" gradle.properties
@@ -83,7 +86,9 @@ jobs:
             "bundle/patches/build/libs/patches-$VERSION.mpp.sha256" \
             --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" $flag
 
+      # not for a pre-release: every source updates to what this file names
       - name: Point patches-bundle.json at it
+        if: ${{ !inputs.prerelease }}
         env:
           VERSION: ${{ inputs.version }}
         run: |

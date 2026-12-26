@@ -39,7 +39,7 @@ Each request contains:
 - The instructions, with the player's edit of them ([Prompts](settings.md#prompts)).
 - What the room already knows (up to 120 rows with their IDs; see [Which known rows a request holds](#which-known-rows-a-request-holds)).
 - The turn before the batch (as context).
-- The batch itself.
+- The batch itself, its lines numbered from 1. The answer refers to a line by that number, and Hyperthymesia maps it back to the message. Message IDs are not sent, since a model can miscopy one.
 
 The draft, Crack's summaries, and cues are never sent.
 
@@ -57,7 +57,7 @@ A room with semantic search on never ranks by words. Rows without a vector (thos
 
 The model returns observations per line plus a short Korean summary (one or two sentences) for the change history. Before storing, Hyperthymesia checks every observation. One that fails any check makes the whole answer unusable. Standard one-shot learning then asks once more (see [Unusable answers](#unusable-answers)); agentic learning refuses the submission with the reasons, so the model fixes it in the same run (see [Agentic learning](#agentic-learning)):
 
-- Every line of the batch is accounted for.
+- Every line of the batch is listed once, in order, by its number.
 - Each excerpt appears in its line, allowing for differences in whitespace, line breaks, and quote marks.
 - Links reference only nodes known at that line and of the kind the role takes.
 - A state has its value, and a promise's phase only moves forward.
@@ -84,7 +84,7 @@ The model gets four tools:
 - **`search`** (`query`): up to 10 known rows nearest the query, best first, ranked as rows are ranked for a request.
 - **`read`** (`ids`, up to 10): those rows with the rows linked to them, such as a key with its holder state and the promise about it.
 - **`messages`** (`ids`, up to 10): the earlier messages those rows were learned from, in full and oldest first, without `[OOC 기억]` additions. One call gives at most 6 messages and 12,000 code points, and says how many it omitted. Observations are still taken only for the batch's lines.
-- **`submit`** (the answer object): runs the same checks as a one-shot answer and stores nothing. An answer that skips a line or holds an observation that fails a check is refused with every failed observation and its reason. A submission accepted earlier in the run stands.
+- **`submit`** (the answer object): runs the same checks as a one-shot answer and stores nothing. An answer that does not list the batch's lines in order is refused with the first place it goes wrong, such as "expected line 3, received line 4". One that holds an observation that fails a check is refused with every failed observation, by its line and place in that line's list, and its reason. A submission accepted earlier in the run stands.
 
 When the run succeeds, the last accepted answer is stored. A run that fails or hands in no accepted answer stores nothing and counts as an unusable answer, and a run the player stops stores nothing. A run has no request-count limit: it continues until the model finishes, a request fails, or the run is cancelled. The per-request timeout still applies. The plugin log records how many requests it made and how many tool calls ran.
 

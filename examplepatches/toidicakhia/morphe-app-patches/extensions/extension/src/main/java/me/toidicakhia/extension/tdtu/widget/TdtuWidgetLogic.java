@@ -122,6 +122,57 @@ public final class TdtuWidgetLogic {
         return day < 0 || (day == 0 && event.endMin >= 0 && event.endMin <= nowMin);
     }
 
+    // ---- availability and refresh ----
+
+    /** Whether what {@code content} asks for was available; a valid empty feed counts. */
+    public static boolean hasData(ScheduleSnapshot snapshot, String content) {
+        boolean classes = snapshot.timetable != null;
+        boolean exams = snapshot.examsAvailable;
+        return snapshot.signedIn && ("classes".equals(content) ? classes
+                : "exams".equals(content) ? exams : classes || exams);
+    }
+
+    /**
+     * The message for a widget with nothing to show, or null to draw it.
+     *
+     * @param noEvent a list or countdown found no event
+     * @param blank   it would also have nothing to draw
+     */
+    public static String emptyKey(ScheduleSnapshot snapshot, String content, boolean noEvent, boolean blank) {
+        if (noEvent && !hasAllRequestedData(snapshot, content)) {
+            return "widget_no_data";
+        }
+        return blank ? "widget_empty" : null;
+    }
+
+    static boolean hasAllRequestedData(ScheduleSnapshot snapshot, String content) {
+        return ("exams".equals(content) || snapshot.timetable != null)
+                && ("classes".equals(content) || snapshot.examsAvailable);
+    }
+
+    /** Where Manual only adds a refresh: a header row below the content, or a column beside it. */
+    public enum Refresh {NONE, ROW, END}
+
+    public static Refresh refreshPlacement(
+            boolean manual, boolean populated, boolean headerHasIt, boolean rowFits) {
+        if (!manual || !populated || headerHasIt) {
+            return Refresh.NONE;
+        }
+        return rowFits ? Refresh.ROW : Refresh.END;
+    }
+
+    /** A Month header stays away from the current month, being the only way back. */
+    public static boolean monthHasHeader(boolean manual, int heightDp, int weeks, boolean away) {
+        // 80dp of padding, weekday names and header; Manual only trades 2dp a row for its refresh.
+        return away || (heightDp - 80) / weeks >= (manual ? 20 : 22);
+    }
+
+    public static int weekTileGapDp(int contentWidthDp, float fontScale) {
+        int slotDp = (contentWidthDp - 12) / 7; // The frame insets content by 6dp on each side.
+        // ponytail: Reserve 32dp at 10sp for “Thg 12”; measure text if labels get longer.
+        return slotDp - 4 >= 32 * fontScale ? 4 : 2; // Calendula uses a 4dp gap.
+    }
+
     // ---- list rows ----
 
     public static final class Row {
@@ -156,7 +207,14 @@ public final class TdtuWidgetLogic {
     public static List<Row> agendaRows(
             ScheduleSnapshot snapshot, String todayIso, int nowMin, TdtuWidgetOptions options
     ) {
-        boolean labels = "classic".equals(options.style) || "inline".equals(options.dayLabels);
+        return agendaRows(snapshot, todayIso, nowMin, options,
+                !"classic".equals(options.style) && "side".equals(options.dayLabels));
+    }
+
+    static List<Row> agendaRows(
+            ScheduleSnapshot snapshot, String todayIso, int nowMin, TdtuWidgetOptions options,
+            boolean sideDates
+    ) {
         int days = rangeDays(options.range, todayIso);
         int shownMonth = monthIndex(todayIso);
         List<Row> rows = new ArrayList<>();
@@ -169,7 +227,7 @@ public final class TdtuWidgetLogic {
             int month = monthIndex(iso);
             String monthLabel = options.showMonth && month != shownMonth ? iso : null;
             shownMonth = month;
-            if (labels) {
+            if (!sideDates) {
                 rows.add(new Row(Row.Type.LABEL, iso, null, false, false, false, monthLabel));
                 monthLabel = null;
             }

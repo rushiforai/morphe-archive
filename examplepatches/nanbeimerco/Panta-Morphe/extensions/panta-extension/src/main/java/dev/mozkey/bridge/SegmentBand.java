@@ -85,7 +85,10 @@ final class SegmentBand extends View {
 
     // Undo after a join: the joined segment (reading start and reading), until a time.
     private int undoStart = -1;
-    private String undoKey, undoSpec;
+    private String undoKey;
+    // What the join changed: the segments that were there, from the reading position undoFrom on.
+    private int undoFrom;
+    private List<String[]> undoSegs;  // {value, reading}
     private final Runnable clearUndo = () -> {
         undoStart = -1;
         invalidate();
@@ -621,11 +624,34 @@ final class SegmentBand extends View {
         return b.toString();
     }
 
-    /** Every segment kept as it is (an undo). */
-    private String keepSpec() {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < n; i++) b.append("K\t").append(readings[i]).append('\t').append(values[i]).append('\n');
-        return b.toString();
+    /**
+     * The sentence with a join taken back: [was], the segments that were there from the reading
+     * position [from] on, in place of what is there now, every other segment as it is now. Null
+     * when what is there now does not begin and end where [was] does, or reads otherwise.
+     */
+    static List<String[]> takenBack(String[] values, String[] readings, int from, List<String[]> was) {
+        StringBuilder before = new StringBuilder();
+        for (String[] s : was) before.append(s[1]);
+        final String key = before.toString();
+        List<String[]> out = new ArrayList<>();
+        StringBuilder now = new StringBuilder();
+        int at = 0;
+        boolean done = false;
+        for (int i = 0; i < readings.length; i++) {
+            if (at < from || done) {
+                out.add(new String[] {values[i], readings[i]});
+            } else {
+                if (now.length() == 0 && at != from) return null;
+                now.append(readings[i]);
+                if (!key.startsWith(now.toString())) return null;
+                if (now.length() == key.length()) {
+                    out.addAll(was);
+                    done = true;
+                }
+            }
+            at += readings[i].codePointCount(0, readings[i].length());
+        }
+        return done ? out : null;
     }
 
     /** Display offset (UTF-16, converted text) of reading position [q]'s segment. */
@@ -641,7 +667,6 @@ final class SegmentBand extends View {
 
     /** Sends an outcome to the engine; the outcome is shown until the engine answers. */
     private void apply(Outcome o, String trace) {
-        String undo = keepSpec();
         String before = sig();
         int first = Integer.MAX_VALUE;
         for (int[] p : o.parts) if (p[2] != 'K') first = Math.min(first, p[0]);
@@ -654,7 +679,17 @@ final class SegmentBand extends View {
         int offset = displayOffset(first == Integer.MAX_VALUE ? 0 : first);
         if (o.joinedAt >= 0) {
             int[] j = o.parts.get(o.joinedAt);
-            offerUndo(j[0], reading(j[0], j[1]), undo);
+            int from = total, to = 0;
+            for (int[] p : o.parts) {
+                if (p[2] == 'K') continue;
+                from = Math.min(from, p[0]);
+                to = Math.max(to, p[1]);
+            }
+            List<String[]> was = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (st[i] >= from && end(i) <= to) was.add(new String[] {values[i], readings[i]});
+            }
+            offerUndo(j[0], reading(j[0], j[1]), from, was);
         } else {
             undoStart = -1;
         }
@@ -710,10 +745,11 @@ final class SegmentBand extends View {
         joinWatchText = text.toString();
     }
 
-    private void offerUndo(int start, String key, String spec) {
+    private void offerUndo(int start, String key, int from, List<String[]> was) {
         undoStart = start;
         undoKey = key;
-        undoSpec = spec;
+        undoFrom = from;
+        undoSegs = was;
         removeCallbacks(clearUndo);
         postDelayed(clearUndo, UNDO_MS);
     }
@@ -731,19 +767,20 @@ final class SegmentBand extends View {
     }
 
     private void undo() {
-        if (undoSpec == null || undoStart < 0) return;
-        String spec = undoSpec;
+        if (undoSegs == null || undoStart < 0) return;
+        // Only the join is taken back: what was typed or picked since then stays.
+        List<String[]> shown = takenBack(values, readings, undoFrom, undoSegs);
         int offset = displayOffset(undoStart);
         undoStart = -1;
         removeCallbacks(clearUndo);
-        // Shown at once: the segments the spec keeps.
-        List<String[]> shown = new ArrayList<>();
-        for (String line : spec.split("\n")) {
-            String[] f = line.split("\t", -1);
-            if (f.length >= 3) shown.add(new String[] {f[2], f[1]});
+        if (shown == null) {
+            invalidate();
+            return;
         }
+        StringBuilder spec = new StringBuilder();
+        for (String[] s : shown) spec.append("K\t").append(s[1]).append('\t').append(s[0]).append('\n');
         joinWatchStart = -1;
-        host.sendSegments(spec, offset, "strip undo");
+        host.sendSegments(spec.toString(), offset, "strip undo");
         beforeSig = sig();
         pendingSegs = shown;
         removeCallbacks(clearPending);
@@ -754,8 +791,22 @@ final class SegmentBand extends View {
     /** The joined segment the undo is on, or -1. */
     private int undoIndex() {
         if (undoStart < 0 || drag != null) return -1;
-        for (int i = 0; i < n; i++) if (st[i] == undoStart && readings[i].equals(undoKey)) return i;
+        for (int i = 0; i < n; i++) {
+            if (st[i] == undoStart && readings[i].equals(undoKey)) {
+                return takenBack(values, readings, undoFrom, undoSegs) != null ? i : -1;
+            }
+        }
         return -1;
+    }
+
+    /**
+     * The engine has taken the segments sent, and the band's data is what it made of them: had it
+     * refused them, the band would go on showing them, and take no touch, until PENDING_MS.
+     */
+    void answered() {
+        if (pendingSegs == null) return;
+        removeCallbacks(clearPending);
+        clearPending.run();
     }
 
     // ------------------------------------------------------------------ pieces

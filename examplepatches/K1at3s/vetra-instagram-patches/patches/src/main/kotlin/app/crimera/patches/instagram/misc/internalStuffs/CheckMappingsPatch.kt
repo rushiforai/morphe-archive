@@ -23,8 +23,6 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 
 const val QE_FRAGMENT_DESCRIPTOR = "Lcom/instagram/debug/quickexperiment/QuickExperimentCategoriesFragment;"
 
-private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
-
 internal object QuickExperimentCategoriesFragmentOnViewCreateFingerprint : Fingerprint(
     name = "onViewCreated",
     definingClass = QE_FRAGMENT_DESCRIPTOR,
@@ -32,11 +30,8 @@ internal object QuickExperimentCategoriesFragmentOnViewCreateFingerprint : Finge
     returnType = "V",
     filters = listOf(
         opcode(Opcode.IF_GEZ),
-        // 459 resolves a themed context from the fragment instead of calling requireContext.
         methodCall(
-            opcode = Opcode.INVOKE_STATIC,
-            parameters = listOf(FRAGMENT),
-            returnType = "L",
+            smali = "Landroidx/fragment/app/Fragment;->requireContext()Landroid/content/Context;",
             location = MatchAfterImmediately(),
         ),
         string("Loading configs, please wait..."),

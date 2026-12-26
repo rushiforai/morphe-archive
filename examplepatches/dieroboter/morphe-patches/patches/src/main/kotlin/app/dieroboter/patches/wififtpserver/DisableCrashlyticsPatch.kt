@@ -16,23 +16,36 @@ private val disableCrashlyticsCollectionResourcePatch = resourcePatch {
         document("AndroidManifest.xml").use { document ->
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "WiFi FTP Server anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
 
             // Update the flag in place if the build already ships it;
             // appending a second meta-data with the same name would leave
             // duplicate entries for one key.
+            // Update every existing entry: if duplicates are already
+            // present, leaving one stale would keep collection on.
             val existing = (0 until application.childNodes.length)
                 .map { application.childNodes.item(it) }
                 .filterIsInstance<Element>()
-                .firstOrNull {
+                .filter {
                     it.tagName == "meta-data" &&
                         it.getAttribute("android:name") == "firebase_crashlytics_collection_enabled"
                 }
-            val metaData = existing ?: document.createElement("meta-data").also {
-                it.setAttribute("android:name", "firebase_crashlytics_collection_enabled")
-                application.appendChild(it)
+            val targets = existing.ifEmpty {
+                listOf(document.createElement("meta-data").also {
+                    it.setAttribute(
+                        "android:name",
+                        "firebase_crashlytics_collection_enabled"
+                    )
+                    application.appendChild(it)
+                })
             }
-            metaData.setAttribute("android:value", "false")
+            for (metaData in targets) {
+                metaData.setAttribute("android:value", "false")
+            }
         }
     }
 }
@@ -64,20 +77,27 @@ val disableCrashlyticsPatch = bytecodePatch(
         val wrapperClassType = CrashlyticsWrapperFingerprint.method.definingClass
         val wrapperClass = mutableClassDefBy(wrapperClassType)
 
-        // Both sinks must match exactly; if R8 renames b or c in a future
+        // Both sinks must match exactly, counted per method: an
+        // aggregate count would let two copies of one sink mask the
+        // absence of the other. If R8 renames b or c in a future
         // build, fail loudly instead of silently leaving reporting on.
-        val targets = wrapperClass.methods.filter { method ->
-            method.returnType == "V" && (
-                (method.name == "b" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")) ||
-                    (method.name == "c" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Throwable;"))
-                )
+        val bTargets = wrapperClass.methods.filter { method ->
+            method.returnType == "V" && method.name == "b" &&
+                method.parameterTypes.map { it.toString() } ==
+                listOf("Ljava/lang/String;")
         }
-        if (targets.size != 2) {
+        val cTargets = wrapperClass.methods.filter { method ->
+            method.returnType == "V" && method.name == "c" &&
+                method.parameterTypes.map { it.toString() } ==
+                listOf("Ljava/lang/Throwable;")
+        }
+        if (bTargets.size != 1 || cTargets.size != 1) {
             throw PatchException(
-                "Crashlytics wrapper anchor failed: matched ${targets.size} sink methods (expected 2)",
+                "Crashlytics wrapper anchor failed: matched " +
+                    "b=${bTargets.size}, c=${cTargets.size} (expected 1 each)",
             )
         }
-        targets.forEach { method ->
+        (bTargets + cTargets).forEach { method ->
             method.addInstructions(0, "return-void")
         }
     }

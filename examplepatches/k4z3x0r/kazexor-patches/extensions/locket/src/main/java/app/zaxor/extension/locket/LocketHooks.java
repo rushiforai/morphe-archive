@@ -7,6 +7,9 @@
 
 package app.zaxor.extension.locket;
 
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import java.lang.ref.WeakReference;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -50,6 +53,9 @@ public final class LocketHooks {
     }
 
     public static Uri photoUploadUri(File file) {
+        if (presetEnabled(LocketSettings.UiFlag.KEEP_SENT)) {
+            LocketSentPhoto.keep(LocketSettings.appContext(), file);
+        }
         return mediaUploadUri(file, LocketPatchFeature.PHOTO_UPLOAD_SIZE);
     }
 
@@ -268,6 +274,13 @@ public final class LocketHooks {
             if ("true".equals(value) || "false".equals(value)) return value;
         }
         switch (key) {
+            case "rewarded_referrals_popup_config":
+            case "feature_discovery_popup_config":
+            case "birthday_feature_config":
+            case "daily_reminder_config":
+                return presetEnabled(LocketSettings.UiFlag.POPUPS_OFF) ? "" : stockValue;
+            case "caption_interaction_tips_enabled":
+                return presetEnabled(LocketSettings.UiFlag.POPUPS_OFF) ? "false" : stockValue;
             case "android_store_review_send":
                 return presetEnabled(LocketSettings.UiFlag.REVIEW_OFF) ? "0" : stockValue;
             case "android_friends_cache_threshold_ms":
@@ -289,6 +302,13 @@ public final class LocketHooks {
                 } catch (NumberFormatException invalid) {
                     return stockValue;
                 }
+            case "websocket_groups_heartbeat_interval":
+                return presetEnabled(LocketSettings.UiFlag.GROUPS_HEARTBEAT) ? "300" : stockValue;
+            case "android_qr_code_config":
+                return presetEnabled(LocketSettings.UiFlag.QR_SCANNER)
+                        ? "{\"profile_enabled\":true,\"scanning_enabled\":true}" : stockValue;
+            case "android_history_share_config":
+                return presetEnabled(LocketSettings.UiFlag.ALL_SHARE) ? shareConfig(stockValue) : stockValue;
             case "android_camera_settle_wait":
                 if (LocketSettings.isActive(LocketPatchFeature.FAST_SHUTTER)) return "false";
                 break;
@@ -317,8 +337,26 @@ public final class LocketHooks {
     }
 
     private static boolean presetEnabled(LocketSettings.UiFlag preset) {
-        return LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)
-                && "true".equals(LocketSettings.getRemoteFlagOverrides().get(preset.key));
+        return LocketSettings.preset(preset);
+    }
+
+    private static final String[] SHARE_TARGETS = {"Messages", "WhatsApp", "Messenger", "Telegram", "Zalo",
+            "Line", "KakaoTalk", "InstagramDirectMessages", "InstagramStories", "SnapchatMessages"};
+
+    // Keeps the server's link type and labels; only the destination list changes.
+    private static String shareConfig(String stock) {
+        org.json.JSONObject config;
+        try {
+            config = stock == null ? new org.json.JSONObject() : new org.json.JSONObject(stock);
+        } catch (org.json.JSONException malformed) {
+            config = new org.json.JSONObject();
+        }
+        try {
+            return config.put("destinations", new org.json.JSONArray(java.util.Arrays.asList(SHARE_TARGETS)))
+                    .toString();
+        } catch (org.json.JSONException impossible) {
+            return stock;
+        }
     }
 
     private static String boundedConfig(String stock, long limit, boolean ceiling, boolean decimal) {
@@ -399,6 +437,84 @@ public final class LocketHooks {
 
     public static boolean shouldEnableGhostMode() {
         return LocketSettings.isActive(LocketPatchFeature.GHOST_MODE);
+    }
+
+    private static final Pattern CAMERA_ZOOM =
+            Pattern.compile("CameraZoom\\(minimum=([0-9.]+), maximum=([0-9.]+), ratio=([0-9.]+)\\)");
+    private static WeakReference<Object> zoomCamera = new WeakReference<>(null);
+    private static String zoomSetter;
+    private static float zoomMin, zoomMax, zoomRatio;
+
+    public static void attachZoomCamera(Object camera, String setter) {
+        if (zoomCamera.get() != camera) zoomRatio = 0f;
+        zoomCamera = new WeakReference<>(camera);
+        // "setter" or "setter,cameraField,controlGetter,torchMethod"
+        String[] names = String.valueOf(setter).split(",");
+        zoomSetter = names[0];
+        torchNames = names;
+    }
+
+    private static String[] torchNames;
+
+    public static void detachZoomCamera() {
+        zoomCamera.clear();
+        zoomRatio = 0f;
+    }
+
+    /** Reads the range and ratio the host just computed; its data class text survives renaming. */
+    public static void zoomState(Object zoom) {
+        LocketTorch.follow(zoomCamera.get(), torchNames);
+        if (!LocketSettings.isActive(LocketPatchFeature.VOLUME_ZOOM)) return;
+        Matcher match = CAMERA_ZOOM.matcher(String.valueOf(zoom));
+        if (!match.matches()) return;
+        zoomMin = Float.parseFloat(match.group(1));
+        zoomMax = Float.parseFloat(match.group(2));
+        zoomRatio = Float.parseFloat(match.group(3));
+    }
+
+    private static boolean zoomByVolumeKey(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        Object camera = zoomCamera.get();
+        if (camera == null || zoomRatio <= 0f || !LocketSettings.isActive(LocketPatchFeature.VOLUME_ZOOM)) return false;
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
+        float step = code == KeyEvent.KEYCODE_VOLUME_UP ? 1.15f : 1f / 1.15f;
+        float next = Math.max(zoomMin, Math.min(zoomMax, zoomRatio * step));
+        try {
+            camera.getClass().getMethod(zoomSetter, float.class, boolean.class).invoke(camera, next, false);
+        } catch (ReflectiveOperationException unavailable) {
+            detachZoomCamera();
+            return false;
+        }
+        zoomRatio = next;
+        AuroraHookHealth.recordHookHit("locket_volume_zoom");
+        return true;
+    }
+
+    public static float historyVideoVolume(float stock) {
+        if (!LocketSettings.isActive(LocketPatchFeature.HISTORY_SOUND)) return stock;
+        AuroraHookHealth.recordHookHit("locket_history_sound");
+        return 1f;
+    }
+
+    public static boolean hideMomentView() {
+        boolean active = LocketSettings.isActive(LocketPatchFeature.GHOST_MODE);
+        if (active) AuroraHookHealth.recordHookHit("locket_view_hidden");
+        return active;
+    }
+
+    public static boolean readReceiptFlag(boolean stock) {
+        return stock && !LocketSettings.isActive(LocketPatchFeature.GHOST_MODE);
+    }
+
+    /** Still marks the conversation read for this account, but asks the server not to tell the sender. */
+    public static String readReceiptBody(String body) {
+        if (body == null || !LocketSettings.isActive(LocketPatchFeature.GHOST_MODE)) return body;
+        try {
+            return new org.json.JSONObject(body).put("send_read_receipt", false).toString();
+        } catch (org.json.JSONException malformed) {
+            return body;
+        }
     }
 
     static final int CAMERA_JPEG_MAX_EDGE = 1600;
@@ -502,6 +618,7 @@ public final class LocketHooks {
 
     public static boolean onDispatchKeyEvent(Activity activity, KeyEvent event) {
         if (activity == null || event == null) return false;
+        if (zoomByVolumeKey(event)) return true;
         if (!LocketSettings.isActive(LocketPatchFeature.VOLUME_TIMER)) return false;
         int code = event.getKeyCode();
         if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {

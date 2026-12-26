@@ -40,6 +40,21 @@ internal fun addBrowserQueries() {
     }
 }
 
+/** microG 8 and newer, then microG 7 and older; the extension class MicroG picks one at runtime. */
+private val MICROG_PACKAGES = listOf("app.morphe.android.gms", "app.revanced.android.gms")
+
+/** Lets the app see both microG packages on Android 11+; skips any that are already declared. */
+internal fun addMicroGQueries() {
+    document("AndroidManifest.xml").use { document ->
+        val queries = document.manifestQueries()
+        MICROG_PACKAGES.forEach { name ->
+            if (queries.childElements("package").none { it.getAttribute("android:name") == name }) {
+                queries.appendChild(document.createElement("package").apply { setAttribute("android:name", name) })
+            }
+        }
+    }
+}
+
 /** Internal dependency of every patch whose extension code opens web pages through `Browser.open`. */
 internal val browserQueriesPatch = patch {
     execute {

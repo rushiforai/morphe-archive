@@ -6,6 +6,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.GBOARD_SETTINGS_XML_PATH
 import com.akshaykadam.pixelboard.patches.gboard.shared.childElements
 import com.akshaykadam.pixelboard.patches.gboard.shared.setAndroidAttribute
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import org.w3c.dom.Document
@@ -14,6 +15,11 @@ import org.w3c.dom.Element
 internal const val MOZKEY_SETTINGS_ACTIVITY_CLASS = "dev.mozkey.bridge.SettingsActivity"
 internal const val MOZKEY_TUTORIAL_ACTIVITY_CLASS = "dev.mozkey.bridge.TutorialActivity"
 private const val MOZKEY_TUTORIAL_TITLE = "使い方"
+internal const val FIT_ACTIVITY_CLASS = "dev.mozkey.bridge.FitActivity"
+internal const val FIT_FRAGMENT_CLASS = "dev.mozkey.bridge.FitSettingsFragment"
+internal const val FIT_ENTRY_KEY = "panta_fit"
+private const val FIT_PAGE_PATH = "res/xml/setting_panta_fit.xml"
+private const val FIT_TITLE = "12キーの形"
 internal const val MOZKEY_SETTINGS_ENTRY_KEY = "mozkey_settings"
 private const val MOZKEY_SETTINGS_TITLE = "日本語入力"
 private const val HEADER_PREFERENCE_TAG =
@@ -24,7 +30,7 @@ private const val TYPO_KEY = "panta_typo_correction"
 private const val TYPO_TITLE = "打ち間違いを自動で直す（実験的機能）"
 private const val TYPO_SUMMARY =
     "入力の手が止まると、打ち間違いを自動で直します。正しい文字が変わることもあります。" +
-        "オンにすると、メモリの使用量が約100MB増えます。"
+        "メモリの使用量が約130MB増えます（「Gboardの候補も出す」の分も含みます）"
 private const val TYPO_DELAY_KEY = "panta_typo_correction_delay"
 private const val TYPO_DELAY_ENTRIES = "panta_typo_delay_entries"
 private const val TYPO_DELAY_VALUES = "panta_typo_delay_values"
@@ -40,15 +46,18 @@ internal val mozkeySettingsResourcePatch = resourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     finalize {
+        // FitSettingsFragment is made for this version's (renamed) settings pages. Without its page the
+        // 12-key keyboard's shape cannot be turned on.
+        val fits = packageMetadata.versionName == GBOARD_1883_RELEASE
         addTypoSettings()
+        if (fits) addFitPage()
         installSettingsIcon()
         document("AndroidManifest.xml").use { manifestDocument ->
             document(GBOARD_SETTINGS_XML_PATHS[0]).use { settingsDocument ->
                 document(GBOARD_SETTINGS_XML_PATHS[1]).use { legacySettingsDocument ->
-                    applyMozkeySettings(
-                        manifestDocument = manifestDocument,
-                        settingsDocuments = listOf(settingsDocument, legacySettingsDocument),
-                    )
+                    val settingsDocuments = listOf(settingsDocument, legacySettingsDocument)
+                    applyMozkeySettings(manifestDocument, settingsDocuments)
+                    if (fits) applyFitSettings(manifestDocument, settingsDocuments)
                 }
             }
         }
@@ -131,21 +140,94 @@ internal fun applyMozkeySettings(
         .takeIf { it.isNotBlank() }
         ?: error("AndroidManifest.xml is missing package attribute")
 
-    listOf(
-        MOZKEY_SETTINGS_ACTIVITY_CLASS to MOZKEY_SETTINGS_TITLE,
-        MOZKEY_TUTORIAL_ACTIVITY_CLASS to MOZKEY_TUTORIAL_TITLE,
-    ).forEach { (className, title) ->
-        val activity = application.childElements("activity").firstOrNull {
-            it.getAttributeNS(ANDROID_NS, "name") == className || it.getAttribute("android:name") == className
-        } ?: manifestDocument.createElement("activity").also { application.appendChild(it) }
-        activity.setAndroidAttribute("name", className)
-        activity.setAndroidAttribute("exported", "false")
-        activity.setAndroidAttribute("label", title)
-    }
+    registerActivity(manifestDocument, application, MOZKEY_SETTINGS_ACTIVITY_CLASS, MOZKEY_SETTINGS_TITLE)
+    registerActivity(manifestDocument, application, MOZKEY_TUTORIAL_ACTIVITY_CLASS, MOZKEY_TUTORIAL_TITLE)
 
     settingsDocuments.forEach { doc ->
         insertMozkeySettingsEntry(doc, packageName)
     }
+}
+
+/**
+ * 「12キーの形」, right on the settings' first screen under Theme: a page of Gboard's own kind
+ * (FitSettingsFragment) with the 12-key keyboard's shapes, and the screen that makes one.
+ */
+internal fun applyFitSettings(manifestDocument: Document, settingsDocuments: List<Document>) {
+    val application = manifestDocument.documentElement.childElements("application").firstOrNull()
+        ?: error("Could not find <application> in AndroidManifest.xml")
+    registerActivity(manifestDocument, application, FIT_ACTIVITY_CLASS, FIT_TITLE)
+        .setAndroidAttribute("windowSoftInputMode", "stateVisible|adjustResize")
+    settingsDocuments.forEach { doc ->
+        val entries = doc.getElementsByTagName(HEADER_PREFERENCE_TAG)
+        // Languages, preferences, theme: the first three on both versions of the screen.
+        val theme = entries.item(minOf(2, entries.length - 1)) ?: return@forEach
+        val entry = doc.createElement(HEADER_PREFERENCE_TAG)
+        entry.setAndroidAttribute("persistent", "false")
+        entry.setAndroidAttribute("title", FIT_TITLE)
+        entry.setAndroidAttribute("selectable", "true")
+        entry.setAndroidAttribute("key", FIT_ENTRY_KEY)
+        entry.setAndroidAttribute("icon", "@drawable/mozkey_settings_icon")
+        entry.setAndroidAttribute("fragment", FIT_FRAGMENT_CLASS)
+        theme.parentNode.insertBefore(entry, theme.nextSibling)
+    }
+}
+
+/** The page's rows; FitSettings adds the shapes to choose from to its two lists. */
+context(context: ResourcePatchContext)
+private fun addFitPage() = with(context) {
+    val file = get(FIT_PAGE_PATH, false)
+    file.parentFile?.mkdirs()
+    file.writeText(
+        """<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="$FIT_TITLE">
+    <!-- What Gboard's own pages show in place of their ColoredBackgroundSwitchPreference. -->
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:defaultValue="false"
+        android:key="panta_fit_12key"
+        android:persistent="true"
+        android:title="12キーの形を指に合わせる" />
+    <androidx.preference.PreferenceCategory android:key="panta_fit_mine" android:title="自分の形">
+        <Preference
+            android:key="panta_fit_measure"
+            android:persistent="false"
+            android:summary="キーボードの上で、59回のタップとフリックをします"
+            android:title="自分の指で測る" />
+        <Preference
+            android:key="panta_fit_measure_taps"
+            android:persistent="false"
+            android:summary="12回のタップだけ。フリックの向きは、キーの並びから決めます"
+            android:title="タップだけで測る" />
+    </androidx.preference.PreferenceCategory>
+    <!-- Gboard takes away a category without rows: this one is there before the samples. -->
+    <androidx.preference.PreferenceCategory android:key="panta_fit_samples" android:title="見本">
+        <Preference
+            android:key="panta_fit_samples_note"
+            android:persistent="false"
+            android:selectable="false"
+            android:summary="右の丸で選びます。名前を押すと、キーを動かして調整できます" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>
+""",
+    )
+}
+
+private fun registerActivity(
+    manifestDocument: Document,
+    application: Element,
+    name: String,
+    title: String,
+): Element {
+    val existingActivity = application.childElements("activity").firstOrNull {
+        it.getAttributeNS(ANDROID_NS, "name") == name || it.getAttribute("android:name") == name
+    }
+    val activity = existingActivity ?: manifestDocument.createElement("activity").also {
+        application.appendChild(it)
+    }
+    activity.setAndroidAttribute("name", name)
+    activity.setAndroidAttribute("exported", "false")
+    activity.setAndroidAttribute("label", title)
+    return activity
 }
 
 private fun insertMozkeySettingsEntry(doc: Document, packageName: String) {

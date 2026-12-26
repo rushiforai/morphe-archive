@@ -21,6 +21,57 @@ public class TranslationSessionContractTest extends TranslationPlaybackFixture {
         assertFalse(RebuildController.ownsNativeTrack());
     }
 
+    @Test public void projectionDiagnosticsReportEachPhaseOncePerBlock() {
+        var slot = new RebuildWorkSet.Slot();
+        assertTrue(slot.firstProjection(true, true));
+        for (int i = 0; i < 1000; i++) assertFalse(slot.firstProjection(true, true));
+        assertTrue(slot.firstProjection(true, false));
+        assertFalse(slot.firstProjection(true, false));
+        assertEquals(1003, slot.projectionCount);
+    }
+
+    @Test public void directCompanionsShareOverlapHoldAndSeekBoundaries() {
+        var windows = new DirectCaptionWindows(java.util.List.of(
+                new CaptionDocument.Cue(0, 3000, "outer"),
+                new CaptionDocument.Cue(500, 1000, "old"),
+                new CaptionDocument.Cue(500, 1000, "inner"),
+                new CaptionDocument.Cue(3999, 4100, "next"),
+                new CaptionDocument.Cue(5100, 5200, "last"),
+                new CaptionDocument.Cue(20000, 21000, "far")));
+        assertEquals(3, windows.companions(0).size());
+        for (long at : new long[]{0, 500, 1000, 3998, 3999, 5100, 600}) {
+            var unit = windows.companions(at).get(0);
+            assertEquals(windows.at(at).text(), unit.sourceText());
+            assertEquals(windows.at(at).displayEnd(), unit.endMs());
+        }
+        assertEquals("inner", windows.at(500).text());
+        assertEquals("outer", windows.at(1000).text());
+        assertNull(windows.at(4100));
+        assertTrue(windows.companions(5200).isEmpty());
+        assertNull(windows.at(21000));
+    }
+
+    @Test public void sourceWindowsBridgeOnlyShortPausesAndPreserveOriginalBoundaries() throws Exception {
+        var shortGap = RebuildPresentationSelection.SourceWindow.of(0, 500, "one", 1499);
+        assertEquals(500, shortGap.end());
+        assertEquals(1499, shortGap.displayEnd());
+        for (long next : new long[]{-1, 350, 500, 1500}) {
+            assertEquals(500, RebuildPresentationSelection.SourceWindow.of(0, 500, "one", next).displayEnd());
+        }
+        authored = true;
+        source = """
+                {"events":[{"tStartMs":0,"dDurationMs":2000,"segs":[{"utf8":"First\\nline"}]},
+                {"tStartMs":2600,"dDurationMs":3000,"segs":[{"utf8":"Next"}]}]}
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        original();
+        await("timed source", () -> frames.stream().anyMatch(f -> f.start == 0 && f.end == 2600));
+        at(2300);
+        assertEquals("First\nline", frames.get(frames.size() - 1).text());
+        at(2600);
+        awaitText("Next");
+        assertEquals(0, server.getRequestCount());
+    }
+
     @Test public void translationPostsOnceAndPublishesASourceBoundCaption() throws Exception {
         activate();
         awaitText(TRANSLATION);

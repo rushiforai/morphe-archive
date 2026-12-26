@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -142,33 +142,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Share privacy",
-      "description": "Adds a switch in Morphe Settings that removes location, camera and dates from the JPEG and HEIC photos you share with other apps. Off until you turn it on.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Storage toolkit",

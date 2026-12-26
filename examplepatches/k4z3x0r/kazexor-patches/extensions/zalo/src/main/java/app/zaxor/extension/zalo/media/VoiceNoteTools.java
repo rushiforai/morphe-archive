@@ -7,6 +7,7 @@ package app.zaxor.extension.zalo.media;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.app.Activity;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
 import android.net.Uri;
@@ -33,6 +34,7 @@ import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.chat.MessageMenuRegistry;
+import app.zaxor.extension.zalo.passcode.BiometricLock;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
@@ -139,6 +141,7 @@ public final class VoiceNoteTools {
         if (message == null) return false;
         int type = MessageMenuRegistry.extractMessageType(message);
         if (type == TYPE_VOICE_MESSAGE) return true;
+        if (MessageMenuRegistry.isScopedDispatcherApplied()) return false;
         String path = MessageMenuRegistry.extractLocalMediaPath(message);
         return isAudioFilePath(path);
     }
@@ -207,11 +210,24 @@ public final class VoiceNoteTools {
         return "audio/mp4";
     }
 
+    private static boolean voiceActionAllowed(Context context, Activity activity, String account, String chat) {
+        return context != null && activity != null && activity == ZaloEnv.resumedActivity(context)
+            && activity.getWindow() != null
+            && (activity.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) == 0
+            && account != null && !account.trim().isEmpty() && !"0".equals(account)
+            && account.equals(ZaloEnv.currentAccount(Patch.VOICE_NOTE_TOOLS))
+            && chat != null && !chat.trim().isEmpty() && !"0".equals(chat)
+            && !ZaxorPrefs.isMasterPaused(context) && !BiometricLock.isChatLocked(context, chat);
+    }
+
     public static void registerMessageMenu() {
         MessageMenuRegistry.register(new MessageMenuRegistry.Contributor() {
             @Override
             public void appendItems(List<Object> items, Object menuView, Context context, Object message, Object chatSession) {
                 if (!isVoiceMessage(message)) return;
+                if (MessageMenuRegistry.isScopedDispatcherApplied() && !voiceActionAllowed(context,
+                        ZaloEnv.resumedActivity(context), ZaloEnv.currentAccount(Patch.VOICE_NOTE_TOOLS),
+                        MessageMenuRegistry.extractSessionConvId(chatSession))) return;
                 try {
                     boolean vi = ZaloEnv.isVietnamese(Patch.VOICE_NOTE_TOOLS, context);
                     int icon = MessageMenuRegistry.resolveDrawableId(context,
@@ -230,24 +246,36 @@ public final class VoiceNoteTools {
 
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
+                if (itemId != VoiceCopyEditor.ID && itemId != VoiceTranscriptTool.MENU_ITEM_TRANSCRIPT_ID
+                        && itemId != MENU_ITEM_ID) return false;
+                boolean scoped = MessageMenuRegistry.isScopedDispatcherApplied();
+                String account = scoped ? ZaloEnv.currentAccount(Patch.VOICE_NOTE_TOOLS) : null;
+                String chat = scoped ? MessageMenuRegistry.extractSessionConvId(chatSession) : null;
+                Activity activity = scoped ? ZaloEnv.resumedActivity(context) : null;
+                if (scoped && (!isVoiceMessage(message) || !voiceActionAllowed(context, activity, account, chat))) {
+                    return true;
+                }
                 if (itemId == VoiceCopyEditor.ID) {
                     if (VoiceCopyEditor.available(context, message, chatSession)) {
                         VoiceCopyEditor.open(context, message, chatSession, IO_EXECUTOR);
                     }
                     return true;
                 }
-                if (VoiceTranscriptTool.handleMenuClick(itemId, context, message)) return true;
+                if (VoiceTranscriptTool.handleMenuClick(itemId, context, message, scoped
+                        ? () -> voiceActionAllowed(context, activity, account, chat) : () -> true)) return true;
                 if (itemId != MENU_ITEM_ID) return false;
                 if (context != null) {
                     String path = MessageMenuRegistry.extractLocalMediaPath(message);
-                    saveVoiceFileAsync(context.getApplicationContext(), path);
+                    saveVoiceFileAsync(context.getApplicationContext(), path, scoped
+                        ? () -> voiceActionAllowed(context, activity, account, chat) : () -> true);
                 }
                 return true;
             }
         });
     }
 
-    public static void saveVoiceFileAsync(Context appContext, String sourcePath) {
+    private static void saveVoiceFileAsync(Context appContext, String sourcePath,
+            java.util.function.BooleanSupplier stillAllowed) {
         boolean vi = ZaloEnv.isVietnamese(Patch.VOICE_NOTE_TOOLS, appContext);
         Handler main = new Handler(Looper.getMainLooper());
         if (sourcePath == null || sourcePath.isEmpty()) {
@@ -266,6 +294,7 @@ public final class VoiceNoteTools {
             return;
         }
         IO_EXECUTOR.execute(() -> {
+            if (!stillAllowed.getAsBoolean()) return;
             String ext = detectExtension(src.getName());
             String mime = mimeTypeForExtension(ext);
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());

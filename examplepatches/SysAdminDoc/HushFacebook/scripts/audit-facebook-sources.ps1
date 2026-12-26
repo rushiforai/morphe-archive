@@ -24,9 +24,12 @@
     is byte for byte a file the ledger already holds (the same git blob id), which makes it a copy
     of that lineage: it's reported under that lineage and not counted again. A removed or changed
     licence, a branch head that moved or a new branch with Facebook-family work, a fork the ledger
-    hasn't seen, a recorded fork or out-of-scope repository an index lists as a bundle of its own
-    (for an out-of-scope one, under a package its listedFor doesn't name), a repository that's
-    gone, renamed or archived, and a listing that changed are the other findings.
+    hasn't seen (by name, or by repository id for one recorded in forkIds), a recorded fork or
+    out-of-scope repository an index lists as a bundle of its own (for an out-of-scope one, under
+    a package its listedFor doesn't name), a repository that's
+    gone, renamed or archived, and a listing that changed are the other findings. So is a bundle an
+    index lists on a host the audit can't read, such as Codeberg, until the ledger's otherHosts
+    names it for that package.
     Any finding, or a source that couldn't be read or was skipped, writes the report and exits 1
     with the ledger untouched. The one exception is GitLab's global code search, which GitLab.com
     doesn't offer: a run that skips it may still stamp, and the census then names
@@ -351,6 +354,8 @@ $packages = Get-SourcePackages
 $selfKey = ConvertTo-SourceKey $ledgerDocument.self.repository
 $selfOwner = ($selfKey -split '/')[1]
 $known = @{}
+# Forks recorded by repository id, host/id to the same record a fork named in forks gets.
+$knownForkIds = @{}
 $knownBlobs = @{}
 foreach ($entry in $entries) {
     $key = ConvertTo-SourceKey $entry.repository
@@ -367,6 +372,9 @@ foreach ($entry in $entries) {
             $known[$forkKey] = [pscustomobject]@{ Kind = 'fork'; Lineage = [string]$entry.lineage; Entry = $entry; Record = $null }
         }
     }
+    foreach ($forkId in @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ })) {
+        $knownForkIds["$entryHost/$forkId"] = [pscustomobject]@{ Kind = 'fork'; Lineage = [string]$entry.lineage; Entry = $entry; Record = $null }
+    }
 }
 foreach ($item in @(Get-SourceProperty $ledgerDocument 'outOfScope' | Where-Object { $_ })) {
     $known[(ConvertTo-SourceKey $item.repository)] = [pscustomobject]@{ Kind = 'outOfScope'; Lineage = $null; Entry = $null; Record = $item }
@@ -378,6 +386,34 @@ $indexRepositories = @('github.com/nvbangg/awesome-morphe', 'github.com/drnx64/m
 # The two archives keep examplepatches/<owner>/<name>/patches-list.json for every bundle they
 # found, which is a pointer back to that repository.
 $archiveRepositories = @('github.com/rushiforai/morphe-archive', 'github.com/rushiforai/revanced-archive')
+
+# Repositories an index lists on a host the audit can't read. Each was checked by hand for the
+# packages its listedFor names, and a listing under any other package is a finding again.
+$otherHosts = @{}
+foreach ($item in @(Get-SourceProperty $ledgerDocument 'otherHosts' | Where-Object { $_ })) {
+    $otherHosts[(ConvertTo-SourceAddress ([string]$item.repository))] = $item
+}
+# The hosts behind the forge names the Morphe directory and Awesome Morphe give a bundle that
+# isn't on GitHub or GitLab.
+$otherForgeHosts = @{ codeberg = 'codeberg.org' }
+$otherHostNotes = @{}
+function Test-OtherHostListing {
+    param([string]$Url, [string[]]$Packages, [string]$Detail)
+    $address = ConvertTo-SourceAddress $Url
+    $record = if ($address -and $otherHosts.ContainsKey($address)) { $otherHosts[$address] } else { $null }
+    $reviewed = @(Get-SourceProperty $record 'listedFor' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
+    $unreviewed = @($Packages | Where-Object { $_ -and $reviewed -notcontains $_ })
+    if ($null -ne $record -and $unreviewed.Count -eq 0) {
+        if (-not $otherHostNotes.ContainsKey($address)) {
+            $otherHostNotes[$address] = $true
+            $notes.Add("$($record.repository) is on a host the audit can't read, and its otherHosts record covers the listing")
+        }
+        return
+    }
+    $hint = if ($null -eq $record) { 'record it under otherHosts once its patches are checked' } else {
+        "its otherHosts record's listedFor doesn't name " + ($unreviewed -join ', ') }
+    Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "$Detail; $hint" -Evidence ([ordered]@{ url = $Url; packages = @($Packages) })
+}
 
 $candidates = @{}
 function Add-Candidate {
@@ -475,7 +511,10 @@ Invoke-Source 'Morphe directory' {
                 @($compatibilities[[int]$index] | Where-Object { $packages -contains $_.packageName }).Count -gt 0
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab" -Evidence $null
+            $detail = "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab"
+            $otherHost = $otherForgeHosts["$($bundle.source)"]
+            if ($otherHost -and $bundle.repo) { Test-OtherHostListing -Url "https://$otherHost/$($bundle.repo)" -Packages $apps -Detail $detail }
+            else { Add-Finding -Kind 'index-unresolved' -Repository $null -Detail $detail -Evidence $null }
             continue
         }
         Add-Candidate -Key $key -Source 'Morphe directory' -Packages $apps -Features $features
@@ -485,30 +524,52 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    # Since 2026-11-19 the index keys every bundle by its forge and project id ('github:1386442796'):
-    # data/state.json holds the packages each one patches, data/repos.json the repository behind
-    # each id. Its old data/hashes.json, keyed by owner/name, is gone.
+    # The index keys every bundle by its forge and project id ('github:1386442796'), and
+    # data/repos.json names the repository behind each id. Since 2026-12-22 its whole catalog is
+    # data/bundles.json: each bundle's compatibilities, and its patches pointing into them by
+    # compatiblePackagesKey, as the Morphe directory does. The appHashes it kept in state.json
+    # until then, and the per-bundle files under data/bundles/ before that, are gone.
     $awesomeData = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
-    $state = Get-SourceJson -Uri "$awesomeData/state.json" -What 'Awesome Morphe'
+    $catalog = Get-SourceJson -Uri "$awesomeData/bundles.json" -What 'Awesome Morphe'
     $awesomeRepos = Get-SourceJson -Uri "$awesomeData/repos.json" -What 'Awesome Morphe''s repository list'
-    $appHashes = Get-SourceProperty $state 'appHashes'
-    if ($null -eq $appHashes) { throw 'Awesome Morphe''s state.json has no appHashes.' }
+    $bundleList = @($catalog.PSObject.Properties | Where-Object { $null -ne $_.Value -and $null -ne $_.Value.PSObject.Properties['compatibilities'] })
+    if ($bundleList.Count -eq 0) { throw 'Awesome Morphe''s bundles.json holds no bundle with compatibilities.' }
     $forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in @($appHashes.PSObject.Properties)) {
+    foreach ($property in $bundleList) {
         $forge = ($property.Name -split ':', 2)[0]
         $repoName = [string](Get-SourceProperty (Get-SourceProperty $awesomeRepos $property.Name) 'repo')
         $key = if ($forgeHosts.ContainsKey($forge) -and $repoName) { ConvertTo-SourceKey "https://$($forgeHosts[$forge])/$repoName" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+        # Read in place, not through a function, which would hand a one-compatibility list back
+        # as that compatibility's own package list.
+        $compatibilities = $null
+        $compatibilityProperty = $property.Value.PSObject.Properties['compatibilities']
+        if ($null -ne $compatibilityProperty) { $compatibilities = @($compatibilityProperty.Value) }
+        $familyAt = @{}
+        for ($at = 0; $null -ne $compatibilities -and $at -lt $compatibilities.Count; $at++) {
+            $named = @(@($compatibilities[$at]) | ForEach-Object { [string](Get-SourceProperty $_ 'packageName') } | Where-Object { $packages -contains $_ })
+            if ($named.Count -gt 0) { $familyAt[$at] = $named }
+        }
+        $apps = @($familyAt.Values | ForEach-Object { $_ } | Sort-Object -Unique)
         if ($apps.Count -eq 0) { continue }
+        $features = @(Get-JsonItems (Get-SourceProperty $property.Value 'patches') | Where-Object {
+            $index = Get-SourceProperty $_ 'compatiblePackagesKey'
+            $null -ne $index -and $familyAt.ContainsKey([int]$index)
+        } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null `
-                -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
+            $otherHost = $otherForgeHosts[$forge]
+            if ($otherHost -and $repoName) {
+                Test-OtherHostListing -Url "https://$otherHost/$repoName" -Packages $apps `
+                    -Detail "Awesome Morphe lists $repoName on $forge under '$($property.Name)', which is not GitHub or GitLab"
+            } else {
+                Add-Finding -Kind 'index-unresolved' -Repository $null `
+                    -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
+            }
             continue
         }
-        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
+        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps -Features $features
         $count++
     }
     "$count Facebook-family bundles; Hushfacebook " + $(if ($listed['awesome-morphe']) { 'listed' } else { 'not listed' })
@@ -551,11 +612,8 @@ Invoke-Source 'Jman''s bundle index' {
                 $url = [string](Get-SourceProperty (Get-SourceProperty $row 'source') 'url')
                 $key = ConvertTo-SourceKey $url
                 if (-not $key) {
-                    if (-not $unresolved.ContainsKey($url)) {
-                        $unresolved[$url] = $true
-                        Add-Finding -Kind 'index-unresolved' -Repository $null `
-                            -Detail "Jman's catalog lists a Facebook-family bundle from '$url', which is not a GitHub or GitLab repository" -Evidence $null
-                    }
+                    if (-not $unresolved.ContainsKey($url)) { $unresolved[$url] = @{} }
+                    $unresolved[$url][$package] = $true
                     continue
                 }
                 if ($key -eq $selfKey) { $listed['jman-bundles'] = $true }
@@ -568,6 +626,10 @@ Invoke-Source 'Jman''s bundle index' {
     }
     foreach ($key in $found.Keys) {
         Add-Candidate -Key $key -Source 'Jman''s bundle index' -Packages @($found[$key].Keys)
+    }
+    foreach ($url in @($unresolved.Keys | Sort-Object)) {
+        Test-OtherHostListing -Url $url -Packages @($unresolved[$url].Keys | Sort-Object) `
+            -Detail "Jman's catalog lists a Facebook-family bundle from '$url', which is not a GitHub or GitLab repository"
     }
     "$($found.Count) Facebook-family bundles; Hushfacebook " + $(if ($listed['jman-bundles']) { 'listed' } else { 'not listed' })
 }
@@ -751,6 +813,13 @@ foreach ($candidate in @($candidates.Values | Sort-Object Key)) {
                 $notes.Add("https://$key is an old name of https://$resolved, which the ledger knows")
                 # Held to the same checks as a listing under the current name.
                 Test-KnownRepository -Candidate $candidate -Key $resolved -Record $known[$resolved] -Blobs $blobs
+                continue
+            }
+            $repoId = Get-SourceProperty $repo 'id'
+            $forkById = if ($null -ne $repoId) { $knownForkIds["github.com/$repoId"] } else { $null }
+            if ($resolved -and $forkById) {
+                $notes.Add("https://$key is the fork of $($forkById.Lineage) the ledger records by repository id $repoId")
+                Test-KnownRepository -Candidate $candidate -Key $resolved -Record $forkById -Blobs $blobs
                 continue
             }
             $meta = [ordered]@{ fullName = [string]$repo.full_name; license = [string](Get-SourceProperty (Get-SourceProperty $repo 'license') 'spdx_id')
@@ -959,6 +1028,18 @@ function Test-CommitContained {
     return $answer.ExitCode -eq 0
 }
 
+function Get-ForkIds {
+    # Each listed fork's name in lower case to its repository id, as text.
+    param($Items, [string]$Name)
+    $ids = @{}
+    # Not @($Items): on the List[object] Get-PagedItems returns, that threw "Argument types do not match".
+    foreach ($item in $Items) {
+        $id = Get-SourceProperty $item 'id'
+        if ($null -ne $id) { $ids[([string](Get-SourceProperty $item $Name)).ToLowerInvariant()] = [string]$id }
+    }
+    return $ids
+}
+
 function Read-GitHubSource {
     param($Entry, [string]$Path)
     $answer = Invoke-SourceRequest -Uri "https://api.github.com/repos/$Path" -Auth github
@@ -984,7 +1065,8 @@ function Read-GitHubSource {
             Facebook = (Get-GitHubFacebookHead -Path $Path -Branch ([string]$branch.name) -WatchPaths $watch -Head ([string]$branch.commit.sha)) }
     }
     return [pscustomobject]@{ Status = 200; FullName = "github.com/$($repo.full_name)".ToLowerInvariant(); Archived = [bool]$repo.archived
-        License = $license; Branches = $branches; Forks = @($forkList.Items | ForEach-Object { [string]$_.full_name }) }
+        License = $license; Branches = $branches; Forks = @($forkList.Items | ForEach-Object { [string]$_.full_name })
+        ForkIds = (Get-ForkIds -Items $forkList.Items -Name 'full_name') }
 }
 
 function Read-GitLabSource {
@@ -1020,7 +1102,8 @@ function Read-GitLabSource {
     # GitLab renames a project waiting to be deleted after its own id. A scanner forks the mirror and deletes the fork again every few hours, faster than any census could record them.
     $keptForks = @($forkList.Items | Where-Object { [string]$_.path_with_namespace -cnotlike "*-deletion_scheduled-$($_.id)" })
     return [pscustomobject]@{ Status = 200; FullName = "gitlab.com/$($repo.path_with_namespace)".ToLowerInvariant(); Archived = [bool]$repo.archived
-        License = $license; Branches = $branches; Forks = @($keptForks | ForEach-Object { [string]$_.path_with_namespace }) }
+        License = $license; Branches = $branches; Forks = @($keptForks | ForEach-Object { [string]$_.path_with_namespace })
+        ForkIds = (Get-ForkIds -Items $keptForks -Name 'path_with_namespace') }
 }
 
 $forkCount = 0
@@ -1051,7 +1134,8 @@ foreach ($entry in $entries) {
             return "gone (HTTP $($live.Status))"
         }
         if ($live.FullName -ne $key) {
-            Add-Finding -Kind 'renamed' -Repository $repository -Detail "the repository is now https://$($live.FullName)" -Evidence $null
+            Add-Finding -Kind 'renamed' -Repository $repository `
+                -Detail "the repository is now https://$($live.FullName); keep $repository in the entry's renamedFrom" -Evidence $null
         }
         if ($live.Archived -ne [bool]$entry.archived) {
             Add-Finding -Kind 'archived-changed' -Repository $repository `
@@ -1110,13 +1194,20 @@ foreach ($entry in $entries) {
             }
         }
         $recordedForks = @(Get-SourceProperty $entry 'forks' | Where-Object { $_ } | ForEach-Object { "$_".ToLowerInvariant() })
+        $recordedForkIds = @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
         foreach ($fork in $live.Forks) {
-            if ($recordedForks -notcontains $fork.ToLowerInvariant()) {
-                Add-Finding -Kind 'unseen-fork' -Repository $repository -Detail "fork $fork isn't in the ledger" -Evidence ([ordered]@{ fork = $fork })
+            $forkId = [string]$live.ForkIds[$fork.ToLowerInvariant()]
+            if ($recordedForks -notcontains $fork.ToLowerInvariant() -and -not ($forkId -and $recordedForkIds -contains $forkId)) {
+                $withId = if ($forkId) { " (repository id $forkId)" } else { '' }
+                Add-Finding -Kind 'unseen-fork' -Repository $repository -Detail "fork $fork$withId isn't in the ledger" `
+                    -Evidence ([ordered]@{ fork = $fork; id = $(if ($forkId) { $forkId } else { $null }) })
             }
         }
         foreach ($fork in $recordedForks) {
             if (@($live.Forks | ForEach-Object { $_.ToLowerInvariant() }) -notcontains $fork) { $notes.Add("$repository no longer lists the fork $fork") }
+        }
+        foreach ($forkId in $recordedForkIds) {
+            if (@($live.ForkIds.Values) -notcontains $forkId) { $notes.Add("$repository no longer lists the fork with repository id $forkId") }
         }
         $script:forkCount += @($live.Forks).Count
         "$availability source, $(@($live.Branches.Keys).Count) branches, $(@($live.Forks).Count) forks, licence " +

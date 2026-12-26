@@ -7,6 +7,10 @@ on:
         description: Channel to synchronize
         required: true
         type: string
+    outputs:
+      published:
+        description: Whether the channel published its prepared update
+        value: ${{ jobs.publish.outputs.published }}
 
 jobs:
   prepare:
@@ -77,6 +81,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      published: ${{ steps.publish.outcome == 'success' }}
     steps:
       - name: Checkout automation controller
         uses: actions/checkout@v7
@@ -100,6 +106,7 @@ jobs:
           path: ${{ runner.temp }}/upstream-candidate
 
       - name: Publish branch and release
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
         run: >-

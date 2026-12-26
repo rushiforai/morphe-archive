@@ -181,11 +181,19 @@ internal object ZaloMessagesViewAnchor {
         val insns = method.implementation!!.instructions.toList()
         val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
         check(returns.size in 2..3) { "Unexpected Messages list return count: ${returns.size}" }
+        val filterRef = "$helperClass->$helperMethod(Ljava/util/List;)Ljava/util/List;"
+        // Other selected filters can run between this call and the return.
+        val existing = insns.count {
+            it.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                (it as? ReferenceInstruction)?.reference?.toString() == filterRef
+        }
+        if (existing == returns.size) return method
+        check(existing == 0) { "Messages list filter is only partially installed" }
         returns.asReversed().forEach { idx ->
             val reg = (insns[idx] as OneRegisterInstruction).registerA
             method.replaceInstruction(
                 idx,
-                "invoke-static/range {v$reg .. v$reg}, $helperClass->$helperMethod(Ljava/util/List;)Ljava/util/List;",
+                "invoke-static/range {v$reg .. v$reg}, $filterRef",
             )
             method.addInstructions(idx + 1, "move-result-object v$reg\nreturn-object v$reg")
         }

@@ -17,7 +17,7 @@ body:
     attributes:
       label: HushTumblr and Tumblr versions
       description: Open Tumblr's Settings and tap HushTumblr, or long-press the Tumblr icon and tap HushTumblr. Then tap About, under App near the bottom, and copy the Version line.
-      placeholder: HushTumblr 0.0.13 on Tumblr 47.5.0.107
+      placeholder: HushTumblr 0.0.14 on Tumblr 47.7.0.108
     validations:
       required: true
   - type: input
@@ -25,7 +25,7 @@ body:
     attributes:
       label: Which Tumblr file did you patch?
       description: Where it came from, such as APKMirror's bundle, and its version code if you know it. Most bugs on a build that should work come from a different build of the same version.
-      placeholder: APKMirror bundle, 47.5.0.107 (1470500107)
+      placeholder: APKMirror bundle, 47.7.0.108 (1470700108)
   - type: dropdown
     id: manager
     attributes:
@@ -33,6 +33,7 @@ body:
       options:
         - Morphe Manager (the Android app)
         - morphe-desktop (on a computer)
+        - A ready-made APK from another site
         - Something else
     validations:
       required: true
@@ -40,7 +41,7 @@ body:
     id: manager_version
     attributes:
       label: Its version
-      description: Morphe Manager shows its version in its own settings. If you picked "Something else", name the program too.
+      description: Morphe Manager shows its version in its own settings. If you picked "Something else", name the program too. For a ready-made APK, say which site it came from.
       placeholder: Morphe Manager 2.12.0
     validations:
       required: true
@@ -72,15 +73,18 @@ body:
         - Collapse long posts
         - Dark background color
         - Dim seen posts
+        - Mark posts you already reblogged
         - Disable analytics
         - Disable update prompts
         - Download all photos
+        - Fill in Y/N
         - Filter activity notifications
         - Fit full-screen videos
         - Fix push notifications
         - Full screen stays on the blog
         - Hide ads
         - Hide advertising ID
+        - Hide badges beside names
         - Hide Blaze prompts
         - Hide blog notification reminders
         - Hide Featured posts
@@ -128,20 +132,26 @@ body:
         - More images per post
         - Mute posts locally
         - Open replies without the keyboard
+        - Open the exact reblog
         - Pause animated avatars
         - Plain post text
         - Quick tags
+        - Remember the comment sort
         - Remove ad tracking permissions
         - Reorder the bottom bar
+        - Restore the dashboard position
         - Reveal allowed mature content
         - Sanitize sharing links
+        - Select post text
         - Share video links
         - Sharper images
         - Show mutual markers
         - Show post timestamps
+        - Show tags on filtered posts
         - Skip review prompts
         - Spoof signature for Google sign-in
         - Start on another tab
+        - Strip photo location
         - Tags open the blog's tag search
         - Tap to play feed videos
         - Text size

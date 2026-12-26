@@ -3,6 +3,7 @@ package app.morphe.patches.youtube.feed
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.ads.installLithoComponentFilter
+import app.morphe.patches.youtube.settings.PATCHLAB_PREFS_DESCRIPTOR
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.patches.youtube.settings.registerInstalledPatchKey
 import app.morphe.util.addInstructions
@@ -33,6 +34,8 @@ val smartFeedPatch = patch(
             helperMethodName = "patchlab_filterSmartFeed",
             predicateDescriptor = SMART_FEED_DESCRIPTOR,
             predicateMethodName = "shouldFilterComponent",
+            enabledCheckDescriptor = PATCHLAB_PREFS_DESCRIPTOR,
+            enabledCheckMethodName = "isSmartFeedEnabled",
         )
     }
 }

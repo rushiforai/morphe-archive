@@ -27,7 +27,7 @@ public final class NavigationTabsPage {
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         SearchIndex.Entry entry = SearchIndex.of("navigation_tabs");
         String title = entry.title(vietnamese);
-        View row = SearchIndex.row(context, entry, ZaloUi.icon(context, "nav_tabs", darkMode), true, darkMode, null);
+        View row = SearchIndex.row(context, entry, true, darkMode);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, summary(context, vietnamese), darkMode);
         update.run();

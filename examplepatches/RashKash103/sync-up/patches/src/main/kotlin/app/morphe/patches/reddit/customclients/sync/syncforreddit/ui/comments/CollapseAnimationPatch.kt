@@ -29,6 +29,10 @@ private const val ARRIVING_METHOD =
 
 private const val REMEMBERING_METHOD = "remembering(Ljava/util/List;)V"
 
+private const val SNAPSHOT_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/comments/CollapseSnapshot;"
+private const val COLLAPSING_METHOD = "collapsing(Ljava/lang/Object;)V"
+
 private const val AS_FAR_METHOD = "asFarAsTheRest(F)F"
 
 private const val ANIMATORS =
@@ -139,7 +143,30 @@ val collapseAnimationPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$ARRIVING_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$REMEMBERING_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$AS_FAR_METHOD",
+            "$SNAPSHOT_CLASS_DESCRIPTOR->$COLLAPSING_METHOD",
         )
+
+        // The moment a thread says it is about to collapse a comment, while the row still shows
+        // its body: a picture is taken to fill the gap the body leaves while the fold closes it.
+        Fingerprint(definingClass = SNAPSHOT_CLASS_DESCRIPTOR, name = "isPatchIncluded")
+            .method.apply {
+                addInstructions(0, """
+                    const/4 v0, 0x1
+                    return v0
+                """)
+            }
+        val collapsing = mutableClassDefBy(
+            "Lcom/laurencedawson/reddit_sync/ui/fragments/CommentsFragment;"
+        ).methods.firstOrNull { method ->
+            method.parameterTypes.isEmpty() && method.returnType == "V" &&
+                method.instructions.any { instruction ->
+                    instruction.opcode == Opcode.CONST_STRING && instruction
+                        .getReference<com.android.tools.smali.dexlib2.iface.reference.StringReference>()
+                        ?.string == "Setting CollapseAnimation"
+                }
+        } ?: throw PatchException("A thread no longer says when it is about to collapse")
+        collapsing.addInstructions(0,
+            "invoke-static { p0 }, $SNAPSHOT_CLASS_DESCRIPTOR->$COLLAPSING_METHOD")
 
         val easing = dispatchesOneRowFingerprint.method.theEasing()
 

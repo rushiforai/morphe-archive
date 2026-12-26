@@ -10,6 +10,7 @@ import {
   songCount,
   staticSelect,
   toggle,
+  truncate,
   when,
 } from "./coordinator-ui.ts";
 import {
@@ -375,9 +376,22 @@ export type ChannelsView = {
   block: boolean;
   // Who turned HuddleFM off in the channel, when it is off.
   blocked?: { blockedBy: string; blockedAt: number };
+  // The session running there, for whoever may turn HuddleFM off.
+  session?: ActiveSessionView;
   autoJoin?: { enabledBy: string; enabledAt: number };
   defaults?: { savedBy: string; savedAt: number };
   saves: ChannelSaveView[];
+};
+
+/** A running session, as the Channels tab shows it. */
+export type ActiveSessionView = {
+  sessionId: string;
+  hostId?: string;
+  communism: boolean;
+  // The people in the huddle, leaving out the bot.
+  people: number;
+  startedAt: number;
+  track?: { title: string; artist: string };
 };
 
 /** The tabs the viewer has something on, in order. */
@@ -409,10 +423,10 @@ function activeTab(tabs: SettingsTab[], requested?: SettingsTab) {
 }
 
 // A Slack date, which each viewer sees in their own time zone.
-function slackDate(at: number) {
+function slackDate(at: number, format = "{date_short_pretty}") {
   const seconds = Math.floor(at / 1000);
   const fallback = new Date(at).toISOString().slice(0, 10);
-  return `<!date^${seconds}^{date_short_pretty}|${fallback}>`;
+  return `<!date^${seconds}^${format}|${fallback}>`;
 }
 
 export function settingsView(options: SettingsViewOptions) {
@@ -460,7 +474,7 @@ export function settingsView(options: SettingsViewOptions) {
         value: options.sessionId,
         confirm: confirm(
           "Start communism mode?",
-          "Everyone in the huddle will be able to do everything, and nobody will be able to take over as host. It can't be turned off: it lasts until the session ends.",
+          "Everyone gets full control. Nobody can take over as host. This stays on until the session ends.",
           "Start",
         ),
       }),
@@ -797,7 +811,7 @@ function presetInput(
       },
       {
         optional: true,
-        hint: "Fills in the permissions below. Nothing changes until you save.",
+        hint: "Fills in the permissions below. Save to apply.",
       },
     ),
     dispatch_action: true,
@@ -839,8 +853,8 @@ function autoJoinBlocks(
       text: {
         type: "mrkdwn",
         text: autoJoin
-          ? `*On.* I join every new huddle in ${where} by myself. Turned on by <@${autoJoin.enabledBy}> ${slackDate(autoJoin.enabledAt)}.${blocked ? " Paused while HuddleFM is off there." : ""}`
-          : `*Off.* I join a huddle in ${where} when someone invites me.`,
+          ? `*On.* I join every new huddle in ${where}. Enabled by <@${autoJoin.enabledBy}> ${slackDate(autoJoin.enabledAt)}.${blocked ? " Paused while HuddleFM is off." : ""}`
+          : `*Off.* Invite me to join a huddle in ${where}.`,
       },
       accessory: autoJoin
         ? button("disable_channel_auto_join", plain("Turn off"), { value })
@@ -849,7 +863,7 @@ function autoJoinBlocks(
             style: "primary",
             confirm: confirm(
               "Turn on auto join?",
-              `I'll join every new huddle in ${where} as it starts, without waiting for an invite.`,
+              `I’ll join every new huddle in ${where} automatically.`,
               "Turn on",
             ),
           }),
@@ -876,7 +890,7 @@ function channelSaveBlocks(saves: ChannelSaveView[], where = "this channel") {
         value: save.id,
         confirm: confirm(
           "Delete saved session?",
-          `Nobody in ${where} will be able to load it any more.`,
+          `Nobody in ${where} can load it again.`,
           "Delete",
         ),
       }),
@@ -899,8 +913,8 @@ function channelBlockBlocks(
       text: {
         type: "mrkdwn",
         text: blocked
-          ? `*Off.* I don’t start sessions in ${where}. Turned off by <@${blocked.blockedBy}> ${slackDate(blocked.blockedAt)}.`
-          : `*On.* Anyone in ${where} can start a session in its huddles.`,
+          ? `*Off.* <@${blocked.blockedBy}> disabled HuddleFM in ${where} ${slackDate(blocked.blockedAt)}.`
+          : `*On.* Anyone in ${where} can start a session.`,
       },
       accessory: blocked
         ? button("unblock_channel", plain("Turn on"), {
@@ -912,7 +926,7 @@ function channelBlockBlocks(
             style: "danger",
             confirm: confirm(
               "Turn off HuddleFM in this channel?",
-              `Any session in ${where} ends now, and I won't start another there until a channel manager or workspace admin turns me back on.`,
+              `This ends any session in ${where} and blocks new ones until a channel manager or workspace admin turns HuddleFM back on.`,
               "Turn off",
             ),
           }),
@@ -931,15 +945,15 @@ function channelBlocks(options: SettingsViewOptions) {
       context(
         "channel_defaults_saved",
         defaults
-          ? `Saved by <@${defaults.savedBy}> ${slackDate(defaults.savedAt)}. New sessions in this channel start with them.`
-          : "None saved. New sessions in this channel start with the usual settings.",
+          ? `Saved by <@${defaults.savedBy}> ${slackDate(defaults.savedAt)}. Applies to new sessions here.`
+          : "No channel defaults. New sessions use the standard settings.",
       ),
       actions("channel_defaults_actions", [
         button("save_channel_defaults", plain("Save current settings"), {
           value,
           confirm: confirm(
             "Save channel defaults?",
-            `New sessions in this channel will start with the settings and permissions shown in Settings, including changes not saved yet${options.session.communism ? ", and in communism mode, which can't be turned off" : ""}.`,
+            `New sessions here will use these settings and permissions, including unsaved changes.${options.session.communism ? " They’ll start in Communism mode, which can’t be turned off." : ""}`,
             "Save",
           ),
         }),
@@ -949,7 +963,7 @@ function channelBlocks(options: SettingsViewOptions) {
             value,
             confirm: confirm(
               "Clear channel defaults?",
-              "New sessions in this channel will start with the usual settings.",
+              "New sessions here will use the standard settings.",
               "Clear",
             ),
           }),
@@ -972,6 +986,42 @@ function channelBlocks(options: SettingsViewOptions) {
 /** The action of the Channels tab's channel picker. */
 export const pickChannelAction = "pick_settings_channel";
 
+/** The Channels tab's button that ends the picked channel's session. */
+export const endChannelSessionAction = "end_channel_session";
+
+// The session running in the picked channel, with a way to end it.
+function channelSessionBlock(
+  session: ActiveSessionView | undefined,
+  where: string,
+) {
+  if (!session)
+    return context("channel_session_none", `No active session in ${where}.`);
+  const { track, communism, hostId, people, startedAt } = session;
+  const text = [
+    "*Session running*",
+    track
+      ? `${escape(truncate(track.title, 200))} — ${escape(truncate(track.artist, 200))}`
+      : "Nothing playing",
+    [
+      communism ? "Communism mode" : hostId ? `Host: <@${hostId}>` : "No host",
+      `${people} ${people === 1 ? "person" : "people"}`,
+      `started ${slackDate(startedAt, "{date_short_pretty} at {time}")}`,
+    ].join(" · "),
+  ].join("\n");
+  return {
+    ...section(text, "channel_session"),
+    accessory: button(endChannelSessionAction, plain("End session"), {
+      style: "danger",
+      value: session.sessionId,
+      confirm: confirm(
+        "End session?",
+        `This stops playback and ends the session in ${where}. Anyone there can start another unless you turn HuddleFM off.`,
+        "End",
+      ),
+    }),
+  };
+}
+
 // The Channels tab of Settings opened from a DM: a channel the user picks,
 // and what they may change there. Changes apply at once, as the in-session
 // Channel tab's do; Save only saves the You tab.
@@ -984,7 +1034,7 @@ function channelsBlocks(channels: ChannelsView) {
     block_id: channelId ? `settings_channel.${channelId}` : "settings_channel",
     text: {
       type: "mrkdwn",
-      text: "Pick a channel you manage to change how HuddleFM works there.",
+      text: "Choose a channel you manage.",
     },
     accessory: {
       type: "conversations_select",
@@ -1003,7 +1053,7 @@ function channelsBlocks(channels: ChannelsView) {
       picker,
       context(
         "settings_channel_denied",
-        `Only <#${channelId}>’s channel managers and workspace admins can change HuddleFM there.`,
+        `Only channel managers for <#${channelId}> and workspace admins can change these settings.`,
       ),
     ];
   const value = channelId;
@@ -1014,6 +1064,10 @@ function channelsBlocks(channels: ChannelsView) {
     ...when(
       channels.block,
       ...channelBlockBlocks(value, channels.blocked, where),
+      ...when(
+        channels.session || !channels.blocked,
+        channelSessionBlock(channels.session, where),
+      ),
     ),
     ...when(
       channels.manage,
@@ -1027,8 +1081,8 @@ function channelsBlocks(channels: ChannelsView) {
       context(
         "channel_defaults_saved",
         defaults
-          ? `Saved by <@${defaults.savedBy}> ${slackDate(defaults.savedAt)}. New sessions in ${where} start with them. To change them, save a session’s settings from Settings in that session.`
-          : `None saved. New sessions in ${where} start with the usual settings. To save some, use Settings in a session there.`,
+          ? `Saved by <@${defaults.savedBy}> ${slackDate(defaults.savedAt)} for new sessions in ${where}. To update these defaults, save new ones from Settings during a session there.`
+          : `No defaults for ${where}. Save them from Settings during a session there.`,
       ),
       ...when(
         defaults,
@@ -1037,7 +1091,7 @@ function channelsBlocks(channels: ChannelsView) {
             value,
             confirm: confirm(
               "Clear channel defaults?",
-              "New sessions in this channel will start with the usual settings.",
+              "New sessions here will use the standard settings.",
               "Clear",
             ),
           }),
@@ -1078,7 +1132,7 @@ function hostBlocks(options: SettingsViewOptions, form: FormState) {
     ...when(
       options.session.communism,
       section(
-        "☭ *Communism mode is active.* Everyone in the huddle can do everything, and nobody can take over as host, until the session ends.",
+        "☭ *Communism mode is on.* Everyone has full control. Nobody can take over as host until the session ends.",
         "communism_active",
       ),
     ),
@@ -1110,7 +1164,7 @@ function youBlocks(options: SettingsViewOptions, form: FormState) {
             value,
             confirm: confirm(
               "Disconnect Last.fm?",
-              "This removes your saved Last.fm login and stops scrobbling to it.",
+              "This deletes your saved login and stops Last.fm scrobbling.",
               "Disconnect",
             ),
           })
@@ -1126,7 +1180,7 @@ function youBlocks(options: SettingsViewOptions, form: FormState) {
             value,
             confirm: confirm(
               "Remove ListenBrainz token?",
-              "This removes your saved token and stops scrobbling to ListenBrainz.",
+              "This deletes your token and stops ListenBrainz scrobbling.",
               "Remove",
             ),
           })
@@ -1151,7 +1205,7 @@ function youBlocks(options: SettingsViewOptions, form: FormState) {
         block_id: "your_data",
         text: {
           type: "mrkdwn",
-          text: "See and delete the songs and saved sessions HuddleFM keeps about you.",
+          text: "View or delete your listening history and saved sessions.",
         },
         accessory: button("open_your_data", plain("Manage"), { value }),
       },
@@ -1197,20 +1251,20 @@ const userSongLabels: Record<UserSongKind, { title: string; effect: string }> =
     added: {
       title: "Songs you added",
       effect:
-        "Your name comes off the songs you added that have finished, and the huddle mix stops drawing on them. Songs still queued or playing keep it.",
+        "Removes your name from finished songs and excludes them from the huddle mix. Playing and queued songs keep your name.",
     },
     plays: {
       title: "Songs you heard",
-      effect: "The huddle mix forgets what you have listened to.",
+      effect: "The huddle mix forgets your listening history.",
     },
     likes: {
       title: "Songs you liked",
-      effect: "Autoplay forgets the songs you asked for more of.",
+      effect: "Autoplay forgets your likes.",
     },
     skips: {
       title: "Songs you skipped",
       effect:
-        "Autoplay forgets what you skipped. The huddles you skipped in still remember that someone did, but not who.",
+        "Autoplay forgets your skips. They still count in each huddle, anonymously.",
     },
   };
 
@@ -1299,31 +1353,26 @@ export function yourDataView(options: YourDataOptions) {
     blocks: [
       context(
         "data_about",
-        "These are the saved sessions, songs and scrobbles HuddleFM keeps about you. Deleting takes effect straight away. HuddleFM also keeps which sessions you were in and hosted, to run them, and an audit log of who did what, which is never deleted.",
+        "Deletions take effect immediately. HuddleFM also tracks which sessions you join and host. The audit log of who did what is never deleted.",
       ),
       ...when(options.notice, context("data_notice", options.notice ?? "")),
       { type: "header", text: plain("Saved sessions") },
       ...options.saves.map((save) =>
-        saveBlock(
-          save,
-          "delete_own_save",
-          "",
-          "You will not be able to load it again.",
-        ),
+        saveBlock(save, "delete_own_save", "", "You can’t load it again."),
       ),
       ...channelSaves.map((save) =>
         saveBlock(
           save,
           "delete_my_channel_save",
           ` in <#${save.channelId}>`,
-          "Nobody in the channel will be able to load it again.",
+          "Nobody in the channel can load it again.",
         ),
       ),
       ...when(
         hidden > 0,
         context(
           "data_saves_more",
-          `And ${hidden} more saved to channels, which you can delete from Settings there.`,
+          `${hidden} more saved to channels. Delete them from Settings in those channels.`,
         ),
       ),
       ...when(
@@ -1337,7 +1386,7 @@ export function yourDataView(options: YourDataOptions) {
         block_id: "data_scrobbles",
         text: {
           type: "mrkdwn",
-          text: `*Scrobbles* · ${options.scrobbles}\nListens waiting for, or already sent to, Last.fm and ListenBrainz.`,
+          text: `*Scrobbles* · ${options.scrobbles}\nPending and sent listens for Last.fm and ListenBrainz.`,
         },
         ...(options.scrobbles
           ? {
@@ -1345,7 +1394,7 @@ export function yourDataView(options: YourDataOptions) {
                 "delete_data_scrobbles",
                 options.sessionId,
                 "Delete scrobbles?",
-                "Listens not yet sent to Last.fm or ListenBrainz will not be sent. Those already sent stay with them.",
+                "Pending listens won’t be sent. Last.fm and ListenBrainz keep any they’ve already received.",
               ),
             }
           : {}),
@@ -1359,7 +1408,7 @@ export function yourDataView(options: YourDataOptions) {
               (server) =>
                 `*${escape(server.name)}* · ${escape(server.host)} · linked ${slackDate(server.linkedAt)}`,
             ),
-            "HuddleFM keeps its sign-in to each, which you can unlink under Settings › You.",
+            "HuddleFM stores a login for each server. Unlink it in Settings › You.",
           ].join("\n"),
           "data_jellyfin",
         ),
@@ -1371,7 +1420,7 @@ export function yourDataView(options: YourDataOptions) {
           value: options.sessionId,
           confirm: confirm(
             "Delete everything?",
-            "This deletes your saved sessions and listening history above, disconnects Last.fm and ListenBrainz, unlinks Jellyfin, and resets your choices. Sessions you saved to channels belong to them, so they stay unless you delete them yourself.",
+            "This deletes your personal saves and listening history, disconnects Last.fm and ListenBrainz, unlinks Jellyfin, and resets your preferences. Channel saves stay until you delete them separately.",
             "Delete everything",
           ),
         }),

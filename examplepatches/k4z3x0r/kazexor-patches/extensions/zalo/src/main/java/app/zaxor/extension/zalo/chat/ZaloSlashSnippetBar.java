@@ -4,6 +4,8 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import app.zaxor.extension.zalo.messages.OfficialAccounts;
+import app.zaxor.extension.zalo.settings.DraftShelf;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
@@ -203,7 +205,8 @@ public final class ZaloSlashSnippetBar {
                 int start = Math.max(0, Math.min(token.start, editable.length()));
                 int end = Math.max(start, Math.min(token.end, editable.length()));
                 String expanded = ZaloSlashSnippets.expandVariables(
-                    snip.body, System.currentTimeMillis(), TimeZone.getDefault(), vi);
+                    snip.body, System.currentTimeMillis(), TimeZone.getDefault(), vi,
+                    OfficialAccounts.displayName(DraftShelf.conversation(composer)));
                 applying = true;
                 editable.replace(start, end, expanded);
                 composer.setSelection(Math.min(start + expanded.length(), editable.length()));

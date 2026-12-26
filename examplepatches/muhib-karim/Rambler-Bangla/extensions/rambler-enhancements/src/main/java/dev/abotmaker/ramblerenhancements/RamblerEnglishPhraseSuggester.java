@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Suggests short English phrase continuations from the words immediately before the cursor. */
+/** Matches English phrases and sentence endings against the current line only. */
 public final class RamblerEnglishPhraseSuggester {
     private static final Map<String, String[]> PHRASES = phrases();
 
@@ -22,75 +22,87 @@ public final class RamblerEnglishPhraseSuggester {
         List<RamblerBanglaContextSuggester.ContextSuggestion> out = new ArrayList<>();
         if (beforeCursor == null || limit <= 0) return out;
         String text = beforeCursor.toString();
-        int end = text.length();
-        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
-        if (end == 0) return out;
-        int start = end;
-        while (start > 0 && isWordChar(text.charAt(start - 1))) start--;
+        int end = skipSpaces(text, text.length());
+        int start = wordStart(text, end);
+        if (start == end) return out;
         String last = text.substring(start, end);
-        if (last.isEmpty() || !isAsciiWord(last)) return out;
-        String prev = previousWord(text, start);
-        String prev2 = prev.isEmpty() ? "" : previousWord(text, wordStart(text, start));
-        String[] continuations = null;
-        if (!prev.isEmpty() && !prev2.isEmpty()) {
-            continuations = PHRASES.get((prev2 + " " + prev + " " + last).toLowerCase(Locale.US));
-        }
-        if (continuations == null && !prev.isEmpty()) {
-            continuations = PHRASES.get((prev + " " + last).toLowerCase(Locale.US));
-        }
-        if (continuations == null) continuations = PHRASES.get(last.toLowerCase(Locale.US));
-        if (continuations == null) return out;
-        // After a separator the editor has no active word to replace. Append only the phrase.
         boolean append = end < text.length();
+        String[] continuations = lookup(text, end);
+        // Keep a chip available as the user starts its first word: "I wanted to sa" → "say that".
+        boolean partial = continuations == null && !append;
+        if (partial) continuations = lookup(text, skipSpaces(text, start));
+        if (continuations == null) return out;
         for (String phrase : continuations) {
             if (out.size() >= limit) break;
-            if (phrase == null || phrase.isEmpty()) continue;
-            String commit = append ? phrase : last + " " + phrase;
+            if (partial && (last.length() >= phrase.length() || !phrase.regionMatches(true, 0, last, 0, last.length()))) continue;
+            String commit = append ? phrase : last + (partial ? phrase.substring(last.length()) : " " + phrase);
             out.add(new RamblerBanglaContextSuggester.ContextSuggestion(phrase, commit, append ? 0 : last.length()));
         }
         return out;
     }
 
-    private static int wordStart(String text, int wordEnd) {
-        int end = wordEnd;
-        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
+    private static String[] lookup(String text, int end) {
+        String key = "";
+        String[] best = null;
+        for (int n = 0; n < 3 && end > 0; n++) {
+            int start = wordStart(text, end);
+            if (start == end) break;
+            String word = text.substring(start, end).replace('\u2019', '\'').toLowerCase(Locale.US);
+            key = key.isEmpty() ? word : word + " " + key;
+            String[] match = PHRASES.get(key);
+            if (match != null) best = match;
+            end = skipSpaces(text, start);
+        }
+        return best;
+    }
+
+    private static int skipSpaces(String text, int end) {
+        while (end > 0 && (text.charAt(end - 1) == '\t' || Character.getType(text.charAt(end - 1)) == Character.SPACE_SEPARATOR)) end--;
+        return end;
+    }
+
+    private static int wordStart(String text, int end) {
         int start = end;
-        while (start > 0 && isWordChar(text.charAt(start - 1))) start--;
+        while (start > 0) {
+            char c = text.charAt(start - 1);
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '\'' || c == '\u2019') start--;
+            else if (Character.isWhitespace(c) || Character.isSpaceChar(c) || "(\"“".indexOf(c) >= 0) break;
+            else return end;
+        }
         return start;
-    }
-
-    private static String previousWord(String text, int lastStart) {
-        int end = lastStart;
-        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
-        int start = wordStart(text, end);
-        String word = text.substring(start, end);
-        return isAsciiWord(word) ? word : "";
-    }
-
-    private static boolean isWordChar(char c) {
-        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '\'';
-    }
-
-    private static boolean isAsciiWord(String word) {
-        if (word == null || word.isEmpty()) return false;
-        for (int i = 0; i < word.length(); i++) if (!isWordChar(word.charAt(i))) return false;
-        return true;
     }
 
     private static Map<String, String[]> phrases() {
         Map<String, String[]> map = new LinkedHashMap<>();
-        map.put("i wanted to", new String[]{"say that", "let you know", "ask you"});
+        map.put("i wanted to", new String[]{"say that", "let you know", "ask you", "tell you that", "say thank you."});
+        map.put("wanted to say", new String[]{"thank you.", "that I appreciate it.", "that I'm sorry."});
+        map.put("to say that", new String[]{"I really appreciate it.", "I'm sorry.", "you were right."});
+        map.put("tell you that", new String[]{"I'm on my way.", "I'll be there soon."});
+        map.put("to ask you", new String[]{"a quick question.", "if you're free today."});
         map.put("i want to", new String[]{"let you know", "talk about", "make sure"});
         map.put("i need to", new String[]{"check this", "let you know", "finish this"});
         map.put("i would like", new String[]{"to know", "to ask you", "to thank you"});
+        map.put("would like to", new String[]{"thank you for your help.", "schedule a call.", "ask a question."});
+        map.put("i'd like to", map.get("would like to"));
         map.put("thank you", new String[]{"so much", "for your help", "very much"});
+        map.put("thank you for", new String[]{"getting back to me.", "your help.", "your time."});
+        map.put("thanks for", map.get("thank you for"));
         map.put("let me", new String[]{"know", "check", "think about it"});
+        map.put("let me know", new String[]{"what you think.", "if that works for you.", "when you're free."});
+        map.put("let you know", new String[]{"that I'm running late.", "that I got your message."});
         map.put("can you", new String[]{"please", "help me", "let me know"});
         map.put("could you", new String[]{"please", "help me", "send it"});
+        map.put("could you please", new String[]{"send me the link?", "give me a call?", "check this for me?"});
+        map.put("can you please", map.get("could you please"));
         map.put("looking forward", new String[]{"to hearing from you", "to it"});
+        map.put("looking forward to", new String[]{"hearing from you.", "seeing you soon.", "working with you."});
         map.put("please let", new String[]{"me know", "us know"});
         map.put("i will", new String[]{"let you know", "check and reply", "be there"});
+        map.put("i'll", map.get("i will"));
         map.put("i am", new String[]{"on my way", "working on it", "available now"});
+        map.put("i'm", map.get("i am"));
+        map.put("i hope", new String[]{"you're doing well.", "this helps.", "you feel better soon."});
+        map.put("sorry for", new String[]{"the late reply.", "the confusion.", "keeping you waiting."});
         map.put("how are", new String[]{"you", "you doing"});
         map.put("see you", new String[]{"soon", "later", "tomorrow"});
         map.put("talk to", new String[]{"you soon", "you later"});

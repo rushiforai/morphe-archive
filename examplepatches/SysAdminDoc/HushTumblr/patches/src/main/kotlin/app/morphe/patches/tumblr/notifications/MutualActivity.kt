@@ -63,12 +63,12 @@ internal class MutualActivityPlan(
 )
 
 /**
- * Three places, found by reading Tumblr 47.6.0.109 (2026-12-21):
+ * Three places, found by reading Tumblr 47.7.0.108 (2026-12-25):
  *  - The models of the activity items about one blog, whose `mutuals` flag the bridge hands over
  *    (`g()` in LikeActivityNotification; the name differs from model to model).
- *  - The one call that asks for the list's first page (`mj$c.invokeSuspend`), whichever way Tumblr
+ *  - The one call that asks for the list's first page (`hk$c.invokeSuspend`), whichever way Tumblr
  *    put its options together: `activityNotifications` on [ACTIVITY_SERVICE], with a map second.
- *  - The filter button above the list (`ge.c`), a Compose function: the one place it turns its
+ *  - The filter button above the list (`bf.c`), a Compose function: the one place it turns its
  *    label's resource into text, a static (int, Composer, int)String call.
  */
 internal fun BytecodePatchContext.resolveMutualActivity(): MutualActivityPlan {

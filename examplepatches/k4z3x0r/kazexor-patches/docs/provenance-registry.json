@@ -5,9 +5,9 @@
   "kazexorSection7AdditionalTerms": false,
   "morpheSection7cPreserved": true,
   "summary": {
-    "totalApplications": 5,
-    "totalPatches": 225,
-    "upstreamDerivedSourceFiles": 219,
+    "totalApplications": 6,
+    "totalPatches": 286,
+    "upstreamDerivedSourceFiles": 216,
     "removedApplications": [
       "com.alphainventor.filemanager",
       "com.amazon.mp3",
@@ -16,7 +16,6 @@
       "com.duolingo",
       "com.facebook.katana",
       "com.facebook.lite",
-      "com.facebook.orca",
       "com.google.android.apps.maps",
       "com.instagram.android",
       "com.instagram.barcelona",
@@ -34,7 +33,7 @@
       "appName": "Locket Widget",
       "packageName": "com.locket.Locket",
       "targetVersion": "2.6.2",
-      "patchCount": 59,
+      "patchCount": 60,
       "classification": "VERIFIED_UPSTREAM_DERIVED",
       "license": "GPL-3.0-only",
       "upstreamRepos": [
@@ -172,6 +171,17 @@
       "license": "GPL-3.0-or-later",
       "upstreamRepos": [],
       "evidence": "See engineering/2026-12-24-capcut-208-baseline.md and engineering/capcut-208/hooks.json for the inspected stock methods and provider authorities."
+    },
+    {
+      "slug": "messenger",
+      "appName": "Messenger",
+      "packageName": "com.facebook.orca",
+      "targetVersion": "591.1.0.72.94",
+      "patchCount": 60,
+      "classification": "VERIFIED_ORIGINAL",
+      "license": "GPL-3.0-or-later",
+      "upstreamRepos": [],
+      "evidence": "Written for this repository against the inspected stock APK; see engineering/messenger-591.md."
     }
   ],
   "removedComponents": [
@@ -1856,23 +1866,7 @@
       ]
     },
     {
-      "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt",
-      "classification": "VERIFIED_UPSTREAM_DERIVED",
-      "license": "GPL-3.0-or-later",
-      "upstreamRepos": [
-        "https://github.com/semicoloncolonel/mobile-morphe-patches"
-      ]
-    },
-    {
       "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/BackgroundPlaybackPatch.kt",
-      "classification": "VERIFIED_UPSTREAM_DERIVED",
-      "license": "GPL-3.0-or-later",
-      "upstreamRepos": [
-        "https://github.com/semicoloncolonel/mobile-morphe-patches"
-      ]
-    },
-    {
-      "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisableAutoplayPatch.kt",
       "classification": "VERIFIED_UPSTREAM_DERIVED",
       "license": "GPL-3.0-or-later",
       "upstreamRepos": [
@@ -1928,14 +1922,6 @@
         "https://github.com/hmy0901/GPhotos-MediaScanner",
         "https://github.com/lokesh-sparrow/loki-patches",
         "https://github.com/rushiforai/morphe-patches"
-      ]
-    },
-    {
-      "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixAutoSkipper.java",
-      "classification": "VERIFIED_UPSTREAM_DERIVED",
-      "license": "GPL-3.0-or-later",
-      "upstreamRepos": [
-        "https://github.com/semicoloncolonel/mobile-morphe-patches"
       ]
     },
     {
@@ -2211,21 +2197,21 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/media/VoiceNoteTools.java",
-          "line": 101,
+          "line": 103,
           "commit": "cffadd13857ca1367808c9ccf057fe40062883bb",
           "anchor": "public static float resolveRememberedVoiceSpeedPure(",
           "originalLine": 126
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/VoiceNoteToolsPatch.kt",
-          "line": 65,
+          "line": 64,
           "commit": "24ebad41cdbe6e484310b71b06a233eddc440bbe",
           "anchor": "startMethod.replaceInstruction(mpStartIdx, \"invoke-virtual/range {v$mpReg .. v$mpReg}, $mpStartRef\")",
           "originalLine": 82
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/HighQualityVoiceMessagesPatch.kt",
-          "line": 94,
+          "line": 116,
           "commit": "11aa4e6583898f2b94106c85cf9625b1ee0495d1",
           "anchor": "method.addInstructions(",
           "originalLine": 105
@@ -2238,7 +2224,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 788,
+        "line": 789,
         "commit": "3127328f7788712cf6d5a9a6ca5bc7839019fbb3",
         "anchor": "name = \"5x2 Contacts Grid, Focus Reader & Profile MP3 Music\",",
         "originalLine": 596
@@ -2323,7 +2309,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 893,
+        "line": 894,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Ad-Free Inbox, Timeline, Stories & ZVideo Blocker\",",
         "originalLine": 696
@@ -2582,7 +2568,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/passcode/BiometricLock.java",
-          "line": 158,
+          "line": 160,
           "commit": "c9c28a0cd6c3535c5ae464174634c98ab98c3cdb",
           "anchor": "public static boolean shouldRequireAppUnlock(boolean unlockedThisSession, long backgroundedAtMs, long nowMs, int timeoutSec) {",
           "originalLine": 151
@@ -2733,7 +2719,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 49,
+          "line": 53,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachAutoSaveChatDrafts\")",
           "originalLine": 86
@@ -2828,7 +2814,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 71,
+          "line": 75,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachQuickJumpPinned\")",
           "originalLine": 118
@@ -2901,7 +2887,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 928,
+        "line": 929,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Clean Search, Private DNS & Block Update/Rating Nags\",",
         "originalLine": 731
@@ -2966,10 +2952,10 @@
       "packageName": "com.zing.zalo",
       "name": "Custom & Per-Contact Notification Ringtones",
       "classification": "UPSTREAM_PERMITTED",
-      "kazexorChanges": "Adds a bounded per-conversation tone preview and opens Android settings for the uniquely matching channel, retaining upstream sound hooks and the account-scoped reset.",
+      "kazexorChanges": "Adds a bounded per-conversation tone preview and opens Android settings for the uniquely matching channel. Resolves the notification type and conversation subtype by their serialized keys, limits contact tones to direct/group messages, and leaves intentionally silent channels alone.",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 873,
+        "line": 874,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Custom & Per-Contact Notification Ringtones\",",
         "originalLine": 676
@@ -2977,14 +2963,14 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomSoundsPatch.kt",
-          "line": 92,
+          "line": 93,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "method.replaceInstruction(index,",
           "originalLine": 94
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/PerContactSoundPatch.kt",
-          "line": 69,
+          "line": 64,
           "commit": "d11c270e10abbb106b007facf418d0cbf69bf6d4",
           "anchor": "myuType.removePrefix(\"L\").removeSuffix(\";\").replace('/', '.'),",
           "originalLine": 80
@@ -3081,7 +3067,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 115,
+          "line": 119,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachHighContrastTimestamps\")",
           "originalLine": 182
@@ -3255,13 +3241,13 @@
     {
       "packageName": "com.netflix.mediaclient",
       "name": "Disable Trailer & Episode Autoplay",
-      "classification": "UPSTREAM_PERMITTED",
+      "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisableAutoplayPatch.kt",
-        "line": 25,
+        "line": 78,
         "commit": "438efc89c4bdef1a601eaed31424cacaf45e021f",
         "anchor": "name = \"Disable Trailer & Episode Autoplay\",",
-        "originalLine": 28
+        "originalLine": 78
       },
       "implementation": [
         {
@@ -3270,12 +3256,16 @@
           "commit": "d41c0ed067e2d8396e234f6274ab7740bbbfcbfb",
           "anchor": "if (NetflixSettings.isActive(NetflixPatchFeature.DISABLE_AUTOPLAY) && NetflixSettings.isDisableNextEpisode()) {",
           "originalLine": 239
+        },
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisableAutoplayPatch.kt",
+          "line": 47,
+          "commit": "d41c0ed067e2d8396e234f6274ab7740bbbfcbfb",
+          "anchor": "internal fun locateSerializedGetters(",
+          "originalLine": 47
         }
       ],
-      "upstream": [
-        "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/DisableAutoplayPatch.kt"
-      ],
-      "permission": "GPL-3.0 with retained notices"
+      "upstream": []
     },
     {
       "packageName": "com.zing.zalo",
@@ -3298,7 +3288,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomChatTextColorPatch.kt",
-          "line": 144,
+          "line": 113,
           "commit": "11aa4e6583898f2b94106c85cf9625b1ee0495d1",
           "anchor": "currentUidClass = uidRead.definingClass.removePrefix(\"L\").removeSuffix(\";\").replace('/', '.'),",
           "originalLine": 136
@@ -3338,7 +3328,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/StripPhotoExifPatch.kt",
-          "line": 42,
+          "line": 58,
           "commit": "d11c270e10abbb106b007facf418d0cbf69bf6d4",
           "anchor": "upload.addInstructions(",
           "originalLine": 53
@@ -3373,7 +3363,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 60,
+          "line": 64,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachCleanTextQuickCopy\")",
           "originalLine": 102
@@ -3441,7 +3431,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 126,
+          "line": 130,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachMiniChatBoundsGuard\")",
           "originalLine": 198
@@ -3473,7 +3463,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/InboxFilterChipsPatch.kt",
-          "line": 28,
+          "line": 37,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "attachZaxorSettings(\"attachInboxFilterChips\")",
           "originalLine": 90
@@ -3522,7 +3512,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangePhotosPickerPackagePatch.kt",
-        "line": 32,
+        "line": 34,
         "commit": "7c3ba67b326ab9a076ae29a896f8b8ce63c1c799",
         "anchor": "name = \"Google Photos Picker Redirect\",",
         "originalLine": 35
@@ -3530,10 +3520,10 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangePhotosPickerPackagePatch.kt",
-          "line": 56,
+          "line": 55,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
-          "anchor": "value.contains(GOOGLE_PHOTOS_PROVIDER) -> value.replace(GOOGLE_PHOTOS_PACKAGE, newPackage)",
-          "originalLine": 60
+          "anchor": "registerHooks(PatchId.CHANGE_PHOTOS_PICKER_PACKAGE, *touchedMethods.toTypedArray())",
+          "originalLine": 127
         }
       ],
       "upstream": [
@@ -3611,7 +3601,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloRemoteConfigPatch.kt",
-          "line": 464,
+          "line": 496,
           "commit": "40e1c581c4891d0503e2af82f35ae6ff3f12493b",
           "anchor": "attachZaxorSettings(\"attachHiddenZaloFeatures\")",
           "originalLine": 425
@@ -3892,7 +3882,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/InlineMessageTranslatorPatch.kt",
-          "line": 19,
+          "line": 43,
           "commit": "d11c270e10abbb106b007facf418d0cbf69bf6d4",
           "anchor": "attachZaxorSettings(\"attachInlineTranslator\")",
           "originalLine": 30
@@ -4090,7 +4080,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 106,
+        "line": 107,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Account Export & ZIP Media Saver\",",
         "originalLine": 106
@@ -4098,7 +4088,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 308,
+          "line": 328,
           "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.CLEAN_SAVE)) return \"true\";",
           "originalLine": 143
@@ -4128,7 +4118,7 @@
         },
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java",
-          "line": 302,
+          "line": 316,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (!LocketSettings.isApplied(LocketPatchFeature.AURORA_HUB)) {",
           "originalLine": 245
@@ -4156,7 +4146,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java",
-          "line": 186,
+          "line": 200,
           "commit": "dbc59be0db862e19f628227007ca37a0e58a9ffa",
           "anchor": "Integer color = LocketSettings.isActive(LocketPatchFeature.AMOLED_THEME) ? Color.BLACK : null;",
           "originalLine": 173
@@ -4171,7 +4161,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 122,
+        "line": 123,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Camera Grid and Level\",",
         "originalLine": 93,
@@ -4224,7 +4214,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 207,
+        "line": 212,
         "commit": "0ac405ea879220224e9f97b8e317496a1507314f",
         "anchor": "name = \"Locket Camera JPEG Size Limit\",",
         "originalLine": 207
@@ -4239,7 +4229,7 @@
         },
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 406,
+          "line": 522,
           "commit": "0ac405ea879220224e9f97b8e317496a1507314f",
           "anchor": "public static boolean compressCameraJpegWithLimit(Bitmap bitmap, Bitmap.CompressFormat format,",
           "originalLine": 366
@@ -4253,7 +4243,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 84,
+        "line": 85,
         "commit": "8034f39058f1389004bcd2c439d676bfb68698a2",
         "anchor": "name = \"Locket Camera Zoom Stops\",",
         "originalLine": 84
@@ -4282,7 +4272,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 64,
+        "line": 65,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Caption Templates\",",
         "originalLine": 63,
@@ -4306,7 +4296,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 78,
+        "line": 79,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Copy Current Time\",",
         "originalLine": 77,
@@ -4352,7 +4342,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 92,
+        "line": 93,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Custom Quick Emoji Reactions\",",
         "originalLine": 91
@@ -4360,7 +4350,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 311,
+          "line": 331,
           "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.QUICK_REACTIONS)) return reactionConfig(stockValue);",
           "originalLine": 146
@@ -4383,7 +4373,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 366,
+          "line": 404,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.EMAIL_LOGIN)",
           "originalLine": 139
@@ -4451,7 +4441,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 362,
+          "line": 400,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.UPDATE_BYPASS)",
           "originalLine": 135
@@ -4466,7 +4456,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 193,
+        "line": 198,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Gallery Photo Studio\",",
         "originalLine": 180
@@ -4495,7 +4485,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 134,
+        "line": 135,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket History Catch Up\",",
         "originalLine": 134
@@ -4503,7 +4493,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 378,
+          "line": 416,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.CATCHUP_REWIND)",
           "originalLine": 151
@@ -4518,7 +4508,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 56,
+        "line": 57,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Horizontal Photo Flip\",",
         "originalLine": 52
@@ -4541,7 +4531,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 105,
+        "line": 107,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket JPEG Metadata Cleanup\",",
         "originalLine": 96,
@@ -4550,7 +4540,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 437,
+          "line": 553,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "boolean clean = LocketSettings.isActive(LocketPatchFeature.EXIF_SCRUBBER);",
           "originalLine": 188
@@ -4565,7 +4555,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 179,
+        "line": 184,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket JPEG Quality\",",
         "originalLine": 164,
@@ -4574,7 +4564,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 224,
+          "line": 230,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.HQ_MEDIA)) {",
           "originalLine": 107
@@ -4589,7 +4579,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 27,
+        "line": 29,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Limit Analytics\",",
         "originalLine": 23,
@@ -4598,7 +4588,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 93,
+          "line": 99,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "boolean active = LocketSettings.isActive(LocketPatchFeature.TELEMETRY_SHIELD);",
           "originalLine": 54
@@ -4621,7 +4611,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 352,
+          "line": 390,
           "commit": "c522ac225ef56808dda82cbb0f9bdb5262dc2cfc",
           "anchor": "if (LocketSettings.supportsUiFlag(key) && LocketSettings.isActive(LocketPatchFeature.FLAG_LAB)) {",
           "originalLine": 169
@@ -4658,7 +4648,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 21,
+        "line": 22,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Local Gold & Upsell Blocker\",",
         "originalLine": 20
@@ -4666,7 +4656,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 370,
+          "line": 408,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.GOLD_SUITE)",
           "originalLine": 143
@@ -4681,7 +4671,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 72,
+        "line": 74,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Local PIN Prompt\",",
         "originalLine": 67,
@@ -4714,14 +4704,14 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java",
-          "line": 365,
+          "line": 377,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "long bytes = LocketRuntime.cleanCacheNow(app);",
           "originalLine": 353
         },
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java",
-          "line": 353,
+          "line": 365,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isApplied(LocketPatchFeature.AUTOPLAY_STORAGE)) {",
           "originalLine": 344
@@ -4737,7 +4727,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 120,
+        "line": 121,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Moment Recall & Deleted Vault\",",
         "originalLine": 119
@@ -4745,7 +4735,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 397,
+          "line": 435,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "return LocketSettings.isActive(LocketPatchFeature.RECALL_VAULT);",
           "originalLine": 170
@@ -4760,7 +4750,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 148,
+        "line": 149,
         "commit": "1ccd2226aaa21f5b6cf8a69cc64454c83c1cc1d8",
         "anchor": "name = \"Locket Monthly Media ZIP\",",
         "originalLine": 148
@@ -4814,7 +4804,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 50,
+        "line": 51,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Music Captions\",",
         "originalLine": 50
@@ -4822,7 +4812,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 374,
+          "line": 412,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.CAPTIONS_OVERLAYS)",
           "originalLine": 147
@@ -4837,7 +4827,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 41,
+        "line": 42,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Mute Camera Sounds\",",
         "originalLine": 36,
@@ -4846,7 +4836,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 216,
+          "line": 222,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.SILENT_SHUTTER)) {",
           "originalLine": 99
@@ -4861,7 +4851,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 35,
+        "line": 36,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Nimbus Startup Control\",",
         "originalLine": 34,
@@ -4870,7 +4860,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 358,
+          "line": 396,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.AD_SHIELD)",
           "originalLine": 131
@@ -4885,7 +4875,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 119,
+        "line": 121,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Notification Quiet Hours\",",
         "originalLine": 125,
@@ -4894,7 +4884,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 488,
+          "line": 604,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (!LocketSettings.isActive(LocketPatchFeature.FRIEND_DND)) return false;",
           "originalLine": 235
@@ -4909,7 +4899,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt",
-        "line": 162,
+        "line": 163,
         "commit": "2a9b6332e08993ed9f674a037fe196cad3bbbe46",
         "anchor": "name = \"Locket Offline Caption Phrases\",",
         "originalLine": 162
@@ -4938,7 +4928,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 108,
+        "line": 109,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Photo Brightness\",",
         "originalLine": 80
@@ -5038,7 +5028,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 165,
+          "line": 171,
           "commit": "104949d1522d9be5172cbd63335a8ae0bee07ae9",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.WIDGET_PRIVACY)) {",
           "originalLine": 94
@@ -5068,7 +5058,7 @@
         },
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 52,
+          "line": 55,
           "commit": "837fffbef745beb14d95f9b62c6f1bb1ba5ba0dc",
           "anchor": "public static Uri photoUploadUri(File file) {",
           "originalLine": 52
@@ -5082,7 +5072,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 231,
+        "line": 236,
         "commit": "f676f79eb63fd81b063672db6a82ae1702ec7e2b",
         "anchor": "name = \"Locket Pocket Shutter Protection\",",
         "originalLine": 231
@@ -5111,7 +5101,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 133,
+        "line": 135,
         "commit": "6550b0aeaaf95d2aeddd985fda1005c6ea4dd974",
         "anchor": "name = \"Locket Profile Contact Mask\",",
         "originalLine": 133
@@ -5173,7 +5163,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 457,
+          "line": 573,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.muteTouchFeedback()) {",
           "originalLine": 215
@@ -5188,7 +5178,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 136,
+        "line": 137,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Screen Fill Light\",",
         "originalLine": 121,
@@ -5212,7 +5202,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 91,
+        "line": 93,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Screen and Notification Privacy\",",
         "originalLine": 81,
@@ -5221,7 +5211,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java",
-          "line": 160,
+          "line": 161,
           "commit": "dbc59be0db862e19f628227007ca37a0e58a9ffa",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)) {",
           "originalLine": 151
@@ -5236,7 +5226,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 27,
+        "line": 28,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Shorter Shutter Delay\",",
         "originalLine": 23
@@ -5244,7 +5234,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 293,
+          "line": 313,
           "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.FAST_SHUTTER)) return \"false\";",
           "originalLine": 128
@@ -5281,7 +5271,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt",
-        "line": 58,
+        "line": 60,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Stealth Moment & Chat Ghost\",",
         "originalLine": 53
@@ -5289,7 +5279,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 401,
+          "line": 439,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "return LocketSettings.isActive(LocketPatchFeature.GHOST_MODE);",
           "originalLine": 174
@@ -5335,7 +5325,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java",
-          "line": 220,
+          "line": 234,
           "commit": "dbc59be0db862e19f628227007ca37a0e58a9ffa",
           "anchor": "Float scale = LocketSettings.isActive(LocketPatchFeature.CUSTOM_FONT)",
           "originalLine": 207
@@ -5379,7 +5369,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 70,
+        "line": 71,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Ultra-Wide Lens\",",
         "originalLine": 66
@@ -5387,7 +5377,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 305,
+          "line": 325,
           "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.ZOOM_BAR)) return \"true\";",
           "originalLine": 140
@@ -5417,7 +5407,7 @@
         },
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 48,
+          "line": 51,
           "commit": "d21e526eeb4641eb89ef248bb22f8aab7c1f0d68",
           "anchor": "public static Uri videoUploadUri(File file) {",
           "originalLine": 48
@@ -5431,7 +5421,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 165,
+        "line": 170,
         "commit": "660a6e78d3280e2015f5964c33135539c6446fca",
         "anchor": "name = \"Locket Viewfinder Rotation\",",
         "originalLine": 151
@@ -5439,7 +5429,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 519,
+          "line": 636,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (LocketSettings.isActive(LocketPatchFeature.LANDSCAPE_POCKET)",
           "originalLine": 259
@@ -5454,7 +5444,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
-        "line": 150,
+        "line": 156,
         "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
         "anchor": "name = \"Locket Volume Key Countdown\",",
         "originalLine": 135,
@@ -5463,7 +5453,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 505,
+          "line": 622,
           "commit": "7fc19aeb239cb7d7224d3ad7b6d86c1eec8a5e11",
           "anchor": "if (!LocketSettings.isActive(LocketPatchFeature.VOLUME_TIMER)) return false;",
           "originalLine": 245
@@ -5508,7 +5498,7 @@
       "implementation": [
         {
           "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
-          "line": 201,
+          "line": 207,
           "commit": "104949d1522d9be5172cbd63335a8ae0bee07ae9",
           "anchor": "if (!saving || !LocketSettings.isActive(LocketPatchFeature.WIDGET_BATTERY)) {",
           "originalLine": 112
@@ -5516,6 +5506,35 @@
       ],
       "sharedLookup": "https://github.com/RyuuseiAkira/locket-patches/blob/bf3834302adb351c7352ab0329616a2224202268/extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
       "comparisonOnly": "https://github.com/toidicakhia/morphe-app-patches/blob/d7bef8e20202db7e930a3a9f2de481f7b140a549/patches/src/main/kotlin/me/toidicakhia/patches/locket/widget/LocketWidgetRefreshPatch.kt"
+    },
+    {
+      "packageName": "com.locket.Locket",
+      "name": "Locket Hardware Button Zoom",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt",
+        "line": 260,
+        "commit": "65cd39dce80127c065189d8442ddb2d3afcf7808",
+        "anchor": "name = \"Locket Hardware Button Zoom\",",
+        "originalLine": 260
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketHookEngine.kt",
+          "line": 687,
+          "commit": "65cd39dce80127c065189d8442ddb2d3afcf7808",
+          "anchor": "internal fun BytecodePatchContext.installVolumeZoomHooks() {",
+          "originalLine": 686
+        },
+        {
+          "path": "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketHooks.java",
+          "line": 475,
+          "commit": "65cd39dce80127c065189d8442ddb2d3afcf7808",
+          "anchor": "private static boolean zoomByVolumeKey(KeyEvent event) {",
+          "originalLine": 441
+        }
+      ],
+      "scope": "Volume buttons change the live camera zoom on build 688, using the host camera controller range and setter."
     },
     {
       "packageName": "com.zing.zalo",
@@ -5625,7 +5644,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 969,
+        "line": 970,
         "commit": "3127328f7788712cf6d5a9a6ca5bc7839019fbb3",
         "anchor": "name = \"MicroG Dynamite Google Maps Location Bridge\",",
         "originalLine": 876
@@ -5650,7 +5669,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 950,
+        "line": 951,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"MicroG-RE Drive Backup, OAuth, Intervals & Media Age\",",
         "originalLine": 753
@@ -5838,7 +5857,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 809,
+        "line": 810,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Non-Root Fast Push Accelerator & Keep-Alive\",",
         "originalLine": 626
@@ -5853,7 +5872,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/FastNotificationsPatch.kt",
-          "line": 102,
+          "line": 103,
           "commit": "b006ae23fb8561cf2fd68f9f72f0b98a11ac974e",
           "anchor": "var insertIdx = attachBaseContextSuperIndex(attach) + 1",
           "originalLine": 116
@@ -5866,7 +5885,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 840,
+        "line": 841,
         "commit": "eca75f512ad28652a7df2a0a3d79842ae8b75ae4",
         "anchor": "name = \"Notification Burst Cooldown & History Log\",",
         "originalLine": 844
@@ -5898,7 +5917,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 856,
+        "line": 857,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Notification Quick Mark-Read, Promo & Stranger Filter\",",
         "originalLine": 659
@@ -5988,7 +6007,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideZStyleBusinessPatch.kt",
-          "line": 58,
+          "line": 64,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "chatMethod.addInstructionsWithLabels(0, \"\"\"",
           "originalLine": 69
@@ -6064,7 +6083,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/media/ImageOcrTool.java",
-          "line": 198,
+          "line": 199,
           "commit": "083bd914c8c07ac853c28fd79b3543f56173d2a1",
           "anchor": "public static VietQrInfo parseVietQrPayload(String payload) {",
           "originalLine": 193
@@ -6099,7 +6118,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/PasscodeRelockGracePatch.kt",
-          "line": 288,
+          "line": 311,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "check(attachReturn > attachBaseContextSuperIndex(attach))",
           "originalLine": 302
@@ -6420,14 +6439,14 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ImproveCameraQualityPatch.kt",
-          "line": 87,
+          "line": 91,
           "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
           "anchor": "camMethod.addInstructions(",
           "originalLine": 91
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ForceHighestVideoQualityPatch.kt",
-          "line": 90,
+          "line": 118,
           "commit": "5f61326bf9a80dec3806f2d7eb58636cae56ff3a",
           "anchor": "parseMethod.addInstructions(",
           "originalLine": 87
@@ -6506,14 +6525,14 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/PhishingLinkGuard.java",
-          "line": 345,
+          "line": 342,
           "commit": "083bd914c8c07ac853c28fd79b3543f56173d2a1",
           "anchor": "public static boolean hasHomoglyphScriptRisk(String host) {",
           "originalLine": 341
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/PhishingLinkGuardPatch.kt",
-          "line": 98,
+          "line": 110,
           "commit": "083bd914c8c07ac853c28fd79b3543f56173d2a1",
           "anchor": "flagMethod.replaceInstruction(0, \"const/4 v0, 0x1\")",
           "originalLine": 112
@@ -6633,7 +6652,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationPrivacyShieldPatch.kt",
-          "line": 145,
+          "line": 148,
           "commit": "10307908fb46e6a40da93c6ed98f3c4ee2d5dc40",
           "anchor": "post.replaceInstruction(dispatchIdx, applyCall)",
           "originalLine": 93
@@ -6952,34 +6971,31 @@
     {
       "packageName": "com.netflix.mediaclient",
       "name": "Smart Auto-Skip Intros & Recaps",
-      "classification": "UPSTREAM_SUBSTANTIALLY_MODIFIED",
+      "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt",
-        "line": 158,
+        "line": 133,
         "commit": "438efc89c4bdef1a601eaed31424cacaf45e021f",
         "anchor": "name = \"Smart Auto-Skip Intros & Recaps\",",
-        "originalLine": 161
+        "originalLine": 133
       },
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt",
-          "line": 122,
+          "line": 72,
           "commit": "cffadd13857ca1367808c9ccf057fe40062883bb",
-          "anchor": "private fun bindPostPlayNextEpisodeCtas() {",
-          "originalLine": 125
+          "anchor": "internal fun locateSkipCta(insns: List<Instruction>, label: (Long) -> String?): SkipCta {",
+          "originalLine": 72
         },
         {
           "path": "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixAutoSkipper.java",
-          "line": 162,
+          "line": 79,
           "commit": "f7973fc1678b34e8307a1f0c1a6b708edc0e17db",
-          "anchor": "if (onClick == null || !NetflixSettings.isActive(NetflixPatchFeature.AUTO_SKIP)) {",
-          "originalLine": 58
+          "anchor": "public static void onSkipCta(Object onClick, Object state) {",
+          "originalLine": 79
         }
       ],
-      "upstream": [
-        "https://github.com/semicoloncolonel/mobile-morphe-patches/blob/518bd7ff5904049cdbdfa7b1b8a26a24f313057c/patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/netflix/misc/AutoSkipPatch.kt"
-      ],
-      "modification": "Instead of baking intro and recap flags into stubs, the integration configures runtime state after application initialization and binds post-play actions."
+      "upstream": []
     },
     {
       "packageName": "com.zing.zalo",
@@ -6987,7 +7003,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 995,
+        "line": 996,
         "commit": "eca75f512ad28652a7df2a0a3d79842ae8b75ae4",
         "anchor": "name = \"Smart Media & Cache Auto-Purge\",",
         "originalLine": 999
@@ -7002,7 +7018,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWave65Patches.kt",
-          "line": 50,
+          "line": 49,
           "commit": "eca75f512ad28652a7df2a0a3d79842ae8b75ae4",
           "anchor": "attachZaxorSettings(\"attachMediaAutoPurge\")",
           "originalLine": 52
@@ -7172,7 +7188,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 82,
+          "line": 86,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachCompactStickerBar\")",
           "originalLine": 134
@@ -7430,7 +7446,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 38,
+          "line": 42,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachConfirmUnfriendLeave\")",
           "originalLine": 54
@@ -7464,7 +7480,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 824,
+        "line": 825,
         "commit": "eca75f512ad28652a7df2a0a3d79842ae8b75ae4",
         "anchor": "name = \"VN Notification Keyword Rules & @All Mute\",",
         "originalLine": 828
@@ -7472,14 +7488,14 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationRulesPatch.kt",
-          "line": 38,
+          "line": 41,
           "commit": "c9c28a0cd6c3535c5ae464174634c98ab98c3cdb",
           "anchor": "attachZaxorSettings(\"attachNotificationRules\")",
           "originalLine": 49
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/MuteAllNotificationsPatch.kt",
-          "line": 291,
+          "line": 240,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "notification.addInstructionsWithLabels(insertIndex, \"\"\"",
           "originalLine": 296
@@ -7519,7 +7535,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 93,
+          "line": 97,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachCallNetworkHud\")",
           "originalLine": 150
@@ -7551,7 +7567,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/FixVideoCallVolumePatch.kt",
-          "line": 160,
+          "line": 159,
           "commit": "efc20d2cc676d002cdfe096ace9eda07d65f0579",
           "anchor": "stub.addInstructions(0, body.trimIndent())",
           "originalLine": 209
@@ -7688,7 +7704,7 @@
         },
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
-          "line": 104,
+          "line": 108,
           "commit": "b2730a8e84437450544db2b4864def8eb60e4395",
           "anchor": "attachZaxorSettings(\"attachChatMediaCacheBreakdown\")",
           "originalLine": 166
@@ -7752,7 +7768,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
-        "line": 911,
+        "line": 912,
         "commit": "3acb20d29afcf55777dd1b359b89e73f11f46e4b",
         "anchor": "name = \"Zero-Telemetry, Background Trackers & QoS Blocker\",",
         "originalLine": 714
@@ -7816,7 +7832,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 72,
+        "line": 90,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Chat Attachment Audit and PDF Export\",",
         "originalLine": 72
@@ -7844,7 +7860,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 102,
+        "line": 132,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Composer Translation and Checked Copy\",",
         "originalLine": 102
@@ -7876,7 +7892,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 22,
+        "line": 24,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Confirm Calls in Floating Chats\",",
         "originalLine": 22
@@ -7904,7 +7920,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 42,
+        "line": 44,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Conversation Notification Groups and Quiet Hours\",",
         "originalLine": 42
@@ -7912,7 +7928,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ConversationTools.java",
-          "line": 52,
+          "line": 62,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static Notification group(Notification n,Object model){",
           "originalLine": 51
@@ -7932,7 +7948,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 112,
+        "line": 142,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Conversation Tints and Bubble Contrast\",",
         "originalLine": 112
@@ -7940,7 +7956,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/Studio.java",
-          "line": 192,
+          "line": 226,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static int bubbleColor(View row, int original, int sideColor, boolean dark) {",
           "originalLine": 165
@@ -7961,7 +7977,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 62,
+        "line": 80,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Draft Countdown and Text Attachments\",",
         "originalLine": 62
@@ -7969,7 +7985,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ConversationTools.java",
-          "line": 205,
+          "line": 227,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static boolean draft(Object host){",
           "originalLine": 174
@@ -7989,7 +8005,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 52,
+        "line": 58,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Highlighted Chat Filter\",",
         "originalLine": 52
@@ -7997,7 +8013,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ConversationTools.java",
-          "line": 151,
+          "line": 159,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static void bind(View v,Object model){",
           "originalLine": 120
@@ -8020,7 +8036,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 82,
+        "line": 100,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Local OA List and Timed Chat Mute\",",
         "originalLine": 82
@@ -8028,7 +8044,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/DeviceTools.java",
-          "line": 158,
+          "line": 197,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static boolean blockAlert(Object profile,Object msg){",
           "originalLine": 151
@@ -8049,7 +8065,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 92,
+        "line": 122,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Metered Network Photo Rules\",",
         "originalLine": 92
@@ -8057,7 +8073,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/LocalPolicy.java",
-          "line": 67,
+          "line": 68,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static String quality(Context c){",
           "originalLine": 43
@@ -8077,7 +8093,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 157,
+        "line": 200,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Offline Chat Image Text Search\",",
         "originalLine": 157
@@ -8105,7 +8121,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 214,
+        "line": 280,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Personal Maps SDK Credential\",",
         "originalLine": 214
@@ -8113,7 +8129,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-          "line": 222,
+          "line": 287,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "val key = personalMapsKey.value?.trim().orEmpty()",
           "originalLine": 222
@@ -8126,7 +8142,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 32,
+        "line": 34,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Sculpted Glass Chat Controls\",",
         "originalLine": 32
@@ -8156,7 +8172,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 132,
+        "line": 173,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Visible Profile Image Export\",",
         "originalLine": 132
@@ -8164,7 +8180,7 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/DeviceTools.java",
-          "line": 47,
+          "line": 65,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
           "anchor": "public static void avatar(ViewGroup host){attach(host,true);}",
           "originalLine": 47
@@ -8177,7 +8193,7 @@
       "classification": "UPSTREAM_PERMITTED",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloResearchLab.kt",
-        "line": 122,
+        "line": 158,
         "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
         "anchor": "name = \"Wristwatch Video Speaker Routing\",",
         "originalLine": 122
@@ -8185,9 +8201,9 @@
       "implementation": [
         {
           "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/DeviceTools.java",
-          "line": 129,
+          "line": 160,
           "commit": "71cc45cd51ac8f8ef5296ee625c23f16c6217c83",
-          "anchor": "public static void preferSpeaker(String reason, int attempt) {",
+          "anchor": "public static boolean preferSpeaker() {",
           "originalLine": 125
         }
       ],
@@ -8197,8 +8213,7 @@
       ],
       "permission": "GPL-3.0 with retained notices",
       "sharedDependencies": [
-        "Video Call Speaker Volume Fix",
-        "Pure-Java 1:1 & Group Voice/Video Call Recorder"
+        "Video Call Speaker Volume Fix"
       ]
     },
     {
@@ -8388,6 +8403,1326 @@
         }
       ],
       "scope": "Changes the count label to 14 sp and opens the stock gallery preview for a selected item present in the media list. The existing send control and native selection callbacks are unchanged."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Advertising ID Opt-out",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 56,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Advertising ID Opt-out\",",
+        "originalLine": 56
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 62,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 62
+        }
+      ],
+      "scope": "Remove the Google Play services advertising ID permission for Android 13 and later. Ads may still appear."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Allow Landscape",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 146,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Allow Landscape\",",
+        "originalLine": 146
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 153,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 153
+        }
+      ],
+      "scope": "Remove the portrait lock in the manifest and ignore the app's own orientation requests so screens rotate with the device. Layouts may look stretched, and full-screen video no longer forces landscape."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Allow Screenshots",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 371,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Allow Screenshots\",",
+        "originalLine": 371
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 378,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 378
+        }
+      ],
+      "scope": "Stop the app from marking windows secure, so view-once media and protected screens can be captured."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Appear Offline",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 384,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Appear Offline\",",
+        "originalLine": 384
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 391,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 391
+        }
+      ],
+      "scope": "Report yourself as not active, so your Active Now status is not shown. Other people's active dots keep working. Applies from the next time Messenger restarts."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Approximate Location Only",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 42,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Approximate Location Only\",",
+        "originalLine": 42
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 48,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 48
+        }
+      ],
+      "scope": "Remove precise location permission and retain approximate access. Live location sharing may stop working."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Auto Reply",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 558,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Auto Reply\",",
+        "originalLine": 558
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Answer one-to-one message notifications with your own text, at most once per person every 30 minutes. Nothing is sent until you enter a text."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Block Screenshot Detection",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 404,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Block Screenshot Detection\",",
+        "originalLine": 404
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 411,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 411
+        }
+      ],
+      "scope": "Do not listen for screenshots or screen recordings, so the other person is not told about them."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Block Telemetry Services",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 156,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Block Telemetry Services\",",
+        "originalLine": 156
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Disable the analytics upload alarm and job service, the memory-dump uploader, the notification log service and the crash-loop bug report service. Other analytics paths inside the app are not touched, and queued logs stay on the device."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Block Update Prompts",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 423,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Block Update Prompts\",",
+        "originalLine": 423
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 430,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 430
+        }
+      ],
+      "scope": "Do not start the in-app update screen."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Blur Behind Menus",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 582,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Blur Behind Menus\",",
+        "originalLine": 582
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 589,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 589
+        }
+      ],
+      "scope": "Blur the screen behind dialogs and menus on Android 12 and newer."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Custom Message Sound",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 564,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Custom Message Sound\",",
+        "originalLine": 564
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Play a notification sound you choose for messages."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Disable Audience Network",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 101,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Disable Audience Network\",",
+        "originalLine": 101
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Disable the Audience Network ad activity so it can no longer open. Other ad code is not touched."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Disable Typing Indicator",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 179,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Disable Typing Indicator\",",
+        "originalLine": 179
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 186,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 186
+        }
+      ],
+      "scope": "Stop sending the typing indicator while you write, in regular and end-to-end encrypted chats."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Full Quality Photos",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 437,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Full Quality Photos\",",
+        "originalLine": 437
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 444,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 444
+        }
+      ],
+      "scope": "Encode photos you send at the highest JPEG quality. Messenger may still resize them. Uploads are larger."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide AI Stickers",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 91,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide AI Stickers\",",
+        "originalLine": 91
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the generated sticker tab and the AI sticker suggestion row."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Ads and Promotions",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 84,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Ads and Promotions\",",
+        "originalLine": 84
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the business ad, marketing message and quick promotion plugins in the chat list and in chats."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Avatar Stickers",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 210,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Avatar Stickers\",",
+        "originalLine": 210
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the avatar sticker tab and suggestion rows."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Chat Info Items",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 224,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Chat Info Items\",",
+        "originalLine": 224
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Remove Customize, Add friend and Moments entries from chat information."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Clutter Prompts",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 98,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Clutter Prompts\",",
+        "originalLine": 98
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Hide people suggestions, friend request cards, upsell banners, event prompts, business reply suggestions and the Reels badge."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Community Chat Suggestions",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 231,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Community Chat Suggestions\",",
+        "originalLine": 231
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse suggested community chat lists."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Extra Tabs",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 105,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Extra Tabs\",",
+        "originalLine": 105
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the content of the People and Notifications tabs."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Facebook Button",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 329,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Facebook Button\",",
+        "originalLine": 329
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 336,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 336
+        }
+      ],
+      "scope": "Remove the Facebook shortcut button from the top bar of the chat list."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Friend Cards",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 133,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Friend Cards\",",
+        "originalLine": 133
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse friend request and people suggestion rows in the chat list and menu."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Games",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 119,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Games\",",
+        "originalLine": 119
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the game entry points in the composer, the chat list and the games tab."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Inbox Promotions",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 291,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Inbox Promotions\",",
+        "originalLine": 291
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 298,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 298
+        }
+      ],
+      "scope": "Remove growth prompts and quick-promotion cards from the chat list."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Inbox Subtabs",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 280,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Inbox Subtabs\",",
+        "originalLine": 280
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 287,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { emptyInboxSuppliers(\"hideInboxSubtabs\", \"inboxsubtabs/plugins/subtabs/itemsupplier/InboxSubtabsItemSupplierImplementation\") }",
+          "originalLine": 287
+        }
+      ],
+      "scope": "Remove the row of inbox sub-tabs above the chat list."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Instants",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 112,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Instants\",",
+        "originalLine": 112
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the Instants toolbar button, notifications and feature plugins."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Mark as Read",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 179,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Mark as Read\",",
+        "originalLine": 179
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Remove the Mark as read entry from the chat list long-press menu."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Messages by Word",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 576,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Messages by Word\",",
+        "originalLine": 576
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Do not post a message notification that contains one of your words. The message stays in the chat."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Meta AI",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 238,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Meta AI\",",
+        "originalLine": 238
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 245,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 245
+        }
+      ],
+      "scope": "Hide the Meta AI floating button, toolbar button, tabs and menu entries. Existing Meta AI chats still open."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide New Message Button",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 147,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide New Message Button\",",
+        "originalLine": 147
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the compose button in the chat list toolbar."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide QR Code",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 140,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide QR Code\",",
+        "originalLine": 140
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the QR code toolbar button and menu entry."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Quick Reaction Button",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 217,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Quick Reaction Button\",",
+        "originalLine": 217
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the quick reaction button beside the composer."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Read Receipts",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 208,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Read Receipts\",",
+        "originalLine": 208
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 215,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 215
+        }
+      ],
+      "scope": "Stop reporting Seen to senders. Unread badges may stay, and marking a chat read by hand may not reach the sender or your other devices."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Status Bar",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 167,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Status Bar\",",
+        "originalLine": 167
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 158,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 158
+        }
+      ],
+      "scope": "Hide the system status bar on Messenger screens."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Stories Tray",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 308,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Stories Tray\",",
+        "originalLine": 308
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 315,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 315
+        }
+      ],
+      "scope": "Remove the stories and notes row at the top of the chat list."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Story Interstitial Cards",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 126,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Story Interstitial Cards\",",
+        "originalLine": 126
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Refuse the friend and active-now cards shown between stories."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Tab Bar",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 353,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hide Tab Bar\",",
+        "originalLine": 353
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 361,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 361
+        }
+      ],
+      "scope": "Hides the whole bottom tab bar (Chats, People, Meta AI, Notifications, Menu). Individual tabs cannot be hidden: they are drawn as one container whose children are not separately addressable."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hide Video Call Button",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 203,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Hide Video Call Button\",",
+        "originalLine": 203
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 80,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable) }",
+          "originalLine": 80
+        }
+      ],
+      "scope": "Remove the video call and join call buttons from the chat header. Incoming calls are not changed."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Highest Refresh Rate",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 173,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Highest Refresh Rate\",",
+        "originalLine": 173
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 158,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 158
+        }
+      ],
+      "scope": "Ask for the fastest refresh rate the screen offers at its current resolution. Uses more battery."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Hold Stories",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 285,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Hold Stories\",",
+        "originalLine": 285
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 292,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 292
+        }
+      ],
+      "scope": "Stay on a story when it finishes instead of moving on. Taps and swipes still move."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Keep a Message Log",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 540,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Keep a Message Log\",",
+        "originalLine": 540
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Save the text of notified messages on this phone, so it stays readable after an unsend. Only messages that raised a notification are kept. Stored unencrypted in app-private storage."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Limit Installed App List",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 603,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Limit Installed App List\",",
+        "originalLine": 603
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 610,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 610
+        }
+      ],
+      "scope": "Answer the app's installed-package queries with system and Meta apps only."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Open Chat List From Notifications",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 552,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Open Chat List From Notifications\",",
+        "originalLine": 552
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Tapping a message notification opens the chat list instead of the chat."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Open Links Externally",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 473,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Open Links Externally\",",
+        "originalLine": 473
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 480,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 480
+        }
+      ],
+      "scope": "Open web links in your default browser, without the redirect wrapper and tracking parameters."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Plain Search Bar",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 454,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Plain Search Bar\",",
+        "originalLine": 454
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 461,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 461
+        }
+      ],
+      "scope": "Replace the chat list search bar hint \"Ask Meta AI or search\" with the app's default search hint. The bar still opens search, and Meta AI answers inside search results are not removed."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Quiet Mode",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 546,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Quiet Mode\",",
+        "originalLine": 546
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Post message notifications on a silent channel. Calls are not changed."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Read-only Address Book",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 28,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Read-only Address Book\",",
+        "originalLine": 28
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 34,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 34
+        }
+      ],
+      "scope": "Remove permission to write device contacts. Contact reads remain optional. Contact sync may be limited."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Remove Conflicting Permission Declarations",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 170,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Remove Conflicting Permission Declarations\",",
+        "originalLine": 170
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Stop declaring the two permissions shared with other Meta apps, so a re-signed build can install beside them. Sharing data with those apps stops working."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Remove QuickSnap Entry Points",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 95,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Remove QuickSnap Entry Points\",",
+        "originalLine": 95
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Disable the QuickSnap widget reinstall receiver and any QuickSnap widget component still enabled. The in-app camera is unchanged."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Save Played Voice Messages",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 453,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Save Played Voice Messages\",",
+        "originalLine": 453
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 460,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 460
+        }
+      ],
+      "scope": "Keep a copy of each voice message you play in Music/Messenger voice. Android 10 and newer."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Save Viewed Stories",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 186,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Save Viewed Stories\",",
+        "originalLine": 186
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 193,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 193
+        }
+      ],
+      "scope": "Download the photo or video of each story you view to Pictures/Messenger stories."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Separate Install",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 70,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Separate Install\",",
+        "originalLine": 70
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 76,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 76
+        }
+      ],
+      "scope": "Experimental separate package for a merged APK. Cross-app sign-in, sharing and notifications may be unavailable."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Settings Screen",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+        "line": 114,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Settings Screen\",",
+        "originalLine": 114
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerBytecodePatches.kt",
+          "line": 121,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 121
+        }
+      ],
+      "scope": "Adds a second launcher icon, Messenger Patches, with switches for the hide and privacy tweaks so they can be turned on and off without re-patching."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Silence Group Chats",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 570,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Silence Group Chats\",",
+        "originalLine": 570
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 536,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute { enableAtStartup(enable, NOTIFICATIONS) }",
+          "originalLine": 536
+        }
+      ],
+      "scope": "Post group chat notifications on a silent channel."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Spoof Version",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 128,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger Spoof Version\",",
+        "originalLine": 128
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 148,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 148
+        }
+      ],
+      "scope": "Change the version name and code shown to the system and to the server. A higher code blocks later stock updates."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Stop Device ID Sharing",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 177,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Stop Device ID Sharing\",",
+        "originalLine": 177
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Disable the provider and receiver that exchange a family device ID with other Meta apps. Signing in from those apps may need a password again."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Stop Install Referrer",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 107,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Stop Install Referrer\",",
+        "originalLine": 107
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Remove the Play install referrer permission and disable the referrer receiver, which ends install attribution. Check for startup errors after patching."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger Stop Nearby Scans",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+        "line": 116,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "\"Messenger Stop Nearby Scans\",",
+        "originalLine": 116
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt",
+          "line": 89,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 89
+        }
+      ],
+      "scope": "Remove the local network and legacy Bluetooth permissions. Bluetooth connect for headsets stays. LAN discovery may stop."
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "name": "Messenger View Stories Anonymously",
+      "classification": "ORIGINAL",
+      "declaration": {
+        "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+        "line": 253,
+        "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+        "anchor": "name = \"Messenger View Stories Anonymously\",",
+        "originalLine": 253
+      },
+      "implementation": [
+        {
+          "path": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerFeaturePatches.kt",
+          "line": 260,
+          "commit": "4c4d2c09bc41161cf3cd2c81c3a4ef1926eb1ccd",
+          "anchor": "execute {",
+          "originalLine": 260
+        }
+      ],
+      "scope": "Open stories without telling their author. Your own seen state is still kept on this phone."
     }
   ]
 }

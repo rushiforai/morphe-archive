@@ -88,9 +88,10 @@ public class SdkStartupTest {
         assertTrue(SdkStartup.vungle(provider));
         assertNull(SdkStartup.mobileAds(app));
         assertNull(SdkStartup.nimbus(app));
+        assertNull(SdkStartup.displayIo(app));
         assertFalse("LiveRamp follows Disable analytics, not Hide ads", SdkStartup.liveRamp(provider));
         String report = String.join("\n", HookStatus.report());
-        for (String sdk : new String[]{"Audience Network", "Vungle", "Google Mobile Ads", "Nimbus"}) {
+        for (String sdk : new String[]{"Audience Network", "Vungle", "Google Mobile Ads", "Nimbus", "display.io"}) {
             assertTrue(report, report.contains(sdk + " start skipped 1"));
         }
     }
@@ -207,6 +208,7 @@ public class SdkStartupTest {
         assertFalse(SdkStartup.liveRamp(provider));
         assertSame(app, SdkStartup.mobileAds(app));
         assertSame(app, SdkStartup.nimbus(app));
+        assertSame(app, SdkStartup.displayIo(app));
         assertTrue(SdkStartup.crashReports(app, true));
         assertFalse(SdkStartup.crashReports(app, false));
     }

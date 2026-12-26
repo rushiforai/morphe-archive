@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
+import me.toidicakhia.extension.tdtu.TdtuTodayScheduleEngine;
 import me.toidicakhia.extension.tdtu.m3e.M3eColorScheme;
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
 import me.toidicakhia.extension.tdtu.m3e.M3eIcons;
@@ -96,7 +97,7 @@ final class M3eNoticesList {
             return;
         }
 
-        String q = self.searchQuery.toLowerCase(Locale.ROOT);
+        String q = TdtuTodayScheduleEngine.normalizeVietnamese(self.searchQuery);
         List<TdtuM3eModels.NoticeItem> source = getCurrentNoticeSource();
         List<TdtuM3eModels.NoticeItem> filtered = new ArrayList<>();
         for (TdtuM3eModels.NoticeItem n : source) {
@@ -170,7 +171,7 @@ final class M3eNoticesList {
             return;
         }
 
-        String q = self.searchQuery.toLowerCase(Locale.ROOT);
+        String q = TdtuTodayScheduleEngine.normalizeVietnamese(self.searchQuery);
         List<TdtuM3eModels.NewsItem> filtered = new ArrayList<>();
         for (TdtuM3eModels.NewsItem item : self.newsList) {
             if (item == null) {

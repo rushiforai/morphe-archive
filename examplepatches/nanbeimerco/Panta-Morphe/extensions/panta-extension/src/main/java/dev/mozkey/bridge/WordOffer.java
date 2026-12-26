@@ -48,6 +48,7 @@ final class WordOffer {
     private static volatile boolean fromSegment;
     private static int fromIndex;
     private static String fromValue = "", fromReading = "", sentence = "";
+    private static String particle = "";  // the segment's, not in the fields (WordPlace.particle)
     private static boolean storing;
 
     private static final Object LOCK = new Object();
@@ -257,8 +258,10 @@ final class WordOffer {
             synchronized (LOCK) {
                 // What the segment becomes, when more than the word stands there.
                 String w = shown(WORD), r = WordMaker.hiragana(shown(READING));
-                String[] a = WordPlace.around(fromValue, fromReading, r);
-                if (!w.isEmpty() && !(a[0] + a[1]).isEmpty()) note = "文：" + a[0] + w + a[1];
+                String[] a = WordPlace.around(fromValue, fromReading, particle, r, w);
+                // Or when a particle goes with the word that was there (働きを: 作業).
+                boolean tell = !(a[0] + a[1]).isEmpty() || WordPlace.loses(fromValue, fromReading, w);
+                if (!w.isEmpty() && !r.isEmpty() && tell) note = "文：" + a[0] + w + a[1];
             }
         }
         v.fromSegment(fromSegment, note);
@@ -339,7 +342,7 @@ final class WordOffer {
         reading = r;
         SegmentStrip.runOffMain(() -> {
             boolean ok = WordStore.add(ctx, r, v);
-            if (ok) MozkeyBridge.reloadWords();
+            if (ok) MozkeyBridge.wordAdded(r, v);
             MozkeyBridge.trace("word registered " + v + " " + r + " ok=" + ok);
             main.post(() -> {
                 if (!v.equals(value) || state == NONE) return;
@@ -373,7 +376,9 @@ final class WordOffer {
         fromIndex = index;
         fromValue = seg[0];
         fromReading = WordPlace.reading(seg[1], MeltypeBridge::kana);
-        String[] start = WordPlace.start(fromValue, fromReading);
+        particle = WordPlace.particle(fromValue, fromReading,
+            MozkeyBridge.wordPart(fromValue, WordPlace.kana(fromReading)));
+        String[] start = WordPlace.start(fromValue, fromReading, particle);
         synchronized (LOCK) {
             typed[WORD] = start[0];
             typed[READING] = start[1];
@@ -437,12 +442,12 @@ final class WordOffer {
         final Context ctx = SegmentStrip.service();
         if (ctx == null || storing) return;
         storing = true;
-        final String spec = WordPlace.spec(fromValue, fromReading, r, v);
-        String[] a = WordPlace.around(fromValue, fromReading, r);
+        final String spec = WordPlace.spec(fromValue, fromReading, particle, r, v);
+        String[] a = WordPlace.around(fromValue, fromReading, particle, r, v);
         final String place = a[0] + v + a[1], whole = sentence;
         SegmentStrip.runOffMain(() -> {
             boolean ok = WordStore.add(ctx, r, v);
-            if (ok) MozkeyBridge.reloadWords();
+            if (ok) MozkeyBridge.wordAdded(r, v);
             MozkeyBridge.trace("word registered " + v + " " + r + " ok=" + ok + " in the sentence " + place);
             main.post(() -> {
                 storing = false;
@@ -516,10 +521,11 @@ final class WordOffer {
         composing = "";
     }
 
-    /** What is being composed, as it stays: an n at its end is ん. Under LOCK. */
+    /** What is being composed, as it stays: an n at its end may be ん. Under LOCK. */
     private static String composed() {
-        return fromSegment && composing.endsWith("n")
-            ? composing.substring(0, composing.length() - 1) + "ん" : composing;
+        if (field == WORD && !fromSegment) return composing;
+        String b = selected ? "" : typed[field].substring(0, at[field]);
+        return WordMaker.settled(b, composing, field == READING);
     }
 
     private static void insert(String t) {
@@ -677,7 +683,7 @@ final class WordOffer {
             confirm = enter && (field == READING || composing.isEmpty());
             String t = text.replaceAll("[\\t\\r\\n]", "");
             if (field == READING) {
-                if (!composing.isEmpty()) t = composing;
+                if (!composing.isEmpty()) t = composed();
                 else if (!WordMaker.allHiragana(t = WordMaker.hiragana(t))) t = "";
             } else if (t.isEmpty() || (fromSegment && (enter || space) && !composing.isEmpty())) {
                 t = composed();  // finished as it was shown
@@ -686,6 +692,32 @@ final class WordOffer {
             composing = composingText = "";
         }
         main.post(confirm ? WordOffer::confirmEdit : SegmentStrip::showOffer);
+    }
+
+    /** The clipboard's text at the field's cursor, or in place of what is selected. Any thread. */
+    static void capturePaste() {
+        main.post(() -> {
+            InputMethodService ims = SegmentStrip.service();
+            if (ims == null) return;
+            CharSequence text = null;
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    ims.getSystemService(Context.CLIPBOARD_SERVICE);
+                android.content.ClipData d = cm == null ? null : cm.getPrimaryClip();
+                if (d != null && d.getItemCount() > 0) text = d.getItemAt(0).getText();
+            } catch (RuntimeException ignored) {
+                // not readable now
+            }
+            if (text == null) return;
+            synchronized (LOCK) {
+                if (!capturing || draining) return;
+                settle();
+                int room = MAX_LENGTH - (selected ? 0 : typed[field].length());
+                insert(WordMaker.pasted(text.toString(), field == READING, room));
+            }
+            drop(false);
+            SegmentStrip.showOffer();
+        });
     }
 
     static void captureEnter() {

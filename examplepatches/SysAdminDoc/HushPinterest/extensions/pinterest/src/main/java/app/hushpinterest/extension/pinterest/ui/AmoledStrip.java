@@ -138,7 +138,8 @@ final class AmoledStrip {
 
     /**
      * Before each frame: a band Pinterest colored again turns black while Black gesture strip or a
-     * black sheet still wants it. A keeper stops once its band is gone, or once neither Black gesture
+     * black sheet still wants it, and a band nothing wants black any more gets its color back. A
+     * keeper stops once its band is gone, or once neither Black gesture
      * strip nor a black sheet in the band's window, shown or not, could want it black. The band
      * painted black again, or one of the switches changing ({@link AmoledFrames#watchSwitches}),
      * starts it again.
@@ -196,6 +197,8 @@ final class AmoledStrip {
                 AmoledLaunch.uncover(view);
                 View root = view.getRootView();
                 if (!stripWanted(root, null)) {
+                    // A sheet Pinterest hides in its window has no leaving and no layout pass to give the color back (#56).
+                    AmoledPaint.paint(view, false);
                     if (!stripHeld(root)) stop(view);
                     return true;
                 }

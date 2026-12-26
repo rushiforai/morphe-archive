@@ -1,0 +1,1836 @@
+entry AndroidManifest.xml changed
+    - start manifest 0/0/0 android:versionCode#101021b=t10:0f0bcea4 android:versionName#101021c=s:0.3.18.252432 android:compileSdkVersion#1010572=t10:00000023 android:compileSdkVersionCodename#1010573=s:15 package#0=s:com.google.android.gms platformBuildVersionCode#0=t10:00000023 platformBuildVersionName#0=t10:0000000f
+    - start manifest/uses-sdk 0/0/0 android:minSdkVersion#101020c=t10:00000013 android:targetSdkVersion#1010270=t10:0000001d
+    + start manifest 0/0/0 android:versionCode#101021b=t10:0f0bcea4 android:versionName#101021c=s:0.3.18.252432 android:compileSdkVersion#1010572=t10:00000023 android:compileSdkVersionCodename#1010573=s:15 package#0=s:app.revanced.android.gms platformBuildVersionCode#0=t10:00000023 platformBuildVersionName#0=t10:0000000f
+    + start manifest/uses-sdk 0/0/0 android:minSdkVersion#101020c=t10:00000013 android:targetSdkVersion#1010270=t10:00000022
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120293 android:name#1010003=s:com.google.android.providers.gsf.permission.READ_GSERVICES android:protectionLevel#1010009=t11:00000000
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120293 android:name#1010003=s:app.revanced.android.providers.gsf.permission.READ_GSERVICES android:protectionLevel#1010009=t11:00000000
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120286 android:name#1010003=s:com.google.android.c2dm.permission.RECEIVE android:protectionLevel#1010009=t11:00000000 android:permissionGroup#101000a=s:android.permission-group.NETWORK
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120286 android:name#1010003=s:app.revanced.android.c2dm.permission.RECEIVE android:protectionLevel#1010009=t11:00000000
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120287 android:name#1010003=s:com.google.android.c2dm.permission.SEND android:protectionLevel#1010009=t11:00000012 android:permissionGroup#101000a=s:android.permission-group.NETWORK
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120287 android:name#1010003=s:app.revanced.android.c2dm.permission.SEND android:protectionLevel#1010009=t11:00000012
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120294 android:name#1010003=s:com.google.android.gtalkservice.permission.GTALK_SERVICE android:protectionLevel#1010009=t11:00000002 android:permissionGroup#101000a=s:android.permission-group.MESSAGES
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120294 android:name#1010003=s:app.revanced.android.gtalkservice.permission.GTALK_SERVICE android:protectionLevel#1010009=t11:00000002
+    - start manifest/permission-tree 0/0/0 android:icon#1010002=t01:7f08024a android:name#1010003=s:com.google.android.googleapps.permission.GOOGLE_AUTH
+    + start manifest/permission-tree 0/0/0 android:icon#1010002=t01:7f08024a android:name#1010003=s:app.revanced.android.googleapps.permission.GOOGLE_AUTH
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f1202fd android:name#1010003=s:com.google.android.googleapps.permission.GOOGLE_AUTH.cp android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f1202fc
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f1202fd android:name#1010003=s:app.revanced.android.googleapps.permission.GOOGLE_AUTH.cp android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f1202fc
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120313 android:name#1010003=s:com.google.android.googleapps.permission.GOOGLE_AUTH.local android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120312
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120313 android:name#1010003=s:app.revanced.android.googleapps.permission.GOOGLE_AUTH.local android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120312
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120315 android:name#1010003=s:com.google.android.googleapps.permission.GOOGLE_AUTH.mail android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120314
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120315 android:name#1010003=s:app.revanced.android.googleapps.permission.GOOGLE_AUTH.mail android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120314
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120331 android:name#1010003=s:com.google.android.googleapps.permission.GOOGLE_AUTH.writely android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120330
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120331 android:name#1010003=s:app.revanced.android.googleapps.permission.GOOGLE_AUTH.writely android:protectionLevel#1010009=t11:00000001 android:description#1010020=t01:7f120330
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120281 android:name#1010003=s:com.google.android.gms.permission.ACTIVITY_RECOGNITION android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120280
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120281 android:name#1010003=s:app.revanced.android.gms.permission.ACTIVITY_RECOGNITION android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120280
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120283 android:name#1010003=s:com.google.android.gms.permission.AD_ID android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120282
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120283 android:name#1010003=s:app.revanced.android.gms.permission.AD_ID android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120282
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120285 android:name#1010003=s:com.google.android.gms.permission.AD_ID_NOTIFICATION android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120284
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120285 android:name#1010003=s:app.revanced.android.gms.permission.AD_ID_NOTIFICATION android:protectionLevel#1010009=t11:00000000 android:description#1010020=t01:7f120284
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.auth.api.phone.permission.SEND android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.auth.api.phone.permission.SEND android:protectionLevel#1010009=t11:00000002
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120297 android:name#1010003=s:org.microg.gms.STATUS_BROADCAST android:protectionLevel#1010009=t11:00000000
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120297 android:name#1010003=s:app.revanced.gms.STATUS_BROADCAST android:protectionLevel#1010009=t11:00000000
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120292 android:name#1010003=s:org.microg.gms.EXTENDED_ACCESS android:protectionLevel#1010009=t11:00000001
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120292 android:name#1010003=s:app.revanced.gms.EXTENDED_ACCESS android:protectionLevel#1010009=t11:00000001
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120296 android:name#1010003=s:org.microg.gms.PROVISION android:protectionLevel#1010009=t11:00000012 android:description#1010020=t01:7f120295
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120296 android:name#1010003=s:app.revanced.gms.PROVISION android:protectionLevel#1010009=t11:00000012 android:description#1010020=t01:7f120295
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f12028f android:name#1010003=s:com.google.android.gms.permission.CAR_SPEED android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:android.permission-group.LOCATION android:description#1010020=t01:7f12028e
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f12028f android:name#1010003=s:app.revanced.android.gms.permission.CAR_SPEED android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:android.permission-group.LOCATION android:description#1010020=t01:7f12028e
+    - start manifest/permission-group 0/0/0 android:label#1010001=t01:7f12028b android:name#1010003=s:com.google.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f12028a
+    + start manifest/permission-group 0/0/0 android:label#1010001=t01:7f12028b android:name#1010003=s:app.revanced.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f12028a
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120289 android:name#1010003=s:com.google.android.gms.permission.CAR_FUEL android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:com.google.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f120288
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120289 android:name#1010003=s:app.revanced.android.gms.permission.CAR_FUEL android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:app.revanced.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f120288
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f12028d android:name#1010003=s:com.google.android.gms.permission.CAR_MILEAGE android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:com.google.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f12028c
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f12028d android:name#1010003=s:app.revanced.android.gms.permission.CAR_MILEAGE android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:app.revanced.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f12028c
+    - start manifest/permission 0/0/0 android:label#1010001=t01:7f120291 android:name#1010003=s:com.google.android.gms.permission.CAR_VENDOR_EXTENSION android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:com.google.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f120290
+    + start manifest/permission 0/0/0 android:label#1010001=t01:7f120291 android:name#1010003=s:app.revanced.android.gms.permission.CAR_VENDOR_EXTENSION android:protectionLevel#1010009=t11:00000001 android:permissionGroup#101000a=s:app.revanced.android.gms.permission.CAR_INFORMATION android:description#1010020=t01:7f120290
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.locationsharingreporter.periodic.STATUS_UPDATE android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.locationsharingreporter.periodic.STATUS_UPDATE android:protectionLevel#1010009=t11:00000002
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.locationsharingreporter.periodic.STATUS_UPDATE
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.locationsharingreporter.periodic.STATUS_UPDATE
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE android:protectionLevel#1010009=t11:00000002
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.c2dm.permission.RECEIVE
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.c2dm.permission.RECEIVE
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.c2dm.permission.SEND
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.c2dm.permission.SEND
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gtalkservice.permission.GTALK_SERVICE
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gtalkservice.permission.GTALK_SERVICE
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.auth.api.phone.permission.SEND
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.auth.api.phone.permission.SEND
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:org.microg.gms.STATUS_BROADCAST
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.gms.STATUS_BROADCAST
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+    + end manifest/uses-permission
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+    + end manifest/uses-permission
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK android:protectionLevel#1010009=t11:00000000
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK android:protectionLevel#1010009=t11:00000000
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.permission.READ_SETTINGS android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.permission.READ_SETTINGS android:protectionLevel#1010009=t11:00000002
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.permission.WRITE_SETTINGS android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.permission.WRITE_SETTINGS android:protectionLevel#1010009=t11:00000002
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.permission.AD_ID
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.permission.AD_ID
+    - start manifest/permission 0/0/0 android:name#1010003=s:com.google.android.gms.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION android:protectionLevel#1010009=t11:00000002
+    + start manifest/permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION android:protectionLevel#1010009=t11:00000002
+    - start manifest/uses-permission 0/0/0 android:name#1010003=s:com.google.android.gms.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    + start manifest/uses-permission 0/0/0 android:name#1010003=s:app.revanced.android.gms.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    - start manifest/application/library 0/0/0 android:name#1010003=s:com.google.android.gms
+    + start manifest/application/library 0/0/0 android:name#1010003=s:app.revanced.android.gms
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.provision.ProvisionService android:permission#1010006=s:org.microg.gms.PROVISION android:exported#1010010=t12:ffffffff
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.provision.ProvisionService android:permission#1010006=s:app.revanced.gms.PROVISION android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.places.GeoDataService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.places.GeoDataService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.places.PlaceDetectionService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.places.PlaceDetectionService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wearable.location.WearableLocationService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wearable.location.WearableLocationService android:exported#1010010=t12:ffffffff
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.gservices.GServicesProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gsf.gservices
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.gservices.GServicesProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gsf.gservices
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.GoogleSettingsProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.settings
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.GoogleSettingsProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.settings
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.feeds.SubscribedFeedsProvider android:readPermission#1010007=s:android.permission.SUBSCRIBED_FEEDS_READ android:writePermission#1010008=s:android.permission.SUBSCRIBED_FEEDS_WRITE android:exported#1010010=t12:ffffffff android:multiprocess#1010013=t12:00000000 android:authorities#1010018=s:subscribedfeeds
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.feeds.SubscribedFeedsProvider android:readPermission#1010007=s:android.permission.SUBSCRIBED_FEEDS_READ android:writePermission#1010008=s:android.permission.SUBSCRIBED_FEEDS_WRITE android:exported#1010010=t12:ffffffff android:multiprocess#1010013=t12:00000000 android:authorities#1010018=s:app.revanced.android.gsf.subscribedfeeds
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.GmsFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:com.google.android.gms.fileprovider android:grantUriPermissions#101001b=t12:ffffffff
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.GmsFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:app.revanced.android.gms.fileprovider android:grantUriPermissions#101001b=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.checkin.CheckinService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.checkin.CheckinService android:exported#1010010=t12:ffffffff android:foregroundServiceType#1010599=t11:40000000
+    - start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.checkin.TriggerReceiver
+    + start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.checkin.TriggerReceiver android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.PushRegisterService android:process#1010011=s::persistent
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.PushRegisterService android:exported#1010010=t12:ffffffff android:process#1010011=s::persistent
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.c2dm.intent.REGISTER
+    + end manifest/application/service/intent-filter/action
+    - start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.PushRegisterReceiver android:process#1010011=s::persistent
+    + start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.PushRegisterReceiver android:exported#1010010=t12:ffffffff android:process#1010011=s::persistent
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.McsService android:process#1010011=s::persistent
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.McsService android:process#1010011=s::persistent android:foregroundServiceType#1010599=t11:40000000
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.GcmInGmsService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gcm.GcmInGmsService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent android:foregroundServiceType#1010599=t11:40000000
+    - start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.SendReceiver android:process#1010011=s::persistent
+    + start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.SendReceiver android:exported#1010010=t12:ffffffff android:process#1010011=s::persistent
+    - start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.TriggerReceiver android:process#1010011=s::persistent
+    + start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.gcm.TriggerReceiver android:exported#1010010=t12:ffffffff android:process#1010011=s::persistent
+    - start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.common.PersistentTrustedReceiver
+    + start manifest/application/receiver 0/0/0 android:name#1010003=s:org.microg.gms.common.PersistentTrustedReceiver android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.car.CarService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.car.CarService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.people.PeopleService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.people.PeopleService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wearable.WearableService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wearable.WearableService android:exported#1010010=t12:ffffffff
+    - start manifest/application/activity 0/0/0 android:name#1010003=s:com.google.android.gms.wearable.consent.TermsOfServiceActivity android:process#1010011=s::ui android:configChanges#101001f=t11:000004a0
+    + start manifest/application/activity 0/0/0 android:name#1010003=s:com.google.android.gms.wearable.consent.TermsOfServiceActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:configChanges#101001f=t11:000004a0
+    - start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130275 android:name#1010003=s:org.microg.gms.auth.login.LoginActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:launchMode#101001d=t10:00000002 android:configChanges#101001f=t11:000004b0
+    + start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130275 android:name#1010003=s:org.microg.gms.auth.login.LoginActivity android:exported#1010010=t12:00000000 android:process#1010011=s::ui android:launchMode#101001d=t10:00000002 android:configChanges#101001f=t11:000004b0
+    + start manifest/application/activity-alias 0/0/0 android:name#1010003=s:org.microg.gms.auth.login.ClientLoginActivity android:exported#1010010=t12:ffffffff android:targetActivity#1010202=s:org.microg.gms.auth.login.LoginActivity
+    + end manifest/application/activity-alias
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.auth.AccountContentProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.auth.accounts
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.auth.AccountContentProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.auth.accounts
+    - start manifest/application/activity 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.CredentialPickerActivity android:process#1010011=s::ui
+    + start manifest/application/activity 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.CredentialPickerActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.CredentialsService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.CredentialsService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.proxy.AuthProxyService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.proxy.AuthProxyService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.inappreach.InAppReachService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.inappreach.InAppReachService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.appcert.AppCertService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.appcert.AppCertService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.credential.CredentialManagerService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.credential.CredentialManagerService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.locationsharingreporter.service.LocationSharingReporterApiService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.locationsharingreporter.service.LocationSharingReporterApiService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.signin.SignInService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.signin.SignInService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.signin.AuthSignInService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.signin.AuthSignInService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.identity.AuthorizationService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.identity.AuthorizationService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.identity.IdentitySignInService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.credentials.identity.IdentitySignInService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.folsom.KeyRetrievalService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.folsom.KeyRetrievalService android:exported#1010010=t12:ffffffff
+    - start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130249 android:name#1010003=s:org.microg.gms.games.UpgradeActivity android:process#1010011=s::ui
+    + start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130249 android:name#1010003=s:org.microg.gms.games.UpgradeActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.chimera.ServiceProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.chimera
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.chimera.ServiceProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.chimera
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.fonts.FontsProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.fonts
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.fonts.FontsProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.fonts
+    - start manifest/application/activity-alias 0/0/0 android:label#1010001=t01:7f12016e android:icon#1010002=t01:7f0f0001 android:name#1010003=s:org.microg.gms.ui.SettingsActivityLink android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings android:targetActivity#1010202=s:org.microg.gms.ui.MainSettingsActivity
+    + start manifest/application/activity-alias 0/0/0 android:label#1010001=t01:7f12016e android:icon#1010002=t01:7f0f0001 android:name#1010003=s:org.microg.gms.ui.SettingsActivityLink android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings android:targetActivity#1010202=s:org.microg.gms.ui.MainSettingsActivity
+    - start manifest/application/activity-alias 0/0/0 android:label#1010001=t01:7f12016e android:icon#1010002=t01:7f0f0001 android:name#1010003=s:org.microg.gms.ui.SettingsActivity android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings android:targetActivity#1010202=s:org.microg.gms.ui.MainSettingsActivity android:roundIcon#101052c=t01:7f0f0001
+    + start manifest/application/activity-alias 0/0/0 android:label#1010001=t01:7f12016e android:icon#1010002=t01:7f0f0001 android:name#1010003=s:org.microg.gms.ui.SettingsActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings android:targetActivity#1010202=s:org.microg.gms.ui.MainSettingsActivity android:roundIcon#101052c=t01:7f0f0001
+    - start manifest/application/activity 0/0/0 android:name#1010003=s:org.microg.gms.ui.LocationSettingsActivity android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings
+    + start manifest/application/activity 0/0/0 android:name#1010003=s:org.microg.gms.ui.LocationSettingsActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:taskAffinity#1010012=s:org.microg.gms.settings
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.phenotype.ConfigurationProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.phenotype
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.phenotype.ConfigurationProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.phenotype
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.phenotype.PhenotypeService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.phenotype.PhenotypeService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.potokens.PoTokensService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.potokens.PoTokensService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.mdm.NetworkQualityService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.mdm.NetworkQualityService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.icing.LightweightIndexService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.icing.LightweightIndexService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.icing.IndexService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.icing.IndexService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.playlog.PlayLogService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.playlog.PlayLogService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.GService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.GService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.feedback.FeedbackService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.feedback.FeedbackService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.clearcut.ClearcutLoggerService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.clearcut.ClearcutLoggerService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.drive.api.DriveApiService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.drive.api.DriveApiService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.reminders.RemindersService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.reminders.RemindersService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wallet.PaymentService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.wallet.PaymentService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.firebase.dynamiclinks.DynamicLinksService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.firebase.dynamiclinks.DynamicLinksService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.udc.FacsCacheService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.udc.FacsCacheService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.usagereporting.UsageReportingService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.usagereporting.UsageReportingService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.pseudonymous.PseudonymousIdService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.pseudonymous.PseudonymousIdService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gass.GassService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gass.GassService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.account.data.AccountDataService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.account.data.AccountDataService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.audit.AuditService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.audit.AuditService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.common.ClientTelemetryService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.common.ClientTelemetryService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.common.GmsCommonService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.common.GmsCommonService android:exported#1010010=t12:ffffffff
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.common.service.START
+    + end manifest/application/service/intent-filter/action
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.findmydevice.gcm.GcmReceiverService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.findmydevice.gcm.GcmReceiverService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent android:foregroundServiceType#1010599=t11:40000000
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.gcm.GcmReceiverService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.gcm.GcmReceiverService android:exported#1010010=t12:00000000 android:process#1010011=s::persistent android:foregroundServiceType#1010599=t11:40000000
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.clearcut.BootCountService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.clearcut.BootCountService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.DummyService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.DummyService android:exported#1010010=t12:ffffffff
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.cast.firstparty.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.cast_mirroring.service.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.cast.remote_display.service.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.common.download.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.fonts.service.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.instantapps.START
+    + end manifest/application/service/intent-filter/action
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.mdd.service.START
+    + end manifest/application/service/intent-filter/action
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.location.network.DatabaseExportFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:com.google.android.gms.microg.location.export android:grantUriPermissions#101001b=t12:ffffffff
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.location.network.DatabaseExportFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:app.revanced.android.gms.microg.location.export android:grantUriPermissions#101001b=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.firebase.auth.FirebaseAuthService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.firebase.auth.FirebaseAuthService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.AdRequestService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.AdRequestService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.identifier.AdvertisingIdService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.ads.identifier.AdvertisingIdService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.appset.AppSetService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.appset.AppSetService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.blockstore.BlockstoreApiService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.auth.blockstore.BlockstoreApiService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.cast.media.CastMediaRouteProviderService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.cast.media.CastMediaRouteProviderService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.cast.CastDeviceControllerService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.cast.CastDeviceControllerService android:exported#1010010=t12:ffffffff
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE
+    + end manifest/application/service/intent-filter/action
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.recaptcha.RecaptchaService android:process#1010011=s::ui
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.recaptcha.RecaptchaService android:exported#1010010=t12:ffffffff android:process#1010011=s::ui
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.safetynet.SafetyNetClientService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.safetynet.SafetyNetClientService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.droidguard.core.DroidGuardService android:enabled#101000e=t12:ffffffff android:exported#1010010=t12:ffffffff android:process#1010011=s:com.google.android.gms.unstable
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.droidguard.core.DroidGuardService android:enabled#101000e=t12:ffffffff android:exported#1010010=t12:ffffffff android:process#1010011=s:app.revanced.unstable
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.identitycredentials.IdentityCredentialApiService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.identitycredentials.IdentityCredentialApiService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gmscompliance.GmsDeviceComplianceService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.gmscompliance.GmsDeviceComplianceService android:exported#1010010=t12:ffffffff
+    + start manifest/application/service/intent-filter/action 0/0/0 android:name#1010003=s:app.revanced.android.gms.oss.licenses.service.START
+    + end manifest/application/service/intent-filter/action
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.panorama.PanoramaService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.panorama.PanoramaService android:exported#1010010=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.pay.PayService
+    + start manifest/application/service 0/0/0 android:name#1010003=s:org.microg.gms.pay.PayService android:exported#1010010=t12:ffffffff
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.profile.ProfileProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.microg.profile
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.profile.ProfileProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.microg.profile
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.nearby.exposurenotification.ExposureFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:com.google.android.gms.microg.exposure.export android:grantUriPermissions#101001b=t12:ffffffff
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.nearby.exposurenotification.ExposureFileProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:app.revanced.android.gms.microg.exposure.export android:grantUriPermissions#101001b=t12:ffffffff
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.SettingsProvider android:readPermission#1010007=s:com.google.android.gms.permission.READ_SETTINGS android:writePermission#1010008=s:com.google.android.gms.permission.WRITE_SETTINGS android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.microg.settings android:grantUriPermissions#101001b=t12:ffffffff
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.settings.SettingsProvider android:readPermission#1010007=s:app.revanced.android.gms.permission.READ_SETTINGS android:writePermission#1010008=s:app.revanced.android.gms.permission.WRITE_SETTINGS android:exported#1010010=t12:ffffffff android:authorities#1010018=s:app.revanced.android.gms.microg.settings android:grantUriPermissions#101001b=t12:ffffffff
+    - start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.nearby.exposurenotification.WakeUpService android:permission#1010006=s:com.google.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK android:exported#1010010=t12:ffffffff
+    + start manifest/application/service 0/0/0 android:name#1010003=s:com.google.android.gms.nearby.exposurenotification.WakeUpService android:permission#1010006=s:app.revanced.android.gms.nearby.exposurenotification.EXPOSURE_CALLBACK android:exported#1010010=t12:ffffffff
+    - start manifest/application/provider 0/0/0 android:name#1010003=s:androidx.startup.InitializationProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:com.google.android.gms.androidx-startup
+    + start manifest/application/provider 0/0/0 android:name#1010003=s:androidx.startup.InitializationProvider android:exported#1010010=t12:00000000 android:authorities#1010018=s:app.revanced.android.gms.androidx-startup
+entry assets/art-profile/baseline.prof added
+entry assets/dexopt/baseline.prof changed
+entry assets/dexopt/baseline.profm changed
+entry res/-3.xml changed
+    - start sync-adapter 0/0/0 android:accountType#101028f=s:com.google android:contentAuthority#1010290=s:com.android.contacts android:userVisible#1010291=t12:00000000
+    + start sync-adapter 0/0/0 android:accountType#101028f=s:app.revanced android:contentAuthority#1010290=s:com.android.contacts android:userVisible#1010291=t12:00000000
+entry res/5M.xml changed
+    + map action 101002d
+    - start PreferenceScreen/PreferenceCategory/Preference/intent 0/0/0 android:targetPackage#1010021=s:com.google.android.gms android:targetClass#101002f=s:org.microg.gms.auth.login.LoginActivity
+    + start PreferenceScreen/PreferenceCategory/Preference/intent 0/0/0 android:targetPackage#1010021=s:app.revanced.android.gms android:action#101002d=s:app.revanced.android.gms.settings.ADD_ACCOUNT android:targetClass#101002f=s:org.microg.gms.auth.login.LoginActivity
+entry res/H_.xml changed
+    - start account-authenticator 0/0/0 android:label#1010001=t01:7f12004c android:icon#1010002=t01:7f0800b9 android:accountType#101028f=s:com.google.work android:smallIcon#101029e=t01:7f0800b9 android:customTokens#101033b=t12:ffffffff
+    + start account-authenticator 0/0/0 android:label#1010001=t01:7f12004c android:icon#1010002=t01:7f0800b9 android:accountType#101028f=s:app.revanced.work android:smallIcon#101029e=t01:7f0800b9 android:customTokens#101033b=t12:ffffffff
+entry res/fx.xml changed
+    - start account-authenticator 0/0/0 android:label#1010001=t01:7f120170 android:icon#1010002=t01:7f080249 android:accountType#101028f=s:com.google android:smallIcon#101029e=t01:7f080248 android:accountPreferences#101029f=t01:7f15000c android:customTokens#101033b=t12:ffffffff
+    + start account-authenticator 0/0/0 android:label#1010001=t01:7f120170 android:icon#1010002=t01:7f080249 android:accountType#101028f=s:app.revanced android:smallIcon#101029e=t01:7f080248 android:accountPreferences#101029f=t01:7f15000c android:customTokens#101033b=t12:ffffffff
+entry resources.arsc changed
+dex classes7.dex version none -> 035
+class Lcom/google/android/gms/auth/AccountChangeEventsRequest; classes3.dex -> classes7.dex
+  getAccount()Landroid/accounts/Account;
+    - 7: const-string v2 string "com.google"
+    + 7: const-string v2 string "app.revanced"
+class Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount; classes3.dex -> classes7.dex
+  createDefault()Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+    - 2: const-string v2 string "com.google"
+    + 2: const-string v2 string "app.revanced"
+  getAccount()Landroid/accounts/Account;
+    - 6: const-string v2 string "com.google"
+    + 6: const-string v2 string "app.revanced"
+class Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder; classes3.dex -> classes7.dex
+  setAccountName(Ljava/lang/String;)Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;
+    - 1: const-string v1 string "com.google"
+    + 1: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions; classes3.dex -> classes7.dex
+  fromJson(Ljava/lang/String;)Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;
+    - 29: const-string v5 string "com.google"
+    + 29: const-string v5 string "app.revanced"
+class Lcom/google/android/gms/auth/firstparty/dataservice/AccountRecoveryGuidanceRequest; classes3.dex -> classes7.dex
+  <init>(Ljava/lang/String;)V
+    - 5: const-string v1 string "com.google"
+    + 5: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/auth/firstparty/dataservice/AccountRemovalRequest; classes3.dex -> classes7.dex
+  <init>(Ljava/lang/String;)V
+    - 5: const-string v1 string "com.google"
+    + 5: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/chimera/DynamiteContextFactory; classes.dex -> classes7.dex
+  createDynamiteContext(Ljava/lang/String;Landroid/content/Context;)Lcom/google/android/gms/chimera/container/DynamiteContext;
+    - 36: const-string v8 string "com.google.android.gms"
+    + 36: const-string v8 string "app.revanced.android.gms"
+class Lcom/google/android/gms/common/GooglePlayServicesUtil; classes.dex -> classes7.dex
+  getRemoteContext(Landroid/content/Context;)Landroid/content/Context;
+    - 0: const-string v0 string "com.google.android.gms"
+    + 0: const-string v0 string "app.revanced.android.gms"
+  getRemoteResources(Landroid/content/Context;)Landroid/content/res/Resources;
+    - 2: const-string v0 string "com.google.android.gms"
+    + 2: const-string v0 string "app.revanced.android.gms"
+class Lcom/google/android/gms/common/api/GoogleApiClient$Builder; classes.dex -> classes7.dex
+  setAccountName(Ljava/lang/String;)Lcom/google/android/gms/common/api/GoogleApiClient$Builder;
+    - 1: const-string v1 string "com.google"
+    + 1: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/common/internal/ClientSettings; classes.dex -> classes7.dex
+  getAccountOrDefault()Landroid/accounts/Account;
+    - 4: const-string v2 string "com.google"
+    + 4: const-string v2 string "app.revanced"
+class Lcom/google/android/gms/family/v2/manage/fragment/FamilyDeleteFragment; classes3.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 26: const-string v1 string "com.google"
+    + 26: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/locationsharingreporter/service/LocationSharingReporterExtensionsKt; classes3.dex -> classes7.dex
+  getLocationReportingStatus(Landroid/content/Context;)Lkotlin/Pair;
+    - 38: const-string v3 string "com.google"
+    + 38: const-string v3 string "app.revanced"
+  validateGoogleAccount(Landroid/accounts/Account;)V
+    - 3: const-string v0 string "com.google"
+    + 3: const-string v0 string "app.revanced"
+class Lcom/google/android/gms/locationsharingreporter/service/settings/LocationSharingSettingsActivity; classes3.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 65: const-string v1 string "com.google"
+    + 65: const-string v1 string "app.revanced"
+class Lcom/google/android/gms/maps/auth/ApiTokenServiceImpl; classes.dex -> classes7.dex
+  requestApiToken(Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 50: const-string v3 string "com.google.android.gms"
+    + 50: const-string v3 string "app.revanced.android.gms"
+class Lcom/google/android/gms/semanticlocationhistory/ExtensionsKt; classes3.dex -> classes7.dex
+  requestGellerOauthToken(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 40: const-string v2 string "com.google"
+    + 40: const-string v2 string "app.revanced"
+class Lcom/google/android/gms/semanticlocationhistory/db/backup/OdlhBackupService; classes3.dex -> classes7.dex
+  performBackupForAllAccounts(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 42: const-string v2 string "com.google"
+    + 42: const-string v2 string "app.revanced"
+class Lcom/google/android/gms/wearable/WearableListenerService$Listener; classes3.dex -> classes7.dex
+  post(Ljava/lang/Runnable;)Z
+    - 12: const-string v2 string "com.google.android.gms"
+    + 12: const-string v2 string "app.revanced.android.gms"
+class Lcom/google/android/location/settings/LocationHistorySettingsActivity; classes3.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 1: invoke-virtual {v3} Lcom/google/android/location/settings/LocationHistorySettingsActivity;->getIntent()Landroid/content/Intent;
+    - 2: move-result-object v4
+    - 3: if-eqz v4 ->27
+    - 4: invoke-virtual {v3} Lcom/google/android/location/settings/LocationHistorySettingsActivity;->getIntent()Landroid/content/Intent;
+    - 5: move-result-object v4
+    - 6: invoke-virtual {v4} Landroid/content/Intent;->getExtras()Landroid/os/Bundle;
+    - 7: move-result-object v4
+    - 8: const/4 v0 #0
+    - 9: if-eqz v4 ->15
+    - 10: const-string v1 string "account"
+    - 11: invoke-virtual {v4,v1} Landroid/os/Bundle;->getParcelable(Ljava/lang/String;)Landroid/os/Parcelable;
+    - 12: move-result-object v4
+    - 13: check-cast v4 Landroid/accounts/Account;
+    - 14: goto ->16
+    - 15: move-object v4 v0
+    - 16: new-instance v1 Landroid/content/Intent;
+    - 17: const-string v2 string "com.google.android.gms.accountsettings.ACCOUNT_PREFERENCES_SETTINGS"
+    - 18: invoke-direct {v1,v2} Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    - 19: if-eqz v4 ->21
+    - 20: iget-object v0 v4 Landroid/accounts/Account;->name:Ljava/lang/String;
+    - 21: const-string v4 string "extra.accountName"
+    - 22: invoke-virtual {v1,v4,v0} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 23: const-string v4 string "extra.screenId"
+    - 24: const/16 v0 #227
+    - 25: invoke-virtual {v1,v4,v0} Landroid/content/Intent;->putExtra(Ljava/lang/String;I)Landroid/content/Intent;
+    - 26: invoke-virtual {v3,v1} Lcom/google/android/location/settings/LocationHistorySettingsActivity;->startActivity(Landroid/content/Intent;)V
+    + 1: nop
+    + 2: nop
+    + 3: nop
+    + 4: nop
+    + 5: nop
+    + 6: nop
+    + 7: nop
+    + 8: nop
+    + 9: nop
+    + 10: nop
+    + 11: nop
+    + 12: nop
+    + 13: nop
+    + 14: nop
+    + 15: nop
+    + 16: nop
+    + 17: nop
+    + 18: nop
+    + 19: nop
+    + 20: nop
+    + 21: nop
+    + 22: nop
+    + 23: nop
+    + 24: nop
+    + 25: nop
+    + 26: nop
+    - frame ins=2 outs=3
+    + frame ins=2 outs=2
+class Lcom/google/mlkit/vision/documentscanner/internal/GmsDocumentScanningDelegateActivity; classes4.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 12: const-string v1 string "com.google.android.gms"
+    + 12: const-string v1 string "app.revanced.android.gms"
+class Lorg/microg/gms/AbstractGmsServiceBroker; classes.dex -> classes7.dex
+  callGetService(Lorg/microg/gms/common/GmsService;Lcom/google/android/gms/common/internal/IGmsCallbacks;ILjava/lang/String;Landroid/os/Bundle;Ljava/lang/String;[Ljava/lang/String;)V
+    - 11: const-string v5 string "com.google"
+    + 11: const-string v5 string "app.revanced"
+  getService(Lcom/google/android/gms/common/internal/IGmsCallbacks;Lcom/google/android/gms/common/internal/GetServiceRequest;)V
+    - 11: if-eqz v1 ->13
+    + 11: if-eqz v1 ->32
+    + 32: sget-object v1 Lorg/microg/gms/common/GmsService;->CAST_API:Lorg/microg/gms/common/GmsService;
+    + 33: if-ne v0 v1 ->13
+    + 34: if-eqz v4 ->13
+    + 35: iget-object v1 v3 Lorg/microg/gms/AbstractGmsServiceBroker;->supportedServices:Ljava/util/EnumSet;
+    + 36: sget-object v2 Lorg/microg/gms/common/GmsService;->CAST:Lorg/microg/gms/common/GmsService;
+    + 37: invoke-virtual {v1,v2} Ljava/util/EnumSet;->contains(Ljava/lang/Object;)Z
+    + 38: move-result v1
+    + 39: if-eqz v1 ->13
+    + 40: const/16 v1 #23
+    + 41: const/4 v2 #0
+    + 42: invoke-interface {v4,v1,v2,v2} Lcom/google/android/gms/common/internal/IGmsCallbacks;->onPostInitComplete(ILandroid/os/IBinder;Landroid/os/Bundle;)V
+    + 43: return-void
+class Lorg/microg/gms/accountaction/ErrorResolverKt; classes5.dex -> classes7.dex
+  isMicrogAppGcmAllowed(Landroid/content/Context;)Z
+    - 10: const-string v2 string "com.google.android.gms"
+    + 10: const-string v2 string "app.revanced.android.gms"
+class Lorg/microg/gms/accountaction/UserInterventionComponentsKt; classes5.dex -> classes7.dex
+  UserInterventionComponents$lambda$2$0(Landroid/app/Activity;)Lkotlin/Unit;
+    - 6: const-string v2 string "com.google.android.gms"
+    + 6: const-string v2 string "app.revanced.android.gms"
+class Lorg/microg/gms/accountsettings/ui/LoaderActivity; classes5.dex -> classes7.dex
+  launchMain()V
+    - 18: const-string v7 string "com.google"
+    + 18: const-string v7 string "app.revanced"
+class Lorg/microg/gms/accountsettings/ui/MainActivity; classes5.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 192: const-string v11 string "com.google"
+    + 192: const-string v11 string "app.revanced"
+  updateVerifyNotification(Ljava/lang/String;)V
+    - 21: const-string v1 string "com.google.android.gms"
+    + 21: const-string v1 string "app.revanced.android.gms"
+class Lorg/microg/gms/accountsettings/ui/WebViewHelper$openWebView$2; classes5.dex -> classes7.dex
+  shouldOverrideUrlLoading(Landroid/webkit/WebView;Ljava/lang/String;)Z
+    - 16: invoke-static {v14,v2,v8,v3,v4} Lkotlin/text/StringsKt;->startsWith$default(Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Z
+    + 16: const/4 v1 #1
+    + 17: invoke-static {v14,v2,v1,v8,v4} Lkotlin/text/StringsKt;->startsWith$default(Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Z
+    - 18: const-string v5 string "com.google.android.gms"
+    + 19: const-string v5 string "app.revanced.android.gms"
+    - 44: invoke-virtual {v1,v0} Lorg/microg/gms/accountsettings/ui/MainActivity;->startActivity(Landroid/content/Intent;)V
+    + 45: nop
+    - 50: return v8
+    + 51: return v9
+    - 111: const-string v1 string "com.google"
+    + 112: const-string v1 string "app.revanced"
+    - 165: goto ->210
+    + 166: goto/16 ->249
+    + 171: invoke-virtual {v2} Landroid/net/Uri;->getScheme()Ljava/lang/String;
+    + 172: move-result-object v3
+    + 173: new-instance v0 Landroid/content/IntentFilter;
+    + 174: invoke-direct {v0} Landroid/content/IntentFilter;-><init>()V
+    + 175: const-string v11 string "https"
+    + 176: invoke-virtual {v0,v11} Landroid/content/IntentFilter;->addDataScheme(Ljava/lang/String;)V
+    + 177: const-string v11 string "http"
+    + 178: invoke-virtual {v0,v11} Landroid/content/IntentFilter;->addDataScheme(Ljava/lang/String;)V
+    + 179: const-string v11 string "*.app.goo.gl"
+    + 180: invoke-virtual {v0,v11,v4} Landroid/content/IntentFilter;->addDataAuthority(Ljava/lang/String;Ljava/lang/String;)V
+    + 181: const-string v11 string "/"
+    + 182: invoke-virtual {v0,v11,v9} Landroid/content/IntentFilter;->addDataPath(Ljava/lang/String;I)V
+    + 183: invoke-virtual {v0,v4,v3,v2} Landroid/content/IntentFilter;->matchData(Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;)I
+    + 184: move-result v6
+    + 185: if-gez v6 ->207
+    + 186: new-instance v0 Landroid/content/IntentFilter;
+    + 187: invoke-direct {v0} Landroid/content/IntentFilter;-><init>()V
+    + 188: const-string v11 string "https"
+    + 189: invoke-virtual {v0,v11} Landroid/content/IntentFilter;->addDataScheme(Ljava/lang/String;)V
+    + 190: const-string v11 string "recaptcha.net"
+    + 191: invoke-virtual {v0,v11,v4} Landroid/content/IntentFilter;->addDataAuthority(Ljava/lang/String;Ljava/lang/String;)V
+    + 192: const-string v11 string "recaptcha.google.com"
+    + 193: invoke-virtual {v0,v11,v4} Landroid/content/IntentFilter;->addDataAuthority(Ljava/lang/String;Ljava/lang/String;)V
+    + 194: const-string v11 string "/qr"
+    + 195: invoke-virtual {v0,v11,v9} Landroid/content/IntentFilter;->addDataPath(Ljava/lang/String;I)V
+    + 196: invoke-virtual {v0,v4,v3,v2} Landroid/content/IntentFilter;->matchData(Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;)I
+    + 197: move-result v6
+    + 198: if-gez v6 ->207
+    + 199: new-instance v0 Landroid/content/IntentFilter;
+    + 200: invoke-direct {v0} Landroid/content/IntentFilter;-><init>()V
+    + 201: const-string v11 string "fido"
+    + 202: invoke-virtual {v0,v11} Landroid/content/IntentFilter;->addDataScheme(Ljava/lang/String;)V
+    + 203: const-string v11 string "FIDO"
+    + 204: invoke-virtual {v0,v11} Landroid/content/IntentFilter;->addDataScheme(Ljava/lang/String;)V
+    + 205: invoke-virtual {v0,v4,v3,v2} Landroid/content/IntentFilter;->matchData(Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;)I
+    + 206: move-result v6
+    + 220: if-gez v6 ->243
+    - 189: invoke-virtual {v1,v4} Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+    - 190: iget-object v0 v12 Lorg/microg/gms/accountsettings/ui/WebViewHelper$openWebView$2;->this$0:Lorg/microg/gms/accountsettings/ui/WebViewHelper;
+    - 191: invoke-static {v0} Lorg/microg/gms/accountsettings/ui/WebViewHelper;->access$getActivity$p(Lorg/microg/gms/accountsettings/ui/WebViewHelper;)Lorg/microg/gms/accountsettings/ui/MainActivity;
+    - 192: move-result-object v0
+    - 193: invoke-virtual {v0,v1} Lorg/microg/gms/accountsettings/ui/MainActivity;->startActivity(Landroid/content/Intent;)V
+    + 227: nop
+    + 228: nop
+    + 229: nop
+    + 230: nop
+    + 231: nop
+    + 236: if-gez v6 ->243
+class Lorg/microg/gms/ads/identifier/AdvertisingIdConfiguration; classes5.dex -> classes7.dex
+  getAdvertisingIdForApp(I)Ljava/lang/String;
+    - 30: const-string v6 string "com.google.android.gms.permission.AD_ID"
+    + 30: const-string v6 string "app.revanced.android.gms.permission.AD_ID"
+class Lorg/microg/gms/auth/AccountContentProvider; classes5.dex -> classes7.dex
+  call(Ljava/lang/String;Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 0: const-string v0 string "com.google"
+    + 0: const-string v0 string "app.revanced"
+    + 21: invoke-static {} Landroid/os/Binder;->getCallingUid()I
+    + 22: move-result v11
+    - 55: if-nez v7 ->57
+    - 56: goto ->61
+    + 57: if-eqz v7 ->70
+    + 58: nop
+    + 59: invoke-static {} Landroid/os/Process;->myUid()I
+    + 60: move-result v8
+    + 61: if-eq v11 v8 ->66
+    + 62: const-string v8 string "get_accounts"
+    + 63: invoke-virtual {v8,v13} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 64: move-result v8
+    + 65: if-nez v8 ->70
+    + 79: invoke-static {} Landroid/os/Process;->myUid()I
+    + 80: move-result v9
+    + 81: if-eq v11 v9 ->87
+    + 82: invoke-virtual {v12} Lorg/microg/gms/auth/AccountContentProvider;->getContext()Landroid/content/Context;
+    + 83: move-result-object v9
+    + 84: invoke-static {v9,v2} Lorg/microg/gms/auth/AuthManager;->accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 85: move-result-object v9
+    + 86: if-eqz v9 ->136
+    - 74: const-string v15 string "com.google."
+    + 91: const-string v15 string "app.revanced."
+    - 104: new-instance v9 Ljava/lang/StringBuilder;
+    - 105: invoke-direct {v9} Ljava/lang/StringBuilder;-><init>()V
+    - 106: const-string v11 string "Make account "
+    - 107: invoke-virtual {v9,v11} Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    - 108: invoke-virtual {v9,v1} Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+    - 109: const-string v11 string " visible to "
+    - 110: invoke-virtual {v9,v11} Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    - 111: invoke-virtual {v9,v2} Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    - 112: invoke-virtual {v9} Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    - 113: move-result-object v9
+    - 114: invoke-static {v5,v9} Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+    - 115: invoke-static {v15,v1,v2,v10} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    + 121: nop
+    + 122: nop
+    + 123: nop
+    + 124: nop
+    + 125: nop
+    + 126: nop
+    + 127: nop
+    + 128: nop
+    + 129: nop
+    + 130: nop
+    + 131: nop
+    + 132: nop
+    - frame ins=4 outs=4
+    + frame ins=4 outs=3
+class Lorg/microg/gms/auth/AuthManager; classes5.dex -> classes7.dex
+  <class>
+    + direct accessResult(Landroid/content/Context;)Landroid/os/Bundle;
+    + direct accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + direct assertAccountAccess(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+    + direct clientRequest(Lorg/microg/gms/auth/AuthRequest;Lorg/microg/gms/auth/AuthManager;Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/auth/AuthRequest;
+    + direct trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+  accessResult(Landroid/content/Context;)Landroid/os/Bundle; added
+    + 0: invoke-static {v3} Lorg/microg/gms/common/PackageUtils;->getCallingPackage(Landroid/content/Context;)Ljava/lang/String;
+    + 1: move-result-object v0
+    + 2: invoke-static {v3,v0} Lorg/microg/gms/auth/AuthManager;->accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 3: move-result-object v0
+    + 4: if-nez v0 ->7
+    + 5: const/4 v0 #0
+    + 6: return-object v0
+    + 7: new-instance v0 Landroid/os/Bundle;
+    + 8: invoke-direct {v0} Landroid/os/Bundle;-><init>()V
+    + 9: const-string v1 string "Error"
+    + 10: const-string v2 string "Ok"
+    + 11: invoke-virtual {v0,v1,v2} Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+    + 12: return-object v0
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=1 outs=3
+    + registers 4
+  accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String; added
+    + 0: invoke-static {v1,v2} Lorg/microg/gms/auth/AuthManager;->trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 1: move-result-object v0
+    + 2: return-object v0
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 3
+  assertAccountAccess(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V added
+    + 0: invoke-static {v1} Lorg/microg/gms/common/PackageUtils;->getCallingPackage(Landroid/content/Context;)Ljava/lang/String;
+    + 1: move-result-object v0
+    + 2: invoke-static {v1,v0} Lorg/microg/gms/auth/AuthManager;->accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 3: move-result-object v0
+    + 4: if-nez v0 ->6
+    + 5: invoke-static {v1,v2} Lorg/microg/gms/common/PackageUtils;->assertGooglePackagePermission(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+    + 6: return-void
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 3
+  clientRequest(Lorg/microg/gms/auth/AuthRequest;Lorg/microg/gms/auth/AuthManager;Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/auth/AuthRequest; added
+    + 0: iget-object v0 v3 Lorg/microg/gms/auth/AuthManager;->context:Landroid/content/Context;
+    + 1: invoke-static {v0,v4} Lorg/microg/gms/auth/AuthManager;->accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 2: move-result-object v0
+    + 3: if-eqz v0 ->11
+    + 4: move-object v4 v0
+    + 5: const-string v5 string "24bb24c05e47e0aefa68a58a766179d9b613a600"
+    + 6: const-string v1 string "com.google.android.youtube"
+    + 7: invoke-virtual {v1,v0} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 8: move-result v1
+    + 9: if-nez v1 ->11
+    + 10: const-string v5 string "afb0fed5eeaebdd86f56a97742f4b6b33ef59875"
+    + 11: invoke-virtual {v2,v4,v5} Lorg/microg/gms/auth/AuthRequest;->app(Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/auth/AuthRequest;
+    + 12: move-result-object v2
+    + 13: return-object v2
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=4 outs=3
+    + registers 6
+  getAccountType()Ljava/lang/String;
+    - 2: const-string v0 string "com.google"
+    + 2: const-string v0 string "app.revanced"
+  isPermitted()Z
+    - 10: const-string v3 string "com.google.android.googleapps.permission.GOOGLE_AUTH."
+    + 10: const-string v3 string "app.revanced.android.googleapps.permission.GOOGLE_AUTH."
+  requestAuth(Z)Lorg/microg/gms/auth/AuthResponse;
+    - 59: invoke-virtual {v0,v1,v2} Lorg/microg/gms/auth/AuthRequest;->app(Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/auth/AuthRequest;
+    + 59: invoke-static {v0,v3,v1,v2} Lorg/microg/gms/auth/AuthManager;->clientRequest(Lorg/microg/gms/auth/AuthRequest;Lorg/microg/gms/auth/AuthManager;Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/auth/AuthRequest;
+    - frame ins=2 outs=3
+    + frame ins=2 outs=4
+  setAuthToken(Ljava/lang/String;Ljava/lang/String;)V
+    - 18: invoke-static {v3,v4,v0,v1} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    + 18: nop
+  setPermitted(Z)V
+    - 18: invoke-static {v4,v0,v1,v2} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    + 18: nop
+    - frame ins=2 outs=4
+    + frame ins=2 outs=3
+  trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String; added
+    + 0: const/4 v0 #0
+    + 1: if-eqz v5 ->25
+    + 2: invoke-virtual {v4} Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+    + 3: move-result-object v1
+    + 4: invoke-virtual {v4} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    + 5: move-result-object v2
+    + 6: invoke-virtual {v1,v2,v5} Landroid/content/pm/PackageManager;->checkSignatures(Ljava/lang/String;Ljava/lang/String;)I
+    + 7: move-result v2
+    + 8: if-nez v2 ->25
+    + 9: const/16 v2 #128
+    + 10: invoke-virtual {v1,v5,v2} Landroid/content/pm/PackageManager;->getApplicationInfo(Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo;
+    + 11: move-result-object v1
+    + 12: iget-object v1 v1 Landroid/content/pm/ApplicationInfo;->metaData:Landroid/os/Bundle;
+    + 13: if-eqz v1 ->25
+    + 14: const-string v2 string "app.revanced.android.gms.SPOOFED_PACKAGE_NAME"
+    + 15: invoke-virtual {v1,v2} Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+    + 16: move-result-object v1
+    + 17: const-string v2 string "com.google.android.youtube"
+    + 18: invoke-virtual {v2,v1} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 19: move-result v3
+    + 20: if-nez v3 ->26
+    + 21: const-string v2 string "com.google.android.apps.youtube.music"
+    + 22: invoke-virtual {v2,v1} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 23: move-result v3
+    + 24: if-nez v3 ->26
+    + 25: return-object v0
+    + 26: return-object v2
+    + 27: move-exception v1
+    + 28: return-object v0
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=2 outs=3
+    + registers 6
+    + try/0 try 10..11 catch Landroid/content/pm/PackageManager$NameNotFoundException;->27
+class Lorg/microg/gms/auth/AuthManagerServiceImpl; classes5.dex -> classes7.dex
+  clearToken(Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 30: const-string v0 string "com.google"
+    + 30: const-string v0 string "app.revanced"
+  getAccounts(Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 2: invoke-static {v0,v1} Lorg/microg/gms/common/PackageUtils;->assertGooglePackagePermission(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+    + 2: invoke-static {v0,v1} Lorg/microg/gms/auth/AuthManager;->assertAccountAccess(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+  getToken(Ljava/lang/String;Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 1: const-string v1 string "com.google"
+    + 1: const-string v1 string "app.revanced"
+  requestGoogleAccountsAccess(Ljava/lang/String;)Landroid/os/Bundle;
+    - 2: invoke-static {v0,v1} Lorg/microg/gms/common/PackageUtils;->assertGooglePackagePermission(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+    + 2: invoke-static {v0,v1} Lorg/microg/gms/auth/AuthManager;->assertAccountAccess(Landroid/content/Context;Lorg/microg/gms/common/GooglePackagePermission;)V
+    - 9: const-string v1 string "com.google"
+    + 9: const-string v1 string "app.revanced"
+    - 32: invoke-static {v5,v4,v8,v6} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    + 32: nop
+    - 35: new-instance v8 Landroid/os/Bundle;
+    - 36: invoke-direct {v8} Landroid/os/Bundle;-><init>()V
+    - 37: const-string v0 string "Error"
+    - 38: const-string v1 string "Ok"
+    - 39: invoke-virtual {v8,v0,v1} Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+    + 35: iget-object v8 v7 Lorg/microg/gms/auth/AuthManagerServiceImpl;->context:Landroid/content/Context;
+    + 36: invoke-static {v8} Lorg/microg/gms/auth/AuthManager;->accessResult(Landroid/content/Context;)Landroid/os/Bundle;
+    + 37: move-result-object v8
+    + 38: nop
+    + 39: nop
+    - frame ins=2 outs=4
+    + frame ins=2 outs=3
+class Lorg/microg/gms/auth/credentials/identity/AuthorizationServiceImpl$clearToken$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 26: const-string v2 string "com.google"
+    + 26: const-string v2 string "app.revanced"
+class Lorg/microg/gms/auth/credentials/identity/AuthorizationServiceImpl; classes5.dex -> classes7.dex
+  buildPendingIntentResult(Lcom/google/android/gms/auth/api/identity/AuthorizationRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 92: const-string v2 string "com.google.android.gms"
+    + 92: const-string v2 string "app.revanced.android.gms"
+  performAuthorize(Lcom/google/android/gms/auth/api/identity/AuthorizationRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 131: const-string v9 string "com.google"
+    + 131: const-string v9 string "app.revanced"
+class Lorg/microg/gms/auth/credentials/provider/GoogleIdService; classes5.dex -> classes7.dex
+  handleGoogleIdTokenRequest(Landroidx/credentials/provider/BeginGetCredentialOption;Landroidx/credentials/provider/BeginGetCredentialRequest;)Ljava/util/List;
+    - 19: const-string v0 string "com.google"
+    + 19: const-string v0 string "app.revanced"
+class Lorg/microg/gms/auth/folsom/ExtensionsKt; classes5.dex -> classes7.dex
+  requestOauthToken(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    - 8: const-string v0 string "com.google"
+    + 8: const-string v0 string "app.revanced"
+class Lorg/microg/gms/auth/gcm/GcmReceiverService$receiver$identifierResponse$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 36: invoke-static {v8,v7,v6,v5} Lorg/microg/gms/auth/gcm/GcmReceiverService;->access$requestNotificationInfo(Lorg/microg/gms/auth/gcm/GcmReceiverService;Landroid/accounts/AccountManager;Landroid/accounts/Account;Lorg/microg/gms/gcm/NotificationData;)Lorg/microg/gms/gcm/FetchByIdentifierResponse;
+    + 36: invoke-static {v8,v7,v6,v5} Lorg/microg/gms/auth/gcm/GcmReceiverService;->lookupIdentifierOrStop(Lorg/microg/gms/auth/gcm/GcmReceiverService;Landroid/accounts/AccountManager;Landroid/accounts/Account;Lorg/microg/gms/gcm/NotificationData;)Ljava/lang/Object;
+    + 38: if-ne v9 v8 ->40
+    + 39: return-object v8
+    + 40: check-cast v9 Lorg/microg/gms/gcm/FetchByIdentifierResponse;
+class Lorg/microg/gms/auth/gcm/GcmReceiverService; classes5.dex -> classes7.dex
+  <class>
+    + direct lookupIdentifierOrStop(Lorg/microg/gms/auth/gcm/GcmReceiverService;Landroid/accounts/AccountManager;Landroid/accounts/Account;Lorg/microg/gms/gcm/NotificationData;)Ljava/lang/Object;
+  lookupIdentifierOrStop(Lorg/microg/gms/auth/gcm/GcmReceiverService;Landroid/accounts/AccountManager;Landroid/accounts/Account;Lorg/microg/gms/gcm/NotificationData;)Ljava/lang/Object; added
+    + 0: invoke-static {v6} Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
+    + 1: const-string v0 string "oauth2:https://www.googleapis.com/auth/notifications"
+    + 2: const/4 v1 #1
+    + 3: invoke-virtual {v6,v7,v0,v1} Landroid/accounts/AccountManager;->blockingGetAuthToken(Landroid/accounts/Account;Ljava/lang/String;Z)Ljava/lang/String;
+    + 4: move-result-object v6
+    + 5: new-instance v7 Lorg/microg/gms/gcm/AuthHeaderInterceptor;
+    + 6: invoke-direct {v7,v6} Lorg/microg/gms/gcm/AuthHeaderInterceptor;-><init>(Ljava/lang/String;)V
+    + 7: check-cast v7 Lokhttp3/Interceptor;
+    + 8: new-instance v6 Lokhttp3/OkHttpClient$Builder;
+    + 9: invoke-direct {v6} Lokhttp3/OkHttpClient$Builder;-><init>()V
+    + 10: invoke-virtual {v6,v7} Lokhttp3/OkHttpClient$Builder;->addInterceptor(Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient$Builder;
+    + 11: invoke-virtual {v6} Lokhttp3/OkHttpClient$Builder;->build()Lokhttp3/OkHttpClient;
+    + 12: move-result-object v6
+    + 13: new-instance v7 Lcom/squareup/wire/GrpcClient$Builder;
+    + 14: invoke-direct {v7} Lcom/squareup/wire/GrpcClient$Builder;-><init>()V
+    + 15: invoke-virtual {v7,v6} Lcom/squareup/wire/GrpcClient$Builder;->client(Lokhttp3/OkHttpClient;)Lcom/squareup/wire/GrpcClient$Builder;
+    + 16: move-result-object v6
+    + 17: const-string v7 string "https://notifications-pa.googleapis.com"
+    + 18: invoke-virtual {v6,v7} Lcom/squareup/wire/GrpcClient$Builder;->baseUrl(Ljava/lang/String;)Lcom/squareup/wire/GrpcClient$Builder;
+    + 19: move-result-object v6
+    + 20: const-wide v0 #9223372036854775807
+    + 21: invoke-virtual {v6,v0,v1} Lcom/squareup/wire/GrpcClient$Builder;->minMessageToCompress(J)Lcom/squareup/wire/GrpcClient$Builder;
+    + 22: move-result-object v6
+    + 23: invoke-virtual {v6} Lcom/squareup/wire/GrpcClient$Builder;->build()Lcom/squareup/wire/GrpcClient;
+    + 24: move-result-object v6
+    + 25: const-class v7 Lorg/microg/gms/gcm/GunsGmscoreApiServiceClient;
+    + 26: invoke-static {v7} Lkotlin/jvm/internal/Reflection;->getOrCreateKotlinClass(Ljava/lang/Class;)Lkotlin/reflect/KClass;
+    + 27: move-result-object v7
+    + 28: invoke-virtual {v6,v7} Lcom/squareup/wire/GrpcClient;->create(Lkotlin/reflect/KClass;)Lcom/squareup/wire/Service;
+    + 29: move-result-object v6
+    + 30: check-cast v6 Lorg/microg/gms/gcm/GunsGmscoreApiServiceClient;
+    + 31: invoke-interface {v6} Lorg/microg/gms/gcm/GunsGmscoreApiServiceClient;->GmsGnotsFetchByIdentifier()Lcom/squareup/wire/GrpcCall;
+    + 32: move-result-object v6
+    + 33: new-instance v7 Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;
+    + 34: invoke-direct {v7} Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;-><init>()V
+    + 35: new-instance v0 Lorg/microg/gms/gcm/GmsConfig$Builder;
+    + 36: invoke-direct {v0} Lorg/microg/gms/gcm/GmsConfig$Builder;-><init>()V
+    + 37: new-instance v1 Lorg/microg/gms/gcm/GmsConfig$GmsVersionInfo;
+    + 38: const v2 #252432000
+    + 39: invoke-static {v2} Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    + 40: move-result-object v2
+    + 41: const/4 v3 #0
+    + 42: const/4 v4 #2
+    + 43: invoke-direct {v1,v2,v3,v4,v3} Lorg/microg/gms/gcm/GmsConfig$GmsVersionInfo;-><init>(Ljava/lang/Integer;Lokio/ByteString;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+    + 44: invoke-virtual {v0,v1} Lorg/microg/gms/gcm/GmsConfig$Builder;->versionInfo(Lorg/microg/gms/gcm/GmsConfig$GmsVersionInfo;)Lorg/microg/gms/gcm/GmsConfig$Builder;
+    + 45: invoke-virtual {v0} Lorg/microg/gms/gcm/GmsConfig$Builder;->build()Lorg/microg/gms/gcm/GmsConfig;
+    + 46: move-result-object v0
+    + 47: invoke-virtual {v7,v0} Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;->config(Lorg/microg/gms/gcm/GmsConfig;)Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;
+    + 48: new-instance v0 Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;
+    + 49: invoke-direct {v0} Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;-><init>()V
+    + 50: new-instance v1 Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 51: invoke-direct {v1} Lorg/microg/gms/gcm/DeviceInfo$Builder;-><init>()V
+    + 52: invoke-direct {v5} Lorg/microg/gms/auth/gcm/GcmReceiverService;->getDensityQualifier()Lorg/microg/gms/gcm/DeviceInfo$DensityQualifier;
+    + 53: move-result-object v2
+    + 54: invoke-virtual {v1,v2} Lorg/microg/gms/gcm/DeviceInfo$Builder;->densityQualifier(Lorg/microg/gms/gcm/DeviceInfo$DensityQualifier;)Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 55: invoke-direct {v5} Lorg/microg/gms/auth/gcm/GcmReceiverService;->getCurrentLanguageTag()Ljava/lang/String;
+    + 56: move-result-object v2
+    + 57: invoke-virtual {v1,v2} Lorg/microg/gms/gcm/DeviceInfo$Builder;->localeTag(Ljava/lang/String;)Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 58: sget v2 Lorg/microg/gms/profile/Build$VERSION;->SDK_INT:I
+    + 59: invoke-static {v2} Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    + 60: move-result-object v2
+    + 61: invoke-virtual {v1,v2} Lorg/microg/gms/gcm/DeviceInfo$Builder;->sdkVersion(Ljava/lang/Integer;)Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 62: invoke-virtual {v5} Lorg/microg/gms/auth/gcm/GcmReceiverService;->getResources()Landroid/content/res/Resources;
+    + 63: move-result-object v2
+    + 64: invoke-virtual {v2} Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    + 65: move-result-object v2
+    + 66: iget v2 v2 Landroid/util/DisplayMetrics;->density:F
+    + 67: invoke-static {v2} Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+    + 68: move-result-object v2
+    + 69: invoke-virtual {v1,v2} Lorg/microg/gms/gcm/DeviceInfo$Builder;->density(Ljava/lang/Float;)Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 70: invoke-static {} Ljava/util/TimeZone;->getDefault()Ljava/util/TimeZone;
+    + 71: move-result-object v2
+    + 72: invoke-virtual {v2} Ljava/util/TimeZone;->getID()Ljava/lang/String;
+    + 73: move-result-object v2
+    + 74: invoke-virtual {v1,v2} Lorg/microg/gms/gcm/DeviceInfo$Builder;->timeZoneId(Ljava/lang/String;)Lorg/microg/gms/gcm/DeviceInfo$Builder;
+    + 75: invoke-virtual {v1} Lorg/microg/gms/gcm/DeviceInfo$Builder;->build()Lorg/microg/gms/gcm/DeviceInfo;
+    + 76: move-result-object v1
+    + 77: invoke-virtual {v0,v1} Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;->deviceInfo(Lorg/microg/gms/gcm/DeviceInfo;)Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;
+    + 78: iget-object v8 v8 Lorg/microg/gms/gcm/NotificationData;->identifier:Lorg/microg/gms/gcm/NotificationIdentifier;
+    + 79: if-eqz v8 ->83
+    + 80: invoke-static {v8} Lkotlin/collections/CollectionsKt;->listOf(Ljava/lang/Object;)Ljava/util/List;
+    + 81: move-result-object v8
+    + 82: if-nez v8 ->85
+    + 83: invoke-static {} Lkotlin/collections/CollectionsKt;->emptyList()Ljava/util/List;
+    + 84: move-result-object v8
+    + 85: invoke-virtual {v0,v8} Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;->notifications(Ljava/util/List;)Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;
+    + 86: invoke-virtual {v0} Lorg/microg/gms/gcm/NotificationIdentifierList$Builder;->build()Lorg/microg/gms/gcm/NotificationIdentifierList;
+    + 87: move-result-object v8
+    + 88: invoke-virtual {v7,v8} Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;->identifiers(Lorg/microg/gms/gcm/NotificationIdentifierList;)Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;
+    + 89: invoke-virtual {v7} Lorg/microg/gms/gcm/FetchByIdentifierRequest$Builder;->build()Lorg/microg/gms/gcm/FetchByIdentifierRequest;
+    + 90: move-result-object v7
+    + 91: invoke-interface {v6,v7} Lcom/squareup/wire/GrpcCall;->executeBlocking(Ljava/lang/Object;)Ljava/lang/Object;
+    + 92: move-result-object v6
+    + 93: check-cast v6 Lorg/microg/gms/gcm/FetchByIdentifierResponse;
+    + 94: return-object v6
+    + 95: move-exception v0
+    + 96: return-object v5
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=4 outs=5
+    + registers 9
+    + try/0 try 3..4 catch Landroid/accounts/OperationCanceledException;->95
+  receiver(Landroid/content/Intent;)V
+    - 179: const-string v2 string "com.google"
+    + 179: const-string v2 string "app.revanced"
+    + 221: if-eq v14 v13 ->272
+  sendNotification(Landroid/accounts/Account;ILorg/microg/gms/gcm/NotificationData;)V
+    - 23: const-string v5 string "com.google.android.gms"
+    + 23: const-string v5 string "app.revanced.android.gms"
+  sendNotificationReadState(Landroid/accounts/AccountManager;Ljava/lang/String;Lorg/microg/gms/gcm/ReadStateList;)V
+    - 0: const-string v0 string "com.google"
+    + 0: const-string v0 string "app.revanced"
+class Lorg/microg/gms/auth/login/LoginActivity$1; classes5.dex -> classes7.dex
+  shouldOverrideUrlLoading(Landroid/webkit/WebView;Ljava/lang/String;)Z
+    - 24: const-string v0 string "com.google.android.gms"
+    + 24: const-string v0 string "app.revanced.android.gms"
+    - 39: invoke-virtual {v4,v5,v0} Lorg/microg/gms/auth/login/LoginActivity;->startActivityForResult(Landroid/content/Intent;I)V
+    + 39: nop
+class Lorg/microg/gms/auth/login/LoginActivity$3; classes5.dex -> classes7.dex
+  onResponse(Lorg/microg/gms/auth/AuthResponse;)V
+    - 28: invoke-static {v4,v0,v1,v2} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    + 28: nop
+class Lorg/microg/gms/auth/login/LoginActivity; classes5.dex -> classes7.dex
+  <class>
+    + direct admit(Lorg/microg/gms/auth/login/LoginActivity;)Z
+    + direct loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent;
+    + direct offerLogin(Landroid/content/Context;Landroid/os/Bundle;Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)V
+  admit(Lorg/microg/gms/auth/login/LoginActivity;)Z added
+    + 0: invoke-virtual {v6} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    + 1: move-result-object v0
+    + 2: new-instance v1 Landroid/content/Intent;
+    + 3: invoke-direct {v1} Landroid/content/Intent;-><init>()V
+    + 4: invoke-virtual {v0} Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
+    + 5: move-result-object v2
+    + 6: if-eqz v2 ->57
+    + 7: invoke-virtual {v2} Landroid/content/ComponentName;->getClassName()Ljava/lang/String;
+    + 8: move-result-object v2
+    + 9: const-string v3 string "org.microg.gms.auth.login.ClientLoginActivity"
+    + 10: invoke-virtual {v3,v2} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 11: move-result v2
+    + 12: if-eqz v2 ->29
+    + 13: const-string v3 string "app.revanced.android.gms.auth.login.TICKET"
+    + 14: invoke-virtual {v0,v3} Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+    + 15: move-result-object v2
+    + 16: const v3 #603979776
+    + 17: invoke-static {v6,v3} Lorg/microg/gms/auth/login/LoginActivity;->loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent;
+    + 18: move-result-object v3
+    + 19: if-eqz v3 ->57
+    + 20: invoke-virtual {v3,v2} Landroid/app/PendingIntent;->equals(Ljava/lang/Object;)Z
+    + 21: move-result v2
+    + 22: if-eqz v2 ->57
+    + 23: invoke-virtual {v3} Landroid/app/PendingIntent;->cancel()V
+    + 24: const-string v2 string "accountAuthenticatorResponse"
+    + 25: invoke-virtual {v0,v2} Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+    + 26: move-result-object v3
+    + 27: invoke-virtual {v1,v2,v3} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    + 28: goto ->43
+    + 29: invoke-virtual {v0} Landroid/content/Intent;->getAction()Ljava/lang/String;
+    + 30: move-result-object v2
+    + 31: const-string v3 string "app.revanced.android.gms.auth.login.ADMITTED"
+    + 32: invoke-virtual {v3,v2} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 33: move-result v4
+    + 34: if-nez v4 ->55
+    + 35: const-string v3 string "app.revanced.android.gms.settings.ADD_ACCOUNT"
+    + 36: invoke-virtual {v3,v2} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 37: move-result v2
+    + 38: if-nez v2 ->48
+    + 39: const-string v2 string "re_auth_account"
+    + 40: invoke-virtual {v0,v2} Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+    + 41: move-result v2
+    + 42: if-eqz v2 ->57
+    + 43: const-string v2 string "re_auth_account"
+    + 44: invoke-virtual {v0,v2} Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+    + 45: move-result-object v3
+    + 46: if-eqz v3 ->48
+    + 47: invoke-virtual {v1,v2,v3} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    + 48: const-string v2 string "app.revanced.android.gms.auth.login.ADMITTED"
+    + 49: invoke-virtual {v1,v2} Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+    + 50: invoke-virtual {v6} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    + 51: move-result-object v2
+    + 52: const-string v3 string "org.microg.gms.auth.login.LoginActivity"
+    + 53: invoke-virtual {v1,v2,v3} Landroid/content/Intent;->setClassName(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    + 54: invoke-virtual {v6,v1} Lorg/microg/gms/auth/login/LoginActivity;->setIntent(Landroid/content/Intent;)V
+    + 55: const/4 v0 #1
+    + 56: return v0
+    + 57: const/4 v0 #0
+    + 58: return v0
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=1 outs=3
+    + registers 7
+  loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent; added
+    + 0: new-instance v0 Landroid/content/Intent;
+    + 1: const-string v1 string "app.revanced.android.gms.auth.login.TICKET"
+    + 2: invoke-direct {v0,v1} Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    + 3: invoke-virtual {v3} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    + 4: move-result-object v1
+    + 5: invoke-virtual {v0,v1} Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+    + 6: const/4 v1 #0
+    + 7: invoke-static {v3,v1,v0,v4} Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+    + 8: move-result-object v0
+    + 9: return-object v0
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=2 outs=4
+    + registers 5
+  notifyGcmGroupUpdate(Ljava/lang/String;)V
+    - 3: const-string v1 string "com.google.android.gms"
+    + 3: const-string v1 string "app.revanced.android.gms"
+  offerLogin(Landroid/content/Context;Landroid/os/Bundle;Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)V added
+    + 0: if-eqz v6 ->42
+    + 1: const-string v0 string "callerUid"
+    + 2: const/4 v1 #-1
+    + 3: invoke-virtual {v6,v0,v1} Landroid/os/Bundle;->getInt(Ljava/lang/String;I)I
+    + 4: move-result v0
+    + 5: const v1 #100000
+    + 6: rem-int v1 v0 v1
+    + 7: const/16 v2 #1000
+    + 8: if-eq v1 v2 ->23
+    + 9: invoke-virtual {v5} Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+    + 10: move-result-object v1
+    + 11: invoke-virtual {v1,v0} Landroid/content/pm/PackageManager;->getPackagesForUid(I)[Ljava/lang/String;
+    + 12: move-result-object v1
+    + 13: if-eqz v1 ->42
+    + 14: array-length v2 v1
+    + 15: const/4 v3 #0
+    + 16: if-ge v3 v2 ->42
+    + 17: aget-object v4 v1 v3
+    + 18: invoke-static {v5,v4} Lorg/microg/gms/auth/AuthManager;->accountClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 19: move-result-object v4
+    + 20: if-nez v4 ->23
+    + 21: add-int/lit8 v3 v3 #1
+    + 22: goto ->16
+    + 23: new-instance v0 Landroid/content/Intent;
+    + 24: invoke-direct {v0} Landroid/content/Intent;-><init>()V
+    + 25: invoke-virtual {v5} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    + 26: move-result-object v1
+    + 27: const-string v2 string "org.microg.gms.auth.login.ClientLoginActivity"
+    + 28: invoke-virtual {v0,v1,v2} Landroid/content/Intent;->setClassName(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    + 29: const v1 #67108864
+    + 30: invoke-static {v5,v1} Lorg/microg/gms/auth/login/LoginActivity;->loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent;
+    + 31: move-result-object v1
+    + 32: const-string v2 string "app.revanced.android.gms.auth.login.TICKET"
+    + 33: invoke-virtual {v0,v2,v1} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    + 34: const-string v1 string "accountAuthenticatorResponse"
+    + 35: invoke-virtual {v0,v1,v7} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    + 36: if-eqz v8 ->39
+    + 37: const-string v1 string "re_auth_account"
+    + 38: invoke-virtual {v0,v1,v8} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    + 39: const-string v1 string "intent"
+    + 40: invoke-virtual {v9,v1,v0} Landroid/os/Bundle;->putParcelable(Ljava/lang/String;Landroid/os/Parcelable;)V
+    + 41: return-void
+    + 42: const/4 v0 #4
+    + 43: const-string v1 string "errorCode"
+    + 44: invoke-virtual {v9,v1,v0} Landroid/os/Bundle;->putInt(Ljava/lang/String;I)V
+    + 45: const-string v0 string "errorMessage"
+    + 46: const-string v1 string "Canceled"
+    + 47: invoke-virtual {v9,v0,v1} Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+    + 48: return-void
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=5 outs=3
+    + registers 10
+  onCreate(Landroid/os/Bundle;)V
+    - 1: const-string v6 string "com.google"
+    + 1: invoke-static {v5} Lorg/microg/gms/auth/login/LoginActivity;->admit(Lorg/microg/gms/auth/login/LoginActivity;)Z
+    + 2: move-result v0
+    + 3: if-nez v0 ->6
+    + 4: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->finish()V
+    + 5: return-void
+    + 6: const-string v6 string "app.revanced"
+    - 55: if-eqz v6 ->67
+    + 60: if-eqz v6 ->72
+    - 67: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    - 68: move-result-object v6
+    - 69: const-string v0 string "masterToken"
+    - 70: invoke-virtual {v6,v0} Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+    - 71: move-result v6
+    - 72: if-eqz v6 ->110
+    - 73: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    - 74: move-result-object v6
+    - 75: const-string v2 string "email"
+    - 76: invoke-virtual {v6,v2} Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+    - 77: move-result v6
+    - 78: if-eqz v6 ->104
+    - 79: invoke-static {v5} Landroid/accounts/AccountManager;->get(Landroid/content/Context;)Landroid/accounts/AccountManager;
+    - 80: move-result-object v6
+    - 81: new-instance v3 Landroid/accounts/Account;
+    - 82: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    - 83: move-result-object v4
+    - 84: invoke-virtual {v4,v2} Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+    - 85: move-result-object v2
+    - 86: iget-object v4 v5 Lorg/microg/gms/auth/login/LoginActivity;->accountType:Ljava/lang/String;
+    - 87: invoke-direct {v3,v2,v4} Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
+    - 88: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    - 89: move-result-object v2
+    - 90: invoke-virtual {v2,v0} Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+    - 91: move-result-object v0
+    - 92: invoke-virtual {v6,v3,v0,v1} Landroid/accounts/AccountManager;->addAccountExplicitly(Landroid/accounts/Account;Ljava/lang/String;Landroid/os/Bundle;)Z
+    - 93: invoke-static {v5} Lorg/microg/gms/auth/AuthPrefs;->isAuthVisible(Landroid/content/Context;)Z
+    - 94: move-result v0
+    - 95: if-eqz v0 ->102
+    - 96: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+    - 97: const/16 v1 #26
+    - 98: if-lt v0 v1 ->102
+    - 99: const-string v0 string "android:accounts:key_legacy_not_visible"
+    - 100: const/4 v1 #2
+    - 101: invoke-static {v6,v3,v0,v1} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+    - 102: invoke-direct {v5,v3} Lorg/microg/gms/auth/login/LoginActivity;->retrieveGmsToken(Landroid/accounts/Account;)V
+    - 103: return-void
+    - 104: invoke-virtual {v5} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+    - 105: move-result-object v6
+    - 106: invoke-virtual {v6,v0} Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+    - 107: move-result-object v6
+    - 108: invoke-direct {v5,v6} Lorg/microg/gms/auth/login/LoginActivity;->retrieveRtToken(Ljava/lang/String;)V
+    - 109: return-void
+    - frame ins=2 outs=4
+    + frame ins=2 outs=3
+    - debug 10 @? line 124
+    + debug 10 @6 line 124
+    - debug 10 @? line 181
+    - debug 10 @? line 182
+    - debug 10 @? line 183
+    - debug 10 @? line 184
+    - debug 10 @? line 185
+    - debug 10 @? line 186
+    - debug 10 @? line 187
+    - debug 10 @? line 189
+    - debug 10 @? line 191
+  returnSuccessResponse(Landroid/accounts/Account;)V
+    - 7: if-eqz v0 ->20
+    + 7: if-eqz v0 ->20
+    - 20: new-instance v0 Landroid/content/Intent;
+    - 21: const-string v2 string "com.google.android.gms.auth.GOOGLE_ACCOUNT_CHANGE"
+    - 22: invoke-direct {v0,v2} Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    - 23: const-string v2 string "com.android.vending"
+    - 24: invoke-virtual {v0,v2} Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+    - 25: iget-object v5 v5 Landroid/accounts/Account;->name:Ljava/lang/String;
+    - 26: invoke-virtual {v0,v1,v5} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 27: const-string v5 string "com.google.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE"
+    - 28: invoke-virtual {v4,v0,v5} Lorg/microg/gms/auth/login/LoginActivity;->sendBroadcast(Landroid/content/Intent;Ljava/lang/String;)V
+    - debug 10 @? line 415
+    - debug 10 @? line 416
+    - debug 10 @? line 417
+    - debug 10 @? line 418
+class Lorg/microg/gms/auth/loginservice/AccountAuthenticator; classes5.dex -> classes7.dex
+  addAccount(Landroid/accounts/AccountAuthenticatorResponse;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 2: const-string v5 string "com.google"
+    + 2: const-string v5 string "app.revanced"
+    - 6: new-instance v3 Landroid/content/Intent;
+    + 6: nop
+    - 8: const-class v0 Lorg/microg/gms/auth/login/LoginActivity;
+    - 9: invoke-direct {v3,v5,v0} Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+    - 10: invoke-virtual {v3,v6} Landroid/content/Intent;->putExtras(Landroid/os/Bundle;)Landroid/content/Intent;
+    - 11: const-string v5 string "tmpl"
+    - 12: const-string v6 string "new_account"
+    - 13: invoke-virtual {v3,v5,v6} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 14: const-string v5 string "accountAuthenticatorResponse"
+    - 15: invoke-virtual {v3,v5,v2} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    - 16: const-string v2 string "intent"
+    - 17: invoke-virtual {v4,v2,v3} Landroid/os/Bundle;->putParcelable(Ljava/lang/String;Landroid/os/Parcelable;)V
+    + 8: const/4 v0 #0
+    + 9: invoke-static {v5,v6,v2,v0,v4} Lorg/microg/gms/auth/login/LoginActivity;->offerLogin(Landroid/content/Context;Landroid/os/Bundle;Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)V
+    + 10: nop
+    + 11: nop
+    + 12: nop
+    + 13: nop
+    + 14: nop
+    + 15: nop
+    + 16: nop
+    + 17: nop
+    - 19: const-string v2 string "com.google.work"
+    + 19: const-string v2 string "app.revanced.work"
+    - frame ins=6 outs=3
+    + frame ins=6 outs=5
+  createReAuthIntentResult(Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)Landroid/os/Bundle;
+    - 2: new-instance v1 Landroid/content/Intent;
+    + 2: nop
+    - 4: const-class v3 Lorg/microg/gms/auth/login/LoginActivity;
+    - 5: invoke-direct {v1,v2,v3} Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+    - 6: invoke-virtual {v1,v7} Landroid/content/Intent;->putExtras(Landroid/os/Bundle;)Landroid/content/Intent;
+    - 7: const-string v7 string "accountAuthenticatorResponse"
+    - 8: invoke-virtual {v1,v7,v5} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    - 9: const-string v5 string "accountType"
+    - 10: iget-object v7 v6 Landroid/accounts/Account;->type:Ljava/lang/String;
+    - 11: invoke-virtual {v1,v5,v7} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 12: const-string v5 string "authAccount"
+    - 13: iget-object v7 v6 Landroid/accounts/Account;->name:Ljava/lang/String;
+    - 14: invoke-virtual {v1,v5,v7} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 15: const-string v5 string "re_auth_account"
+    - 16: invoke-virtual {v1,v5,v6} Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+    - 17: const-string v5 string "intent"
+    - 18: invoke-virtual {v0,v5,v1} Landroid/os/Bundle;->putParcelable(Ljava/lang/String;Landroid/os/Parcelable;)V
+    + 4: invoke-static {v2,v7,v5,v6,v0} Lorg/microg/gms/auth/login/LoginActivity;->offerLogin(Landroid/content/Context;Landroid/os/Bundle;Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)V
+    + 5: nop
+    + 6: nop
+    + 7: nop
+    + 8: nop
+    + 9: nop
+    + 10: nop
+    + 11: nop
+    + 12: nop
+    + 13: nop
+    + 14: nop
+    + 15: nop
+    + 16: nop
+    + 17: nop
+    + 18: nop
+    - frame ins=4 outs=3
+    + frame ins=4 outs=5
+  getAccountRemovalAllowed(Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;)Landroid/os/Bundle;
+    - 1: const-string v1 string "com.google.work"
+    + 1: const-string v1 string "app.revanced.work"
+class Lorg/microg/gms/auth/phone/SmsRetrieverCore; classes5.dex -> classes7.dex
+  sendUserConsentBroadcast(Lorg/microg/gms/auth/phone/SmsRetrieverRequest;Ljava/lang/String;)V
+    - 4: const-string v1 string "com.google.android.gms"
+    + 4: const-string v1 string "app.revanced.android.gms"
+class Lorg/microg/gms/auth/signin/AssistedSignInActivity; classes5.dex -> classes7.dex
+  prepareSignIn()V
+    - 23: const-string v2 string "com.google.android.gms"
+    + 23: const-string v2 string "app.revanced.android.gms"
+class Lorg/microg/gms/auth/signin/AssistedSignInFragment; classes5.dex -> classes7.dex
+  initView()V
+    - 6: const-string v2 string "com.google"
+    + 6: const-string v2 string "app.revanced"
+class Lorg/microg/gms/auth/signin/AuthSignInActivity; classes5.dex -> classes7.dex
+  initView(Ljava/lang/String;)V
+    - 17: const-string v2 string "com.google"
+    + 17: const-string v2 string "app.revanced"
+  onActivityResult(IILandroid/content/Intent;)V
+    - 12: const-string v10 string "com.google"
+    + 12: const-string v10 string "app.revanced"
+  openAccountPicker(Ljava/lang/String;)V
+    - 27: const-string v1 string "com.google"
+    + 27: const-string v1 string "app.revanced"
+class Lorg/microg/gms/auth/signin/SignInConfigurationService; classes5.dex -> classes7.dex
+  getDefaultAccount(Ljava/lang/String;)Landroid/accounts/Account;
+    - 22: const-string v2 string "com.google"
+    + 22: const-string v2 string "app.revanced"
+class Lorg/microg/gms/auth/workaccount/WorkAccountServiceImpl; classes5.dex -> classes7.dex
+  addAccountInternal(Ljava/lang/String;)Landroid/accounts/Account;
+    - 44: const-string v6 string "com.google.work"
+    + 44: const-string v6 string "app.revanced.work"
+class Lorg/microg/gms/checkin/CheckinManager; classes5.dex -> classes7.dex
+  checkin(Landroid/content/Context;Z)Lorg/microg/gms/checkin/LastCheckinInfo;
+    - 25: const-string v0 string "com.google"
+    + 25: const-string v0 string "app.revanced"
+class Lorg/microg/gms/checkin/CheckinService; classes5.dex -> classes7.dex
+  <class>
+    - annotation/class/Lorg~1microg~1gms~1common~1ForegroundServiceInfo;/resPackage string "com.google.android.gms"
+    + annotation/class/Lorg~1microg~1gms~1common~1ForegroundServiceInfo;/resPackage string "app.revanced.android.gms"
+  onHandleIntent(Landroid/content/Intent;)V
+    - 24: const-string v2 string "com.google"
+    + 24: const-string v2 string "app.revanced"
+class Lorg/microg/gms/checkin/TriggerReceiver; classes5.dex -> classes7.dex
+  <class>
+    + static retryNotBeforeMs:J
+  onReceive(Landroid/content/Context;Landroid/content/Intent;)V
+    + 7: move-object v9 v11
+    + 58: const-string v7 string "org.microg.gms.checkin.NETWORK_RETRY"
+    + 59: invoke-virtual {v9} Landroid/content/Intent;->getAction()Ljava/lang/String;
+    + 60: move-result-object v1
+    + 61: invoke-virtual {v7,v1} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 62: move-result v1
+    + 63: if-nez v1 ->93
+    + 64: const-string v1 string "android.net.extra.NETWORK_REQUEST"
+    + 65: invoke-virtual {v9,v1} Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+    + 66: move-result v1
+    + 67: if-nez v1 ->93
+    + 68: invoke-static {} Landroid/os/SystemClock;->elapsedRealtime()J
+    + 69: move-result-wide v3
+    + 70: sget-wide v5 Lorg/microg/gms/checkin/TriggerReceiver;->retryNotBeforeMs:J
+    + 71: cmp-long v1 v3 v5
+    + 72: if-ltz v1 ->93
+    + 73: const-wide/32 v5 #60000
+    + 74: add-long/2addr v3 v5
+    + 75: sput-wide v3 Lorg/microg/gms/checkin/TriggerReceiver;->retryNotBeforeMs:J
+    - 67: const/high16 v3 #134217728
+    + 86: invoke-virtual {v2,v7} Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+    + 87: const/high16 v3 #1207959552
+  registered:Z
+    - field boolean false
+  retryNotBeforeMs:J added
+    + declaration flags=4106 hiddenapi=[]
+class Lorg/microg/gms/common/AccountUtils; classes5.dex -> classes7.dex
+  getSelectedAccount(Ljava/lang/String;)Landroid/accounts/Account;
+    - 15: const-string v3 string "com.google"
+    + 15: const-string v3 string "app.revanced"
+class Lorg/microg/gms/common/ForegroundServiceContext; classes5.dex -> classes7.dex
+  <class>
+    + direct scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+  buildForegroundNotification(Landroid/content/Context;Ljava/lang/String;)Landroid/app/Notification;
+    - 3: const/4 v3 #0
+    + 3: const/4 v3 #2
+    + 5: const/4 v3 #0
+  scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V added
+    + 0: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+    + 1: const/16 v1 #31
+    + 2: if-lt v0 v1 ->6
+    + 3: invoke-virtual {v2} Landroid/app/AlarmManager;->canScheduleExactAlarms()Z
+    + 4: move-result v0
+    + 5: if-eqz v0 ->9
+    + 6: invoke-virtual {v2,v3,v4,v5,v6} Landroid/app/AlarmManager;->setExactAndAllowWhileIdle(IJLandroid/app/PendingIntent;)V
+    + 7: return-void
+    + 8: move-exception v0
+    + 9: const-string v0 string "IdleAlarm"
+    + 10: const-string v1 string "Exact alarm unavailable; scheduling inexactly"
+    + 11: invoke-static {v0,v1} Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+    + 12: invoke-virtual {v2,v3,v4,v5,v6} Landroid/app/AlarmManager;->setAndAllowWhileIdle(IJLandroid/app/PendingIntent;)V
+    + 13: return-void
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=5 outs=5
+    + registers 7
+    + try/0 try 3..7 catch Ljava/lang/SecurityException;->8
+class Lorg/microg/gms/common/MultiConnectionKeeper; classes.dex -> classes7.dex
+  <clinit>()V
+    - frame ins=0 outs=2
+    + frame ins=0 outs=0
+  getTargetPackageWithoutPref()Ljava/lang/String;
+    - 1: const-string v1 string "com.google.android.gms"
+    + 1: const-string v1 string "app.revanced.android.gms"
+class Lorg/microg/gms/common/PackageUtils; classes.dex -> classes7.dex
+  <clinit>()V
+    - frame ins=0 outs=3
+    + frame ins=0 outs=0
+  callerHasExtendedAccessPermission(Landroid/content/Context;)Z
+    - 0: const-string v0 string "org.microg.gms.EXTENDED_ACCESS"
+    + 0: const-string v0 string "app.revanced.gms.EXTENDED_ACCESS"
+class Lorg/microg/gms/credential/CredentialManagerServiceImpl$getCredentialManagerIntent$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 13: const-string v4 string "com.google.android.gms"
+    + 13: const-string v4 string "app.revanced.android.gms"
+class Lorg/microg/gms/deviceinfo/DeviceInfoCollectorKt; classes5.dex -> classes7.dex
+  createDeviceEnvInfo(Landroid/content/Context;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/deviceinfo/DeviceEnvInfo;
+    - 123: const-string v5 string "com.google"
+    + 123: const-string v5 string "app.revanced"
+class Lorg/microg/gms/findmydevice/AlarmRingService$Companion; classes5.dex -> classes7.dex
+  startRing(Landroid/content/Context;)V
+    + 10: const-string v1 string "foreground"
+    + 11: const/4 v2 #1
+    + 12: invoke-virtual {v0,v1,v2} Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+class Lorg/microg/gms/findmydevice/AlarmRingService; classes5.dex -> classes7.dex
+  onStartCommand(Landroid/content/Intent;II)I
+    + 0: const-string v2 string "AlarmRingService"
+    + 1: invoke-static {v0,v1,v2} Lorg/microg/gms/common/ForegroundServiceContext;->completeForegroundService(Landroid/app/Service;Landroid/content/Intent;Ljava/lang/String;)V
+    - frame ins=4 outs=2
+    + frame ins=4 outs=3
+class Lorg/microg/gms/findmydevice/gcm/GcmReceiverService; classes5.dex -> classes7.dex
+  receiver(Landroid/content/Intent;)V
+    - 120: const-string v7 string "com.google"
+    + 120: const-string v7 string "app.revanced"
+class Lorg/microg/gms/games/ExtensionsKt; classes5.dex -> classes7.dex
+  fetchAllSelfPlayers(Landroid/content/Context;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 169: const-string v3 string "com.google"
+    + 169: const-string v3 string "app.revanced"
+class Lorg/microg/gms/games/FirstPartyGamesServiceKt; classes5.dex -> classes7.dex
+  <clinit>()V
+    - 0: const-string v0 string "com.google.android.gms"
+    + 0: const-string v0 string "app.revanced.android.gms"
+    - frame ins=0 outs=2
+    + frame ins=0 outs=1
+class Lorg/microg/gms/games/GamesConfigurationService; classes5.dex -> classes7.dex
+  getDefaultAccount(Ljava/lang/String;)Landroid/accounts/Account;
+    - 26: const-string v1 string "com.google"
+    + 26: const-string v1 string "app.revanced"
+  getGlobalDefaultAccount()Landroid/accounts/Account;
+    - 8: const-string v3 string "com.google"
+    + 8: const-string v3 string "app.revanced"
+class Lorg/microg/gms/games/GamesConnectServiceImpl; classes5.dex -> classes7.dex
+  autoSelectLogin(Lcom/google/android/gms/games/internal/connect/GamesSignInRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 224: const-string v12 string "com.google"
+    + 224: const-string v12 string "app.revanced"
+class Lorg/microg/gms/games/GamesService$handleServiceRequest$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 202: const-string v6 string "com.google"
+    + 202: const-string v6 string "app.revanced"
+class Lorg/microg/gms/games/GamesServiceImpl; classes5.dex -> classes7.dex
+  getGamesIntent(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Landroid/content/Intent;
+    - 2: const-string v3 string "com.google.android.gms"
+    + 2: const-string v3 string "app.revanced.android.gms"
+class Lorg/microg/gms/games/GamesStubService; classes5.dex -> classes7.dex
+  handleServiceRequest(Lcom/google/android/gms/common/internal/IGmsCallbacks;Lcom/google/android/gms/common/internal/GetServiceRequest;Lorg/microg/gms/common/GmsService;)V
+    - 9: const-string v7 string "com.google.android.gms"
+    + 9: const-string v7 string "app.revanced.android.gms"
+class Lorg/microg/gms/games/ui/GamesUiFragment; classes5.dex -> classes7.dex
+  loadLocalLeaderboards$lambda$1(Lorg/microg/gms/games/ui/GamesUiFragment;Lorg/microg/gms/games/leaderboards/LeaderboardDefinition;)Lkotlin/Unit;
+    - 5: const-string v1 string "com.google.android.gms"
+    + 5: const-string v1 string "app.revanced.android.gms"
+  onCreate(Landroid/os/Bundle;)V
+    - 47: const-string v8 string "com.google"
+    + 47: const-string v8 string "app.revanced"
+class Lorg/microg/gms/gcm/GcmInGmsService$onStartCommand$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 29: const-string v0 string "com.google.android.gms"
+    + 29: const-string v0 string "app.revanced.android.gms"
+class Lorg/microg/gms/gcm/GcmInGmsService; classes5.dex -> classes7.dex
+  handleIntent(Landroid/content/Intent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 130: const-string v0 string "com.google.android.gms"
+    + 130: const-string v0 string "app.revanced.android.gms"
+    - 173: const-string v5 string "com.google"
+    + 173: const-string v5 string "app.revanced"
+  registerGcmInGms(Landroid/content/Context;Landroid/content/Intent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 115: const-string v9 string "com.google.android.gms"
+    + 115: const-string v9 string "app.revanced.android.gms"
+  updateGroupsWithAccount(Landroid/accounts/Account;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    + 141: const-string v6 string "app.revanced.android.gms"
+  updateLocalAccountGroups(Landroid/accounts/Account;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 176: const-string v7 string "com.google"
+    + 176: const-string v7 string "app.revanced"
+class Lorg/microg/gms/gcm/McsService; classes5.dex -> classes7.dex
+  <class>
+    - annotation/class/Lorg~1microg~1gms~1common~1ForegroundServiceInfo;/resPackage string "com.google.android.gms"
+    + annotation/class/Lorg~1microg~1gms~1common~1ForegroundServiceInfo;/resPackage string "app.revanced.android.gms"
+    + direct installedApp(Lorg/microg/gms/gcm/McsService;Ljava/lang/String;)Ljava/lang/String;
+    + direct receiveAction(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+  <clinit>()V
+    - frame ins=0 outs=2
+    + frame ins=0 outs=0
+  handleAppMessage(Lorg/microg/gms/gcm/mcs/DataMessageStanza;)V
+    + 1: invoke-static {v10,v0} Lorg/microg/gms/gcm/McsService;->installedApp(Lorg/microg/gms/gcm/McsService;Ljava/lang/String;)Ljava/lang/String;
+    + 2: move-result-object v0
+    - 11: const-string v3 string "com.google.android.c2dm.intent.RECEIVE"
+    + 13: invoke-static {v10,v0} Lorg/microg/gms/gcm/McsService;->receiveAction(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 14: move-result-object v3
+    - debug 10 @? line 581
+    + debug 10 @13 line 581
+  installedApp(Lorg/microg/gms/gcm/McsService;Ljava/lang/String;)Ljava/lang/String; added
+    + 0: iget-object v0 v4 Lorg/microg/gms/gcm/McsService;->database:Lorg/microg/gms/gcm/GcmDatabase;
+    + 1: invoke-virtual {v0} Lorg/microg/gms/gcm/GcmDatabase;->getAppList()Ljava/util/List;
+    + 2: move-result-object v0
+    + 3: invoke-interface {v0} Ljava/util/List;->iterator()Ljava/util/Iterator;
+    + 4: move-result-object v0
+    + 5: invoke-interface {v0} Ljava/util/Iterator;->hasNext()Z
+    + 6: move-result v1
+    + 7: if-eqz v1 ->19
+    + 8: invoke-interface {v0} Ljava/util/Iterator;->next()Ljava/lang/Object;
+    + 9: move-result-object v1
+    + 10: check-cast v1 Lorg/microg/gms/gcm/GcmDatabase$App;
+    + 11: iget-object v1 v1 Lorg/microg/gms/gcm/GcmDatabase$App;->packageName:Ljava/lang/String;
+    + 12: invoke-static {v4,v1} Lorg/microg/gms/auth/AuthManager;->trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 13: move-result-object v2
+    + 14: if-eqz v2 ->5
+    + 15: invoke-virtual {v2,v5} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 16: move-result v2
+    + 17: if-eqz v2 ->5
+    + 18: return-object v1
+    + 19: return-object v5
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 6
+  notifyGcmConnected()V
+    - 3: const-string v1 string "com.google.android.gms"
+    + 3: const-string v1 string "app.revanced.android.gms"
+  receiveAction(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String; added
+    + 0: invoke-static {v1,v2} Lorg/microg/gms/auth/AuthManager;->trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 1: move-result-object v0
+    + 2: if-nez v0 ->5
+    + 3: const-string v0 string "com.google.android.c2dm.intent.RECEIVE"
+    + 4: goto ->6
+    + 5: const-string v0 string "app.revanced.android.c2dm.intent.RECEIVE"
+    + 6: return-object v0
+    + declaration flags=4104 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 3
+  scheduleHeartbeat(Landroid/content/Context;)V
+    - 31: invoke-static {v1,v0,v2,v3,v9} Lokio/NioSystemFileSystem$$ExternalSyntheticApiModelOutline0;->m(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+    + 31: invoke-static {v1,v0,v2,v3,v9} Lorg/microg/gms/common/ForegroundServiceContext;->scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+  scheduleReconnect(Landroid/content/Context;)V
+    - 33: invoke-static {v0,v5,v3,v4,v7} Lokio/NioSystemFileSystem$$ExternalSyntheticApiModelOutline0;->m(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+    + 33: invoke-static {v0,v5,v3,v4,v7} Lorg/microg/gms/common/ForegroundServiceContext;->scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+class Lorg/microg/gms/gcm/PushRegisterManager; classes5.dex -> classes7.dex
+  completeRegisterRequest(Landroid/content/Context;Lorg/microg/gms/gcm/GcmDatabase;Ljava/lang/String;Lorg/microg/gms/gcm/RegisterRequest;Lorg/microg/gms/gcm/PushRegisterManager$BundleCallback;)V
+    + 2: invoke-static {v6,v9} Lorg/microg/gms/gcm/RegisterRequest;->asOriginalApp(Landroid/content/Context;Lorg/microg/gms/gcm/RegisterRequest;)V
+  handleResponse(Lorg/microg/gms/gcm/GcmDatabase;Lorg/microg/gms/gcm/RegisterRequest;Lorg/microg/gms/gcm/RegisterResponse;Ljava/lang/Exception;Ljava/lang/String;)Landroid/os/Bundle;
+    - 56: iget-object v7 v5 Lorg/microg/gms/gcm/RegisterRequest;->app:Ljava/lang/String;
+    + 56: iget-object v7 v5 Lorg/microg/gms/gcm/RegisterRequest;->sentApp:Ljava/lang/String;
+    - 61: iget-object v7 v5 Lorg/microg/gms/gcm/RegisterRequest;->app:Ljava/lang/String;
+    + 61: iget-object v7 v5 Lorg/microg/gms/gcm/RegisterRequest;->sentApp:Ljava/lang/String;
+  unregister(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/microg/gms/gcm/RegisterResponse;
+    - 28: invoke-virtual {v4,v3} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 28: invoke-static {v5,v4} Lorg/microg/gms/gcm/RegisterRequest;->originalApp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    + 29: move-result-object v6
+    + 30: invoke-virtual {v6,v3} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+class Lorg/microg/gms/gcm/PushRegisterService; classes5.dex -> classes7.dex
+  onBind(Landroid/content/Intent;)Landroid/os/IBinder;
+    + 14: const-string v1 string "app.revanced.android.c2dm.intent.REGISTER"
+    + 15: invoke-virtual {v1,v5} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 16: move-result v1
+    + 19: or-int/2addr v5 v1
+class Lorg/microg/gms/gcm/RegisterRequest; classes5.dex -> classes7.dex
+  <class>
+    + instance sentApp:Ljava/lang/String;
+    + direct asOriginalApp(Landroid/content/Context;Lorg/microg/gms/gcm/RegisterRequest;)V
+    + direct originalApp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+  app:Ljava/lang/String;
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent; visibility=1
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;#elements [value]
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;/value array 1
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;/value/0 string "app"
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader; visibility=1
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;#elements [value]
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;/value array 1
+    - annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;/value/0 string "app"
+  asOriginalApp(Landroid/content/Context;Lorg/microg/gms/gcm/RegisterRequest;)V added
+    + 0: iget-object v0 v5 Lorg/microg/gms/gcm/RegisterRequest;->app:Ljava/lang/String;
+    + 1: invoke-static {v4,v0} Lorg/microg/gms/auth/AuthManager;->trustedClient(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+    + 2: move-result-object v0
+    + 3: if-eqz v0 ->16
+    + 4: const-string v1 string "24bb24c05e47e0aefa68a58a766179d9b613a600"
+    + 5: const-string v2 string "com.google.android.youtube"
+    + 6: invoke-virtual {v2,v0} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 7: move-result v2
+    + 8: if-nez v2 ->10
+    + 9: const-string v1 string "afb0fed5eeaebdd86f56a97742f4b6b33ef59875"
+    + 10: iput-object v1 v5 Lorg/microg/gms/gcm/RegisterRequest;->appSignature:Ljava/lang/String;
+    + 11: iget-object v0 v5 Lorg/microg/gms/gcm/RegisterRequest;->extraParams:Ljava/util/Map;
+    + 12: const-string v1 string "X-appid"
+    + 13: invoke-interface {v0,v1} Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
+    + 14: const-string v1 string "X-gmp_app_id"
+    + 15: invoke-interface {v0,v1} Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
+    + 16: return-void
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 6
+  originalApp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; added
+    + 0: const-string v0 string "com.google.android.youtube"
+    + 1: const-string v1 string "24bb24c05e47e0aefa68a58a766179d9b613a600"
+    + 2: invoke-virtual {v1,v2} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 3: move-result v1
+    + 4: if-nez v1 ->11
+    + 5: const-string v0 string "com.google.android.apps.youtube.music"
+    + 6: const-string v1 string "afb0fed5eeaebdd86f56a97742f4b6b33ef59875"
+    + 7: invoke-virtual {v1,v2} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 8: move-result v1
+    + 9: if-nez v1 ->11
+    + 10: return-object v3
+    + 11: return-object v0
+    + declaration flags=4105 hiddenapi=[]
+    + frame ins=2 outs=2
+    + registers 4
+  prepare()V
+    + 0: iget-object v0 v4 Lorg/microg/gms/gcm/RegisterRequest;->appSignature:Ljava/lang/String;
+    + 1: iget-object v1 v4 Lorg/microg/gms/gcm/RegisterRequest;->app:Ljava/lang/String;
+    + 2: invoke-static {v0,v1} Lorg/microg/gms/gcm/RegisterRequest;->originalApp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    + 3: move-result-object v0
+    + 4: iput-object v0 v4 Lorg/microg/gms/gcm/RegisterRequest;->sentApp:Ljava/lang/String;
+  sentApp:Ljava/lang/String; added
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent; visibility=1
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;#elements [value]
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;/value array 1
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestContent;/value/0 string "app"
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader; visibility=1
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;#elements [value]
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;/value array 1
+    + annotation/field/Lorg~1microg~1gms~1common~1HttpFormClient$RequestHeader;/value/0 string "app"
+    + declaration flags=1 hiddenapi=[]
+class Lorg/microg/gms/gcm/ServiceInfoKt; classes5.dex -> classes7.dex
+  sendToServiceInfoReceiver(Landroid/content/Intent;Landroid/content/Context;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 12: invoke-virtual {v6,v2,v3} Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    + 12: const/4 v4 #4
+    + 13: invoke-static {v6,v2,v3,v4} Landroidx/core/content/ContextCompat;->registerReceiver(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
+    - frame ins=3 outs=3
+    + frame ins=3 outs=4
+    - debug 10 @? line 54
+    + debug 10 @13 line 54
+class Lorg/microg/gms/gcm/registeration/ChimeGmsRegistrationHelper; classes5.dex -> classes7.dex
+  clearDeletedAccountRegistration()V
+    - 3: const-string v1 string "com.google"
+    + 3: const-string v1 string "app.revanced"
+  handleRegistration(Ljava/lang/String;Lgoogle/internal/notifications/v1/RegistrationReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 66: const-string v3 string "com.google"
+    + 66: const-string v3 string "app.revanced"
+class Lorg/microg/gms/gservices/GServices; classes5.dex -> classes7.dex
+  <clinit>()V
+    - 0: const-string v0 string "content://com.google.android.gsf.gservices"
+    + 0: const-string v0 string "content://app.revanced.android.gsf.gservices"
+    - 4: const-string v0 string "content://com.google.android.gsf.gservices/main"
+    + 4: const-string v0 string "content://app.revanced.android.gsf.gservices/main"
+    - 8: const-string v0 string "content://com.google.android.gsf.gservices/override"
+    + 8: const-string v0 string "content://app.revanced.android.gsf.gservices/override"
+class Lorg/microg/gms/gservices/GServicesProvider; classes5.dex -> classes7.dex
+  <clinit>()V
+    - 0: const-string v0 string "content://com.google.android.gsf.gservices/"
+    + 0: const-string v0 string "content://app.revanced.android.gsf.gservices/"
+  callerHasReadPermissionRequested()Z
+    - 16: const-string v2 string "com.google.android.providers.gsf.permission.READ_GSERVICES"
+    + 16: const-string v2 string "app.revanced.android.providers.gsf.permission.READ_GSERVICES"
+class Lorg/microg/gms/inappreach/InAppReachServiceImplKt; classes5.dex -> classes7.dex
+  buildAccountDataResponse(Landroid/content/Context;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    - 48: const-string v7 string "com.google"
+    + 48: const-string v7 string "app.revanced"
+class Lorg/microg/gms/location/reporting/ExtensionsKt; classes5.dex -> classes7.dex
+  buildDeviceCapabilities(Landroid/content/Context;Z)Luserlocation/DeviceCapabilities;
+    - 36: const-string v3 string "com.google.android.gms"
+    + 36: const-string v3 string "app.revanced.android.gms"
+  getGoogleAccounts(Landroid/content/Context;)[Landroid/accounts/Account;
+    - 4: const-string v0 string "com.google"
+    + 4: const-string v0 string "app.revanced"
+  isGoogleAccountOnDevice(Landroid/content/Context;Landroid/accounts/Account;)Z
+    - 6: const-string v1 string "com.google"
+    + 6: const-string v1 string "app.revanced"
+  notifyReportingSettingsChanged(Landroid/content/Context;Ljava/lang/String;)V
+    - 3: const-string v1 string "com.google.android.gms"
+    + 3: const-string v1 string "app.revanced.android.gms"
+    - frame ins=2 outs=3
+    + frame ins=2 outs=2
+  openReportingApiSession(Landroid/content/Context;Landroid/accounts/Account;I)Lorg/microg/gms/location/reporting/ReportingApiSession;
+    - 5: const-string v1 string "com.google"
+    + 5: const-string v1 string "app.revanced"
+class Lorg/microg/gms/location/reporting/ReportingApiSettingsKt; classes5.dex -> classes7.dex
+  fetchApiSettings(Landroid/content/Context;Landroid/accounts/Account;)Lorg/microg/gms/location/reporting/FetchApiSettingsResult;
+    - 1: const-string v1 string "com.google"
+    + 1: const-string v1 string "app.revanced"
+  setAccountLocationSettings(Landroid/content/Context;Landroid/accounts/Account;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLjava/lang/String;Ljava/lang/String;)Z
+    - 8: const-string v3 string "com.google"
+    + 8: const-string v3 string "app.revanced"
+class Lorg/microg/gms/location/reporting/ReportingServiceInstance; classes5.dex -> classes7.dex
+  getReportingState(Landroid/accounts/Account;)Lcom/google/android/gms/location/reporting/ReportingState;
+    - 50: const-string v1 string "com.google.android.gms"
+    + 50: const-string v1 string "app.revanced.android.gms"
+  tryOptIn(Lcom/google/android/gms/location/reporting/OptInRequest;)I
+    - 21: const-string v3 string "com.google.android.gms"
+    + 21: const-string v3 string "app.revanced.android.gms"
+class Lorg/microg/gms/maps/mapbox/utils/MapContext; classes.dex -> classes7.dex
+  <init>(Landroid/content/Context;)V
+    - 2: const-string v0 string "com.google.android.gms"
+    + 2: const-string v0 string "app.revanced.android.gms"
+class Lorg/microg/gms/maps/mapbox/utils/MultiArchLoader; classes.dex -> classes7.dex
+  load(Ljava/lang/String;)V
+    - 94: const-string v8 string "com.google.android.gms"
+    + 94: const-string v8 string "app.revanced.android.gms"
+class Lorg/microg/gms/nearby/exposurenotification/AdvertiserService; classes5.dex -> classes7.dex
+  scheduleRestartAdvertising(J)V
+    - 22: invoke-static {v1,v3,v4,v5,v0} Lokio/NioSystemFileSystem$$ExternalSyntheticApiModelOutline0;->m(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+    + 22: invoke-static {v1,v3,v4,v5,v0} Lorg/microg/gms/common/ForegroundServiceContext;->scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+class Lorg/microg/gms/nearby/exposurenotification/ExtensionsKt; classes5.dex -> classes7.dex
+  enableAsync(Landroid/bluetooth/BluetoothAdapter;Landroid/content/Context;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    + 41: sget v5 Landroid/os/Build$VERSION;->SDK_INT:I
+    + 42: const/16 v6 #33
+    + 43: if-ge v5 v6 ->83
+    + 44: const/16 v6 #31
+    + 45: if-lt v5 v6 ->50
+    + 46: const-string v5 string "android.permission.BLUETOOTH_CONNECT"
+    + 47: invoke-virtual {v8,v5} Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
+    + 48: move-result v5
+    + 49: if-nez v5 ->83
+class Lorg/microg/gms/nearby/exposurenotification/NotifyService; classes5.dex -> classes7.dex
+  onCreate()V
+    + 11: const/4 v2 #2
+    + 12: invoke-static {v3,v0,v1,v2} Landroidx/core/content/ContextCompat;->registerReceiver(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
+    + 13: new-instance v1 Landroid/content/IntentFilter;
+    + 14: invoke-direct {v1} Landroid/content/IntentFilter;-><init>()V
+    - 13: sget-object v2 Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    - 14: invoke-virtual {v3,v0,v1} Lorg/microg/gms/nearby/exposurenotification/NotifyService;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    + 17: const/4 v2 #4
+    + 18: invoke-static {v3,v0,v1,v2} Landroidx/core/content/ContextCompat;->registerReceiver(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
+    - frame ins=1 outs=3
+    + frame ins=1 outs=4
+  updateNotification()V
+    + 177: invoke-virtual {v0} Landroidx/core/app/NotificationManagerCompat;->areNotificationsEnabled()Z
+    + 178: move-result v1
+    + 179: if-eqz v1 ->184
+class Lorg/microg/gms/nearby/exposurenotification/ScannerService; classes5.dex -> classes7.dex
+  scheduleStartScan(J)V
+    - 21: invoke-static {v0,v13,v1,v2,v11} Lokio/NioSystemFileSystem$$ExternalSyntheticApiModelOutline0;->m(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+    + 21: invoke-static {v0,v13,v1,v2,v11} Lorg/microg/gms/common/ForegroundServiceContext;->scheduleIdleAlarm(Landroid/app/AlarmManager;IJLandroid/app/PendingIntent;)V
+class Lorg/microg/gms/nearby/exposurenotification/ServiceTrigger; classes5.dex -> classes7.dex
+  <class>
+    + direct startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V
+  onReceive(Landroid/content/Context;Landroid/content/Intent;)V
+    - 27: invoke-virtual {v8,v1} Lorg/microg/gms/common/ForegroundServiceContext;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    + 27: invoke-static {v8,v1} Lorg/microg/gms/nearby/exposurenotification/ServiceTrigger;->startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V
+    - 42: invoke-virtual {v8,v1} Lorg/microg/gms/common/ForegroundServiceContext;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    + 42: invoke-static {v8,v1} Lorg/microg/gms/nearby/exposurenotification/ServiceTrigger;->startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V
+    - 60: invoke-virtual {v8,v1} Lorg/microg/gms/common/ForegroundServiceContext;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    + 60: invoke-static {v8,v1} Lorg/microg/gms/nearby/exposurenotification/ServiceTrigger;->startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V
+    - 75: invoke-virtual {v8,v0} Lorg/microg/gms/common/ForegroundServiceContext;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    + 75: invoke-static {v8,v0} Lorg/microg/gms/nearby/exposurenotification/ServiceTrigger;->startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V
+  startNearbyService(Lorg/microg/gms/common/ForegroundServiceContext;Landroid/content/Intent;)V added
+    + 0: invoke-virtual {v4} Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
+    + 1: move-result-object v2
+    + 2: invoke-virtual {v2} Landroid/content/ComponentName;->getClassName()Ljava/lang/String;
+    + 3: move-result-object v2
+    + 4: invoke-virtual {v3,v4} Lorg/microg/gms/common/ForegroundServiceContext;->startService(Landroid/content/Intent;)Landroid/content/ComponentName;
+    + 5: move-result-object v0
+    + 6: if-nez v0 ->9
+    + 7: const-string v1 string "NearbyStartNull"
+    + 8: invoke-static {v1,v2} Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+    + 9: return-void
+    + 10: move-exception v0
+    + 11: sget v1 Landroid/os/Build$VERSION;->SDK_INT:I
+    + 12: const/16 v3 #31
+    + 13: if-lt v1 v3 ->26
+    + 14: invoke-virtual {v0} Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    + 15: move-result-object v1
+    + 16: invoke-virtual {v1} Ljava/lang/Class;->getName()Ljava/lang/String;
+    + 17: move-result-object v1
+    + 18: const-string v3 string "android.app.ForegroundServiceStartNotAllowedException"
+    + 19: invoke-virtual {v1,v3} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 20: move-result v4
+    + 21: if-nez v4 ->27
+    + 22: const-string v3 string "android.app.BackgroundServiceStartNotAllowedException"
+    + 23: invoke-virtual {v1,v3} Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    + 24: move-result v4
+    + 25: if-nez v4 ->27
+    + 26: throw v0
+    + 27: const-string v1 string "NearbyStartDenied"
+    + 28: invoke-static {v1,v2,v0} Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    + 29: return-void
+    + declaration flags=4106 hiddenapi=[]
+    + frame ins=2 outs=3
+    + registers 5
+    + try/0 try 4..5 catch Ljava/lang/IllegalStateException;->10
+class Lorg/microg/gms/nearby/exposurenotification/ui/ExposureNotificationsConfirmActivity; classes5.dex -> classes7.dex
+  requestBluetoothViaIntent()V
+    - 0: new-instance v0 Landroid/content/Intent;
+    + 0: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+    + 1: const/16 v1 #31
+    + 2: if-lt v0 v1 ->9
+    + 3: const-string v0 string "android.permission.BLUETOOTH_CONNECT"
+    + 4: invoke-virtual {v2,v0} Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
+    + 5: move-result v0
+    + 6: if-eqz v0 ->9
+    + 7: const-string v1 string "android.settings.BLUETOOTH_SETTINGS"
+    + 8: goto ->10
+    + 10: new-instance v0 Landroid/content/Intent;
+    - debug 10 @? line 221
+    + debug 10 @9 line 221
+class Lorg/microg/gms/nearby/exposurenotification/ui/ExposureNotificationsFragment$onBindPreferences$3$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 44: new-instance v7 Landroid/content/Intent;
+    + 44: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+    + 45: const/16 v1 #31
+    + 46: if-lt v0 v1 ->55
+    + 47: invoke-virtual {v7} Lorg/microg/gms/nearby/exposurenotification/ui/ExposureNotificationsFragment;->requireContext()Landroid/content/Context;
+    + 48: move-result-object v7
+    + 49: const-string v0 string "android.permission.BLUETOOTH_CONNECT"
+    + 50: invoke-virtual {v7,v0} Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
+    + 51: move-result v0
+    + 52: if-eqz v0 ->55
+    + 53: const-string v0 string "android.settings.BLUETOOTH_SETTINGS"
+    + 54: goto ->56
+    + 56: new-instance v7 Landroid/content/Intent;
+    - debug 10 @? line 89
+    + debug 10 @55 line 89
+class Lorg/microg/gms/nearby/exposurenotification/ui/ExposureNotificationsFragment; classes5.dex -> classes7.dex
+  onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+    + 13: invoke-virtual {v3} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    + 14: move-result-object v0
+    + 15: invoke-virtual {v2,v0} Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+class Lorg/microg/gms/people/PeopleServiceImpl; classes5.dex -> classes7.dex
+  loadOwners(Lcom/google/android/gms/people/internal/IPeopleCallbacks;ZZLjava/lang/String;Ljava/lang/String;I)V
+    - 25: const-string v10 string "com.google"
+    + 25: const-string v10 string "app.revanced"
+class Lorg/microg/gms/ui/AccountDetailsFragment; classes5.dex -> classes7.dex
+  onCreatePreferences$lambda$3(Lorg/microg/gms/ui/AccountDetailsFragment;Landroidx/preference/Preference;)Z
+    - 5: const-string v0 string "com.google"
+    + 5: const-string v0 string "app.revanced"
+  onCreatePreferences(Landroid/os/Bundle;Ljava/lang/String;)V
+    - 10: const-string v0 string "com.google"
+    + 10: const-string v0 string "app.revanced"
+  onResume()V
+    - 5: const-string v1 string "com.google"
+    + 5: const-string v1 string "app.revanced"
+class Lorg/microg/gms/ui/AccountsFragment; classes5.dex -> classes7.dex
+  registerGcmInGms()V
+    - 3: const-string v1 string "com.google.android.gms"
+    + 3: const-string v1 string "app.revanced.android.gms"
+  updateSettings()V
+    - 6: const-string v2 string "com.google"
+    + 6: const-string v2 string "app.revanced"
+class Lorg/microg/gms/ui/GameProfileFragment$updateContent$1; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 63: const-string v2 string "com.google"
+    + 63: const-string v2 string "app.revanced"
+class Lorg/microg/gms/ui/LocationSettingsActivity; classes5.dex -> classes7.dex
+  onCreate(Landroid/os/Bundle;)V
+    - 11: new-instance v5 Landroid/content/Intent;
+    - 12: const-class v3 Lorg/microg/gms/accountsettings/ui/MainActivity;
+    - 13: invoke-direct {v5,v4,v3} Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+    - 14: invoke-virtual {v5,v2} Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+    - 15: invoke-virtual {v4} Lorg/microg/gms/ui/LocationSettingsActivity;->getIntent()Landroid/content/Intent;
+    - 16: move-result-object v2
+    - 17: invoke-virtual {v2} Landroid/content/Intent;->getExtras()Landroid/os/Bundle;
+    - 18: move-result-object v2
+    - 19: if-eqz v2 ->36
+    - 20: invoke-virtual {v2,v1} Landroid/os/Bundle;->containsKey(Ljava/lang/String;)Z
+    - 21: move-result v3
+    - 22: if-eqz v3 ->26
+    - 23: invoke-virtual {v2,v1} Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+    - 24: move-result-object v0
+    - 25: goto ->33
+    - 26: invoke-virtual {v2,v0} Landroid/os/Bundle;->containsKey(Ljava/lang/String;)Z
+    - 27: move-result v1
+    - 28: if-eqz v1 ->32
+    - 29: invoke-virtual {v2,v0} Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+    - 30: move-result-object v0
+    - 31: goto ->33
+    - 32: const/4 v0 #0
+    - 33: if-eqz v0 ->36
+    - 34: const-string v1 string "extra.accountName"
+    - 35: invoke-virtual {v5,v1,v0} Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    - 36: invoke-virtual {v4,v5} Lorg/microg/gms/ui/LocationSettingsActivity;->startActivity(Landroid/content/Intent;)V
+    + 11: nop
+    + 12: nop
+    + 13: nop
+    + 14: nop
+    + 15: nop
+    + 16: nop
+    + 17: nop
+    + 18: nop
+    + 19: nop
+    + 20: nop
+    + 21: nop
+    + 22: nop
+    + 23: nop
+    + 24: nop
+    + 25: nop
+    + 26: nop
+    + 27: nop
+    + 28: nop
+    + 29: nop
+    + 30: nop
+    + 31: nop
+    + 32: nop
+    + 33: nop
+    + 34: nop
+    + 35: nop
+    + 36: nop
+    - frame ins=2 outs=3
+    + frame ins=2 outs=2
+class Lorg/microg/gms/wallet/activity/PaymentContext$initialize$3; classes5.dex -> classes7.dex
+  invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+    - 30: new-instance v2 Ljava/lang/StringBuilder;
+    - 31: const-string v3 string "Failed to acquire OAuth token for "
+    - 32: invoke-direct {v2,v3} Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    - 33: iget-object v0 v0 Landroid/accounts/Account;->name:Ljava/lang/String;
+    - 34: invoke-virtual {v2,v0} Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    - 35: invoke-virtual {v2} Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    - 36: move-result-object v0
+    + 30: nop
+    + 31: nop
+    + 32: nop
+    + 33: nop
+    + 34: nop
+    + 35: nop
+    + 36: const-string v0 string "Failed to acquire OAuth token"
+    - 38: invoke-static {v2,v0,v1} Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    + 38: invoke-static {v2,v0} Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+class Lorg/microg/gms/wallet/activity/UtilsKt; classes5.dex -> classes7.dex
+  getBasicSupportedFeatures(Landroid/content/Context;)Ljava/util/List;
+    - 10: const-string v3 string "com.google.android.gms"
+    + 10: const-string v3 string "app.revanced.android.gms"
+class Lorg/microg/gms/wallet/activity/WidgetResultIntentBuilder; classes5.dex -> classes7.dex
+  buildSuccessIntent(Lorg/microg/vending/billing/proto/FinishActionParams;)Landroid/content/Intent;
+    - 29: const-string v5 string "com.google.android.gms"
+    + 29: const-string v5 string "app.revanced.android.gms"
+class Lorg/microg/tools/selfcheck/InstalledPackagesChecks; classes5.dex -> classes7.dex
+  doChecks(Landroid/content/Context;Lorg/microg/tools/selfcheck/SelfCheckGroup$ResultCollector;)V
+    - 3: const-string v5 string "com.google.android.gms"
+    + 3: const-string v5 string "app.revanced.android.gms"
+class Lorg/microg/tools/ui/AbstractAboutFragment; classes5.dex -> classes7.dex
+  getSelfVersion(Landroid/content/Context;)Ljava/lang/String;
+    - 0: invoke-virtual {v0} Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    - 1: move-result-object v0
+    - 2: invoke-static {v0} Lorg/microg/tools/ui/AbstractAboutFragment;->getLibVersion(Ljava/lang/String;)Ljava/lang/String;
+    - 3: move-result-object v0
+    + 0: const-string v0 string "0.3.18.252432"
+    - frame ins=1 outs=1
+    + frame ins=1 outs=0
+    - debug 10 @? line 78
+    + debug 10 @0 line 78

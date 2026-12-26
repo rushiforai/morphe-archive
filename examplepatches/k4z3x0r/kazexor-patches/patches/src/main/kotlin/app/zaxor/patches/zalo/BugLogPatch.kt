@@ -27,7 +27,7 @@ val bugLogPatch = patch(
     )
 
     compatibleWith(ZALO_COMPATIBILITY)
-    category("08 · Backup & System")
+    category("06 · Ads, Telemetry & System")
 
     dependsOn(nativeSignaturePatch, restoreDevToolsMenuPatch, chatMediaCacheBreakdownPatch)
     extendWith(ZALO_EXTENSION_FILE)

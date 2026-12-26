@@ -11,7 +11,6 @@
 #include "loopmix/loop_mix_renderer.h"
 
 using automix::loopmix::Deck;
-using automix::loopmix::Envelope;
 using automix::loopmix::Renderer;
 
 namespace {
@@ -66,22 +65,6 @@ Java_app_ayham_extension_music_natives_LoopMixRenderer_nativeSetDeck(
 }
 
 JNIEXPORT void JNICALL
-Java_app_ayham_extension_music_natives_LoopMixRenderer_nativeSetEnvelope(
-    JNIEnv* env, jclass, jlong handle, jint index, jint kind, jdoubleArray times, jfloatArray values,
-    jboolean exponential) {
-  Deck* deck = DeckOf(handle, index);
-  if (deck == nullptr) return;
-  Envelope* envelope = kind == 0 ? &deck->gain : kind == 1 ? &deck->lowDb : kind == 2 ? &deck->highPassHz : nullptr;
-  if (envelope == nullptr) return;
-  const jsize points = std::min(env->GetArrayLength(times), env->GetArrayLength(values));
-  envelope->times.resize(points);
-  envelope->values.resize(points);
-  env->GetDoubleArrayRegion(times, 0, points, envelope->times.data());
-  env->GetFloatArrayRegion(values, 0, points, envelope->values.data());
-  envelope->exponential = exponential;
-}
-
-JNIEXPORT void JNICALL
 Java_app_ayham_extension_music_natives_LoopMixRenderer_nativePrepare(JNIEnv*, jclass, jlong handle) {
   if (handle != 0) From(handle)->prepare();
 }
@@ -109,12 +92,6 @@ Java_app_ayham_extension_music_natives_LoopMixRenderer_nativeSetFadeOut(JNIEnv*,
   if (deck == nullptr) return;
   deck->fadeOutAt.store(trackSeconds < 0 ? -1.0
                                          : deck->releasedPositionOf(trackSeconds, From(handle)->sampleRate()));
-}
-
-JNIEXPORT jdouble JNICALL
-Java_app_ayham_extension_music_natives_LoopMixRenderer_nativeHeard(JNIEnv*, jclass, jlong handle, jint index) {
-  Deck* deck = DeckOf(handle, index);
-  return deck != nullptr ? deck->heard.load() : 0.0;
 }
 
 }  // extern "C"

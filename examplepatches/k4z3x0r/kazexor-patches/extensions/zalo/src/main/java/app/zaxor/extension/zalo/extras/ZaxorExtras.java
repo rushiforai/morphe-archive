@@ -148,21 +148,32 @@ public final class ZaxorExtras {
      * (or 25 Mbps / ultrafast when Skip Re-Encode mode is enabled).
      */
     public static void applyHighVideoQuality(Object config) {
-        configureVideoQuality(config, isHighVideoQualityForced(), isVideoSkipReencodeEnabled());
+        configureVideoQuality(config, isHighVideoQualityForced(), isVideoSkipReencodeEnabled(), bakedVideoConfigFields());
     }
 
-    static void configureVideoQuality(Object config, boolean forceHigh, boolean skipReencode) {
+    private static String bakedVideoConfigFields() { return ""; }
+
+    static void configureVideoQuality(Object config, boolean forceHigh, boolean skipReencode, String binding) {
         if (config == null || (!skipReencode && !forceHigh)) return;
         try {
             Class<?> cls = config.getClass();
-            cls.getField("a").set(config, "1080p");
             String bitrate = skipReencode ? String.valueOf(SKIP_REENCODE_BITRATE) : "8000000";
-            cls.getField("b").set(config, bitrate);
-            cls.getField("c").set(config, bitrate);
-            cls.getField("d").set(config, "60");
-            cls.getField("e").set(config, "high");
-            if (skipReencode) {
-                cls.getField("f").set(config, "ultrafast");
+            String[] names = binding.split(",", -1);
+            String[] values = {"1080p", bitrate, bitrate, "60", "high", "ultrafast"};
+            if (names.length != values.length) return;
+            Field[] fields = new Field[skipReencode ? names.length : names.length - 1];
+            for (int i = 0; i < fields.length; i++) {
+                Field field = cls.getField(names[i]);
+                int modifiers = field.getModifiers();
+                if (field.getType() != String.class || Modifier.isStatic(modifiers)
+                        || Modifier.isFinal(modifiers) || !Modifier.isPublic(field.getDeclaringClass().getModifiers())) {
+                    throw new IllegalAccessException("Unexpected video config field contract");
+                }
+                fields[i] = field;
+            }
+            // A moved or incompatible field must not leave the model half-overridden.
+            for (int i = 0; i < fields.length; i++) {
+                fields[i].set(config, values[i]);
             }
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(Patch.FORCE_HIGHEST_VIDEO_QUALITY, TAG,
@@ -191,7 +202,11 @@ public final class ZaxorExtras {
     /** Hide zStyle conversation and zBusiness/zStyle promotions in Personal tab; default on. */
     public static boolean isZStyleBusinessHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_ZSTYLE_AND_ZBUSINESS);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, false);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, false);
+    }
+
+    public static boolean filterZStyleVisitEnabled(boolean stockEnabled) {
+        return stockEnabled && !isZStyleBusinessHidden();
     }
 
     /** Hide QR Wallet item in Personal tab (TabMeView); default off. */
@@ -238,7 +253,11 @@ public final class ZaxorExtras {
 
     /** Returns true when {@code conversation} is Zalo's promotional zStyle thread and hiding is enabled. */
     public static boolean shouldHideZStyleConversation(Object conversation) {
-        if (conversation == null || !isZStyleBusinessHidden()) return false;
+        return shouldHideZStyleConversation(conversation, isZStyleBusinessHidden());
+    }
+
+    static boolean shouldHideZStyleConversation(Object conversation, boolean hide) {
+        if (conversation == null || !hide) return false;
         try {
             Object title = conversation.getClass().getField("c").get(conversation);
             return "zStyle \u2013 Phong c\u00e1ch Zalo".equals(title) || "zStyle - Phong c\u00e1ch Zalo".equals(title);
@@ -253,11 +272,13 @@ public final class ZaxorExtras {
      * {@code TabMeView}'s item list, collapsing consecutive divider rows cleanly. Never throws.
      */
     public static void filterPersonalPromotions(ArrayList<?> rows) {
+        filterPersonalPromotions(rows, isZStyleBusinessHidden(), isMeQrWalletHidden(),
+            isMeZCloudHidden(), isMeBusinessToolsHidden());
+    }
+
+    static void filterPersonalPromotions(ArrayList<?> rows, boolean hideZStyle,
+            boolean hideQrWallet, boolean hideZCloud, boolean hideBusinessTools) {
         if (rows == null || rows.isEmpty()) return;
-        boolean hideZStyle = isZStyleBusinessHidden();
-        boolean hideQrWallet = isMeQrWalletHidden();
-        boolean hideZCloud = isMeZCloudHidden();
-        boolean hideBusinessTools = isMeBusinessToolsHidden();
         if (!hideZStyle && !hideQrWallet && !hideZCloud && !hideBusinessTools) return;
         try {
             boolean previousWasDivider = false;

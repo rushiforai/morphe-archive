@@ -4,12 +4,16 @@
  */
 package app.zaxor.patches.zalo
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.zaxor.patches.shared.isParamRegisterClobbered
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -22,8 +26,7 @@ private const val TEXT = "Ljava/lang/CharSequence;"
 
 /** Resolve on unmodified code once. Every consumer then edits the same three-register wrapper. */
 internal val inboxRowAnchorPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(nativeSignaturePatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     extendWith(ZALO_EXTENSION_FILE)
     execute {
         val convRowType = ZaloConversationMenuAnchor.resolveConversationRowType()
@@ -68,6 +71,38 @@ internal val inboxRowAnchorPatch = patch {
             normalMsgCls, bindRow, copyName = bindRow.name + ORIGINAL, postHookSmali = "",
         )
     }
+}
+
+private object InboxRefreshFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("REBUILD_TAB_MSG_ITEM"),
+        methodCall(parameters = listOf("Ljava/lang/String;", "Ljava/lang/Runnable;", "J"), returnType = "V"),
+    ),
+)
+
+/** Use the same manager that owns the stock box producer; schedule its native refresh. */
+internal fun bindInboxRefresh() {
+    check(InboxRefreshFingerprint.matchAll(1..1).size == 1)
+    val refresh = InboxRefreshFingerprint.originalMethod
+    val owner = refresh.definingClass
+    check(owner == ZaloMessagesBoxAnchor.resolveBuilderMethod("Inbox refresh").definingClass)
+    val singleton = classDefBy(owner).methods.single { method ->
+        if (!AccessFlags.PUBLIC.isSet(method.accessFlags) || !AccessFlags.STATIC.isSet(method.accessFlags) ||
+            method.returnType != owner || method.parameterTypes.isNotEmpty()) return@single false
+        val code = method.implementation?.instructions?.toList() ?: return@single false
+        if (code.map { it.opcode } != listOf(Opcode.SGET_OBJECT, Opcode.INVOKE_VIRTUAL,
+                Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)) return@single false
+        val companion = (code[0] as ReferenceInstruction).reference as? FieldReference ?: return@single false
+        val call = (code[2] as ReferenceInstruction).reference as? MethodReference ?: return@single false
+        companion.definingClass == owner && companion.name == "Companion" &&
+            call.definingClass == companion.type && call.returnType == owner && call.parameterTypes.isEmpty()
+    }
+    bakeStringStub(MESSAGES_TAB, "bakedRefreshOwner", owner.removePrefix("L").removeSuffix(";").replace('/', '.'))
+    bakeStringStub(MESSAGES_TAB, "bakedRefreshGetter", singleton.name)
+    bakeStringStub(MESSAGES_TAB, "bakedRefreshMethod", refresh.name)
 }
 
 internal fun installInboxRowCallback(compact: Boolean = false): MutableMethod {

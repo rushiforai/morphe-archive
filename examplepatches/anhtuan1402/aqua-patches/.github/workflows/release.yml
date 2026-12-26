@@ -135,6 +135,12 @@ jobs:
             NOTES=$(git log -n 10 --pretty=format:"* %s (%h)" --no-merges)
           fi
 
+          python3 .github/scripts/generate_app_updates.py \
+            --version "$VERSION" \
+            --prev-tag "$PREV_TAG" \
+            --existing app-updates.json \
+            --output app-updates.json
+
           python3 - "$VERSION" "${{ github.repository }}" "$NOTES" <<'EOF'
           import datetime, json, sys
           version, repo, notes = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -156,7 +162,7 @@ jobs:
           VERSION="${{ steps.version_check.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle.properties patches-list.json patches-bundle.json README.md
+          git add gradle.properties patches-list.json patches-bundle.json app-updates.json README.md PATCHES.md
           if ! git diff --cached --quiet; then
             git commit -m "chore: Release v${VERSION} [skip ci]"
             git pull --rebase --autostash origin "${{ github.ref_name }}"

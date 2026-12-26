@@ -1,3 +1,85 @@
+## 3.0.0 (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* offer only the latest reviewed app versions
+
+### 🐛 Bug Fixes
+
+* **brams:** support keyboard 1.5.44 6a241a6
+* **build:** compile pinned Morphe dependencies in CI 1150f63
+* keep rolling 2-3 reviewed versions for fast-moving apps f6ed917
+* **linkedin,wisprflow:** support LinkedIn 4.1.1287 and Wispr Flow 2.9.1 36fdabb
+* **linkedin:** keep video tab icons readable and support Android 14+ GmsCore 52e32c1
+* **linkedin:** support LinkedIn 4.1.1288 (build 219600) b3e6a02
+* **ticktick:** preserve com.google account type for microG RE 699cd29
+* **ticktick:** support TickTick 8.3.3.1 and prepare v3.0.0-dev.4 preview 09ef683
+* **wanderlog:** support Wanderlog 2.232 2fc4491
+
+### ✨ New Features
+
+* **brams:** enable local Brams Pass One entitlement 98770b3
+* **gmscore:** support Morphe MicroG 8.0 (app.morphe.android.gms) 5e3e39e
+* offer only the latest reviewed app versions a6f758c
+* **ticktick:** add GmsCore support for Google Calendar integration 7264a37
+
+## 3.0.0-dev.9 (2026-12-25)
+
+- **Brams Keyboard:** Enable local Brams Pass One alongside Brams Pass (Pro) and max Brams Points, verified on 1.5.49 (build 457) and 1.5.44 (build 445). Firebase wallet and sync remain server-controlled.
+
+## 3.0.0-dev.8 (2026-12-25)
+
+- **LinkedIn:** Support LinkedIn 4.1.1288 (build 219600), retaining reviewed support for 4.1.1284 (build 219200) and 4.1.1287 (build 219500).
+
+## 3.0.0-dev.7 (2026-12-25)
+
+- **Brams Keyboard:** Default **Brams Keyboard GmsCore support** to Morphe MicroG 8.0 (`app.morphe.android.gms`) with a `gmsCoreVendor` option to keep legacy `app.revanced.android.gms` support.
+- **LinkedIn:** Default **GmsCore support** to Morphe MicroG 8.0 (`app.morphe.android.gms`) with a `gmsCoreVendor` option for legacy `app.revanced.android.gms`, and update the runtime MicroG check to read the configured package and guide legacy MicroG users to install Morphe MicroG without uninstalling first.
+- **TickTick:** Default **GmsCore support** to Morphe MicroG 8.0 (`app.morphe.android.gms`) with a `gmsCoreVendor` option for legacy `app.revanced.android.gms`.
+
+## 3.0.0-dev.6 (2026-12-23)
+
+- **LinkedIn:** Keep unselected bottom bar icons and labels readable on the light glass capsule when viewing the Video tab, and route Android 14+ Credential Manager responses through microG RE in **GmsCore support**.
+
+## 3.0.0-dev.5 (2026-12-20)
+
+- **LinkedIn:** Restore reviewed support for 4.1.1282.1 (build 219001) and 4.1.1284 (build 219200) alongside 4.1.1287 (build 219500).
+- **TickTick:** Restore reviewed support for 8.3.1.1 (build 8311) and 8.3.2.0 (build 8320) alongside 8.3.3.1 (build 8331).
+- **Wanderlog:** Restore reviewed support for 2.229 (build 2026111701) and 2.230 (build 2026112404) alongside 2.232 (build 2026121100).
+- **Wispr Flow:** Restore reviewed support for 2.9.0 alongside 2.9.1.
+
+## 3.0.0-dev.4 (2026-12-20)
+
+- **TickTick:** Support TickTick 8.3.3.1 (build 8331).
+
+## 3.0.0-dev.3 (2026-12-18)
+
+- **LinkedIn:** Support LinkedIn 4.1.1287 (build 219500), including the updated `NavigateToUrlActionViewData` constructor parameter in **Open links directly**.
+- **Wispr Flow:** Support Wispr Flow 2.9.1 (build 190).
+
+## 3.0.0-dev.2 (2026-12-18)
+
+- **Wanderlog:** Support Wanderlog 2.232 (build 2026121100), including deduplicated HBC98 paywall/badge functions.
+
+## 3.0.0-dev.1 (2026-12-17)
+
+- **Ultimea:** Offer only the latest reviewed app version in Morphe Manager. Remove older version choices and experimental wildcard entries.
+- **LinkedIn:** Offer only the latest reviewed app version in Morphe Manager. Remove older version choices and experimental wildcard entries.
+- **TickTick:** Offer only the latest reviewed app version in Morphe Manager. Remove older version choices and experimental wildcard entries.
+- **Wanderlog:** Offer only the latest reviewed app version in Morphe Manager. Remove older version choices and experimental wildcard entries.
+
+## 2.1.0-dev.3 (2026-12-17)
+
+- **Brams Keyboard:** Restore the Pro and points patch on version 1.5.44 (build 445), retaining support for 1.5.29 and 1.5.30. Firebase wallet and sync remain server-controlled.
+
+## 2.1.0-dev.2 (2026-12-12)
+
+- **TickTick:** Preserve the `"com.google"` `AccountManager` account type in **GmsCore support** so Google Calendar integration uses GmsCore `GoogleSignIn` instead of falling back to browser OAuth.
+
+## 2.1.0-dev.1 (2026-12-12)
+
+- **TickTick:** Add optional **GmsCore support** patch (`default = false`) to route Google sign-in, Google Calendar integration, and push notifications through microG RE instead of Google Play services. Requires microG RE installed.
+
 ## 2.0.0 (2026-12-12)
 
 ### ⚠ BREAKING CHANGES

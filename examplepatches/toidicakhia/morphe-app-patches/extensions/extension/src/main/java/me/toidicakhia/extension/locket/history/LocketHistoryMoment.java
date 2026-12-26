@@ -21,7 +21,7 @@ package me.toidicakhia.extension.locket.history;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 
 /**
- * Immutable DTO extracted from Locket 2.5.2 {@code Lwl7} ({@code HistoryPhoto}) instances.
+ * Immutable DTO extracted from Locket 2.6.2 {@code Lhm7} ({@code HistoryPhoto}) instances.
  */
 public final class LocketHistoryMoment {
 
@@ -65,10 +65,13 @@ public final class LocketHistoryMoment {
 
     /**
      * Resolves the sender's display name honoring {@link LocketFriendExtras} custom nicknames if
-     * active, otherwise falling back to {@link #senderName}.
+     * active, otherwise falling back to {@link #senderName}, the known friend name, then the uid.
      */
     public String resolvedDisplayName() {
-        String base = senderName.isEmpty() ? authorUid : senderName;
+        String base = senderName.isEmpty() ? LocketHistoryBridge.resolveKnownFriendName(authorUid) : senderName;
+        if (base.isEmpty()) {
+            base = authorUid;
+        }
         String nick = LocketFriendExtras.resolveDisplayName(authorUid, base);
         return (nick != null && !nick.trim().isEmpty()) ? nick.trim() : base;
     }

@@ -20,10 +20,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 import app.ayham.extension.music.addons.AddonDownloads;
 
@@ -146,33 +146,40 @@ public class ExportDownloadsPreference extends Preference {
         try {
             String treeDoc = DocumentsContract.getTreeDocumentId(tree);
             Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, treeDoc);
-            Set<String> there = new HashSet<>();
+            Map<String, Long> there = new HashMap<>();
             try (Cursor cur = r.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeDoc),
-                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
-                while (cur != null && cur.moveToNext()) there.add(cur.getString(0));
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
+                while (cur != null && cur.moveToNext()) there.put(cur.getString(0), cur.isNull(1) ? -1 : cur.getLong(1));
             }
             for (AddonDownloads.Saved s : AddonDownloads.saved(c)) {
                 String base = fileName(s.name);
                 String name = base + extension(s.file);
-                if (there.contains(name)) {
+                // another song of the same name, or a half file of an export that was cut off: its own name
+                if (there.containsKey(name) && !there.get(name).equals(s.file.length()) && there.get(name) >= 0) {
+                    base += " [" + s.id + "]";
+                    name = base + extension(s.file);
+                }
+                if (there.containsKey(name)) {
                     skipped++;
                     continue;
                 }
                 try {
                     bytes += copy(r, parent, name, s.file);
                     copied++;
-                    there.add(name);
+                    there.put(name, s.file.length());
                 } catch (Exception e) {
                     failed++;
                     Log.w(TAG, "export of " + s.id + " failed: " + e);
                     continue;
                 }
                 // the lyrics are extra: a failure here leaves the song exported
-                File lrc = MorpheLyrics.file(s.id);
-                if (lrc != null && lrc.length() > 0 && !there.contains(base + ".lrc")) {
+                if (!there.containsKey(base + ".lrc")) {
                     try {
-                        copy(r, parent, base + ".lrc", lrc);
-                        there.add(base + ".lrc");
+                        byte[] lrc = MorpheLyrics.exported(s.id);
+                        if (lrc != null) {
+                            write(r, parent, base + ".lrc", new java.io.ByteArrayInputStream(lrc));
+                            there.put(base + ".lrc", (long) lrc.length);
+                        }
                     } catch (Exception e) {
                         Log.w(TAG, "export of " + s.id + "'s lyrics failed: " + e);
                     }
@@ -188,26 +195,33 @@ public class ExportDownloadsPreference extends Preference {
     }
 
     private static long copy(ContentResolver r, Uri parent, String name, File from) throws Exception {
-        // octet-stream: the provider keeps the name as given
-        Uri doc = DocumentsContract.createDocument(r, parent, "application/octet-stream", name);
-        if (doc == null) throw new java.io.IOException("could not create " + name);
-        long n = 0;
-        try (InputStream in = new FileInputStream(from); OutputStream out = r.openOutputStream(doc)) {
-            if (out == null) throw new java.io.IOException("could not write " + name);
-            byte[] buf = new byte[1 << 16];
-            for (int k; (k = in.read(buf)) > 0; ) {
-                out.write(buf, 0, k);
-                n += k;
+        return write(r, parent, name, new FileInputStream(from));
+    }
+
+    /** Writes the stream to a new file in the folder and closes it. */
+    private static long write(ContentResolver r, Uri parent, String name, InputStream from) throws Exception {
+        try (InputStream in = from) {
+            // octet-stream: the provider keeps the name as given
+            Uri doc = DocumentsContract.createDocument(r, parent, "application/octet-stream", name);
+            if (doc == null) throw new java.io.IOException("could not create " + name);
+            long n = 0;
+            try (OutputStream out = r.openOutputStream(doc)) {
+                if (out == null) throw new java.io.IOException("could not write " + name);
+                byte[] buf = new byte[1 << 16];
+                for (int k; (k = in.read(buf)) > 0; ) {
+                    out.write(buf, 0, k);
+                    n += k;
+                }
+            } catch (Exception e) {
+                // the half copy goes; failing that, the copy's own error is still the one told
+                try {
+                    DocumentsContract.deleteDocument(r, doc);
+                } catch (Exception ignored) {
+                }
+                throw e;
             }
-        } catch (Exception e) {
-            // the half copy goes; failing that, the copy's own error is still the one told
-            try {
-                DocumentsContract.deleteDocument(r, doc);
-            } catch (Exception ignored) {
-            }
-            throw e;
+            return n;
         }
-        return n;
     }
 
     static String fileName(String name) {

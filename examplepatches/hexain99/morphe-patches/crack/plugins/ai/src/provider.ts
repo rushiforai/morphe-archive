@@ -1,7 +1,8 @@
 // A connection as a model to ask, for everything that asks a model to write (generate.ts) or to
 // call tools (agent.ts): the format its provider speaks (protocol.ts), the address and headers of
 // its requests, and the plugin's own sending and errors (call.ts), those of a ChatGPT or
-// Antigravity sign-in the way the sign-in's CLI sends them (signin.ts).
+// Antigravity sign-in the way the sign-in's CLI sends them (signin.ts), and those of Firebase with
+// its App Check token (firebase.ts).
 import { isRecord } from '../../lib/util.ts';
 import { wireModel } from './antigravity.ts';
 import { isError, logged, post, refused, unreadable } from './call.ts';
@@ -14,6 +15,7 @@ import type {
   Provider,
   SignInCredential,
 } from './credentials.ts';
+import { firebaseSend } from './firebase.ts';
 import { defaultModel, reasoningOverride } from './models.ts';
 import type { CustomModel } from './models.ts';
 import { PROTOCOLS } from './protocol.ts';
@@ -36,7 +38,7 @@ import {
 import type { ProviderRequest, RequestOptions } from './request.ts';
 import type { AiError } from './result.ts';
 import { antigravitySend, codexSend } from './signin.ts';
-import type { Outgoing, Send, SignIn } from './signin.ts';
+import type { Send, SignIn } from './signin.ts';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const FIREBASE_BASE = 'https://firebasevertexai.googleapis.com/v1beta';
@@ -100,18 +102,6 @@ function geminiName(model: string): string {
     .split('/')
     .map(encodeURIComponent)
     .join('/');
-}
-
-/** Firebase AI Logic takes the thinking level in upper case. */
-function firebaseRequest(request: Outgoing): Outgoing {
-  const body: unknown = JSON.parse(request.body);
-  const config = isRecord(body) && isRecord(body.generationConfig) ? body.generationConfig : {};
-  const thinking = config.thinkingConfig;
-  if (!isRecord(thinking) || typeof thinking.thinkingLevel !== 'string') {
-    return request;
-  }
-  thinking.thinkingLevel = thinking.thinkingLevel.toUpperCase();
-  return { ...request, body: JSON.stringify(body) };
 }
 
 /** A credential with the reasoning of the same provider, which `provider` tells apart. */
@@ -255,6 +245,10 @@ export function providerModel(call: ModelCall): ProviderModel | AiError {
         credential.firebaseBackend === 'vertexAI'
           ? `${project}/locations/${encodeURIComponent(credential.firebaseLocation || 'global')}/publishers/google`
           : project;
+      const debugToken = credential.firebaseDebugToken;
+      if (debugToken && !app.appId) {
+        return unsigned('App Check 디버그 토큰을 쓰려면 Firebase 설정에 appId가 필요함');
+      }
       return made({
         format: 'gemini',
         url: `${FIREBASE_BASE}/${path}/models/${geminiName(model)}:generateContent`,
@@ -263,7 +257,7 @@ export function providerModel(call: ModelCall): ProviderModel | AiError {
           'x-goog-api-client': 'gl-js/fire-cuai',
           ...(app.appId ? { 'x-firebase-appid': app.appId } : null),
         },
-        send: (request) => plain(firebaseRequest(request)),
+        send: firebaseSend({ fetch: call.fetch, warn, send: plain }, app, debugToken),
         request: (opts) => geminiRequest(opts, credential.id, model, reasoning),
       });
     }

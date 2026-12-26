@@ -7,17 +7,22 @@ package app.zaxor.extension.zalo.navigation;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.VectorDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,7 +31,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.AbsListView;
 import android.widget.FrameLayout;
@@ -40,6 +44,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.appearance.ChatTextColor;
@@ -81,7 +86,6 @@ public final class ChatScreenGlass {
     static final String TAG_CHAT_COMPOSER_GLASS = "zaxor_chat_composer_glass";
     static final String TAG_SEARCH_PAGE_GLASS = "zaxor_search_page_glass";
     private static final String CHAT_ACTION_BUTTON_CLASS = "com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton";
-    private static final int TAG_INPUT_ORIG_PADDING = 0x7e0f0611;
 
     /**
      * Pure safe horizontal inset calculator for rounded pill/horizontal bars (ZALO-NEW-09):
@@ -114,7 +118,6 @@ public final class ChatScreenGlass {
     private static final WeakHashMap<View, Boolean> CHAT_ROOTS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> CHAT_ATTACH_LISTENERS = new WeakHashMap<>();
     private static final WeakHashMap<ViewGroup, Boolean> CHAT_LISTS = new WeakHashMap<>();
-    private static final WeakHashMap<Window, Integer> STATUS_BAR_STATE = new WeakHashMap<>();
 
     private ChatScreenGlass() { }
 
@@ -281,7 +284,6 @@ public final class ChatScreenGlass {
             Context context = root.getContext();
             ChatBubbleGlass.onChatHook();
             ChatTextColor.syncFromPrefs(context);
-            app.zaxor.extension.zalo.ui.VoiceModeAccessibility.attachToRoot(root);
             boolean needListener;
             synchronized (LOCK) {
                 CHAT_ROOTS.put(root, Boolean.TRUE);
@@ -368,11 +370,11 @@ public final class ChatScreenGlass {
                 if (vg != null) chatLists.add(vg);
             }
         }
-        if (snapshot.isEmpty() && chatRoots.isEmpty() && chatLists.isEmpty()) return;
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> {
             ChatTextColor.syncFromPrefs(context);
             boolean enabled = isChatScreenGlassEnabled(context);
+            if (!isStatusBarGlassEnabled(context)) GlassStatusBar.restoreAll();
             boolean bubbleOn = ChatBubbleGlass.isEnabled(context);
             for (SurfaceRecord record : snapshot) {
                 View target = record.target.get();
@@ -424,50 +426,16 @@ public final class ChatScreenGlass {
      * when Liquid Glass is enabled, eliminating solid-bar seams above glass headers.
      */
     public static void applyTransparentStatusBar(View anchor) {
-        if (anchor == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        if (anchor == null || !anchor.isAttachedToWindow() || !anchor.isShown() || !anchor.hasWindowFocus()) return;
         Context context = anchor.getContext();
-        if (!isStatusBarGlassEnabled(context)) return;
+        boolean enabled = isStatusBarGlassEnabled(context);
         Activity activity = ZaloEnv.activityOf(context);
         if (activity == null || activity.isFinishing()) return;
         Window window = activity.getWindow();
-        if (window == null) return;
-        boolean dark = ZaloUi.isDarkMode(context, anchor);
-        int desiredState = dark ? 1 : 2;
-        boolean appearanceMatches = true;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                int lightFlag = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
-                int desiredAppearance = dark ? 0 : lightFlag;
-                appearanceMatches = (controller.getSystemBarsAppearance() & lightFlag) == desiredAppearance;
-            }
-        }
-        synchronized (LOCK) {
-            Integer prev = STATUS_BAR_STATE.get(window);
-            if (prev != null && prev == desiredState && appearanceMatches && window.getStatusBarColor() == Color.TRANSPARENT) {
-                return;
-            }
-            STATUS_BAR_STATE.put(window, desiredState);
-        }
+        if (window == null || anchor.getWindowToken() != window.getDecorView().getWindowToken()) return;
         try {
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(Color.TRANSPARENT);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowInsetsController controller = window.getInsetsController();
-                if (controller != null) {
-                    int lightFlag = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
-                    controller.setSystemBarsAppearance(dark ? 0 : lightFlag, lightFlag);
-                }
-            } else {
-                View decor = window.getDecorView();
-                int flags = decor.getSystemUiVisibility();
-                if (dark) {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                } else {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                }
-                decor.setSystemUiVisibility(flags);
-            }
+            if (enabled) GlassStatusBar.apply(window, anchor, !ZaloUi.isDarkMode(context, anchor));
+            else GlassStatusBar.restore(window);
         } catch (RuntimeException | LinkageError ignored) { }
     }
 
@@ -516,6 +484,10 @@ public final class ChatScreenGlass {
         Context context = root.getContext();
         ChatTextColor.syncFromPrefs(context);
         View scroller = resolveChatScroller(root);
+        // Bubbles have their own switch and must not depend on optional chrome setup succeeding.
+        if (scroller instanceof ViewGroup) {
+            attachBubbleGlassObserver((ViewGroup) scroller);
+        }
         if (isChatScreenGlassEnabled(context)) {
             boolean stripInstalled = installChatGlassStrips(root, scroller);
             if (!stripInstalled) {
@@ -533,9 +505,6 @@ public final class ChatScreenGlass {
                 }
             }
             applyTransparentStatusBar(root);
-        }
-        if (scroller instanceof ViewGroup) {
-            attachBubbleGlassObserver((ViewGroup) scroller);
         }
     }
 
@@ -567,34 +536,13 @@ public final class ChatScreenGlass {
         }
 
         final FrameLayout composerHost = (FrameLayout) composerView;
-        clearBackground(header);
-        clearBackground(headerParent);
+        final SearchScreenGlass.SearchBackgrounds glassBackgrounds = new SearchScreenGlass.SearchBackgrounds();
+        final SearchScreenGlass.SearchTextColors editorColors = new SearchScreenGlass.SearchTextColors();
         final GlassStrip headerStrip = new GlassStrip(headerParent, scroller, TAG_CHAT_HEADER_GLASS);
         final GlassStrip composerStrip = new GlassStrip(composerHost, scroller, TAG_CHAT_COMPOSER_GLASS);
-        scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
-
-        if (inputView instanceof TextView) {
-            TextView tvInput = (TextView) inputView;
-            tvInput.setCursorVisible(true);
-            float d = inputView.getResources().getDisplayMetrics().density;
-            int[] origPad = inputView.getTag(TAG_INPUT_ORIG_PADDING) instanceof int[]
-                ? (int[]) inputView.getTag(TAG_INPUT_ORIG_PADDING)
-                : new int[] {
-                    inputView.getPaddingStart(),
-                    inputView.getPaddingTop(),
-                    inputView.getPaddingEnd(),
-                    inputView.getPaddingBottom()
-                };
-            inputView.setTag(TAG_INPUT_ORIG_PADDING, origPad);
-            int safeHoriz = computeSafePillHorizontalPaddingPx(inputView.getHeight(), d);
-            int extraStart = Math.max(Math.round(9f * d) + 8, safeHoriz);
-            int extraEnd = Math.max(Math.round(8f * d), safeHoriz);
-            inputView.setPaddingRelative(
-                origPad[0] + extraStart,
-                origPad[1],
-                origPad[2] + extraEnd,
-                origPad[3]);
-        }
+        final ComposerEditorStyle editorStyle = new ComposerEditorStyle(
+            inputView instanceof TextView ? (TextView) inputView : null, scroller);
+        final ComposerActionStyle actionStyle = new ComposerActionStyle();
 
         final View attachBtn = find(composerView, "new_chat_input_btn_attach");
         final View voiceBtn = find(composerView, "new_chat_input_btn_show_voice");
@@ -603,7 +551,7 @@ public final class ChatScreenGlass {
         final View initialTitle = headerButton(header, "getMiddleTitleItem");
         final View initialSubtitle = headerButton(header, "getMiddleSubTitleItem");
         final float density = composerView.getResources().getDisplayMetrics().density;
-        final WeakHashMap<View, Object> tintedIcons = new WeakHashMap<>();
+        final HeaderGlassStyle headerStyle = new HeaderGlassStyle();
         final WeakHashMap<View, int[]> headerStartPaddings = new WeakHashMap<>();
         final int[] actionBtnLoc = new int[2];
         final int[] titleLoc = new int[2];
@@ -613,6 +561,11 @@ public final class ChatScreenGlass {
             if (!isChatScreenGlassEnabled(ctx)) {
                 headerStrip.hide();
                 composerStrip.hide();
+                glassBackgrounds.restore();
+                editorColors.restore();
+                editorStyle.restore();
+                actionStyle.restore();
+                headerStyle.restore();
                 restoreHeaderStartPaddings(headerStartPaddings);
                 return true;
             }
@@ -632,62 +585,67 @@ public final class ChatScreenGlass {
                         headerRef, backBtn, rightHeaderBtn, title, subtitle,
                         headerStrip.centerPillLeftInWindow(), density, headerStartPaddings, titleLoc);
                 }
-                clearBackground(headerRef);
-                clearBackground(headerParent);
+                glassBackgrounds.clear(headerRef);
+                glassBackgrounds.clear(headerParent);
                 if (root.hasWindowFocus()) {
                     LiquidGlassNav.applySearchStatusBar(headerRef);
                 }
                 if (!dark) {
-                    makeHeaderTextReadable(title, density, false);
-                    makeHeaderTextReadable(subtitle, density, true);
+                    headerStyle.title(title, density, false);
+                    headerStyle.title(subtitle, density, true);
                     tintHeaderActionControls(headerRef, backBtn, title, subtitle,
-                        LiquidGlassNav.resolveAccentColor(false), tintedIcons);
+                        LiquidGlassNav.resolveAccentColor(false), headerStyle);
                 } else {
-                    clearHeaderTextHalo(title);
-                    clearHeaderTextHalo(subtitle);
+                    headerStyle.restore();
                 }
             } else {
                 headerStrip.hide();
+                headerStyle.restore();
+                restoreHeaderStartPaddings(headerStartPaddings);
             }
 
             if (inputView.isShown() && emojiBtn.isShown() && inputView.getHeight() > 0) {
                 View richTextBtn = composerHost.findViewWithTag("zaxor_rich_text_aa");
-                compactActions(attachBtn, richTextBtn, voiceBtn, galleryBtn, sendBtn);
-                resetActionTranslations(sendBtn, galleryBtn, voiceBtn, attachBtn, richTextBtn);
-                restoreMicrophone(voiceBtn, Math.round(24f * density));
-
-                View rightAction = pickActiveRightAction(sendBtn, galleryBtn, voiceBtn, attachBtn, actionBtnLoc);
+                View rightAction = pickActiveRightAction(sendBtn, galleryBtn, voiceBtn, attachBtn, actionBtnLoc, actionStyle);
                 if (rightAction != null && rightAction.isShown() && rightAction.getWidth() > 0) {
-                    alignRightActionSymmetrically(composerStrip, emojiBtn, rightAction, density, actionBtnLoc);
+                    editorStyle.apply();
+                    actionStyle.compact(attachBtn, richTextBtn, voiceBtn, galleryBtn, sendBtn);
+                    alignRightActionSymmetrically(composerStrip, emojiBtn, rightAction, density, actionBtnLoc, actionStyle);
                     composerStrip.composer(emojiBtn, inputView, rightAction);
-                    clearBackground(composerHost);
-                    clearComposerSeparator(composerHost);
+                    glassBackgrounds.clear(composerHost);
+                    clearComposerSeparator(composerHost, glassBackgrounds);
                     if (!dark && inputView instanceof TextView) {
                         TextView tv = (TextView) inputView;
                         if (isPaleColor(tv.getCurrentTextColor())) {
-                            tv.setTextColor(LiquidGlassNav.LIGHT_HEADER_INK);
+                            editorColors.setText(tv, LiquidGlassNav.LIGHT_HEADER_INK);
                         }
                         if (isPaleColor(tv.getCurrentHintTextColor())) {
-                            tv.setHintTextColor(LiquidGlassNav.LIGHT_HEADER_HINT);
+                            editorColors.setHint(tv, LiquidGlassNav.LIGHT_HEADER_HINT);
                         }
+                    } else if (dark) {
+                        editorColors.restore();
                     }
                     if (composerHost.getParent() instanceof FrameLayout) {
                         FrameLayout outer = (FrameLayout) composerHost.getParent();
                         if (outer.getChildCount() == 1) {
-                            clearBackground(outer);
+                            glassBackgrounds.clear(outer);
                         }
                     }
                     View walk = inputView;
                     while (walk != null && walk != composerHost) {
-                        clearBackground(walk);
+                        glassBackgrounds.clear(walk);
                         ViewParent p = walk.getParent();
                         walk = p instanceof View ? (View) p : null;
                     }
                 } else {
                     composerStrip.hide();
+                    editorStyle.restore();
+                    actionStyle.restore();
                 }
             } else {
                 composerStrip.hide();
+                editorStyle.restore();
+                actionStyle.restore();
             }
             return true;
         };
@@ -702,6 +660,12 @@ public final class ChatScreenGlass {
             }
 
             @Override public void onViewDetachedFromWindow(View v) {
+                glassBackgrounds.restore();
+                editorColors.restore();
+                editorStyle.restore();
+                actionStyle.restore();
+                headerStyle.restore();
+                restoreHeaderStartPaddings(headerStartPaddings);
                 ViewTreeObserver vto = v.getViewTreeObserver();
                 if (vto != null && vto.isAlive()) {
                     vto.removeOnPreDrawListener(preDraw);
@@ -717,10 +681,170 @@ public final class ChatScreenGlass {
         return true;
     }
 
-    private static void resetActionTranslations(View... views) {
-        for (View view : views) {
-            if (view != null && view.getTranslationX() != 0f) {
-                view.setTranslationX(0f);
+    static final class ComposerEditorStyle {
+        private final TextView editor;
+        private final View scroller;
+        private int stockOverscroll = -1;
+        private boolean stockRelative;
+        private int stockStart;
+        private int stockEnd;
+        private int appliedStart;
+        private int appliedEnd;
+        private int requestedStart;
+        private int requestedEnd;
+        private boolean hasPadding;
+        private int appliedDirection;
+
+        ComposerEditorStyle(TextView editor, View scroller) {
+            this.editor = editor;
+            this.scroller = scroller;
+        }
+
+        void apply() {
+            if (scroller.getOverScrollMode() != View.OVER_SCROLL_NEVER) {
+                stockOverscroll = scroller.getOverScrollMode();
+                scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            }
+            if (editor == null) return;
+            int direction = editor.getLayoutDirection();
+            if (hasPadding && direction != appliedDirection && !stockRelative) {
+                int previousStart = stockStart;
+                stockStart = stockEnd;
+                stockEnd = previousStart;
+            }
+            int start = editor.getPaddingStart();
+            int end = editor.getPaddingEnd();
+            boolean maintain = hasPadding && editor.isPaddingRelative();
+            if (!maintain) stockRelative = editor.isPaddingRelative();
+            if (!maintain || start != appliedStart) stockStart = start;
+            if (!maintain || end != appliedEnd) stockEnd = end;
+            float density = editor.getResources().getDisplayMetrics().density;
+            int safe = computeSafePillHorizontalPaddingPx(editor.getHeight(), density);
+            int insetStart = stockStart + Math.max(Math.round(9f * density) + 8, safe);
+            int insetEnd = stockEnd + Math.max(Math.round(8f * density), safe);
+            if (!maintain || start != appliedStart || end != appliedEnd
+                    || insetStart != requestedStart || insetEnd != requestedEnd) {
+                editor.setPaddingRelative(insetStart, editor.getPaddingTop(), insetEnd, editor.getPaddingBottom());
+                requestedStart = insetStart;
+                requestedEnd = insetEnd;
+                appliedStart = editor.getPaddingStart();
+                appliedEnd = editor.getPaddingEnd();
+            }
+            hasPadding = true;
+            appliedDirection = direction;
+        }
+
+        void restore() {
+            if (stockOverscroll != -1 && scroller.getOverScrollMode() == View.OVER_SCROLL_NEVER)
+                scroller.setOverScrollMode(stockOverscroll);
+            stockOverscroll = -1;
+            if (editor == null) return;
+            if (hasPadding && editor.isPaddingRelative()) {
+                int currentStart = editor.getPaddingStart();
+                int currentEnd = editor.getPaddingEnd();
+                if (currentStart == appliedStart || currentEnd == appliedEnd) {
+                    boolean rtl = editor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                    boolean flipped = editor.getLayoutDirection() != appliedDirection;
+                    int start = currentStart == appliedStart ? (!stockRelative && flipped ? stockEnd : stockStart) : currentStart;
+                    int end = currentEnd == appliedEnd ? (!stockRelative && flipped ? stockStart : stockEnd) : currentEnd;
+                    int top = editor.getPaddingTop();
+                    int bottom = editor.getPaddingBottom();
+                    if (stockRelative || currentStart != appliedStart || currentEnd != appliedEnd)
+                        editor.setPaddingRelative(start, top, end, bottom);
+                    else
+                        editor.setPadding(rtl ? end : start, top, rtl ? start : end, bottom);
+                }
+            }
+            hasPadding = false;
+        }
+    }
+
+    static final class ComposerActionStyle {
+        private static final class Width {
+            final LinearLayout.LayoutParams params;
+            final int original;
+            final int compact;
+
+            Width(LinearLayout.LayoutParams params, int original, int compact) {
+                this.params = params;
+                this.original = original;
+                this.compact = compact;
+            }
+        }
+
+        private final WeakHashMap<View, Width> widths = new WeakHashMap<>();
+        private View shifted;
+        private float originalTranslation;
+        private float appliedTranslation;
+        private int appliedOffset;
+
+        void compact(View... views) {
+            for (var entries = widths.entrySet().iterator(); entries.hasNext();) {
+                Map.Entry<View, Width> entry = entries.next();
+                View previous = entry.getKey();
+                boolean retained = false;
+                for (View current : views) {
+                    if (current == previous) { retained = true; break; }
+                }
+                if (!retained) {
+                    restoreWidth(previous, entry.getValue());
+                    entries.remove();
+                }
+            }
+            for (View view : views) {
+                if (view == null || !(view.getLayoutParams() instanceof LinearLayout.LayoutParams params)) continue;
+                int compact = Math.round(40f * view.getResources().getDisplayMetrics().density);
+                // Zalo pads the mic wider than the others; narrowing past the padding shrinks its icon.
+                if (view instanceof android.widget.ImageView image && image.getDrawable() != null) {
+                    compact = Math.max(compact, view.getPaddingLeft() + view.getPaddingRight()
+                        + image.getDrawable().getIntrinsicWidth());
+                }
+                Width previous = widths.get(view);
+                boolean owned = previous != null && previous.params == params && previous.compact == params.width;
+                if (params.width == compact) {
+                    if (!owned) widths.remove(view);
+                    continue;
+                }
+                widths.put(view, new Width(params, owned ? previous.original : params.width, compact));
+                params.width = compact;
+                view.setLayoutParams(params);
+            }
+        }
+
+        int offset(View view) {
+            return view != null && view == shifted && view.getTranslationX() == appliedTranslation
+                ? appliedOffset : 0;
+        }
+
+        void shift(View view, int offset) {
+            if (shifted != view || offset == 0) restoreTranslation();
+            if (view == null || offset == 0) return;
+            if (offset(view) == 0) originalTranslation = view.getTranslationX();
+            float next = originalTranslation + offset;
+            if (view.getTranslationX() != next) view.setTranslationX(next);
+            shifted = view;
+            appliedTranslation = next;
+            appliedOffset = offset;
+        }
+
+        private void restoreTranslation() {
+            if (shifted != null && offset(shifted) != 0) shifted.setTranslationX(originalTranslation);
+            shifted = null;
+            appliedOffset = 0;
+        }
+
+        void restore() {
+            restoreTranslation();
+            for (Map.Entry<View, Width> entry : widths.entrySet()) {
+                restoreWidth(entry.getKey(), entry.getValue());
+            }
+            widths.clear();
+        }
+
+        private static void restoreWidth(View view, Width width) {
+            if (view != null && view.getLayoutParams() == width.params && width.params.width == width.compact) {
+                width.params.width = width.original;
+                view.setLayoutParams(width.params);
             }
         }
     }
@@ -736,23 +860,25 @@ public final class ChatScreenGlass {
     }
 
     private static void alignRightActionSymmetrically(
-            View container, View leftBtn, View rightBtn, float density, int[] loc) {
+            View container, View leftBtn, View rightBtn, float density, int[] loc, ComposerActionStyle style) {
         int containerWidth = container.getWidth();
-        if (containerWidth <= 0) return;
+        if (containerWidth <= 0) {
+            style.shift(null, 0);
+            return;
+        }
         container.getLocationInWindow(loc);
         int originX = loc[0];
         leftBtn.getLocationInWindow(loc);
         int leftCenterX = (loc[0] - originX) + leftBtn.getWidth() / 2;
         rightBtn.getLocationInWindow(loc);
-        int rawRightCenterX = (loc[0] - originX) + rightBtn.getWidth() / 2;
+        int rawRightCenterX = (loc[0] - originX) + rightBtn.getWidth() / 2 - style.offset(rightBtn);
         int shift = computeSymmetricRightShift(
                 containerWidth, leftCenterX, rawRightCenterX, Math.round(36f * density));
-        if (shift > 0) {
-            rightBtn.setTranslationX(shift);
-        }
+        style.shift(rightBtn, shift);
     }
 
-    private static View pickActiveRightAction(View sendBtn, View galleryBtn, View voiceBtn, View attachBtn, int[] loc) {
+    private static View pickActiveRightAction(
+            View sendBtn, View galleryBtn, View voiceBtn, View attachBtn, int[] loc, ComposerActionStyle style) {
         if (sendBtn != null && sendBtn.isShown() && sendBtn.getWidth() > 0) return sendBtn;
         View[] candidates = new View[] { galleryBtn, voiceBtn, attachBtn };
         View rightmost = null;
@@ -760,7 +886,7 @@ public final class ChatScreenGlass {
         for (View v : candidates) {
             if (v == null || !v.isShown() || v.getWidth() <= 0) continue;
             v.getLocationInWindow(loc);
-            int right = loc[0] + v.getWidth() - Math.round(v.getTranslationX());
+            int right = loc[0] + v.getWidth() - style.offset(v);
             if (right > bestRight) {
                 bestRight = right;
                 rightmost = v;
@@ -863,26 +989,110 @@ public final class ChatScreenGlass {
         return (r * 299 + g * 587 + b * 114) / 1000 > 180;
     }
 
-    private static void makeHeaderTextReadable(View view, float density, boolean muted) {
-        if (!(view instanceof TextView)) return;
-        TextView tv = (TextView) view;
-        int ink = muted ? LiquidGlassNav.LIGHT_HEADER_HINT : LiquidGlassNav.LIGHT_HEADER_INK;
-        if (tv.getCurrentTextColor() != ink) {
-            tv.setTextColor(ink);
-        }
-        float radius = Math.max(1f, density * 0.75f);
-        int halo = 0xAAFFFFFF;
-        if (tv.getShadowRadius() != radius || tv.getShadowColor() != halo
-                || tv.getShadowDx() != 0f || tv.getShadowDy() != 0f) {
-            tv.setShadowLayer(radius, 0f, 0f, halo);
-        }
-    }
+    static final class HeaderGlassStyle {
+        private static final class Shadow {
+            final float radius, dx, dy;
+            final int color;
 
-    private static void clearHeaderTextHalo(View view) {
-        if (!(view instanceof TextView)) return;
-        TextView tv = (TextView) view;
-        if (tv.getShadowRadius() != 0f) {
-            tv.setShadowLayer(0f, 0f, 0f, 0);
+            Shadow(float radius, float dx, float dy, int color) {
+                this.radius = radius;
+                this.dx = dx;
+                this.dy = dy;
+                this.color = color;
+            }
+
+            static Shadow read(TextView view) {
+                return new Shadow(view.getShadowRadius(), view.getShadowDx(), view.getShadowDy(), view.getShadowColor());
+            }
+
+            boolean matches(TextView view) {
+                return radius == view.getShadowRadius() && dx == view.getShadowDx()
+                    && dy == view.getShadowDy() && color == view.getShadowColor();
+            }
+
+            void apply(TextView view) { view.setShadowLayer(radius, dx, dy, color); }
+        }
+
+        private static final class Applied<T> {
+            final T original, value;
+            final int color;
+
+            Applied(T original, T value, int color) {
+                this.original = original;
+                this.value = value;
+                this.color = color;
+            }
+        }
+        private final SearchScreenGlass.SearchTextColors titleColors = new SearchScreenGlass.SearchTextColors();
+        private final WeakHashMap<TextView, Applied<Shadow>> shadows = new WeakHashMap<>();
+        private final WeakHashMap<TextView, Applied<ColorStateList>> compoundTints = new WeakHashMap<>();
+        private final WeakHashMap<ImageView, Applied<ColorFilter>> imageFilters = new WeakHashMap<>();
+        private final WeakHashMap<Drawable, Applied<ColorFilter>> drawableFilters = new WeakHashMap<>();
+
+        void title(View view, float density, boolean muted) {
+            if (!(view instanceof TextView text)) return;
+            int ink = muted ? LiquidGlassNav.LIGHT_HEADER_HINT : LiquidGlassNav.LIGHT_HEADER_INK;
+            if (text.getCurrentTextColor() != ink) titleColors.setText(text, ink);
+            Shadow target = new Shadow(Math.max(1f, density * 0.75f), 0f, 0f, 0xAAFFFFFF);
+            if (target.matches(text)) return;
+            Applied<Shadow> previous = shadows.get(text);
+            Shadow original = previous != null && previous.value.matches(text) ? previous.original : Shadow.read(text);
+            target.apply(text);
+            shadows.put(text, new Applied<>(original, Shadow.read(text), target.color));
+        }
+
+        void tint(TextView view, int color) {
+            ColorStateList current = view.getCompoundDrawableTintList();
+            Applied<ColorStateList> prior = compoundTints.get(view);
+            boolean owned = prior != null && current == prior.value;
+            if (owned && prior.color == color) return;
+            view.setCompoundDrawableTintList(ColorStateList.valueOf(color));
+            compoundTints.put(view, new Applied<>(owned ? prior.original : current,
+                view.getCompoundDrawableTintList(), color));
+        }
+
+        void tint(ImageView view, int color) {
+            if (view.getDrawable() == null) return;
+            ColorFilter current = view.getColorFilter();
+            Applied<ColorFilter> prior = imageFilters.get(view);
+            boolean owned = prior != null && current == prior.value;
+            if (owned && prior.color == color) return;
+            view.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            if (view.getColorFilter() != current)
+                imageFilters.put(view, new Applied<>(owned ? prior.original : current, view.getColorFilter(), color));
+        }
+
+        void tint(Drawable icon, int color) {
+            // Unknown wrappers may accept a filter but not expose it for read-back.
+            if (icon.getClass() != BitmapDrawable.class && icon.getClass() != VectorDrawable.class) return;
+            ColorFilter current = icon.getColorFilter();
+            Applied<ColorFilter> prior = drawableFilters.get(icon);
+            boolean owned = prior != null && current == prior.value;
+            if (owned && prior.color == color) return;
+            icon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            if (icon.getColorFilter() != current)
+                drawableFilters.put(icon, new Applied<>(owned ? prior.original : current, icon.getColorFilter(), color));
+        }
+
+        void restore() {
+            titleColors.restore();
+            shadows.forEach((view, state) -> {
+                if (view != null && state.value.matches(view)) state.original.apply(view);
+            });
+            compoundTints.forEach((view, state) -> {
+                if (view != null && view.getCompoundDrawableTintList() == state.value)
+                    view.setCompoundDrawableTintList(state.original);
+            });
+            imageFilters.forEach((view, state) -> {
+                if (view != null && view.getColorFilter() == state.value) view.setColorFilter(state.original);
+            });
+            drawableFilters.forEach((icon, state) -> {
+                if (icon != null && icon.getColorFilter() == state.value) icon.setColorFilter(state.original);
+            });
+            shadows.clear();
+            compoundTints.clear();
+            imageFilters.clear();
+            drawableFilters.clear();
         }
     }
 
@@ -896,14 +1106,14 @@ public final class ChatScreenGlass {
             View title,
             View subtitle,
             int color,
-            WeakHashMap<View, Object> tintedCache
+            HeaderGlassStyle style
     ) {
         if (backBtn != null) {
-            tintHeaderActionLeaf(backBtn, color, tintedCache);
+            tintHeaderActionLeaf(backBtn, color, style);
         }
         if (!(headerRef instanceof ViewGroup)) return;
         View titleContainer = resolveTitleContainer(headerRef, backBtn, title, subtitle);
-        tintHeaderActionsWalk((ViewGroup) headerRef, backBtn, title, subtitle, titleContainer, color, tintedCache);
+        tintHeaderActionsWalk((ViewGroup) headerRef, backBtn, title, subtitle, titleContainer, color, style);
     }
 
     private static void tintHeaderActionsWalk(
@@ -913,7 +1123,7 @@ public final class ChatScreenGlass {
             View subtitle,
             View titleContainer,
             int color,
-            WeakHashMap<View, Object> tintedCache
+            HeaderGlassStyle style
     ) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
@@ -921,40 +1131,29 @@ public final class ChatScreenGlass {
                 continue;
             }
             if (child == backBtn) {
-                tintHeaderActionLeaf(child, color, tintedCache);
+                tintHeaderActionLeaf(child, color, style);
                 continue;
             }
             if (CHAT_ACTION_BUTTON_CLASS.equals(child.getClass().getName())) {
-                tintChatIcon(child, color, tintedCache);
+                tintChatIcon(child, color, style);
                 continue;
             }
             if (child instanceof ViewGroup) {
-                tintHeaderActionsWalk((ViewGroup) child, backBtn, title, subtitle, titleContainer, color, tintedCache);
+                tintHeaderActionsWalk((ViewGroup) child, backBtn, title, subtitle, titleContainer, color, style);
             } else {
-                tintHeaderActionLeaf(child, color, tintedCache);
+                tintHeaderActionLeaf(child, color, style);
             }
         }
     }
 
-    private static void tintHeaderActionLeaf(View view, int color, WeakHashMap<View, Object> tintedCache) {
+    private static void tintHeaderActionLeaf(View view, int color, HeaderGlassStyle style) {
         if (view == null || view instanceof LiquidGlassView) return;
         if (CHAT_ACTION_BUTTON_CLASS.equals(view.getClass().getName())) {
-            tintChatIcon(view, color, tintedCache);
+            tintChatIcon(view, color, style);
             return;
         }
-        if (view instanceof ImageView) {
-            ImageView iv = (ImageView) view;
-            Drawable d = iv.getDrawable();
-            if (d != null && tintedCache.get(iv) != d) {
-                iv.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
-                tintedCache.put(iv, d);
-            }
-        } else if (view instanceof TextView) {
-            if (!Integer.valueOf(color).equals(tintedCache.get(view))) {
-                SearchScreenGlass.tintButton(view, color);
-                tintedCache.put(view, Integer.valueOf(color));
-            }
-        }
+        if (view instanceof ImageView image) style.tint(image, color);
+        else if (view instanceof TextView text) style.tint(text, color);
     }
 
     static boolean isDedicatedHeaderMiddleContainer(View candidate, View headerRoot, View backBtn, View rightBtn) {
@@ -1070,7 +1269,7 @@ public final class ChatScreenGlass {
         paddedState.clear();
     }
 
-    private static boolean tintChatIcon(View view, int color, WeakHashMap<View, Object> tintedCache) {
+    private static boolean tintChatIcon(View view, int color, HeaderGlassStyle style) {
         if (view == null || !CHAT_ACTION_BUTTON_CLASS.equals(view.getClass().getName())) {
             return false;
         }
@@ -1078,52 +1277,22 @@ public final class ChatScreenGlass {
             Method getIcon = view.getClass().getDeclaredMethod("getIcon");
             getIcon.setAccessible(true);
             Object icon = getIcon.invoke(view);
-            if (!(icon instanceof Drawable)) return false;
-            if (tintedCache.get(view) == icon) return true;
-            ((Drawable) icon).setTint(color);
-            tintedCache.put(view, icon);
-            view.invalidate();
+            if (!(icon instanceof Drawable drawable) || drawable.getCallback() != view) return false;
+            style.tint(drawable, color);
             return true;
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return false;
         }
     }
 
-    private static void clearComposerSeparator(FrameLayout composer) {
+    private static void clearComposerSeparator(FrameLayout composer, SearchScreenGlass.SearchBackgrounds backgrounds) {
         for (int i = 0; i < composer.getChildCount(); i++) {
             View child = composer.getChildAt(i);
             ViewGroup.LayoutParams lp = child.getLayoutParams();
             if (child.getClass() == View.class && lp != null
                     && lp.width == ViewGroup.LayoutParams.MATCH_PARENT && lp.height == 1) {
-                clearBackground(child);
+                backgrounds.clear(child);
             }
-        }
-    }
-
-    private static void restoreMicrophone(View view, int iconSizePx) {
-        if (!(view instanceof ImageView) || view.getWidth() <= 0 || view.getHeight() <= 0) return;
-        ImageView iv = (ImageView) view;
-        int padH = Math.max(0, (iv.getWidth() - iconSizePx) / 2);
-        int padV = Math.max(0, (iv.getHeight() - iconSizePx) / 2);
-        if (iv.getScaleType() != ImageView.ScaleType.FIT_CENTER) {
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        }
-        if (iv.getPaddingLeft() != padH || iv.getPaddingRight() != padH
-                || iv.getPaddingTop() != padV || iv.getPaddingBottom() != padV) {
-            iv.setPadding(padH, padV, padH, padV);
-        }
-    }
-
-    private static void compactActions(View... views) {
-        for (View view : views) {
-            if (view == null || !(view.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) view.getLayoutParams();
-            int compactW = Math.round(40f * view.getResources().getDisplayMetrics().density);
-            if (lp.width == compactW && lp.getMarginStart() == 0 && lp.getMarginEnd() == 0) continue;
-            lp.width = compactW;
-            lp.setMarginStart(0);
-            lp.setMarginEnd(0);
-            view.setLayoutParams(lp);
         }
     }
 

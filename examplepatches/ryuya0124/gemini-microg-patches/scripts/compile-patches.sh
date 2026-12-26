@@ -30,7 +30,7 @@ EOF
   javac -source 8 -target 8 -bootclasspath "$android_jar" -d "$dest" "$dest/MicrogConfig.java"
 }
 provider_constants legacy app.revanced 7 "microG RE" 7.6.2 ""
-provider_constants morphe8 app.morphe 8 "Morphe MicroG" 8.0.0-dev.1 "_morphe8"
+provider_constants morphe8 app.morphe 8 "Morphe MicroG" 8.0.0 "_morphe8"
 mkdir -p "$extension_dir/resources/extensions/morphe8" "$extension_dir/resources/extensions/auto"
 mkdir -p "$extension_dir/auto"
 javac -source 8 -target 8 -bootclasspath "$android_jar" -d "$extension_dir/auto" "$ROOT/extensions/src/main/java/app/geminipatch/extension/MicrogConfig.java"

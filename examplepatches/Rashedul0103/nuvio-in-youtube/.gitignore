@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+morphe-patch/.gradle/
+morphe-patch/**/build/
+morphe-patch/release-artifacts/
+morphe-patch/local.properties

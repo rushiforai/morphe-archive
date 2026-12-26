@@ -1529,29 +1529,48 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            // Right under the status card, the section jump, Switches that are on and the two backup
+            // Right under the status card, the section jump, Switches that are on and the three backup
             // rows (#608): the heading, the opening pause with its length and title, Take breaks with
-            // its two lists and its snooze, the switch, then the list.
+            // its two lists, its snooze, Daily total with its list and Night hours with its two, the
+            // switch, then the list.
             assertEquals("Jump to a section", String.valueOf(page.getPreferenceScreen().getPreference(1).getTitle()));
             assertEquals("Switches that are on", String.valueOf(page.getPreferenceScreen().getPreference(2).getTitle()));
             assertEquals("Export settings", String.valueOf(page.getPreferenceScreen().getPreference(3).getTitle()));
             assertEquals("Import settings", String.valueOf(page.getPreferenceScreen().getPreference(4).getTitle()));
-            assertEquals("Opening Facebook", String.valueOf(page.getPreferenceScreen().getPreference(5).getTitle()));
-            assertEquals(Settings.OPENING_PAUSE.key, rows.get(5).getKey());
-            assertTrue(rows.get(6) instanceof ValueRows.PauseLengthRow);
-            assertFalse("the length works with the pause off", rows.get(6).isEnabled());
-            assertEquals(Settings.OPENING_PAUSE_TITLE.key, rows.get(7).getKey());
-            assertFalse("the title works with the pause off", rows.get(7).isEnabled());
-            assertEquals(Settings.TAKE_BREAKS.key, rows.get(8).getKey());
-            assertEquals(Settings.BREAK_AFTER.key, rows.get(9).getKey());
-            assertEquals(Settings.BREAK_LENGTH.key, rows.get(10).getKey());
-            assertFalse("the break lists work with Take breaks off", rows.get(9).isEnabled() || rows.get(10).isEnabled());
-            assertEquals(Settings.BREAK_SNOOZE.key, rows.get(11).getKey());
-            assertFalse("the snooze works with Take breaks off", rows.get(11).isEnabled());
-            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(12).getKey());
-            assertEquals("Open on a chosen tab", String.valueOf(rows.get(12).getTitle()));
-            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
-            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(13);
+            assertEquals("Keep a backup file", String.valueOf(page.getPreferenceScreen().getPreference(5).getTitle()));
+            assertEquals("Opening Facebook", String.valueOf(page.getPreferenceScreen().getPreference(6).getTitle()));
+            assertEquals(Settings.OPENING_PAUSE.key, rows.get(6).getKey());
+            assertTrue(rows.get(7) instanceof ValueRows.PauseLengthRow);
+            assertFalse("the length works with the pause off", rows.get(7).isEnabled());
+            assertEquals(Settings.OPENING_PAUSE_TITLE.key, rows.get(8).getKey());
+            assertFalse("the title works with the pause off", rows.get(8).isEnabled());
+            assertEquals(Settings.TAKE_BREAKS.key, rows.get(9).getKey());
+            assertEquals(Settings.BREAK_AFTER.key, rows.get(10).getKey());
+            assertEquals(Settings.BREAK_LENGTH.key, rows.get(11).getKey());
+            assertFalse("the break lists work with Take breaks off", rows.get(10).isEnabled() || rows.get(11).isEnabled());
+            assertEquals(Settings.BREAK_SNOOZE.key, rows.get(12).getKey());
+            assertFalse("the snooze works with Take breaks off", rows.get(12).isEnabled());
+            assertEquals(Settings.BREAK_DAILY.key, rows.get(13).getKey());
+            assertEquals("Daily total", String.valueOf(rows.get(13).getTitle()));
+            assertEquals(Settings.BREAK_DAILY_LIMIT.key, rows.get(14).getKey());
+            assertEquals("Time per day", String.valueOf(rows.get(14).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT.key, rows.get(15).getKey());
+            assertEquals("Night hours", String.valueOf(rows.get(15).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_FROM.key, rows.get(16).getKey());
+            assertEquals("Night hours start", String.valueOf(rows.get(16).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_UNTIL.key, rows.get(17).getKey());
+            assertEquals("Night hours end", String.valueOf(rows.get(17).getTitle()));
+            for (int i = 13; i <= 17; i++) {
+                assertFalse(rows.get(i).getKey() + " works with Take breaks off", rows.get(i).isEnabled());
+            }
+            List<String> perDay = new ArrayList<>();
+            for (CharSequence entry : ((ListPreference) rows.get(14)).getEntries()) perDay.add(String.valueOf(entry));
+            assertEquals(Arrays.asList("30 minutes", "1 hour", "2 hours", "3 hours", "4 hours"), perDay);
+            assertEquals(24, ((ListPreference) rows.get(16)).getEntries().length);
+            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(18).getKey());
+            assertEquals("Open on a chosen tab", String.valueOf(rows.get(18).getTitle()));
+            assertTrue(rows.get(19) instanceof ValueRows.StartTabRow);
+            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(19);
             assertEquals(Settings.START_TAB.key, start.getKey());
             assertEquals("Tab to open on", String.valueOf(start.getTitle()));
 
@@ -1619,9 +1638,9 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
-            assertTrue(rows.get(14) instanceof ValueRows.FeedsSubtabRow);
-            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(14);
+            assertTrue(rows.get(19) instanceof ValueRows.StartTabRow);
+            assertTrue(rows.get(20) instanceof ValueRows.FeedsSubtabRow);
+            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(20);
             assertEquals(Settings.FEEDS_SUBTAB.key, subtab.getKey());
             assertEquals("Feeds opens on", String.valueOf(subtab.getTitle()));
 
@@ -1979,8 +1998,8 @@ public class HushfacebookPreferenceFragmentTest {
             ListPreference row = (ListPreference) page.findPreference(BaseSettings.SETTINGS_LANGUAGE.key);
             assertNotNull("no Settings language row", row);
             assertEquals("Settings language", String.valueOf(row.getTitle()));
-            assertEquals(Arrays.asList("", "en", "ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th", "tr",
-                    "vi", "zh-rcn", "zh-rtw"), texts(row.getEntryValues()));
+            assertEquals(Arrays.asList("", "en", "ar", "bg", "de", "es", "fr", "in", "it", "ko", "pl", "pt-rbr", "ru", "th",
+                    "tr", "vi", "zh-rcn", "zh-rtw"), texts(row.getEntryValues()));
             List<String> entries = texts(row.getEntries());
             assertEquals("Same as Facebook", entries.get(0));
             assertEquals(L10n.isolate("English"), entries.get(1));
@@ -2232,6 +2251,56 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue(forget.isEnabled());
             assertEquals("turning the switch off kept the list", 0, SeenPostsForTests.size());
             assertFalse("turning the switch off kept the file", file.exists());
+        } finally {
+            SeenPostsForTests.forgetStore();
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    /**
+     * #783: with Clean up Reels in the build, Hide reels you've already watched sits under Let each
+     * post come back once, greyed out until Hide seen posts is on, and Don't send reel watch history
+     * says it's the way to keep watched reels out. Without Clean up Reels neither shows.
+     */
+    @Test
+    public void hideWatchedReelsSitsWithHideSeenPostsAndWatchHistoryNamesIt() throws java.io.IOException {
+        String pointer = " " + L10n.f("Turn on %1$s in News feed to keep them out of Reels.",
+                L10n.isolate("Hide reels you've already watched"));
+        java.io.File file = java.io.File.createTempFile("seen-posts", ".txt");
+        SeenPostsForTests.useStore(file);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.REEL_DECLUTTER,
+                PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int switchAt = indexOfKey(rows, Settings.HIDE_SEEN_POSTS.key);
+            assertTrue("no Hide seen posts switch", switchAt >= 0);
+            Preference seen = rows.get(switchAt);
+            Preference reels = rows.get(switchAt + 2);
+            assertEquals(Settings.SEEN_POSTS_IN_REELS.key, reels.getKey());
+            assertEquals("Hide reels you've already watched", String.valueOf(reels.getTitle()));
+            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 3).getKey());
+            assertFalse("the Reels switch is open with Hide seen posts off", reels.isEnabled());
+            String greyed = String.valueOf(reels.getSummary());
+            assertTrue("the greyed Reels switch doesn't say why: " + greyed,
+                    greyed.contains("Turn on") && greyed.contains(SwitchLabels.title(Settings.HIDE_SEEN_POSTS)));
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
+            assertTrue(reels.isEnabled());
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, false));
+            assertFalse(reels.isEnabled());
+
+            Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
+            String said = String.valueOf(history.getSummary());
+            assertTrue("Don't send reel watch history doesn't name the remedy: " + said, said.endsWith(pointer));
+        }
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            assertEquals("a Reels switch with nothing to filter its pages", -1,
+                    indexOfKey(rows, Settings.SEEN_POSTS_IN_REELS.key));
+            Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
+            assertFalse(String.valueOf(history.getSummary()).endsWith(pointer));
         } finally {
             SeenPostsForTests.forgetStore();
             //noinspection ResultOfMethodCallIgnored

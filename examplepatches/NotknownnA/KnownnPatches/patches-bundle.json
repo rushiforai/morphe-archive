@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T09:35:33",
-  "description": "## [1.13.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.12.0...v1.13.0) (2026-12-23)\n\n### ✨ New Features\n\n* **afv:** add patches for Android File Viewer 5.2 ([8dca38d](https://github.com/NotknownnA/KnownnPatches/commit/8dca38d5f33c90fbfcd28db494fa8dbb8c163bea))\n* release Android File Viewer 5.2 support ([db2ba37](https://github.com/NotknownnA/KnownnPatches/commit/db2ba37da5cb9163fe31171095bb542887817972))\n\n### 🐛 Bug Fixes\n\n* **afv:** drop duplicate semicolon in Pro patch smali ([cc2622c](https://github.com/NotknownnA/KnownnPatches/commit/cc2622cfc2d8fb6c40162859629fa8f2d1488d24))\n* **afv:** import AFV_VERSION_HINT in PairipNativePatch ([a6956a5](https://github.com/NotknownnA/KnownnPatches/commit/a6956a585ff3cd7041e47527557f3d4145911f44))\n* **afv:** move AFV_VERSION_HINT into Constants object ([8473e05](https://github.com/NotknownnA/KnownnPatches/commit/8473e058ce38864b13833f129900e062af29f2e4))",
-  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.13.0/patches-1.13.0.mpp",
+  "created_at": "2026-12-25T16:47:55",
+  "description": "## [1.15.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.14.0...v1.15.0) (2026-12-25)\n\n### ✨ New Features\n\n* **accuweather:** support 21.2.3-1-rc ([cd59b33](https://github.com/NotknownnA/KnownnPatches/commit/cd59b3399d97b3d72076e9ea73b4db41334052a9))\n* release AccuWeather 21.2.3 support ([d58ccda](https://github.com/NotknownnA/KnownnPatches/commit/d58ccda7b984705971feb8984f90ccf414638e25))",
+  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.15.0/patches-1.15.0.mpp",
   "signature_download_url": "",
-  "version": "1.13.0"
+  "version": "1.15.0"
 }

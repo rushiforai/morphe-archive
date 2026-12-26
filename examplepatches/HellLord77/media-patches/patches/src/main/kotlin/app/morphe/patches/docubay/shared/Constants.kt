@@ -13,7 +13,7 @@ object Constants {
             apkFileType = ApkFileType.APKS,
             appIconColor = 0xF22233,
             signatures = setOf("4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"),
-            targets = listOf(AppTarget(version = "1.1.140", versionCode = 210, minSdk = 24)),
+            targets = listOf(AppTarget(version = "1.1.142", versionCode = 212, minSdk = 24)),
         )
 
     val COMPATIBILITY_DOCUBAY_TV =

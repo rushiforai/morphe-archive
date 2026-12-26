@@ -194,8 +194,8 @@ final class VideoPages {
             reels.addPreference(HushfacebookPreferenceFragment.reelMinimumRow(context, Settings.REEL_COMMENT_FLOOR));
             // Read as each batch of reels arrives, so a change shows from the next batch (#267).
             reels.addPreference(toggle(context, Settings.HIDE_REEL_PHOTO_POSTS,
-                    L10n.t("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, "
-                            + "starting with the next batch Facebook loads. Off by default.")));
+                    L10n.t("The Reels tab leaves out the photo posts and text posts Facebook mixes in between the "
+                            + "videos, starting with the next batch Facebook loads. Off by default.")));
             reels.addPreference(toggle(context, Settings.REEL_CLEAN_MODE,
                     L10n.t("Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can "
                             + "still leave Clean mode as usual. Off by default, since it hasn't been tried on a real "
@@ -215,7 +215,8 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.PLAY_REELS_ONCE,
                     L10n.t("A reel stops on its last frame instead of starting over. Tap it to watch again, or swipe to "
                             + "the next one. Feed videos and stories aren't changed. Off by default, since it hasn't "
-                            + "been tried on a real account yet.")));
+                            + "been tried on a real account yet.")
+                            + " " + L10n.t("A video in the Reels viewer counts as a reel, even one you opened from a feed.")));
             // Asked as each video's audio is picked, so a change shows from the next video.
             reels.addPreference(toggle(context, Settings.ORIGINAL_AUDIO,
                     L10n.t("Reels and videos play with the sound they were made with, not a version Facebook dubbed "
@@ -267,6 +268,13 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_REEL_COUNTS,
                     L10n.t("Takes the numbers away from under a reel's Like, Comment and Share icons. "
                             + "The icons stay where they are. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.SHORT_REEL_COUNTS,
+                    L10n.t("Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 "
+                            + "and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.SHORT_REEL_COUNTS_WHOLE,
+                    L10n.t("With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's "
+                            + "own 43.8K too. A change shows from the next reel."))
+                    .needs(Settings.SHORT_REEL_COUNTS));
             reels.addPreference(toggle(context, Settings.REEL_BUTTON_ROW,
                     L10n.t("Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.")));
             reels.addPreference(toggle(context, Settings.REEL_BUTTON_ACCENT,
@@ -392,6 +400,11 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.SAVED_POSTS_IN_ROW,
                     L10n.t("A saved post in the row stays on screen instead of being skipped. Swipe up past its end "
                             + "for the next saved video, or down past its top for the one before.")));
+            // Asked as each swipe on a saved post starts (#721).
+            reels.addPreference(toggle(context, Settings.SAVED_POSTS_SLIDE,
+                    L10n.t("With Show saved posts in the row on, a swipe up or down on a saved post goes straight to "
+                            + "the next saved item or the one before, even on a long post you could still scroll."))
+                    .needs(Settings.SAVED_POSTS_IN_ROW));
             // Asked as a reel opened from a Reels row in the feed is swiped (#599).
             reels.addPreference(toggle(context, Settings.FEED_REELS_ROW_IN_ORDER,
                     L10n.t("A reel you open from a Reels row in your feed goes on to the next one in that row when you "
@@ -412,7 +425,8 @@ final class VideoPages {
                             + "off the edges. Made for foldables and tablets, where most reels would keep their bars.")));
             reels.addPreference(toggle(context, Settings.PINCH_HIDE_REEL_DETAILS,
                     L10n.t("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring "
-                            + "both back. Pinch to zoom reels and Fill the screen with reels take priority.")));
+                            + "both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them "
+                            + "and again to bring them back. Fill the screen with reels takes priority.")));
             // Asked as each tile of the feed's Reels row is drawn, so a change shows on the next tiles.
             reels.addPreference(toggle(context, Settings.PLAY_FEED_REELS_WHOLE,
                     L10n.t("The reels in your feed's Reels row play from the start and keep going, instead of "
@@ -486,10 +500,15 @@ final class VideoPages {
             }
         }
         if (build.contains(PatchFamily.REEL_WATCH_HISTORY)) {
+            // Facebook brings watched reels back once it can't hear about them; the switch that keeps them out is named (#783).
+            String keepOut = build.contains(PatchFamily.SEEN_POSTS) && build.contains(PatchFamily.REEL_DECLUTTER)
+                    ? " " + L10n.f("Turn on %1$s in News feed to keep them out of Reels.",
+                            L10n.isolate(SwitchLabels.title(Settings.SEEN_POSTS_IN_REELS)))
+                    : "";
             reels.addPreference(toggle(context, Settings.DONT_SEND_REEL_WATCH_HISTORY,
                     L10n.t("Stops sending Facebook your list of watched reels, and where you stopped in each video and "
                             + "how long you watched it. Facebook ranks your feed with these, so videos you've watched may "
-                            + "come back.")));
+                            + "come back.") + keepOut));
         }
         if (build.contains(PatchFamily.NEWEST_REELS_FIRST)) {
             Preference sort = toggle(context, Settings.NEWEST_REELS_FIRST,
@@ -547,6 +566,12 @@ final class VideoPages {
                             + "reel's more button still opens that menu. Holding a feed post's photo or the line with its "
                             + "name opens that post's comments, and holding its text or a profile picture works as before. "
                             + "Off by default, since it hasn't been tried on a real account yet.")));
+            // Read as each touch comes, so no restart (#721).
+            reels.addPreference(toggle(context, Settings.DOUBLE_TAP_FEED_COMMENTS,
+                    L10n.t("A double tap on a feed post's photo or video opens its comments. A single tap still opens "
+                            + "it, a moment later, since it waits to see whether a second tap comes. Double tap to skip "
+                            + "on feed videos and Tap shows a pause button on feed videos keep a video's taps when "
+                            + "they're on. Off by default, since it hasn't been tried on a real account yet.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.addPreference(toggle(context, Settings.KEEP_REEL_SPEED,
@@ -678,7 +703,8 @@ final class VideoPages {
                             L10n.t("Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. "
                                     + "Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.")
                                     + " " + L10n.t("Facebook's full screen player gets it too, at its top right. "
-                                    + "With Keep the video speed on, the speed you pick stays for the next videos.")));
+                                    + "With Keep the video speed on, the speed you pick stays for the next videos.")
+                                    + " " + L10n.t("So does the screen a feed video opens in when you tap it.")));
                 }
                 playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR,
                         L10n.t("Shows a bar along the bottom of a feed video. Drag it and let go to jump to that point. Live videos and ads keep their own controls. "
@@ -757,6 +783,11 @@ final class VideoPages {
                         L10n.t("When Facebook also sends an HDR video in SDR at the same size, play that version instead. "
                                 + "The screen doesn't brighten and the picture stays as sharp. Works with the switch above "
                                 + "on or off.")));
+                // Asked as each video's player is set up, so a change shows from the next video.
+                playback.addPreference(toggle(context, Settings.AV1_COLOR_RANGE,
+                        L10n.t("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show "
+                                + "pale. This puts it back and costs no battery. If videos still look pale with it on, try the "
+                                + "switch below.")));
                 // Asked as each player picks its view, so a change shows from the next video.
                 playback.addPreference(toggle(context, Settings.DRAW_VIDEOS_WITH_THE_SCREEN,
                         L10n.t("Videos and reels draw together with the rest of the screen, like Disable HW overlays "
@@ -806,6 +837,10 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.KEEP_PROGRESS_BAR_TIME,
                         L10n.t("With Keep the progress bar on, a reel's elapsed and total time stay above the bar. "
                                 + "Off, they show only while you drag it.")));
+                // Asked as the time draws, so it moves on the next frame.
+                playback.addPreference(toggle(context, Settings.KEEP_PROGRESS_BAR_TIME_BESIDE,
+                        L10n.t("With Show a reel's time on, the time sits at the end of the bar, on the same line, "
+                                + "instead of above it, so it can't land on the caption.")));
                 // Asked on every press of the bar, so it works from the next one.
                 playback.addPreference(toggle(context, Settings.KEEP_REEL_OVERLAY,
                         L10n.t("Pressing a reel's progress bar leaves the name, caption and buttons on screen. "

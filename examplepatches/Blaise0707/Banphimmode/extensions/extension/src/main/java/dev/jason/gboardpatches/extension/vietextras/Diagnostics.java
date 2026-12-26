@@ -133,6 +133,7 @@ final class Diagnostics {
                 .append("\nswipes ").append(TelexSwipe.status())
                 .append("\ntyping ").append(TypingAssist.status())
                 .append("\nlanguage key ").append(LanguageKey.status())
+                .append("\nspace bar ").append(SpaceBar.status(context))
                 .append("\nemoji bar ").append(EmojiBar.describe())
                 .append("\nerrors ").append(ERRORS)
                 .append("\n\nLETTERS ").append(lastLetters)

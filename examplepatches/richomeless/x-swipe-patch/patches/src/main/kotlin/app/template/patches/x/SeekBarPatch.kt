@@ -28,7 +28,7 @@ private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference?.toSt
 val smoothSeekBarPatch = patch(
     name = "Smooth video seek bar",
     description = "Experimental: the seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
-    default = false
+    default = true
 ) {
     category("Video & audio")
     compatibleWith(COMPATIBILITY_X)

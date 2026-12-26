@@ -81,8 +81,8 @@ final class FeedPage {
             }
             patchToggle(feed, context, build, PatchFamily.HIDE_SHOPPING, Settings.HIDE_SHOPPING,
                     L10n.t("Hide shopping and product pins"), L10n.t("Hides product pins, shopping stories, other "
-                        + "people's shop boards and Shop the look under pins. Your own boards and a pin's Visit "
-                        + "button stay."), SettingsIcons.BLOCK);
+                        + "people's shop boards, Shop the look under pins and a Deal Board tab on Home. Your own "
+                        + "boards and a pin's Visit button stay."), SettingsIcons.BLOCK);
             // Its own switch on Hide shopping's list hook, so a build where that hook didn't go in has no row for it (#6).
             if (build.contains(PatchFamily.HIDE_SHOPPING) && PatchFamily.Capability.FEED_SHOPPING.installed()) {
                 feed.addPreference(mark(toggle(context, Settings.HIDE_PAID_LINKS, L10n.t("Hide Paid link pins"),

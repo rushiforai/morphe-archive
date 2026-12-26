@@ -75,7 +75,6 @@ internal object AiDjMediaSessionPlaybackStateFingerprint : Fingerprint(
 
 internal object AiDjMediaSessionQueueFingerprint : Fingerprint(
     returnType = "V",
-    parameters = emptyList(),
     filters = listOf(
         methodCall(
             definingClass = "Landroid/media/session/MediaSession;",

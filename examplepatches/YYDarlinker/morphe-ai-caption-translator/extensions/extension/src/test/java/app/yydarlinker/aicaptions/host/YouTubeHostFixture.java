@@ -74,13 +74,19 @@ public class YouTubeHostFixture {
     private static final String CAPTION = "yydarlinker.ai.caption.overlay";
     private static final String FIRST_CUE = "{\"tStartMs\":0,\"dDurationMs\":%d,\"segs\":["
             + "{\"utf8\":\"Hello \",\"tOffsetMs\":0},{\"utf8\":\"world.\",\"tOffsetMs\":1000}]}";
+    private static final byte[] SHORT_ASR = ("{\"events\":[" + String.format(java.util.Locale.ROOT, FIRST_CUE, 3500)
+            + "]}").getBytes(StandardCharsets.UTF_8);
     private static final byte[] TEXT = ("{\"events\":[" + String.format(java.util.Locale.ROOT, FIRST_CUE, 30000)
             + "]}").getBytes(StandardCharsets.UTF_8);
-    private static final byte[] TWO_CUES = ("{\"events\":[" + String.format(java.util.Locale.ROOT, FIRST_CUE, 4500)
+    private static byte[] twoCues(int duration) {
+        return ("{\"events\":[" + String.format(java.util.Locale.ROOT, FIRST_CUE, duration)
             + ","
             + "{\"tStartMs\":6000,\"dDurationMs\":24000,\"segs\":["
             + "{\"utf8\":\"Second \",\"tOffsetMs\":0},{\"utf8\":\"caption.\",\"tOffsetMs\":1000}]}]}")
             .getBytes(StandardCharsets.UTF_8);
+    }
+    private static final byte[] TWO_CUES = twoCues(4500);
+    private static final byte[] ADJACENT_CUES = twoCues(6000);
     private static final byte[] SHORTS_CUE = ("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":30000,"
             + "\"segs\":[{\"utf8\":\"" + SHORTS_LINE + "\"}]}]}").getBytes(StandardCharsets.UTF_8);
     private static final byte[] LONG_AUTHORED_CUE = ("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":30000,"
@@ -181,6 +187,7 @@ public class YouTubeHostFixture {
     final List<String> modelRequests = new CopyOnWriteArrayList<>();
     final CountDownLatch sourceStarted = new CountDownLatch(1), releaseSource = new CountDownLatch(1);
     final CountDownLatch modelStarted = new CountDownLatch(1), releaseModel = new CountDownLatch(1);
+    boolean contiguous, shortAsr;
     volatile boolean rejectModel, holdFirstSource, holdFirstModel, twoCues, longShortsCue;
     volatile String unavailableSource = "";
     String longTrackLanguage;
@@ -285,7 +292,8 @@ public class YouTubeHostFixture {
         if (!unavailableSource.isEmpty() && url.contains(unavailableSource))
             throw new java.net.SocketTimeoutException("fixture primary timeout");
         byte[] body = longTrackLanguage != null && longTrackLanguage.equals(Uri.parse(url).getQueryParameter("lang"))
-                ? LONG_AUTHORED_CUE : longShortsCue ? SHORTS_CUE : twoCues ? TWO_CUES : TEXT;
+                ? LONG_AUTHORED_CUE : longShortsCue ? SHORTS_CUE
+                : shortAsr ? SHORT_ASR : contiguous ? ADJACENT_CUES : twoCues ? TWO_CUES : TEXT;
         return new RawCaptionSource.Fetch(body, "application/json");
     }
 

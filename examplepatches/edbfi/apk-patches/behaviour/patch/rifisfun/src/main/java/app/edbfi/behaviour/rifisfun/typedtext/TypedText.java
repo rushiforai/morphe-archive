@@ -2,7 +2,6 @@
 package app.edbfi.behaviour.rifisfun.typedtext;
 
 import app.edbfi.behaviour.xml.nodes.XmlNode;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -35,12 +34,7 @@ public final class TypedText {
     }
 
     private static XmlNode scrollView(String layout, XmlNode root) {
-        List<XmlNode> found = new ArrayList<>();
-        for (XmlNode node : root.all()) {
-            if (node.tag().equals("ScrollView")) found.add(node);
-        }
-        if (found.size() != 1) throw new IllegalStateException("Expected one ScrollView in " + layout + ", found " + found.size());
-        XmlNode scrollView = found.get(0);
+        XmlNode scrollView = root.only("ScrollView in " + layout, node -> node.tag().equals("ScrollView"));
         check(scrollView.get(PADDING) != null, layout, "has no padding");
         for (String side : MARGINS) check(scrollView.get(MARGIN + side) == null, layout, "already has " + MARGIN + side);
         // The margin keeps the box as it was only if the box is drawn by something else and the ScrollView's parent lays

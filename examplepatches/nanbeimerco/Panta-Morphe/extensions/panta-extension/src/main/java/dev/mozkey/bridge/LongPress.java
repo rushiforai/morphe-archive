@@ -180,6 +180,11 @@ final class LongPress {
     private static Popup popup;
     private static final Set<String> traced = new HashSet<>();
 
+    /** The popup has this touch (or what is left of it). */
+    static boolean holding() {
+        return showing || swallowing;
+    }
+
     static void attach(Glide.Frame f, View gboardView) {
         dismiss();
         frame = f;
@@ -503,7 +508,8 @@ final class LongPress {
             MozkeyBridge.requestSubmit(true);
             if (SoftCommit.pokeCursor(ims, 0)) {
                 MozkeyBridge.trace("longpress: sentence fixed first");
-                commitAfterSubmit(text, inside, SystemClock.uptimeMillis());
+                long now = SystemClock.uptimeMillis();
+                commitAfterSubmit(text, inside, now, now + SUBMIT_WAIT_MS);
                 return;
             }
             MozkeyBridge.requestSubmit(false);
@@ -511,10 +517,24 @@ final class LongPress {
         commit(text, inside);
     }
 
-    private static void commitAfterSubmit(String text, boolean inside, long since) {
+    private static final int SUBMIT_WAIT_MS = 600;
+    private static final int SUBMIT_BUSY_MS = 2000;
+
+    /** [until]: how long the sentence may still be open; longer while the engine is at work. */
+    private static void commitAfterSubmit(String text, boolean inside, long since, long until) {
         main.postDelayed(() -> {
-            if (SoftCommit.sentenceOpen() && SystemClock.uptimeMillis() - since < 600) {
-                commitAfterSubmit(text, inside, since);
+            if (SoftCommit.sentenceOpen()) {
+                long now = SystemClock.uptimeMillis();
+                long end = MozkeyBridge.pokeState() < 0
+                    ? Math.min(since + SUBMIT_BUSY_MS, Math.max(until, now + 150)) : until;
+                if (now < end) {
+                    commitAfterSubmit(text, inside, since, end);
+                    return;
+                }
+                // Typed now, the text would take the sentence's place. The request must not wait
+                // on either: the user's next tap would fix the sentence.
+                MozkeyBridge.trace("longpress: the sentence stays open, nothing typed");
+                MozkeyBridge.requestSubmit(false);
                 return;
             }
             commit(text, inside);
@@ -635,6 +655,11 @@ final class LongPress {
         Context ctx = frame.getContext();
         showing = true;
         sel = 0;
+        RectF shaped = FitKeyboard.place(keyRect);
+        if (shaped != null) {  // the key is drawn elsewhere
+            keyRect = shaped;
+            heldView = null;
+        }
         int[] pal = SegmentStrip.colors(ctx);
         int[] g = null;
         try { g = PopupColors.get(gboard, pal); } catch (Throwable ignored) {}
@@ -792,7 +817,7 @@ final class LongPress {
             int layer = c.saveLayerAlpha(key.left, key.top, key.right, key.bottom, Math.round(255 * a));
             fill.setColor(keyboardBg);
             fill.setAlpha(255);
-            c.drawRect(key, fill);
+            if (!marks.isEmpty()) c.drawRect(key, fill);  // none (FitKeyboard's): the key stays as it is
             for (int i = 0; i < marks.size(); i++) {
                 c.save();
                 c.translate(at.get(i)[0], at.get(i)[1]);

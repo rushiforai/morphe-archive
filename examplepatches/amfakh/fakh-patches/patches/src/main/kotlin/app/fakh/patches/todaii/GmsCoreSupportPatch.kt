@@ -5,6 +5,7 @@
 
 package app.fakh.patches.todaii
 
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
@@ -26,18 +27,19 @@ private const val TODAII_SIGNATURE = "9ba8ed22e34e362f1dcf0d622a8b1566dc6b24b3"
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes Google sign-in work by signing in through microG RE (GmsCore) instead of Google Play " +
-        "services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes Google sign-in work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google Play " +
+        "services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TODAII)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(TODAII_PACKAGE, TODAII_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(TODAII_PACKAGE, TODAII_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(TODAII_SIGNATURE)
+        redirectToGmsCore(TODAII_SIGNATURE, provider)
         warnWithoutGmsCore(
             "Lapp/fakh/extension/todaii/GmsCore;->require()V",
             "Lcom/google/android/gms/auth/api/signin/internal/zbd;" to "getSignInIntent",

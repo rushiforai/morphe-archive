@@ -44,6 +44,10 @@ public final class MeltypeBridge {
     private static volatile boolean englishSentence;
     private static volatile boolean englishNameContext;
     private static volatile boolean passwordField;
+    /** The editor asks for nothing to be learned from it (a private tab). */
+    private static volatile boolean privateField;
+    /** Mozc's own learning is on (学習 in the settings), not off or only read. */
+    private static volatile boolean historyLearning = true;
 
     // Last user dictionary keys cached until detector finishes initializing
     private static volatile Collection<String> pendingUserDictKeys;
@@ -91,6 +95,18 @@ public final class MeltypeBridge {
         autoDetect = Settings.bool(ctx, Settings.MELTYPE_AUTO_DETECT, false);
         autoCanonical = Settings.bool(ctx, Settings.MELTYPE_AUTO_CANONICAL, true);
         useLearning = Settings.bool(ctx, Settings.MELTYPE_USE_LEARNING, true);
+        historyLearning = "DEFAULT_HISTORY".equals(
+            Settings.string(ctx, "history_learning_level", "DEFAULT_HISTORY"));
+    }
+
+    static void setPrivateField(boolean on) {
+        privateField = on;
+    }
+
+    /** Words may be learned here: not in private, with learning off, or while practising. */
+    static boolean mayLearn() {
+        return autoDetect && useLearning && historyLearning && !passwordField && !privateField
+            && !Tutorial.active();
     }
 
     static void updateEditorContext(String before, String after, boolean isPassword) {
@@ -335,8 +351,9 @@ public final class MeltypeBridge {
      */
     public static void rememberForNative(byte[] rawUtf8, boolean english) {
         LanguageMemory mem = memory;
-        if (mem == null || !useLearning || passwordField || rawUtf8 == null || rawUtf8.length == 0) return;
+        if (mem == null || !mayLearn() || rawUtf8 == null || rawUtf8.length == 0) return;
         String raw = new String(rawUtf8, StandardCharsets.UTF_8);
+        MozkeyBridge.trace("meltype learns " + raw + (english ? " as English" : " as Japanese"));
         mem.remember(raw, english, true, typedAfterEnglish);
     }
 

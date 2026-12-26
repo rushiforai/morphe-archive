@@ -35,13 +35,6 @@ val ultimeaBlackModePatch = resourcePatch(
                     versionCodes = mapOf(SupportedAbi.ARM64_V8A to 520),
                     description = "Version 1.4.5, build 520. ARM64 only.",
                 ),
-                AppTarget(
-                    version = "1.4.4",
-                    versionCodes = mapOf(
-                        SupportedAbi.ARM64_V8A to 495,
-                    ),
-                    description = "Version 1.4.4, build 495. ARM64 only, matching hxreborn upstream.",
-                )
             ),
         ),
     )
@@ -214,13 +207,6 @@ val ultimeaHideExplorerPatch = resourcePatch(
                     versionCodes = mapOf(SupportedAbi.ARM64_V8A to 520),
                     description = "Version 1.4.5, build 520. ARM64 only.",
                 ),
-                AppTarget(
-                    version = "1.4.4",
-                    versionCodes = mapOf(
-                        SupportedAbi.ARM64_V8A to 495,
-                    ),
-                    description = "Version 1.4.4, build 495. ARM64 only, matching hxreborn upstream.",
-                )
             ),
         ),
     )

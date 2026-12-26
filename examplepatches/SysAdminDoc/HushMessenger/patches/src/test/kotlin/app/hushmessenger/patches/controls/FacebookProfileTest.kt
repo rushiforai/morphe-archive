@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -30,7 +31,7 @@ class FacebookProfileTest {
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val found = findControls(StockFixtureCache.classes(apk))
+            val found = stockControls(StockFixtureCache.classes(apk))
             validateControls(found, setOf("facebook", FACEBOOK_PROFILE))
             assertEquals(13, found.getValue(FACEBOOK_PROFILE).size, code)
             for (gate in found.getValue(FACEBOOK_PROFILE)) {

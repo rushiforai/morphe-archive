@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -55,6 +56,12 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 public class PatchFamilyTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
+    /** Hook status is static, and a class that ran before this one in the same JVM can leave its runs behind. */
+    @Before
+    public void start() {
+        HookStatus.clear();
+    }
+
     @After
     public void restore() {
         PatchFamily.inBuildForTests = null;
@@ -65,6 +72,7 @@ public class PatchFamilyTest {
         Settings.HIDE_MENU_ALSO_FROM_META.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
         Settings.CLIPBOARD_DOWNLOAD.resetToDefault();
+        Settings.HIDE_SPONSORED_SEARCH_RESULTS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -344,7 +352,9 @@ public class PatchFamilyTest {
     /**
      * The patches that joined the default selection from the opt-in list start with every switch
      * off, so a build patched with the defaults acts as Facebook does until a switch is turned on.
-     * Share sheet items and Accent color have a choice instead, and it starts as Facebook's own.
+     * Share sheet items and Accent color have a choice instead, and it starts as Facebook's own. The one
+     * exception is Fix pale AV1 videos (#784), which starts on: it only takes back a choice Facebook's
+     * servers make for some phones, and the frames it labels are SDR either way.
      */
     @Test
     public void thePatchesThatJoinedTheDefaultSelectionStartWithEverySwitchOff() {
@@ -366,9 +376,12 @@ public class PatchFamilyTest {
             assertTrue(family.patchName + " isn't in the default selection",
                     PatchFamily.DEFAULT_SELECTION.contains(family));
             for (BooleanSetting setting : family.switches) {
+                if (setting == Settings.AV1_COLOR_RANGE) continue;
                 assertFalse(family.patchName + ": " + setting.key + " starts on", setting.defaultValue);
             }
         }
+        assertTrue("Fix pale AV1 videos starts off", Settings.AV1_COLOR_RANGE.defaultValue);
+        assertTrue(PatchFamily.HDR_BRIGHTNESS.switches.contains(Settings.AV1_COLOR_RANGE));
         assertEquals("", Settings.HIDDEN_SHARE_ITEMS.defaultValue);
         assertEquals(app.morphe.extension.facebook.theme.AccentColor.Preset.FACEBOOK,
                 Settings.ACCENT_COLOR.defaultValue);
@@ -488,6 +501,15 @@ public class PatchFamilyTest {
         }
     }
 
+    /** #782: GmsCore support's line says which MicroG the build talks to and whether the phone has it. */
+    @Test
+    public void theGmsCoreLineSaysWhichMicroGTheBuildTalksTo() {
+        assertEquals("GmsCore support: no switch, stays in while paused: GmsCore support; talks to Morphe MicroG "
+                        + "(MicroG 8), app.morphe.android.gms, not installed: install Morphe MicroG (MicroG 8) for push "
+                        + "notifications",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.GMS_CORE), false).get(0));
+    }
+
     @Test
     public void theReportSaysWhatASwitchRunsAndWhatStaysIn() {
         Set<PatchFamily> build = EnumSet.of(PatchFamily.SPONSORED_POSTS, PatchFamily.SPONSORED_REELS,
@@ -521,7 +543,7 @@ public class PatchFamilyTest {
                         + "Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
                         + "Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, Block promotional "
                         + "notifications, Block ad telemetry, Disable Audience Network, AMOLED black theme, Material "
-                        + "You theme, Accent color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, "
+                        + "You theme, Accent color, Badge and logo colors, Text and splash colors, Restore screens on re-signed builds, Start on x86 devices, "
                         + "Install beside Meta's apps, Disable Play Store updates, GmsCore support, Clone install under "
                         + "another package name, Open in Facebook from the share menu, Hushfacebook in the Menu",
                 "left out of Manager's default selection: Hide suggested and promoted posts, Hide Stories tray, Hide "
@@ -545,7 +567,7 @@ public class PatchFamilyTest {
                         + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
                         + "typing indicator, Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, "
                         + "Block promotional notifications, Block ad telemetry, Disable Audience Network, Accent "
-                        + "color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
+                        + "color, Badge and logo colors, Text and splash colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
                         + "apps, Open in Facebook from the share menu, Hushfacebook in the Menu"),
                 running);
         // Clean up Reels' switches all start off, and the report names each one.
@@ -560,6 +582,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_burn_in_wait=FIVE_SECONDS, hushfacebook_burn_in_level=25, "
                         + "hushfacebook_burn_in_stay_dim=off, hushfacebook_burn_in_tap_back=off, hushfacebook_burn_in_fade=off, "
                         + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, "
+                        + "hushfacebook_short_reel_counts=off, hushfacebook_short_reel_counts_whole=off, "
                         + "hushfacebook_reel_button_row=off, hushfacebook_reel_button_accent=off, hushfacebook_hide_reel_save_button=off, "
                         + "hushfacebook_hide_reel_whatsapp_button=off, hushfacebook_hide_reel_like_button=off, "
                         + "hushfacebook_hide_reel_comment_button=off, hushfacebook_hide_reel_repost_button=off, "
@@ -576,7 +599,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_shared_reels_alone=off, hushfacebook_hide_shared_reel_friend_sheet=off, hushfacebook_watch_again_in_place=off, "
                         + "hushfacebook_saved_videos_in_player=off, hushfacebook_saved_collections_az=off, "
                         + "hushfacebook_saved_videos_in_order=off, "
-                        + "hushfacebook_saved_videos_stay_on_end=off, hushfacebook_saved_posts_in_row=off, "
+                        + "hushfacebook_saved_videos_stay_on_end=off, hushfacebook_saved_posts_in_row=off, hushfacebook_saved_posts_slide=off, "
                         + "hushfacebook_feed_reels_row_in_order=off, "
                         + "hushfacebook_skip_still_watching=off, hushfacebook_fill_reels=off, "
                         + "hushfacebook_fill_every_reel=off, hushfacebook_pinch_hide_reel_details=off, "
@@ -617,6 +640,19 @@ public class PatchFamilyTest {
         assertEquals("Video buffer: disabled while paused (saved hushfacebook_video_buffer=MAXIMUM)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.VIDEO_BUFFER), true).get(0));
         Settings.VIDEO_BUFFER.resetToDefault();
+        // Text and splash colors is set by its six codes, and any one of them off Facebook's own runs it (#721).
+        assertEquals("Text and splash colors: set by its list (hushfacebook_post_text_color=, hushfacebook_name_color=, "
+                        + "hushfacebook_story_name_color=, hushfacebook_button_color=, hushfacebook_count_color=, "
+                        + "hushfacebook_splash_logo_color=)",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.TEXT_COLORS), false).get(0));
+        assertFalse(PatchFamily.TEXT_COLORS.switchedOn());
+        Settings.SPLASH_LOGO_COLOR.save("#2ECC71");
+        assertTrue(PatchFamily.TEXT_COLORS.switchedOn());
+        assertEquals("Text and splash colors: disabled while paused (saved hushfacebook_post_text_color=, hushfacebook_name_color=, "
+                        + "hushfacebook_story_name_color=, hushfacebook_button_color=, hushfacebook_count_color=, "
+                        + "hushfacebook_splash_logo_color=#2ECC71)",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.TEXT_COLORS), true).get(0));
+        Settings.SPLASH_LOGO_COLOR.resetToDefault();
         // The theme runs with its switches off, and paused: only Black cards and the lines step back.
         assertEquals("AMOLED black theme: on (hushfacebook_amoled_black=on, hushfacebook_amoled_flat_cards=off, "
                         + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",
@@ -807,5 +843,52 @@ public class PatchFamilyTest {
             if (candidate.isFile()) return candidate;
         }
         throw new AssertionError("no patches-list.json above " + new File("").getAbsolutePath());
+    }
+
+    /**
+     * Four reports were "it's on and nothing happened" (#774, #772, #701, #778). The report names
+     * each family in this build with a switch on whose hooks never ran under any name they report
+     * with, and leaves out families with every switch off, with no switch, or not in the build.
+     */
+    @Test
+    public void theReportNamesTheFamiliesSwitchedOnThatNeverRan() {
+        Set<PatchFamily> build = EnumSet.of(PatchFamily.SPONSORED_POSTS, PatchFamily.SPONSORED_REELS,
+                PatchFamily.SUGGESTED_POSTS, PatchFamily.SPONSORED_SEARCH, PatchFamily.KEEP_FEED_VIDEOS_MUTED,
+                PatchFamily.AD_PREFETCH);
+        Settings.HIDE_SPONSORED_SEARCH_RESULTS.save(true);
+        // Bound, never invoked.
+        HookStatus.bound(FamilyNames.SPONSORED_REELS, "reel ads");
+        // Invoked under a longer name of its own.
+        HookStatus.invoked(FamilyNames.SUGGESTED_POSTS_PROFILE);
+        HookStatus.invoked(FamilyNames.SPONSORED_SEARCH);
+        // Every switch off, though it never ran either.
+        assertFalse(Settings.KEEP_FEED_VIDEOS_MUTED.savedValue());
+        assertEquals(Arrays.asList("Hide sponsored posts", "Hide sponsored reels"), PatchFamily.neverRanLines(build, false));
+
+        HookStatus.invoked(FamilyNames.SPONSORED_POSTS);
+        HookStatus.invoked(FamilyNames.SPONSORED_REELS);
+        assertEquals(Arrays.asList("none"), PatchFamily.neverRanLines(build, false));
+        assertEquals(Arrays.asList("paused: every switch takes Facebook's own path, so none is listed"),
+                PatchFamily.neverRanLines(build, true));
+        assertEquals("ON, NEVER RAN THIS SESSION", PatchFamily.NEVER_RAN.title());
+        assertFalse("it goes with Hook status", PatchFamily.NEVER_RAN.isAppState());
+    }
+
+    /** One line per screen whose form tells reports apart, in the order of the reports, blank until it's reached. */
+    @Test
+    public void theScreenFormsSectionHasALinePerScreen() {
+        HookStatus.forgetScreenForms();
+        try {
+            assertEquals("SCREEN FORMS SEEN", PatchFamily.SCREEN_FORMS.title());
+            assertTrue("it shows with Debug logging off and every filter", PatchFamily.SCREEN_FORMS.isAppState());
+            assertEquals(Arrays.asList("Search:", "Sent requests:", "Groups tab:", "Top bar logo:", "Tab bar:"),
+                    PatchFamily.SCREEN_FORMS.lines());
+            HookStatus.screenForm(FamilyNames.SCREEN_TAB_BAR, null);
+            HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, "wrapped rows");
+            assertEquals(Arrays.asList("Search: wrapped rows", "Sent requests:", "Groups tab:", "Top bar logo:",
+                    "Tab bar: unknown"), PatchFamily.SCREEN_FORMS.lines());
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
     }
 }

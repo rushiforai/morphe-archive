@@ -36,9 +36,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;100 patches total
+> **[v1.21.0](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;111 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;99 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;110 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -56,7 +56,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Back up settings automatically](#back-up-settings-automatically) | Writes Sync's own settings backup into the folder you chose under Settings, Backup, without being asked each time. Adds the rows to that screen. |  |
 | [Back up settings to S3](#back-up-settings-to-s3) | Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare R2, Backblaze B2, or Garage, and restores from there. Set it up under Settings, Backup, or here while patching. Setup guide: https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md | • S3 endpoint<br>• S3 region<br>• S3 bucket<br>• Folder in the bucket<br>• Path-style addressing<br>• S3 access key ID<br>• S3 secret access key<br>• Encryption passphrase<br>• Lock the S3 settings<br>• Restore only your own account's backups |
 | [Choose pictures with the photo picker](#choose-pictures-with-the-photo-picker) | Opens Android's photo picker instead of the file browser when choosing a picture to upload. |  |
-| [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
+| [Choose swipe actions in one sheet](#choose-swipe-actions-in-one-sheet) | Chooses the three actions a long swipe on a post or a comment steps through in one sheet, in order, in place of Sync's three separate lists. |  |
+| [Choose the post menu's rows](#choose-the-post-menu-s-rows) | Lets the rows of a post's menu be put in any order and left out, under Settings > Posts. |  |
+| [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets the bottom bar and the tablet side bar show any of Sync's own tabs and actions, in any order, chosen and dragged into place under Settings > General. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
 | [Colorful viewer backgrounds everywhere](#colorful-viewer-backgrounds-everywhere) | Sync's Use colorful backgrounds applies however a picture is opened, so one opened from the feed is drawn on a color from the picture, as one opened from its post is. |  |
 | [Continue on another device](#continue-on-another-device) | On Android 17 and later, offers the post, subreddit, or picture open in Sync to the reader's other devices with Handoff, opening it there in Sync, or in a browser where Sync is not installed. |  |
@@ -69,6 +71,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Filter comments](#filter-comments) | Filters comments by words, by who wrote them, or by score, on Sync's own Filters screen, and lets post keyword filters take a regular expression or apply to one subreddit. |  |
 | [Fix /s/ links](#fix-s-links) | Opens Reddit's shortened /s/ share links in the app. |  |
 | [Fix Imgur links](#fix-imgur-links) | Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists. |  |
+| [Fix Open in browser](#fix-open-in-browser) | Opens Reddit and Imgur links in a browser when Open in browser, or any other way out of the app, is used, instead of opening them in Sync again. |  |
 | [Fix Redgifs API](#fix-redgifs-api) | Fixes loading RedGifs media, which RedGifs otherwise refuses. |  |
 | [Fix a superscript holding brackets](#fix-a-superscript-holding-brackets) | Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters. |  |
 | [Fix deleting a download](#fix-deleting-a-download) | Makes the Delete button on a finished download delete the saved file, and say so only when it did. |  |
@@ -90,6 +93,8 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Gestures for the video player](#gestures-for-the-video-player) | Double tap a video or GIF to play or pause it rather than zoom, drag sideways to seek, and drag up or down after a double tap for volume. |  |
 | [Glass look](#glass-look) | Adds a Glass style under Settings > Style that redraws Sync in glass: posts, comments, and settings as panes over a soft wash of the theme's color, glass buttons and chips, dark glass controls in the viewer and the album, and gentle motion, each of which can be shaped or turned off. Off until chosen. |  |
 | [Haptic feedback (Experimental)](#haptic-feedback-experimental) | Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General. |  |
+| [Hidden previews](#hidden-previews) | Lets a hidden NSFW preview be drawn as a blur of the picture rather than a solid color, and spoiler previews be hidden too, under Settings > Filters. |  |
+| [Hide the online count](#hide-the-online-count) | Takes the number of people online off a subreddit's header and About page, since Reddit no longer sends it and Sync shows 0. |  |
 | [Icon sets](#icon-sets) | Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled. |  |
 | [Keep the feed's header when the screen changes](#keep-the-feed-s-header-when-the-screen-changes) | Puts the feed's header back where it was after a fold or a rotation, rather than losing it. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
@@ -102,8 +107,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Lock an account with a PIN](#lock-an-account-with-a-pin) | Adds a PIN to the Security settings that is asked for when an account is opened and, if you like, when the app is opened, beside or instead of Sync's fingerprint lock. |  |
 | [Make an address in a post tappable](#make-an-address-in-a-post-tappable) | Draws a bare address in a post's body as a link. |  |
 | [Make room for a superscript](#make-room-for-a-superscript) | Stops a comment written as superscript being drawn with its top cut off by the author's name above it. |  |
+| [Media badges](#media-badges) | Lets the badge on a picture for a video, a GIF, an album, or NSFW be drawn as a small label in a corner, in words or as an icon, under Settings > Images. |  |
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
-| [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
+| [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to five more of Sync's own actions beside the feed's floating button, chosen and put in order under Settings > General. |  |
 | [More theme colors](#more-theme-colors) | Adds link, background, card, chip, icon, bar, selected tab, rail, pane divider, and navigation pill colors to Theme management, set separately for dark and light mode, and lets its preview show two panes and the navigation pill. |  |
 | [Name the comment sort a thread is in](#name-the-comment-sort-a-thread-is-in) | Names the sort a thread's comments are actually in, and marks the sort the post suggests, where Sync showed Top for a thread in Best and put (suggested) on whichever sort was picked. |  |
 | [Navigation pill](#navigation-pill) | Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on. |  |
@@ -114,7 +120,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Play Reddit video links in Sync](#play-reddit-video-links-in-sync) | Opens a reddit.com/link/…/video/ link, a video uploaded into a post or a comment, in Sync's own video player instead of a browser. |  |
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
 | [Play a YouTube video where Sync's player cannot](#play-a-youtube-video-where-sync-s-player-cannot) | Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one. |  |
-| [Predictive back gesture](#predictive-back-gesture) | Shows the feed while you swipe back from a post, by sliding the post away or shrinking it, on Android 14 and later. |  |
+| [Predictive back gesture](#predictive-back-gesture) | Shows what is beneath while you swipe back, on Android 14 and later: a screen slides or shrinks away, a sheet sinks, and a dialog or menu shrinks. |  |
 | [Read Instagram posts in Sync](#read-instagram-posts-in-sync) | Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Read X posts in Sync](#read-x-posts-in-sync) | Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Recover post thumbnails from the archive](#recover-post-thumbnails-from-the-archive) | Loads a post's thumbnail from the Wayback Machine when its Reddit preview has been purged. |  |
@@ -122,22 +128,27 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Repair a gallery Reddit says has failed](#repair-a-gallery-reddit-says-has-failed) | Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched. |  |
 | [Report a Sync problem](#report-a-sync-problem) | Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in, and a way to record what the app logs, and the screen, while the problem happens. Nothing about your account is included, and a GitHub account is needed to post it. |  |
 | [Resizable panes](#resizable-panes) | Adds handles in tablet mode that drag to resize the two panes and to widen the side bar, which then shows each button's name. |  |
+| [Say why media is missing](#say-why-media-is-missing) | Says when a picture, GIF, video, or album was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error. |  |
+| [Scrub through GIFs](#scrub-through-gifs) | Opens a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed like any video. |  |
 | [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a posted comment straight away](#show-a-posted-comment-straight-away) | Shows a comment or an edit as soon as it is sent, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed. |  |
 | [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
 | [Show crossposted galleries](#show-crossposted-galleries) | Draws a crosspost of a gallery with its pictures, as the original is drawn, rather than as a link with none. |  |
 | [Show downloads as a Live Update](#show-downloads-as-a-live-update) | Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later. |  |
+| [Show mature content](#show-mature-content) | Turns on NSFW posts in one tap, from Filters or when a subreddit comes back hidden, by making the account a private community of its own and turning its mature content setting on. |  |
 | [Show media in a comment where it sits](#show-media-in-a-comment-where-it-sits) | Draws a link in a comment as the picture or video it points at rather than as a chip naming where it goes. |  |
 | [Show polls](#show-polls) | Draws a poll's options, what each has been given, and when voting closes under the post, with a link out to vote. Sync otherwise shows a poll as an empty post. |  |
 | [Show posts hidden from a profile](#show-posts-hidden-from-a-profile) | Adds a chip to a profile that fills in the posts and comments its author has taken off it, from Project Arctic Shift. Nothing is asked of the archive until the chip is tapped. |  |
 | [Show the feed while a post is swiped away](#show-the-feed-while-a-post-is-swiped-away) | Draws the screen behind a post as it is dragged aside, which is otherwise left black. |  |
 | [Show videos posted in comments](#show-videos-posted-in-comments) | Draws a video posted in a comment in the comment, and plays it when tapped. |  |
 | [Sign in again without a duplicate account](#sign-in-again-without-a-duplicate-account) | Signing in to an account Sync already has replaces it rather than adding a second copy, so the account list stays as it was and the newer sign-in is the one that is used. Without this, signing in again leaves two identical rows in the account switcher, one of them holding credentials that have been superseded. |  |
+| [Slide through a gallery while peeking](#slide-through-a-gallery-while-peeking) | While holding a gallery to peek at it, sliding the finger sideways shows its other pictures, with a small label saying which one is showing. |  |
 | [Spoof client](#spoof-client) | Restores functionality of the app by using custom client ID. | • OAuth client ID<br>• Redirect URI<br>• User agent<br>• Imgur client ID |
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
 | [Stop comments ghosting as a thread folds](#stop-comments-ghosting-as-a-thread-folds) | Collapsing or expanding a comment draws the thread twice over for a moment, one copy sliding across the other. Compresses the comments being folded away or unfolded into the space they occupy, so nothing is ever drawn over anything. |  |
 | [Stop the toolbar menus closing the app](#stop-the-toolbar-menus-closing-the-app) | Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices. |  |
+| [Sync Up in Sync's setup](#sync-up-in-sync-s-setup) | Adds pages to Sync's own setup for the style, menus, media badges, mature content, and the credits, puts a few Sync Up switches on its Settings page, adds the floating bar to Navigation type, and takes away Restore purchases. |  |
 | [Sync's actions in the share sheet](#sync-s-actions-in-the-share-sheet) | Adds Open in browser, Copy title, and Copy as Markdown to the top of Android's share sheet when sharing from Sync, on Android 14 and later. |  |
 | [Tidy interactive posts](#tidy-interactive-posts) | Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it. |  |
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |
@@ -627,6 +638,43 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   The viewer now handles turning the screen and opening a foldable itself, which it has to for the
   window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
+- <a name="slide-through-a-gallery-while-peeking"></a>**Slide through a gallery while peeking** — Holding a
+  Reddit gallery to peek at it shows its first picture, as Sync always has; sliding the held
+  finger right then steps through the rest, and left goes back, with a small label over the top
+  of the picture saying which one is showing. Where the finger has no room to the right, as with
+  the icon at the right of a row, the slide is down instead (or up, where there is more room
+  above), and the label's arrow says so. The gallery is asked of Reddit as the peek opens. On by
+  default, under *Settings → Images → Peeking at a gallery*. It needs Sync's own *Peek media*,
+  since without it there is no peek to slide through.
+
+- <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
+  post with a round badge in the middle of its picture, which covers what the picture shows.
+  *Settings > Images > Media badges* can move it into the bottom right corner, **in words**
+  (*Reddit ▶*, *GIF*, *Album*, *NSFW*) or **as icons** where an icon says it plainly (a play
+  mark for a video, stacked pictures for an album), raised above the link's address where a post
+  shows one. A video's badge carries how long it runs (*Reddit 0:12 ▶*) where Reddit says, and a
+  gallery's how many pictures it holds (*Album · 5*), counted from the feed as it loads; *Show how long and how many* turns that off. NSFW is
+  red, and NSFW and spoilers are always words. *In the middle, as Sync draws
+  them* is the default. A preview hidden for being a spoiler (see *Hidden previews*) is badged as
+  a spoiler in every style.
+
+- <a name="say-why-media-is-missing"></a>**Say why media is missing** — Where a picture, GIF, or
+  video will not load, Sync says something general, such as *Error connecting to Redgifs*,
+  *Could not load video*, or *Glide failed to grab this image*. This asks the service once why,
+  and says it instead: *Deleted from RedGifs*, *Gfycat shut down, and RedGifs doesn't have this
+  one*, *Deleted from Reddit*, *Removed from Reddit* (a video whose media Reddit pulled),
+  *Deleted from Imgur* (with *and no archive kept a copy* where *Automatically undelete Imgur
+  media* looked), and Streamable's own reason, such as a copyright claim. It covers the viewer
+  and the peek. Nothing is asked unless something has already failed, and a failure of the
+  connection itself keeps Sync's words. A deleted Imgur picture still shows Imgur's own
+  placeholder, which already says so, and albums are not covered yet.
+
+- <a name="scrub-through-gifs"></a>**Scrub through GIFs** — A GIF Reddit hosts, such as one
+  linked in a comment, opened in Sync's GIF decoder, which has no position bar. Reddit keeps an
+  MP4 of every such GIF and sends its address beside the comment, so the viewer plays that
+  instead, with the position bar, pausing, and the rest of the video controls. A GIF Reddit
+  sent no MP4 for opens as before.
+
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
@@ -815,6 +863,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   ignore case, as Sync's keywords do, and the lists travel in a backup. *How comment filters
   work*, at the top of the category, opens a help page with examples of each.
 
+- <a name="show-mature-content"></a>**Show mature content** — Reddit hides NSFW posts from
+  apps like Sync unless the account moderates a community: an NSFW subreddit comes back holding
+  one post, telling the reader to go to Reddit's own app. This makes the account a private
+  community named after it, seen only by it, and turns its mature content setting on, all in one
+  tap, with each step said as it happens and Reddit's refusals (a name taken, too many attempts,
+  an account too new) said plainly. It is offered under *Settings > Filters > Show mature
+  content*, in Sync's setup, and when a subreddit comes back hidden, where Reddit's stand-in post
+  is also reworded to say what is going on. An account that already moderates something is not
+  given a second community.
+
 #### Interface
 
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the
@@ -898,48 +956,48 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   setup wizard — tap **Skip** and nothing is touched.
 - <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items — Posts,
   Actions, Explore and Inbox — and Sync offers a choice about one of them, *Show actions*, kept
-  in Experimental and off by default. This replaces that with five rows under
-  *General > Navigation buttons*, named for the place each button sits: **Button 1 (Posts)**,
-  **Button 2 (Actions)**, **Button 3 (Explore)**, **Button 4 (Inbox)** and **Button 5 (Extra)**.
+  in Experimental and off by default. This replaces that with two rows under
+  *General > Navigation buttons*: **Bottom bar buttons** and **Side bar buttons**.
 
-  Each of the first four can be left alone, taken off, or **replaced** with one of the actions
-  from Sync's own actions sheet — Saved, Search, Submit, Profile, Settings and eighteen others —
-  drawn under the name and the icon Sync gives it there. Button 5 is a further button beside
-  them, which is *None* until something is chosen for it. Two actions of this bundle's own are
-  offered as well: **Report a Sync problem**, and **Sort posts**, which opens the sort of the
-  feed in front, exactly as the sort button in its toolbar does. In tablet mode, with a post
-  open beside the feed, it is still the feed's sort.
+  **Bottom bar buttons** opens a list of everything a button can be: Sync's own tabs (Posts,
+  Actions, Explore, and Inbox), then every action from Sync's own actions sheet — Saved,
+  Search, Submit, Profile, Settings, and eighteen others — drawn under the name and the icon
+  Sync gives it there. Four actions of this bundle's own are offered as well: **Report a Sync
+  problem**; **Sort posts**, which opens the sort of the feed in front, exactly as the sort
+  button in its toolbar does; and **More actions** and **Hide read**, which do what Sync's
+  floating button does with them and which Sync only ever offered there. Turn up to five on with their switches and drag them into order
+  by their handles; the bar draws them left to right in that order. *Reset* puts Sync's own
+  bar back.
 
-  Only one further button, because the bottom bar has room for five and the rail for seven,
-  counted over every item the menu holds rather than over the ones being drawn — so taking
-  something off does not make room for anything. Replacing needs no room, which is what makes
-  four custom buttons possible on a bar that only fits five.
+  **Side bar buttons** chooses what the side bar shows in tablet mode: **the same as the bottom
+  bar**, **the bottom bar's and more after them**, or **a list of its own**. The side bar holds
+  seven. Sync's own Settings button is only ever the side bar's, so it is chosen here rather than
+  on the bottom bar, and the side bar starts as the bottom bar's buttons with Settings after
+  them, as Sync draws it. The *Settings* action can go on either bar like any other.
 
-  **Button 2 has taken over Sync's own *Show actions*.** That switch is hidden where it stood
-  rather than taken out, and follows this row: choosing *Show* turns it on, anything else turns
-  it off. A copy of Sync that already had it on arrives with Button 2 set to *Show*, and one that
-  had it off arrives set to *Hide*, so nothing changes under anyone who had already chosen. Both
-  settings still travel in a backup and still mean what they say.
+  **Sync's *Show actions* follows the list.** That switch is hidden where it stood rather than
+  taken out, and is on exactly when the bottom bar shows Actions. Both settings still travel in a
+  backup and still mean what they say.
 
-  Elsewhere the app keeps the last word: *Show* can never put something on the bar that Sync
-  decided to leave off, so the inbox stays away while nobody is signed in. A replacement is
-  different and deliberately so — a button carrying out an action is no longer the thing the app
-  made that decision about, so it is drawn either way. Turning everything off leaves the first
-  button rather than an empty strip; *Use bottom navigation* is what takes the bar away.
+  Elsewhere the app keeps the last word: Sync's own tabs can never be put on a bar the app left
+  them off, so Inbox stays away while nobody is signed in. An action is different and
+  deliberately so: a button carrying out an action is not the thing the app made that decision
+  about, so it is drawn either way. A list with nothing that can be drawn leaves the first of the
+  app's own buttons rather than an empty strip; *Use bottom navigation* is what takes the bar
+  away.
 
-  **The unread count follows the inbox.** Wherever the inbox has been put — left where it was,
-  chosen as the action on another button, or on Button 5 — that is where the badge is drawn, and
-  no other button is left wearing it.
+  **The unread count follows the inbox.** Wherever the inbox is — its own tab, or the Inbox
+  action on another button — that is where the badge is drawn, and no other button is left
+  wearing it.
 
-  One rough edge: the pill under the button for the screen you are on belongs to Material, and
-  nothing here touches it. So replacing **Button 1 (Posts)** leaves that pill on the replacement
-  when the app opens, since the app really is on the Posts screen and that screen no longer has a
-  button. It stays where it is put rather than moving about.
+  **Upgrading keeps what you had, and backups go both ways.** Before the lists, each of Sync's
+  four buttons had a row of its own (*Button 1 (Posts)* to *Button 5 (Extra)*). The lists are
+  first made from what those rows said, so the bar looks the same after updating. The settings
+  those rows kept are still written, worked out from the lists, so a backup restored into an
+  older version shows the same buttons in Sync's own order, and a backup from an older version
+  restored into this one is read as it was meant.
 
-  A row takes effect as it is chosen, without restarting the app. The navigation rail that
-  replaces the bar in tablet mode is covered by the same rows. Its fifth item, Settings, has a row
-  of its own, **Settings (side bar only)**, which is *Show* until changed; the bottom bar has no
-  Settings button for it to reach.
+  A change takes effect as it is made, without restarting the app.
 - <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
   *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
   - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
@@ -997,7 +1055,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   Every row takes effect as it is chosen, without restarting the app.
 - <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
-  which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
+  which is what you start with, the phone's own System font, Roboto, Google Sans, Google Sans
+  Flex (the one Material 3 Expressive is designed in, made for every size of text), Inter, Geist,
   Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
   Hyperlegible Next (every letter easy to tell apart), Space Grotesk (quirky), Lexend (wide
   and open), and six sillier ones: Shantell Sans (comic and bouncy), Fredoka (bubbly), Caveat
@@ -1040,9 +1099,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   cut out. A bottom bar icon pops as it is chosen. Changing set redraws the screen you are on, and the rest as they
   are next opened.
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
-  and everything else it can do is behind the *More actions* sheet. This puts up to three more of
+  and everything else it can do is behind the *More actions* sheet. This puts up to five more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, or
-  *Sort posts* from above, with the button's own action last — four in all. Each is one of Sync's own, carried out by the call Sync
+  *Sort posts* from above, with the button's own action last — six in all. **Floating button actions**
+  is one list for all of it, in place of Sync's *Show FAB* and *Main action* and the rows for
+  each extra: the first is what the button does when tapped, and the rest stand beside it,
+  nearest first. Turn each on or off with its switch and drag them into order by their handles;
+  the list says where each end lands, on the phone and on the side bar where the button is in
+  it. Sync's own *More actions* (its sheet of every action) and *Hide read* are offered like any
+  other, beside the button or as it, and on the bottom bar too. Turn everything off and there is
+  no floating button. Sync's two settings are still
+  written, and an older version reads the first three extras, so a backup restores either way;
+  one from an older version restores its three and empties the other two. Each is one of Sync's own, carried out by the call Sync
   carries it out with; nothing new is added to the app. What is drawn is laid over Sync's button
   rather than replacing it, so the button goes on deciding what it is for and goes on sliding and
   fading away with the feed, and where any of it fails the button is given back what it draws
@@ -1246,21 +1314,39 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   or heat as it would for any app.
 - <a name="predictive-back-gesture"></a>**Predictive back gesture** — Adds *Swiping back from a
   post* under Settings > General, set to **Slide** until you choose otherwise. On Android 14 and
-  later, swiping back from a post, a settings screen, a subreddit held open in a window of its
-  own, a conversation, or a moderator screen shows the screen beneath as you go:
+  later, everything that back closes shows what is beneath as you swipe, whether or not Sync's own
+  *Swipe to dismiss* is on:
 
-  - **Shrink** draws the screen at four fifths of its size, moving with your finger sideways and
-    a little up or down, with the feed beside it.
-  - **Slide** keeps the screen at full size and slides it away to the right with your finger,
-    the way it came in, over the screen beneath, which moves into place, as Samsung's own apps
-    do.
+  - **Screens**: a post, a subreddit or profile, the inbox, settings, and every other screen of
+    Sync's. **Slide** keeps the screen at full size and slides it away to the right with your
+    finger, over the screen beneath, which moves into place, as Samsung's own apps do; **Shrink**
+    draws it at four fifths of its size, moving with your finger. The screen beneath is dimmed as
+    Sync dims it when you swipe a post away. Letting go carries the screen off; changing your mind
+    puts it back.
+  - **The picture and video viewer** shrinks the picture in place as you swipe. Letting go draws
+    it straight back into its place in the feed where it came from a picture there, and
+    otherwise carries it on shrinking and fading out from where you let go.
+  - **Sheets** slide down with your finger and carry on off the bottom of the screen as they
+    close; a sheet dropped from the top slides up instead.
+  - **Dropdown menus and popup menus** shrink toward the button they opened from and fade.
+  - **Dialogs** shrink toward their middle and fade, and what is behind them lightens.
+  - **Inside the main screen**, going back to the Posts tab or to your home feed after opening a
+    subreddit in its place, the content shrinks a little and fades as you swipe, and what was
+    there before grows in once it has loaded.
 
-  Either way the screen beneath is dimmed as Sync dims it when you swipe a post away, lightening
-  as the screen moves off. Letting go carries it off and closes it; changing your mind puts it
-  back. Android draws that itself only for an opaque window, and Sync's are see-through for its
-  own swipe back, so it is drawn here. Screens that do something of their own on back, such as
-  the feed closing its drawer or a web page stepping back through its history, keep doing it. A
-  subreddit in a window of its own closes its side panel or drawer first, as it always did.
+  Each of these is a row of its own under *Settings → General → Predictive back*: a post, other
+  screens, going back inside the main screen, sheets, menus and popups, dialogs, and the picture
+  viewer, each with *Off* to have that kind close as it always did, with nothing drawn as you
+  swipe.
+
+  Anything that does something of its own on back keeps doing it, exactly as before: the main
+  feed goes back to the Posts tab, to your home feed, or opens the drawer as Sync's settings say,
+  and asks to be pressed again where *Exit confirmation* is on; a subreddit in a window of its own
+  closes its side panel or drawer first; a web page steps back through its history; the comment
+  editor asks about a draft before it closes; and the Explore sheet clears its search first. Once
+  back would leave the app, Android's own animation back to the home screen plays. A dialog that
+  cannot be dismissed, and anything covering the whole screen such as the PIN lock, is never drawn
+  moving. On Android 13, back does all the same things with nothing drawn.
 
 - <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** — From
   Android 13, Android shows its own preview whenever an app puts something on the clipboard, so
@@ -1297,11 +1383,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **Back** closes a post, a subreddit, or the viewer, as the back gesture does. It is left off
     the main feed, where it would close the app.
 
-  Every button can be turned on and off under *Navigation pill buttons*: Refresh, Top,
-  Previous, the picture count, Open, Next, End, Comments, and Back. Each one's description says
-  where it appears, since some appear only in some places. Refresh, Top, and End start off.
-  Holding an arrow goes to the top, or to the end of a post or an album, so they can stay off.
-  Refresh is at the far end, out of the way, since it gives up your place. A screen where every
+  **Pill buttons**, with the pill's other settings, opens a list of every button: Refresh, Top,
+  Previous, the picture count, Open, Next, End, Comments, and Back. Turn each on or off with its
+  switch and drag them into order by their handles, top to bottom for a stacked pill and left to
+  right side by side. Each one says where it appears, since some appear only in some places.
+  Refresh, Top, and End start off. Holding an arrow goes to the top, or to the end of a post or
+  an album, so they can stay off. Refresh starts at the far end, out of the way, since it gives
+  up your place. A screen where every
   button that would appear is turned off has no pill.
 
   *Colors* chooses whose colors the pill wears. *Follow the style* draws it as the floating
@@ -1339,9 +1427,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 - <a name="customize-the-comment-navigation-bar"></a>**Customize the comment navigation bar** —
   Sync's navigation bar along the foot of a thread (Settings → Comment options → *Display
-  navigation bar*) gets two categories of its own under Sync's *Navigation* on the same screen:
+  navigation bar*) gets a category of its own, *Comment navigation bar*, under Sync's
+  *Navigation* on the same screen:
 
-  - **Navigation bar style**: *Shape* is Sync's separate pieces or one pill holding every button;
+  - **Style**: *Shape* is Sync's separate pieces or one pill holding every button;
     *Direction* is horizontal, as Sync draws it, or vertical, a column; *Size* is smaller,
     regular, or larger, a pill as thick as the floating button's 64dp; and *Colors* follows the
     style (the floating button's in Expressive, a pane of glass in Glass, and Sync's own in
@@ -1350,19 +1439,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     or Sync's theme. Which side it stands at is still Sync's own *Navigation bar position*; a
     pill, and a column of pieces, sit on the middle of where the floating button would, as far
     in from that side as from the foot.
-  - **Navigation bar buttons**: a switch for each of Sync's (Collapse, Previous, Navigation mode,
-    Next, and Reply) and three more: **Top**, which goes to the top of the thread, **Sort**,
-    which opens the comment sort as the sort button in the thread's toolbar does, and
-    **Refresh**, which loads it again. Top, Sort, and Refresh start off. Sort and Refresh wear
-    the icons the floating button's *Sort posts* and *Refresh* do, so they follow the icon set;
-    Top keeps a chevron under a line, since Sync's *Scroll to top* is a bare chevron like
-    Previous beside it.
-  - **Button order**: the buttons dragged into the order they stand in, in a list with a handle
-    on each. The list says which way it reads for the bar as it is set: left to right for a
-    row, top to bottom for a column. In one pill every button follows the order; as Sync's
+  - **Comment bar buttons** opens a list of every button the bar
+    can carry: Sync's own (Collapse, Previous, Navigation mode, Next, and Reply) and three more:
+    **Top**, which goes to the top of the thread, **Sort**, which opens the comment sort as the
+    sort button in the thread's toolbar does, and **Refresh**, which loads it again. Top, Sort,
+    and Refresh start off. Turn each on or off with its switch and drag them into order by their
+    handles; the list says which way it reads for the bar as it is set, left to right for a row
+    and top to bottom for a column. In one pill every button follows the order; as Sync's
     separate pieces, Collapse and Reply keep their own round pieces at the two ends, whichever
-    comes first in the order at the start, and the rest follow it in the middle. A button
-    turned off keeps its place, shown faded, and *Reset order* puts Sync's own order back.
+    comes first in the order at the start, and the rest follow it in the middle. *Reset* puts
+    Sync's own buttons back. Sort and Refresh wear the icons the floating button's *Sort posts*
+    and *Refresh* do, so they follow the icon set; Top keeps a chevron under a line, since Sync's
+    *Scroll to top* is a bare chevron like Previous beside it.
   - **Separate the buttons**: a line between each of the buttons shown in one pill, as the
     floating button's extra actions can have. Off until turned on.
   - **Coming in**: Sync grows each piece in from nothing as a thread opens, which in one pill
@@ -1401,6 +1489,43 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Holding a handle without moving it opens a menu offering *Lock size*. A locked handle does
   not drag, and a double tap does not put Sync's size back, until it is held again and
   *Unlock size* is chosen. Each of the two handles is locked on its own.
+
+- <a name="choose-the-post-menus-rows"></a>**Choose the post menu's rows** — *Settings → Posts →
+  Post menu* opens the same sheet the bars use, listing every row of a post's `⋮` menu: drag one
+  by its handle, and turn one on or off with its switch. Rows this bundle adds (the archives and
+  *Report a Sync problem*) are listed beside Sync's. A row Sync leaves out because it does not
+  apply, such as *Edit* on someone else's post, stays out whatever is chosen. In this sheet and
+  every other list of buttons, a row switched off stays where it is, dimmed, until the sheet is
+  saved and opened again, so one switched off by mistake goes back where it was. Dividers are thin
+  entries in the same list, starting where Sync draws its two: drag them anywhere, add as many as
+  you like with *Add a divider*, and take one out with its ×. Two let go side by side merge into
+  one, and a divider with nothing shown after it is not drawn.
+
+- <a name="choose-swipe-actions-in-one-sheet"></a>**Choose swipe actions in one sheet** — A
+  long swipe on a post or a comment steps through three actions, which Sync asks for as three
+  separate lists. *Settings → Posts* and *Settings → Comments* each have one row in their
+  place, *Swipe actions for posts* or *for comments*, opening the same sheet the bars use: the
+  three in order, each chosen once.
+  It writes Sync's own three settings, so a backup reads exactly as before.
+
+- <a name="fix-open-in-browser"></a>**Fix Open in browser** — *Open in browser* on a text
+  post or a comment, the viewer's open button, and the poll and video links Sync sends out of
+  the app all opened in Sync again for anyone who lets Sync open Reddit links. Sync hands the
+  address to Android without naming a browser, and Android gives a `reddit.com`, `redd.it`, or
+  Imgur address to the app that claims it, which is Sync. Where the address would come back to
+  Sync, the request now names the default browser, and a Custom Tab stays a Custom Tab. With
+  several browsers and none set as the default, Android's chooser offers each of them, without
+  Sync. Any other address is sent exactly as before.
+
+- <a name="sync-up-in-syncs-setup"></a>**Sync Up in Sync's setup** — Sync's own setup, shown on
+  the first start and from *Start setup* after signing in, gains pages drawn as Sync's own, each
+  marked *Sync Up*: **Style** (with a picture of each style), **Menus** (sheets or dropdowns),
+  **Media badges**, **Mature content**, and **Sync Up** (who made it, where it lives, the version,
+  and Ko-fi). *Navigation type* gains **Floating**, with a picture of the floating bar. Sync's
+  *Settings* page keeps its flair and awards switches and gains a few common Sync Up ones, in
+  place of Crashlytics, which reports to a project nobody reads. *Restore purchases* is taken
+  away. A page is only offered where its setting is in the build. The Style settings page shows
+  the same picture of the style chosen, above the choice.
 
 #### Styles
 
@@ -1558,7 +1683,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     between them, the comment count as a pill that opens the thread, then save and the menu as a
     split button, the menu's dots a chevron that turns over while the menu is open. **Slides**
     draw the votes as the same group of up, score, and down, the comment count as a pill, and save and the menu as the same split
-    button, and swipe mode's buttons as a floating toolbar. *The post in a thread* gives the post
+    button, and swipe mode's buttons as a floating toolbar; *Rounded slides*, on by default, makes
+    each slide a rounded card set in from the edges. *The post in a thread* gives the post
     at the top of a thread those controls too. A cast vote's arrow takes the color made for the
     fill behind it.
   - **Comments**: each thread is a group of rows, as the settings are, each comment a segment 2dp
@@ -1587,8 +1713,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     picture's color, as a single picture's viewer does. In tablet mode both panes run to the
     foot of the screen with the side bar docked as well as floating.
   - **Loading** shows Material's loading indicator, a shape that morphs through seven shapes as
-    it turns, in pull to refresh's circle and in the viewer and the album. *Wavy progress*
-    draws a download's progress in the viewer as a wave around the ring.
+    it turns, in pull to refresh's circle, in the viewer and the album, while a picture is held
+    to peek at it, in Saved, and in a sheet loading its list. *Wavy progress* draws a download's
+    progress in the viewer as a wave around the ring, and a web page's loading bar as a wave
+    along the line.
   - **Emphasized type** draws settings and sheet headings, and a feed's large title, a weight
     heavier.
   - **The pane handle**, in tablet mode, is Material's: a bar 4 by 48dp that grows to 12 by 52dp
@@ -1597,11 +1725,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     *Viewer controls* draws a video's position as Material's slider, just above the buttons and
     lined up with them, the viewer's buttons as icon buttons that change shape when pressed and
     floating over the picture with no panel, and its details as a rounded panel that fades in as
-    they are pulled up, with the buttons set in from its edges,
+    they are pulled up, with the buttons set in from its edges, *Wavy video position*, off by
+    default, draws the part of a video played as a wave that moves as it plays, *Rounded banner*
+    sets a subreddit's banner in from the edges with rounded ends,
     and *Shaped icons* draws subreddit icons, in the header and on a subreddit's About sheet, as
     Material's 9-sided cookie (Android 13 and later).
 
-  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans, its
+  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans Flex, its
   icons in Material Symbols (rounded), and the floating bar round at both ends whatever the Fonts
   page, the Icons page, and the bar's *Shape* say. **Controls alike in every view** has a post's
   votes and comment count look the same in every view, where Sync draws a slide's with other
@@ -1756,6 +1886,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   away with it because a fingerprint prompt belongs to the system. The cost of doing it this way
   round is that a lock which cannot be drawn leaves the app open rather than shut, which is the
   right way round for something that can otherwise brick it.
+
+- <a name="hidden-previews"></a>**Hidden previews** — Where Sync's *Hide all NSFW previews* or
+  *Selectively hide NSFW previews* is on, Sync covers the preview with a solid color.
+  *Settings > Filters > Hidden previews* can draw a blur of the picture instead (Android 12 and
+  later), so the post still reads as a picture, and **Hide spoiler previews too** hides a post
+  marked as a spoiler the same way, which Sync never did. **Tap a hidden preview to show it**
+  (off by default) makes the first tap uncover the picture where it is, and the next open it;
+  the picture stays shown until the app is closed. Sync shows a hidden post's picture whole once
+  the post is opened; **Keep it hidden in the post too** (off by default) covers it there as well. A solid color is the default, and
+  below Android 12 it is what is drawn either way.
 
 #### Advanced
 
@@ -2077,12 +2217,15 @@ the app beside what it adds:
   [Fredoka](https://github.com/hafontia-zz/Fredoka),
   [Caveat](https://github.com/googlefonts/caveat),
   [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
-  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), and
-  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), each under the
+  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans),
+  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), and
+  [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), each under the
   [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), with its
   own license beside it, taken from the [Google Fonts](https://github.com/google/fonts)
-  repository. Each but Lora is scaled to take the room Sync's own font does, which the license
-  allows since none of them reserves its name; Lora reserves its name, and is unmodified.
+  repository. Each but Lora and Google Sans Flex is scaled to take the room Sync's own font does,
+  which the license allows since none of them reserves its name; Lora reserves its name, and
+  Google Sans Flex's name is a Google trademark for the font as published, so both are
+  unmodified. "Google Sans Flex" is a trademark of Google LLC, used here only to name the font.
 - **Icon sets** draws [Tabler Icons](https://github.com/tabler/tabler-icons) under the
   [MIT License](patches/src/main/resources/icon_sets/tabler/LICENSE),
   [Lucide](https://github.com/lucide-icons/lucide) under the

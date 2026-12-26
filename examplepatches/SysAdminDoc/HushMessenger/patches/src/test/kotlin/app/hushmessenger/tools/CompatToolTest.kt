@@ -6,6 +6,7 @@ import app.hushmessenger.patches.controls.ControlProfile
 import app.hushmessenger.patches.controls.controlHooks
 import app.hushmessenger.patches.controls.findControls
 import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -156,7 +157,8 @@ class CompatToolTest {
         for (apk in stockApksByProfile()) {
             val code = apk.nameWithoutExtension.substringAfterLast('-')
             val record = BuildRecord.read(profiles.resolve("$code.txt"))
-            val found = discover(StockFixtureCache.classes(apk), code)
+            // The memo walks with the community inbox findControls finds by itself, the one discover hands it.
+            val found = discover(StockFixtureCache.classes(apk), code) { classes, _ -> stockControls(classes) }
             assertEquals(emptyMap(), found.unproved, code)
             val build = BuildRecord().apply {
                 version = record.version

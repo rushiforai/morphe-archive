@@ -1,0 +1,51 @@
+name: Web Quality
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'server.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig.json'
+      - 'tests/**'
+      - '.github/workflows/web-quality.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'server.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig.json'
+      - 'tests/**'
+      - '.github/workflows/web-quality.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type-check
+        run: bun run lint
+
+      - name: Run regression tests
+        run: bun run test
+
+      - name: Build web application
+        run: bun run build

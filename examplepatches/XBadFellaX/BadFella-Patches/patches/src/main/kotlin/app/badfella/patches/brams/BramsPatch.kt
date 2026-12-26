@@ -33,7 +33,7 @@ private val pairIpTargets = listOf(
 @Suppress("unused")
 val bramsPremiumPatch = bytecodePatch(
     name = "Brams Keyboard Pro and points",
-    description = "Unlocks local Brams Pass (Pro) features and max Brams Points, and neutralizes PairIP license checks. Server-side Firebase wallet/sync remains server-controlled.",
+    description = "Unlocks local Brams Pass / Brams Pass One (Pro) features and max Brams Points, and neutralizes PairIP license checks. Server-side Firebase wallet/sync remains server-controlled.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAMS)
@@ -44,6 +44,7 @@ val bramsPremiumPatch = bytecodePatch(
         neutralizePairIp(mutableClassDefBy(licenseClient))
 
         unlockBramsPass()
+        unlockBramsPassOne()
         unlockServerPassStatus()
         unlockPointsBalance()
     }
@@ -74,12 +75,24 @@ private fun BytecodePatchContext.unlockBramsPass() {
         val strings = method.implementation?.instructions
             ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
             ?.toSet().orEmpty()
-        "pass_on" in strings && "pass_until" in strings && "server_gift" in strings
+        // Older builds read pass preferences here. Newer builds delegate those
+        // reads, but still initialize the pass flag before the pass_seen flag.
+        ("pass_on" in strings && "pass_until" in strings && "server_gift" in strings) ||
+            ("account" in strings && "pass_seen" in strings &&
+                method.parameterTypes.isEmpty() && method.returnType == "V" &&
+                method.implementation!!.instructions.any { instruction ->
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == "Ljava/util/concurrent/atomic/AtomicBoolean;" &&
+                        ref.name == "compareAndSet" && ref.returnType == "Z" &&
+                        ref.parameterTypes.map { it.toString() } == listOf("Z", "Z")
+                })
     } ?: throw PatchException("BramsApp pass initializer not found")
 
     val passField = initMethod.implementation!!.instructions
-        .firstOrNull { it.opcode == Opcode.SPUT_BOOLEAN }
-        ?.let { (it as ReferenceInstruction).reference as? FieldReference }
+        .takeWhile { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string != "pass_seen" }
+        .filter { it.opcode == Opcode.SPUT_BOOLEAN }
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        .singleOrNull()
         ?: throw PatchException("Brams Pass boolean field not found")
 
     val holderClass = mutableClassDefBy(
@@ -91,11 +104,38 @@ private fun BytecodePatchContext.unlockBramsPass() {
             method.returnType == "Z" &&
             method.implementation?.instructions?.any { insn ->
                 insn.opcode == Opcode.SGET_BOOLEAN &&
-                    ((insn as ReferenceInstruction).reference as? FieldReference)?.name == passField.name
+                    (insn as ReferenceInstruction).reference == passField
             } == true
     } ?: throw PatchException("Brams Pass getter method not found")
 
     getter.addInstructions(
+        0,
+        """
+            const/4 v0, 0x1
+            return v0
+        """
+    )
+}
+
+private fun BytecodePatchContext.unlockBramsPassOne() {
+    val lifeGrantedClasses = classDefByStrings("life_granted")
+    // Older Brams Keyboard builds (e.g. 1.5.30) predate Brams Pass One.
+    if (lifeGrantedClasses.isEmpty()) return
+
+    val targetMethod = lifeGrantedClasses.flatMap { cls ->
+        mutableClassDefBy(cls).methods
+    }.singleOrNull { method ->
+        method.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;") &&
+            method.returnType == "Z" &&
+            run {
+                val strings = method.implementation?.instructions
+                    ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                    ?.toSet().orEmpty()
+                "life_granted" in strings && "life_server" in strings
+            }
+    } ?: throw PatchException("Brams Pass One entitlement checker not found")
+
+    targetMethod.addInstructions(
         0,
         """
             const/4 v0, 0x1
@@ -157,10 +197,16 @@ private fun BytecodePatchContext.unlockPointsBalance() {
         """
     )
 
+    val giftClasses = classDefByStrings("server_gift").map { it.type }.toSet()
     val walletClass = classDefByStrings("getState").singleOrNull { cls ->
         cls.methods.any { method ->
             method.implementation?.instructions?.any { insn ->
-                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "server_gift"
+                val ref = (insn as? ReferenceInstruction)?.reference
+                (ref as? StringReference)?.string == "server_gift" ||
+                    // Newer builds moved the gift preference into an account helper.
+                    (ref is MethodReference && ref.definingClass in giftClasses &&
+                        ref.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;") &&
+                        ref.returnType == "Z")
             } == true
         } && cls.methods.count { method ->
             method.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;", "I") &&

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Add pull-to-refresh",
@@ -18,12 +18,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -49,7 +49,10 @@
             {
               "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 1649
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -78,7 +81,10 @@
             {
               "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 1649
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -107,7 +113,8 @@
             {
               "version": "2.4.6",
               "versionCodes": {
-                "ARM64_V8A": 54474303
+                "ARM64_V8A": 54474303,
+                "ARMEABI_V7A": 54474301
               },
               "isExperimental": false,
               "minSdk": 16,
@@ -134,12 +141,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -165,7 +172,10 @@
             {
               "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 1649
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -194,7 +204,10 @@
             {
               "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 1649
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -221,12 +234,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -252,10 +265,43 @@
             {
               "version": "1.16.3",
               "versionCodes": {
-                "ARM64_V8A": 103
+                "ARM64_V8A": 103,
+                "ARMEABI_V7A": 103
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks MobiOffice Premium and removes paywall restrictions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobisystems.office",
+          "name": "MobiOffice",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.0.61953",
+              "versionCodes": {
+                "ARM64_V8A": 61953,
+                "ARMEABI_V7A": 61953,
+                "X86_64": 61953,
+                "X86": 61953
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -281,7 +327,10 @@
             {
               "version": "1.16.42",
               "versionCodes": {
-                "ARM64_V8A": 1649
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -308,12 +357,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.20.0",
+              "version": "6.21.1",
               "versionCodes": {
-                "ARM64_V8A": 446
+                "ARM64_V8A": 448,
+                "ARMEABI_V7A": 448
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]

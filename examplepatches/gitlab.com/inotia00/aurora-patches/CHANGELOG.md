@@ -1,3 +1,19 @@
+## [1.1.1](https://gitlab.com/inotia00/aurora-patches/compare/v1.1.0...v1.1.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* Revert Morphe Patcher dependency ([43dc7cb](https://gitlab.com/inotia00/aurora-patches/commit/43dc7cb8fb085b046071cd368c3c34f080743613))
+
+## [1.1.0](https://gitlab.com/inotia00/aurora-patches/compare/v1.0.3...v1.1.0) (2026-12-25)
+
+### ✨ New Features
+
+* Rename patches ([db511e0](https://gitlab.com/inotia00/aurora-patches/commit/db511e08a8d544853277cf82d295d2d9c1e486cb))
+
+### 🐛 Bug Fixes
+
+* CI pipeline ([ff300ec](https://gitlab.com/inotia00/aurora-patches/commit/ff300ece3cdfe6f8c1c364db5e865043e6d4ed07))
+
 ## [1.0.3](https://gitlab.com/inotia00/aurora-patches/compare/v1.0.2...v1.0.3) (2026-12-09)
 
 ### 🐛 Bug Fixes

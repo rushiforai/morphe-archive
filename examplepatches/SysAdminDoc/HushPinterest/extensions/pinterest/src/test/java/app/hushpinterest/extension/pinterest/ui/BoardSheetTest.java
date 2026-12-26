@@ -10,6 +10,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -52,6 +53,7 @@ public class BoardSheetTest {
         Settings.EXPAND_BOARD_LIST.resetToDefault();
         BoardSheet.SIZE.resetToDefault();
         BoardSheet.sheetIdForTests = null;
+        BoardSheet.gridIdsForTests = null;
         HookStatus.clear();
     }
 
@@ -335,5 +337,71 @@ public class BoardSheetTest {
             views.layout();
             assertEquals("a list longer than the screen stops at the box's top", SCREEN - 30 - 50, views.asked());
         });
+    }
+
+    /** The height Pinterest gives the grid Save to sheet, sized for three boards, and its footer's. */
+    private static final int GRID = 1400, FOOTER = 200;
+
+    /** The grid Save to sheet's views: the sheet resting on the bottom of the screen, and its footer pinned there over it. */
+    private static final class Grid {
+        final FrameLayout root;
+        final LinearLayout sheet;
+        final RecyclerView list;
+        final View footer;
+
+        Grid(Activity activity, int rows) {
+            root = new FrameLayout(activity);
+            FrameLayout coordinator = new FrameLayout(activity);
+            sheet = new LinearLayout(activity);
+            sheet.setOrientation(LinearLayout.VERTICAL);
+            sheet.setId(View.generateViewId());
+            sheet.addView(new View(activity), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEADER));
+            list = new RecyclerView(activity);
+            list.rangeForTests = rows;
+            sheet.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            coordinator.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GRID, Gravity.BOTTOM));
+            footer = new View(activity);
+            footer.setId(View.generateViewId());
+            coordinator.addView(footer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FOOTER, Gravity.BOTTOM));
+            root.addView(coordinator, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            BoardSheet.gridIdsForTests = new int[]{sheet.getId(), footer.getId()};
+            layout();
+        }
+
+        void layout() {
+            list.requestLayout();
+            for (int pass = 0; pass < 2; pass++) {
+                root.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(SCREEN, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, 1000, SCREEN);
+                ShadowLooper.idleMainLooper();
+            }
+        }
+    }
+
+    @Test public void fitEndsTheGridSheetWhereItsFooterStarts() throws Exception {
+        Settings.EXPAND_BOARD_LIST.save(true);
+        BoardSheet.SIZE.save(BoardSheet.FIT);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Grid grid = new Grid(controller.get(), 600);
+            UiHooks.saveSheetView(grid.root);
+            grid.layout();
+            assertEquals("the header, the boards and the footer's room", HEADER + 600 + FOOTER, grid.sheet.getLayoutParams().height);
+            assertEquals("the boards end where Create new board starts", grid.footer.getTop(), grid.sheet.getTop() + HEADER + 600);
+
+            // More boards than Pinterest's height holds keep Pinterest's height.
+            grid.list.rangeForTests = 1800;
+            grid.layout();
+            assertEquals(GRID, grid.sheet.getLayoutParams().height);
+        }
+
+        // Full screen leaves the grid sheet to Pinterest, which opens it all the way.
+        BoardSheet.SIZE.save(BoardSheet.FULL);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Grid grid = new Grid(controller.get(), 600);
+            UiHooks.saveSheetView(grid.root);
+            grid.layout();
+            assertEquals(GRID, grid.sheet.getLayoutParams().height);
+        }
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -1445,6 +1445,40 @@
     },
     {
       "name": "Unlock Pro",
+      "description": "Unlocks Pro features, removes ads, and bypasses PairIP integrity and virtualization in Music Speed Changer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.smp.musicspeed",
+          "name": "Music Speed Changer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF5722",
+          "signatures": [
+            "87c621ed0b73aeb62c96737a8d2ddd4e28ac1309799f9331b389d9c76ca02dc5"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.2.1-pl",
+              "versionCodes": {
+                "ARM64_V8A": 4001667,
+                "ARMEABI_V7A": 4001667,
+                "X86_64": 4001667,
+                "X86": 4001667
+              },
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
       "description": "Unlocks premium features, all lighting & AOD packs, and removes PairIP protection in Muviz Edge.",
       "default": true,
       "category": null,
@@ -1556,6 +1590,38 @@
                 "ARMEABI_V7A": 843,
                 "X86_64": 843,
                 "X86": 843
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro+",
+      "description": "Unlocks full Pro+ local features, Pro+ monthly/yearly subscription tiers, and ad-free experience for Niven Translator.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.niven.translator",
+          "name": "Bubble Screen Translate",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.9",
+              "versionCodes": {
+                "ARM64_V8A": 133,
+                "ARMEABI_V7A": 133,
+                "X86_64": 133,
+                "X86": 133
               },
               "isExperimental": false,
               "minSdk": null,

@@ -100,6 +100,12 @@ const CREDENTIAL_SCHEMAS = {
     firebaseBackend: v.fallback(firebaseBackendSchema, 'vertexAI'),
     /** The Vertex AI location. Empty means "global", which Gemini 3 and preview models need. */
     firebaseLocation: lineField,
+    /**
+     * The App Check debug token the plugin issued for this credential, which the user registers for
+     * the firebaseConfig's app in the Firebase console and the requests' App Check tokens are
+     * exchanged for (firebase.ts). Empty sends none.
+     */
+    firebaseDebugToken: lineField,
   }),
   codex: v.object({
     ...COMMON,
@@ -286,7 +292,12 @@ export function missingCredential(credential: Credential | undefined, provider: 
         return 'Firebase 설정(firebaseConfig) 필요.';
       }
       const app = firebaseApp(credential.firebaseConfig);
-      return app.apiKey && app.projectId ? '' : 'Firebase 설정에서 apiKey와 projectId를 찾지 못함.';
+      if (!app.apiKey || !app.projectId) {
+        return 'Firebase 설정에서 apiKey와 projectId를 찾지 못함.';
+      }
+      return credential.firebaseDebugToken && !app.appId
+        ? 'App Check 디버그 토큰을 쓰려면 Firebase 설정에 appId가 필요함.'
+        : '';
     }
     case 'codex':
       return credential.refreshToken ? '' : 'ChatGPT 로그인 필요.';

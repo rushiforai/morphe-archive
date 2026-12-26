@@ -1,9 +1,7 @@
 package duskdream
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val PACKAGE_INFO = "Landroid/content/pm/PackageInfo;"
@@ -15,7 +13,7 @@ private const val ACCOUNT = "Landroid/accounts/Account;"
 private const val STORE = "Store;->"
 private const val DISCOVERY_WINDOW = "Lcom/google/android/apps/vr/home/app/ui/appdiscovery/DiscoveryWindow;"
 
-private val homeNativePatch = resourcePatch {
+private val homeNativePatch = patch {
     execute {
         fixShaders(
             "assets/shaders/color_aa.fplshader",
@@ -38,7 +36,7 @@ private val homeNativePatch = resourcePatch {
 }
 
 /** Google's store server is gone: see Store.java in the extension. */
-private fun BytecodePatchContext.storeHooks() {
+private fun storeHooks() {
     hookBefore(method("Lamu;", "a", listOf(ACCOUNT, "Ldvq;", "Lada;")), "${STORE}onStoreRequest")
     hookBefore(method("Lamu;", "a", listOf(ACCOUNT, STRING, "I", "[Lefz;", "[B", "Lada;")), "${STORE}onSearch")
     // Only asks whether the old server could be reached.
@@ -80,7 +78,7 @@ internal val OPENXR_APP_REDIRECTS = listOf(
 )
 
 @Suppress("unused")
-val homePatch = bytecodePatch(
+val homePatch = patch(
     name = "DuskDream (Daydream)",
     description = "Runs Daydream on any arm64 phone without root."
 ) {
@@ -110,7 +108,7 @@ val homePatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val keyboardPatch = bytecodePatch(
+val keyboardPatch = patch(
     name = "DuskDream (Keyboard)",
     description = "Lets the Daydream keyboard run re-signed, and adds Swiss layouts."
 ) {
@@ -138,7 +136,7 @@ private val SWISS_KEYBOARD_REDIRECTS = listOf(
 )
 
 /** Calls SwissKeyboard.add at each return of the language list's constructor. */
-private fun BytecodePatchContext.swissKeyboard() {
+private fun swissKeyboard() {
     val init = method("Lacj;", "<init>", listOf(CONTEXT))
     init.implementation!!.instructions.withIndex()
         .filter { it.value.opcode == Opcode.RETURN_VOID }

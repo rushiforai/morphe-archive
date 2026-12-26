@@ -11,7 +11,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * The message log's second way to an encrypted chat's photo or video (#239, #70). On most accounts an encrypted chat's
@@ -70,15 +69,12 @@ internal fun Method.messageLogLookupSite(): MessageLogLookupSite? {
     return MessageLogLookupSite(row, held)
 }
 
-private fun ClassDef.loadsLookupFetcherTag() = methods.any { method ->
-    method.implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == LOOKUP_FETCHER_TAG
-    } == true
-}
+/** The classes with a method that logs as the fetcher, answered from findControls' walk by string index. */
+internal val lookupFetcherClasses = ClassCheck(loadsString(LOOKUP_FETCHER_TAG))
 
 /** The fetcher's one address method, in the one class with a method that logs as the fetcher. */
 internal fun findMessageLogLookup(classes: Iterable<ClassDef>): List<Method> {
-    val found = classes.filter { it.loadsLookupFetcherTag() }.flatMap { type -> type.methods.filter { it.messageLogLookupSite() != null } }
+    val found = lookupFetcherClasses.classes(classes).flatMap { type -> type.methods.filter { it.messageLogLookupSite() != null } }
     return listOfNotNull(found.singleOrNull())
 }
 

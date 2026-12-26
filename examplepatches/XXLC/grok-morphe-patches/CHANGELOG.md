@@ -1,3 +1,15 @@
+## [1.6.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### ✨ New Features
+
+* add persistent media zoom, pan, and double-tap/Back reset ([358e1aa](https://github.com/XXLC/grok-morphe-patches/commit/358e1aa364bcd6f0d58cea7e3ac1179143bf1ccc))
+
+## [1.6.0-dev.1](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* add persistent media zoom, pan, and double-tap/Back reset ([358e1aa](https://github.com/XXLC/grok-morphe-patches/commit/358e1aa364bcd6f0d58cea7e3ac1179143bf1ccc))
+
 ## [1.5.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-23)
 
 ### ✨ New Features

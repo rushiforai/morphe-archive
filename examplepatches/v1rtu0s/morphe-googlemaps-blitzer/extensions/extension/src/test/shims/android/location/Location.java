@@ -17,6 +17,12 @@ public class Location {
     private boolean hasBearing;
     private float accuracy;
     private boolean hasAccuracy;
+    private float bearingAccuracyDegrees;
+    private boolean hasBearingAccuracy;
+    private float speedAccuracyMetersPerSecond;
+    private boolean hasSpeedAccuracy;
+    private float verticalAccuracyMeters;
+    private boolean hasVerticalAccuracy;
     private long time;
     private long elapsedRealtimeNanos;
 
@@ -41,6 +47,12 @@ public class Location {
         this.hasBearing = l.hasBearing;
         this.accuracy = l.accuracy;
         this.hasAccuracy = l.hasAccuracy;
+        this.bearingAccuracyDegrees = l.bearingAccuracyDegrees;
+        this.hasBearingAccuracy = l.hasBearingAccuracy;
+        this.speedAccuracyMetersPerSecond = l.speedAccuracyMetersPerSecond;
+        this.hasSpeedAccuracy = l.hasSpeedAccuracy;
+        this.verticalAccuracyMeters = l.verticalAccuracyMeters;
+        this.hasVerticalAccuracy = l.hasVerticalAccuracy;
         this.time = l.time;
         this.elapsedRealtimeNanos = l.elapsedRealtimeNanos;
     }
@@ -78,6 +90,27 @@ public class Location {
     public void setAccuracy(float accuracy) { this.accuracy = accuracy; this.hasAccuracy = true; }
     public boolean hasAccuracy() { return hasAccuracy; }
     public void removeAccuracy() { this.accuracy = 0f; this.hasAccuracy = false; }
+
+    public float getBearingAccuracyDegrees() { return bearingAccuracyDegrees; }
+    public void setBearingAccuracyDegrees(float bearingAccuracyDegrees) {
+        this.bearingAccuracyDegrees = bearingAccuracyDegrees;
+        this.hasBearingAccuracy = true;
+    }
+    public boolean hasBearingAccuracy() { return hasBearingAccuracy; }
+
+    public float getSpeedAccuracyMetersPerSecond() { return speedAccuracyMetersPerSecond; }
+    public void setSpeedAccuracyMetersPerSecond(float speedAccuracyMetersPerSecond) {
+        this.speedAccuracyMetersPerSecond = speedAccuracyMetersPerSecond;
+        this.hasSpeedAccuracy = true;
+    }
+    public boolean hasSpeedAccuracy() { return hasSpeedAccuracy; }
+
+    public float getVerticalAccuracyMeters() { return verticalAccuracyMeters; }
+    public void setVerticalAccuracyMeters(float verticalAccuracyMeters) {
+        this.verticalAccuracyMeters = verticalAccuracyMeters;
+        this.hasVerticalAccuracy = true;
+    }
+    public boolean hasVerticalAccuracy() { return hasVerticalAccuracy; }
 
     public long getTime() { return time; }
     public void setTime(long time) { this.time = time; }

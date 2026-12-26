@@ -89,7 +89,7 @@ final class Panel {
     ABILITIES.put("manage-queue", "reorder the queue");
     ABILITIES.put("clear", "clear the queue");
     ABILITIES.put("end-session", "end the session");
-    ABILITIES.put("configure-settings", "change the session's settings");
+    ABILITIES.put("configure-settings", "change the session’s settings");
   }
 
   private final Activity activity;
@@ -351,7 +351,7 @@ final class Panel {
     if (!dialog.isShowing()) return;
     String message = result.optString("message", "");
     if (!result.optBoolean("ok")) {
-      if (message.isEmpty()) message = "That didn't work.";
+      if (message.isEmpty()) message = "That didn’t work.";
       toast(message);
     } else if (!message.isEmpty()) toast(message);
   }
@@ -378,11 +378,11 @@ final class Panel {
     JSONObject session = client.session();
     // the bot only lets those it sees in the huddle use it
     if (self != null && client.state != null && !Client.strings(client.state.optJSONArray("participants")).contains(self))
-      return "HuddleFM doesn't see you in the huddle yet.";
+      return "HuddleFM hasn’t seen you join yet.";
     String hostId = session == null ? null : session.optString("hostId", null);
     if (hostId != null && !"null".equals(hostId) && !hostId.equals(self))
       return "Ask the host to let you " + ability + ".";
-    return "You can't " + ability + " in this session.";
+    return "You can’t " + ability + " in this session.";
   }
 
   /** How the vote to skip stands, lit once the user has voted; hidden while nobody has. */
@@ -739,7 +739,7 @@ final class Panel {
         (ok, error) -> {
           invite.setEnabled(true);
           invite.setText("Start HuddleFM");
-          if (!ok) toast("Couldn't invite HuddleFM. Invite it with the huddle's Invite people.");
+          if (!ok) toast("Couldn’t invite HuddleFM. Try the huddle’s Invite people button.");
           else awayText.setText("HuddleFM is on its way.");
         });
   }
@@ -766,7 +766,7 @@ final class Panel {
           if (count != searchCount || page != Page.MAIN) return;
           results.removeAllViews();
           if (!result.optBoolean("ok")) {
-            results.addView(note(result.optString("message", "That didn't work.")));
+            results.addView(note(result.optString("message", "That didn’t work.")));
             return;
           }
           List<JSONObject> found = Client.list(result.optJSONArray("results"));
@@ -849,7 +849,7 @@ final class Panel {
     int queued = client.state == null ? 0 : client.state.optInt("queueLength", Client.list(client.state.optJSONArray("queue")).size());
     new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         .setTitle("Clear the queue?")
-        .setMessage(queued == 1 ? "This removes the song waiting to play." : "This removes all " + queued + " songs waiting to play.")
+        .setMessage(queued == 1 ? "This removes the queued song." : "This removes all " + queued + " queued songs.")
         .setPositiveButton("Clear", (d, w) -> run(Client.object("type", "clear")))
         .setNegativeButton("Cancel", null)
         .show();
@@ -891,22 +891,22 @@ final class Panel {
       switch (presence) {
         case OFFLINE:
           awayTitle.setText("Not in a huddle");
-          awayText.setText("Join a huddle to play music in it.");
+          awayText.setText("Join a huddle to play music.");
           invite.setVisibility(View.GONE);
           break;
         case INCOMPATIBLE:
-          awayTitle.setText("HuddleFM needs updating");
-          awayText.setText("This HuddleFM needs a newer version of the patch.");
+          awayTitle.setText("Patch update needed");
+          awayText.setText("Update the HuddleFM patch to continue.");
           invite.setVisibility(View.GONE);
           break;
         default:
-          awayTitle.setText("HuddleFM isn't in this huddle.");
+          awayTitle.setText("HuddleFM isn’t in this huddle.");
           boolean startable = Invite.possible();
           if (!"HuddleFM is on its way.".contentEquals(awayText.getText()))
             awayText.setText(
                 startable
-                    ? "Start it, and its controls show up here."
-                    : "Invite HuddleFM with the huddle's Invite people, and its controls show up here. Next time, you can start it from here.");
+                    ? "Start HuddleFM to see the controls."
+                    : "Use Invite people to add HuddleFM. Next time you can start it here.");
           invite.setVisibility(startable ? View.VISIBLE : View.GONE);
       }
       return;
@@ -1098,7 +1098,7 @@ final class Panel {
     String title = track.optString("title");
     String status = track.optString("status", "");
     if ("failed".equals(status)) {
-      toast(title + " couldn't be downloaded.");
+      toast(title + " couldn’t be downloaded.");
       return;
     }
     Runnable then =
@@ -1212,7 +1212,7 @@ final class Panel {
           if (page != Page.SUGGESTIONS) return;
           box.removeAllViews();
           if (!result.optBoolean("ok")) {
-            box.addView(note(result.optString("message", "That didn't work.")));
+            box.addView(note(result.optString("message", "That didn’t work.")));
             return;
           }
           Map<String, List<JSONObject>> groups = new LinkedHashMap<>();
@@ -1233,7 +1233,7 @@ final class Panel {
             for (JSONObject r : recent) box.addView(songRow(r, "recent"));
             any = true;
           }
-          if (!any) box.addView(note("Nothing to recommend yet. Add some songs, and HuddleFM learns what you like."));
+          if (!any) box.addView(note("Add songs to get recommendations."));
         });
   }
 
@@ -1283,11 +1283,11 @@ final class Panel {
           if (page != Page.SAVES) return;
           box.removeAllViews();
           if (!result.optBoolean("ok")) {
-            box.addView(note(result.optString("message", "That didn't work.")));
+            box.addView(note(result.optString("message", "That didn’t work.")));
             return;
           }
           List<JSONObject> saves = Client.list(result.optJSONArray("saves"));
-          if (saves.isEmpty()) box.addView(note("No saved sessions yet. End a session and save it to find it here."));
+          if (saves.isEmpty()) box.addView(note("No saved sessions. Save one when you end a session."));
           DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM);
           for (JSONObject save : saves) {
             LinearLayout row = Ui.column(c);
@@ -1358,7 +1358,7 @@ final class Panel {
       body.addView(heading("You"));
       addFields(own);
     }
-    if (body.getChildCount() == 0) body.addView(note("You can't change this session's settings. Ask the host."));
+    if (body.getChildCount() == 0) body.addView(note("Ask the host to change these settings."));
     // what's this phone's own, not the session's: kept here, and shown to no one else
     body.addView(heading("On this phone"));
     LinearLayout phone = Ui.column(c);
@@ -1366,7 +1366,7 @@ final class Panel {
     phone.addView(
         switchRow(
             "Show in media controls",
-            "The song in Android's media controls, with play, pause and skip.",
+            "Show the song in Android’s media controls.",
             Media.enabled(),
             Media::setEnabled));
     body.addView(phone, Ui.wide());
@@ -1378,7 +1378,7 @@ final class Panel {
       body.addView(end, Ui.margins(Ui.wide(), 0, dp(26), 0, 0));
     }
 
-    TextView more = Ui.text(c, "Accounts and more are in HuddleFM's Settings in Slack, on its message in the huddle's thread.", 13, Ui.FAINT, false);
+    TextView more = Ui.text(c, "For accounts and more, open Settings on the Slack player.", 13, Ui.FAINT, false);
     more.setPadding(dp(4), dp(18), dp(4), 0);
     body.addView(more);
   }
@@ -1644,14 +1644,14 @@ final class Panel {
 
   private void end() {
     if (!allowed("end-session")) return;
-    String[] choices = {"Don't save", "Save to this channel", "Save to my account"};
+    String[] choices = {"Don’t save", "Save to this channel", "Save to my account"};
     String[] saves = {"none", "channel", "user"};
     // under the choices, drawn in the dialog's dark theme, not the huddle's
     Context dark = new android.view.ContextThemeWrapper(activity, android.R.style.Theme_DeviceDefault);
     CheckBox block = new CheckBox(dark);
     block.setText("Keep HuddleFM out of this huddle");
     TextView hint = new TextView(dark);
-    hint.setText("Until this huddle ends, only channel managers can bring HuddleFM back. Your next huddle here can have it again.");
+    hint.setText("Only channel managers and workspace admins can lift the block before this huddle ends.");
     hint.setTextSize(13);
     hint.setAlpha(0.7f);
     hint.setPadding(dp(32), 0, 0, 0);

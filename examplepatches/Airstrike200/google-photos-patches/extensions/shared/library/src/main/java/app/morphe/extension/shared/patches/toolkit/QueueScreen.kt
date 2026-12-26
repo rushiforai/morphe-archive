@@ -51,9 +51,11 @@ internal data class QueueScreen(
 
         private fun stateLabel(snap: ExportSessionLedger.SessionSnapshot): String =
             when (snap.state) {
-                SessionState.RUNNING -> "Downloading"
+                SessionState.RUNNING -> snap.statusNote.ifEmpty { "Downloading" }
                 SessionState.PAUSED -> "Paused"
-                SessionState.COMPLETED -> "Completed"
+                SessionState.COMPLETED ->
+                    snap.statusNote.takeIf { it.isNotEmpty() && snap.activeCount > 0 }
+                        ?: "Completed"
                 SessionState.IDLE,
                 SessionState.CANCELLED -> if (snap.totalCount == 0) "Idle" else "Cancelled"
             }

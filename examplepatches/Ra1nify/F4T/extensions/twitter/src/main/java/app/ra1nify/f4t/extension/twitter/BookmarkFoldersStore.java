@@ -134,6 +134,13 @@ final class BookmarkFoldersStore {
         }
     }
 
+    static void clearAll(Context ctx) {
+        if (ctx == null) return;
+        synchronized (LOCK) {
+            prefs(ctx).edit().remove(scopedKey(ctx)).apply();
+        }
+    }
+
     static boolean contains(Context ctx, String folderId, long tweetId) {
         if (ctx == null || folderId == null || folderId.isEmpty() || tweetId <= 0L) {
             return false;

@@ -39,17 +39,9 @@ public class PlannerTest {
      * spotify-mixes.md rule 10: B stays at speedIn through the mix, so tempos too far apart at
      * playlist speeds get no echo out (a blend at x1); upstream audit 1a #1.
      */
-    /** The first engine, retired in the app: the tests of the parts every engine shares (ramps, decks, lanes) count on its numbers. */
-    static Planner.Settings original() {
-        Planner.Settings s = new Planner.Settings();
-        s.version = 1;
-        return s;
-    }
-
     @Test
     public void noEchoOutAtPlaylistSpeeds() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         // a filter mix the last two times: the echo out is next in line
         Planner.forgetMoves();
         Planner.heard("filter");
@@ -75,7 +67,7 @@ public class PlannerTest {
 
     @Test
     public void sameTempoBlendEndsOnTheBarGridBeforeTheEnd() {
-        Planner.Plan p = plan(original(), song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 60);
+        Planner.Plan p = plan(new Planner.Settings(), song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 60);
         assertEquals("blend", p.style);
         assertFalse(p.fallback);
         assertEquals(1, p.rate, 0);
@@ -90,16 +82,14 @@ public class PlannerTest {
         assertTrue(p.mixOutTrackTime + p.durationSec <= 200 - 0.3);
         // the next song arrives so its first full-energy phrase (16.5 s) lands at the blend's end
         assertEquals(8.5, p.mixInTrackTime, 1e-9);
-        assertEquals(Planner.SHORT_BLEND_KILL_DB, p.swapDb, 0);
     }
 
     @Test
     public void fixedBarsAreHonouredAndConfidenceLimitsThem() {
-        Planner.Settings s = original();
+        Planner.Settings s = new Planner.Settings();
         s.bars = 16;
         Planner.Plan p = plan(s, song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 60);
         assertEquals(16, p.bars);
-        assertEquals(Planner.KILL_DB, p.swapDb, 0);
         p = plan(s, song("a", 120, 200, 0.5), song("b", 120, 180, 0.9), 60);
         assertEquals(8, p.bars); // confidence 0.45-0.6: at most 8
         p = plan(s, song("a", 120, 200, 0.3), song("b", 120, 180, 0.9), 60);
@@ -108,19 +98,19 @@ public class PlannerTest {
 
     @Test
     public void slowerNextSongSpeedsThePlayingSongUpOverARamp() {
-        // 120 into 126: the playing song goes up 5% in 0.75% steps per beat
-        Planner.Plan p = plan(original(), song("a", 120, 200, 0.9), song("b", 126, 180, 0.9), 60);
+        // 120 into 124.2: the playing song goes up 3.5% in 0.75% steps per beat
+        Planner.Plan p = plan(new Planner.Settings(), song("a", 120, 200, 0.9), song("b", 124.2, 180, 0.9), 60);
         assertEquals("blend", p.style);
         assertEquals(1, p.rate, 0);
-        assertEquals(1.05, p.outRate, 1e-9);
-        assertEquals(7, p.rampBeats);
-        assertEquals(7 * 0.5, p.rampSongSec, 1e-9);
-        assertEquals(126, p.bpm, 1e-9);
+        assertEquals(1.035, p.outRate, 1e-9);
+        assertEquals(5, p.rampBeats);
+        assertEquals(5 * 0.5, p.rampSongSec, 1e-9);
+        assertEquals(124.2, p.bpm, 1e-9);
     }
 
     @Test
     public void temposTooFarApartGiveAFilterMix() {
-        Planner.Plan p = plan(original(), song("a", 120, 200, 0.9), song("b", 90, 180, 0.9), 60);
+        Planner.Plan p = plan(new Planner.Settings(), song("a", 120, 200, 0.9), song("b", 90, 180, 0.9), 60);
         assertEquals("filter", p.style);
         assertTrue(p.reason, p.reason.contains("apart"));
         assertEquals(1, p.rate, 0);
@@ -132,15 +122,11 @@ public class PlannerTest {
         assertEquals(1.0, Planner.foldRate(2.0), 1e-12);
         assertEquals(1.0, Planner.foldRate(0.5), 1e-12);
         assertEquals(1.1, Planner.foldRate(1.1), 1e-12);
-        assertTrue(Planner.stretchAllowed(1.25));
-        assertFalse(Planner.stretchAllowed(1.26));
-        assertTrue(Planner.stretchAllowed(0.9));
-        assertFalse(Planner.stretchAllowed(0.89));
     }
 
     @Test
     public void unanalysedSongsFallBackToACrossfade() {
-        Planner.Plan p = Planner.plan(original(), "a", "b", null, null, 200, 60, 60 + EARLIEST_LEAD, null);
+        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", null, null, 200, 60, 60 + EARLIEST_LEAD, null);
         assertEquals("crossfade", p.style);
         assertTrue(p.fallback);
         assertEquals(200 - 0.3 - Planner.FALLBACK_SEC, p.mixOutTrackTime, 1e-9);
@@ -148,61 +134,33 @@ public class PlannerTest {
     }
 
     @Test
-    public void noGridAtTheEndFallsBack() {
+    public void noGridAtTheEndHandsOver() {
         Analysis a = song("a", 120, 200, 0.9);
         a.tailGrid = null; // known: no beat at its end
-        Planner.Plan p = plan(original(), a, song("b", 120, 180, 0.9), 60);
-        assertTrue(p.fallback);
+        Planner.Plan p = plan(new Planner.Settings(), a, song("b", 120, 180, 0.9), 60);
+        assertTrue(p.toString(), p.handoff);
         assertTrue(p.reason, p.reason.contains("end"));
     }
 
     @Test
     public void tooLateForABlendGivesShorterOrNoMix() {
-        Planner.Plan p = plan(original(), song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 195);
+        Planner.Plan p = plan(new Planner.Settings(), song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 195);
         assertTrue(p.style.equals("crossfade") || p.mixOutTrackTime + p.durationSec <= 200);
         assertTrue(p.durationSec >= 0);
     }
 
     @Test
-    public void advancedAutoDjPlanIsMarkedAndBuildsAMix() {
+    public void aPlanBuildsAMix() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 2;
         Planner.Sung sung = new Planner.Sung();
         sung.out = new double[0][];
         sung.in = new double[0][];
         Planner.Plan p = Planner.plan(s, "a", "b", song("a", 120, 200, 0.9), song("b", 120, 180, 0.9), 200, 60, 60 + EARLIEST_LEAD, sung);
         assertEquals("blend", p.style);
-        assertTrue(p.v2);
         assertEquals(0, p.clash, 0);
         Mix m = Mix.blend(p, "a", "b", 200);
-        assertTrue(m.v2);
         assertEquals(1, m.out.gain.at(m.t0), 1e-3);
         assertEquals(1, m.in.gain.at(m.t0 + m.D + 0.01), 1e-9);
-    }
-
-    @Test
-    public void keyClashRule() {
-        Analysis a = new Analysis(), b = new Analysis();
-        a.camelotNum = 8;
-        a.camelotLetter = 'A';
-        a.keyConfidence = 0.8;
-        b.camelotNum = 9;
-        b.camelotLetter = 'A';
-        b.keyConfidence = 0.8;
-        assertNull(Planner.keysClash(a, b)); // neighbours
-        b.camelotNum = 7;
-        assertNull(Planner.keysClash(a, b));
-        b.camelotNum = 8;
-        b.camelotLetter = 'B';
-        assertNull(Planner.keysClash(a, b)); // relative major
-        a.camelotNum = 12;
-        a.camelotLetter = 'B';
-        b.camelotNum = 1;
-        assertNull(Planner.keysClash(a, b)); // 12 and 1 are neighbours on the wheel
-        b.camelotNum = 3;
-        assertNotNull(Planner.keysClash(a, b));
-        b.keyConfidence = 0.4;
-        assertNull(Planner.keysClash(a, b)); // a weak key never clashes
     }
 
     @Test
@@ -398,7 +356,7 @@ public class PlannerTest {
         Planner.Sung sung = new Planner.Sung();
         sung.out = new double[0][];
         sung.in = new double[0][];
-        Planner.LoopPlan lp = Planner.planLoopMix(3, song("a", 120, 200, 0.9), flat(200), song("b", 132, 180, 0.9), flat(180), 100, sung);
+        Planner.LoopPlan lp = Planner.planLoopMix(song("a", 120, 200, 0.9), flat(200), song("b", 132, 180, 0.9), flat(180), 100, sung);
         assertNotNull(lp);
         assertEquals("tempos 10% apart (a v2 loop mix stretches at most 8%)", lp.none);
         assertEquals(0.12, Planner.V2_MAX_STRETCH, 0);

@@ -11,6 +11,7 @@ import { $ } from "./dom.js";
 import { grouped, tabOrder, mode, section, selected, setSelected, setSection, prefValues, ghosts,
   design } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
+import { fading } from "./scenes/sections.js";
 import { ytVersion } from "./stories/version.js";
 import { setGrowArm, growDrip, growState, listTake, growTake } from "./list.js";
 import { customOrder, morpheOrder, groupOrder, stageHold, stageTake, renderStage } from "./list-menu.js";
@@ -30,10 +31,10 @@ const listState = s => [areasState(s && s[0]), drawnState(s && s[1]), growState(
 // draws section id into a list and a preview of its own beside the real ones (first in the page, so $ finds them), then
 // puts everything back as it was
 function readyDraw(id) {
-  const sig = readySig(); if (id === section || searching || stageHold || ghosts.size || growDrip) return;
+  const sig = readySig(); if (id === section || searching || stageHold || growDrip) return;
   ready.delete(id);
   const was = [section, selected, peekKid, peekPar], state = listState(), stick = $("stick"), hid = stick.hidden, bare = stick.classList.contains("noscene");
-  const sc = $("scroller"), at = sc.scrollTop;
+  const sc = $("scroller"), at = sc.scrollTop, unseen = [ghosts, fading].map(s => [...s]); // (hidden parts shown faintly on the real screen: renderStage forgets them)
   const [stage, list] = ["stage", "list"].map(x => { const e = $(x), n = e.cloneNode(false); delete n.dataset.sec; delete n.dataset.view; e.before(n); return n; });
   try {
     setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null);
@@ -44,6 +45,7 @@ function readyDraw(id) {
   } finally {
     list.remove(); stage.remove(); stick.hidden = hid; stick.classList.toggle("noscene", bare);
     setSection(was[0]); setSelected(was[1]); setPeekKid(was[2]); setPeekPar(was[3]); listState(state);
+    [ghosts, fading].forEach((s, i) => { s.clear(); unseen[i].forEach(k => s.add(k)); });
     if (sc.scrollTop !== at) sc.scrollTop = at; // (two lists for a moment, or no preview: the browser moved the one in view)
     readyRoom = sc.clientHeight; // (read here, or the next tap would lay out the screen behind the menu for it)
   }

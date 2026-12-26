@@ -1,27 +1,27 @@
 # HuddleFM for Slick
 
-A [Slick](https://github.com/3kh0/slick) plugin that puts HuddleFM's controls in the huddle itself, drawn with Slack's own components. It's the [Taut plugin](../taut/) for Slick: the two share everything in [`../core/`](../core/) and differ only in how they reach Slack, so **[what it does](../taut/README.md#what-it-does)** and **[how it's put together](../taut/README.md#how-its-put-together)** are as the Taut plugin's README describes. It talks to the bot over the huddle's Chime data channel, as [docs/data-channel.md](../../docs/data-channel.md) describes, so it needs nothing from the server but a HuddleFM in the huddle.
+Control HuddleFM from Slack’s huddle toolbar with [Slick](https://github.com/3kh0/slick). It shares the [Taut plugin’s features](../taut/README.md#what-it-does) and [core code](../core/). Only the [Slack integration](../taut/README.md#how-its-put-together) differs. Both use the huddle’s [Chime data channel](../../docs/data-channel.md) and need no extra server setup.
 
 ### Options
 
-In **Slick Settings → Plugins → HuddleFM**, the same as Taut's:
+Find these under **Slick Settings → Plugins → HuddleFM**.
 
-- **Shrink HuddleFM's message**: the player message in the huddle's thread shrinks to one line while the controls are in the toolbar. On by default.
-- **Hide HuddleFM's tile**: leaves the bot out of the huddle's grid. Its screen share in video mode still shows. Off by default.
-- **Hide captions of HuddleFM's music**: leaves the bot out of the captions over the huddle and in its Captions tab. On by default.
-- **Media keys**: control HuddleFM with the keyboard's media keys, and show its song in the system's media controls. On by default.
+- **Shrink HuddleFM’s message** collapses the thread player to one line while the toolbar player is visible. On by default.
+- **Hide HuddleFM’s tile** hides the bot in the grid. Video mode still shows the screen share. Off by default.
+- **Hide HuddleFM’s music captions** filters the bot out of the huddle overlay and Captions tab. On by default.
+- **Media keys** enables keyboard controls and shows the song in your system’s media controls. On by default.
 
 ## Build and install
 
-Download it, built from `main`, from [the website](https://ingoau.github.io/huddlefm/#plugins), or copy its links there: `HuddleFM.js`, for the desktop app and the browser extension, and `HuddleFM.user.js`, for the userscript. The **Client plugins** workflow also builds both for every branch and pull request that changes them, as the `huddlefm-slick-plugin` artifact.
+[Download the latest build from `main` or copy its link](https://ingoau.github.io/huddlefm/#plugins). For branches and PRs that change the plugin, get `huddlefm-slick-plugin` from the **Client plugins** workflow.
 
-- **Desktop**: **Slick Settings → Plugins → Install plugin…**, and pick `HuddleFM.js`.
-- **Browser extension**: in the Slick toolbar button's Plugins tab, click **Allow user plugins**, then **Install plugin file…**. Chromium also needs **Allow User Scripts** on in the extension's details. Reload Slack after. The Firefox Add-ons version can't run user plugins; Slick's self-hosted `.xpi` can.
-- **Userscript**: install `HuddleFM.user.js` in Violentmonkey beside Slick.
+- **Desktop** — Open **Slick Settings → Plugins → Install plugin…** and select `HuddleFM.js`.
+- **Browser extension** — Open **Plugins** from Slick’s toolbar button. Click **Allow user plugins**, then **Install plugin file…** and select `HuddleFM.js`. On Chromium, enable **Allow User Scripts** in the extension details. On Firefox, use Slick’s self-hosted `.xpi` because the Add-ons version blocks user plugins. Reload Slack.
+- **Userscript** — Install `HuddleFM.user.js` alongside Slick in Violentmonkey.
 
 Turn it on and join a huddle with HuddleFM. In DevTools (`Ctrl`+`Alt`+`I`, `Cmd`+`Option`+`I`), the plugin logs with `[slick] [HuddleFM]`.
 
-To build it yourself: a Slick user plugin may only import its own files, so put the plugin and `../core` in one folder of a Slick checkout, as the workflow does, and build that:
+Slick plugins can only import their own files. To build locally, put the plugin and `../core` in one folder in a Slick checkout.
 
 ```sh
 mkdir -p src/plugins/HuddleFM/slick

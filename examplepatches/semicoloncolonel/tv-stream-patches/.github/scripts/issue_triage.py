@@ -207,7 +207,8 @@ def normalize_version(version):
 def evaluate(fields, apps):
     """None when the report matches a supported target or cannot be checked, else what is wrong."""
     app, version = fields.get("App"), fields.get("App version")
-    build = fields.get("Phone or Android TV build") or DEFAULT_BUILD
+    reported_build = fields.get("Phone or Android TV build") or ""
+    build = reported_build or DEFAULT_BUILD
     # The forms list "Apple TV", and the patches name the TV entry "Apple TV (Android TV)".
     if app and build.startswith("Android TV") and f"{app} (Android TV)" in apps:
         app = f"{app} (Android TV)"
@@ -225,7 +226,11 @@ def evaluate(fields, apps):
     if code.isdigit() and entry["codes"] and int(code) not in entry["codes"]:
         return {"kind": "build", "app": app, "version": match, "versions": versions,
                 "reason": f"its version code is `{code}`"}
-    descriptions = entry["descriptions"]
+    # Descriptions tell a target's phone and TV builds apart only where the form
+    # asks for the build. A form without that question (DEFAULT_BUILD, in the TV
+    # source) has one build per app, and there a description such as "Beta" says
+    # nothing about the build (issue 63 in tv-stream-patches).
+    descriptions = entry["descriptions"] if reported_build else set()
     if descriptions and build.startswith("Android TV") and not any(is_tv(d) for d in descriptions):
         return {"kind": "build", "app": app, "version": match, "versions": versions,
                 "reason": "it is the Android TV build"}

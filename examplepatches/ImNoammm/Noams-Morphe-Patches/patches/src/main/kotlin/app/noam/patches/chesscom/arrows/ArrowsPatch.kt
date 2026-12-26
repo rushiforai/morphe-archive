@@ -16,6 +16,9 @@ import app.noam.patches.chesscom.misc.settings.settingsPatch
 import app.noam.patches.chesscom.shared.Constants
 import app.noam.patches.chesscom.shared.boundReceiverType
 import app.noam.patches.chesscom.shared.fieldReference
+import app.noam.patches.chesscom.shared.indexOfFirst
+import app.noam.patches.chesscom.shared.indexOfLast
+import app.noam.patches.chesscom.shared.instructionList
 import app.noam.patches.chesscom.shared.markFeaturePatched
 import app.noam.patches.chesscom.shared.methodReference
 import app.noam.patches.chesscom.shared.returnString
@@ -41,10 +44,14 @@ private const val V2_BOARD = "Lcom/chess/chessboard/v2/ChessBoardView;"
 /** A lambda of the v2 board's piece view: R8 renamed PiecesView but kept this name. */
 private const val V2_PIECES_LAMBDA = "Lcom/chess/chessboard/v2/PiecesView\$dynamicRipples\$2;"
 private const val BUTTON_CLASS = "app.noam.extension.chesscom.arrows.ArrowsButton"
-/** Packages of the Compose game screens whose bottom bar gets Arrows and Clear: bots, guided coach games. */
+/**
+ * Packages of the Compose game screens whose bottom bar gets Arrows and Clear: bots, guided coach
+ * games, and the new live game screen chess.com is moving accounts to.
+ */
 private val COMPOSE_GAME_PACKAGES = listOf(
     "Lcom/chess/features/versusbots/ui/game",
     "Lcom/chess/features/guidedcoachgame",
+    "Lcom/chess/features/gameplayv6/ui",
 )
 private const val BOTTOM_ACTIONS_BAR = "\$this\$BottomActionsBar"
 private const val COMPOSER = "Landroidx/compose/runtime/a;"
@@ -66,6 +73,16 @@ internal object BottomButtonFingerprint : Fingerprint(
 
 private fun Instruction.isString(value: String) =
     ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
+
+/** The part of the method that draws the bar: one case, where R8 merged the bar's lambda with others. */
+private fun Method.barCase(): List<Instruction> {
+    val code = instructionList()
+    val title = code.indexOfFirst { it.isString(BOTTOM_ACTIONS_BAR) }
+    return code.subList(
+        indexOfLast(title) { it.opcode == Opcode.RETURN_OBJECT } + 1,
+        indexOfFirst(title) { it.opcode == Opcode.RETURN_OBJECT },
+    )
+}
 
 /** "name(parameters)return" of a call to the composer, or null. */
 private fun Instruction.composerCall() = methodReference?.takeIf { it.definingClass == COMPOSER }?.let {
@@ -218,14 +235,17 @@ val arrowsPatch = bytecodePatch(
 
         // Bot and coach games have Compose bars: Arrows and Clear go in as two more of chess.com's bar
         // buttons. They read a state of ours, so the bar redraws them when the arrows change.
+        // The button is (row, icon, label, modifier, enabled, color, flag, onHold, onClick, composer,
+        // changed, defaults); R8 renames the row's and the color's types in every release.
         val button = BottomButtonFingerprint.method
         val buttonCall = "${button.definingClass}->${button.name}(${button.parameterTypes.joinToString("")})V"
-        val expected = "Lcom/google/android/l16;ILjava/lang/String;Landroidx/compose/ui/b;ZLcom/google/android/yl0;Z" +
+        val rowType = button.parameterTypes.first().toString()
+        val colorType = button.parameterTypes.getOrNull(5).toString()
+        val expected = "${rowType}ILjava/lang/String;Landroidx/compose/ui/b;Z${colorType}Z" +
             "Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;${COMPOSER}II"
         if (button.parameterTypes.joinToString("") != expected) throw PatchException("Unexpected bar button: $buttonCall")
 
-        // Compose colours are made by their class's (J) constructor.
-        val colorType = button.parameterTypes[5].toString()
+        // Compose colors are made by their class's (J) constructor.
         classDefBy(colorType).methods.singleOrNull { it.name == "<init>" && it.parameterTypes.joinToString("") == "J" }
             ?: throw PatchException("The color constructor was not found")
 
@@ -252,21 +272,33 @@ val arrowsPatch = bytecodePatch(
             if (!declared.containsAll(listOf("v(I)V", "s()V"))) throw PatchException("The composer's group calls were not found")
         }
 
-        // A button is (row, icon, label, modifier, enabled, colour, flag, onHold, onClick, composer,
-        // changed, defaults); Arrows sets the colour, Clear sets enabled.
-        val rowType = button.parameterTypes[0].toString()
+        // Arrows sets its button's color, Clear sets enabled.
         COMPOSE_GAME_PACKAGES.forEach { screen ->
-            val bars = mutableListOf<Pair<ClassDef, Method>>()
+            // The bar is a lambda of the screen's package, or one R8 merged with others into another
+            // package's class: the screen's package still makes it, and its code names the package.
+            fun barsIn(classDef: ClassDef) = classDef.methods.filter { method ->
+                method.implementation?.instructions?.any { it.isString(BOTTOM_ACTIONS_BAR) } == true
+            }.map { classDef to it }
+            val own = mutableListOf<Pair<ClassDef, Method>>()
+            val made = mutableSetOf<String>()
             classDefForEach { classDef ->
                 if (classDef.type.substringBeforeLast('/') != screen) return@classDefForEach
-                classDef.methods.filter { method -> method.implementation?.instructions?.any { it.isString(BOTTOM_ACTIONS_BAR) } == true }
-                    .forEach { bars += classDef to it }
+                own += barsIn(classDef)
+                classDef.methods.flatMap { it.implementation?.instructions ?: emptyList() }.forEach {
+                    if (it.opcode == Opcode.NEW_INSTANCE) made += ((it as ReferenceInstruction).reference as TypeReference).type
+                }
+            }
+            val bars = own.ifEmpty {
+                made.mapNotNull { classDefByOrNull(it) }.flatMap(::barsIn).filter { (_, method) ->
+                    method.barCase().any { (it as? ReferenceInstruction)?.reference.toString().contains("$screen/") }
+                }
             }
             val (barClass, barMethod) = bars.singleOrNull()
                 ?: throw PatchException("Expected one bottom bar in $screen, found ${bars.size}")
             mutableClassDefBy(barClass).methods.single { it.name == barMethod.name && it.parameterTypes == barMethod.parameterTypes }.apply {
                 // A case of a lambda R8 merged others into: invoke(row, composer, changed). The row
-                // and the composer stay in p1 and p2, which the method never overwrites.
+                // and the composer stay in p1 and p2, which neither the method's start nor the bar's
+                // case overwrites (another case may).
                 val registers = implementation!!.registerCount
                 val row = registers - 3
                 if (AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.joinToString("") != "Ljava/lang/Object;".repeat(3) ||
@@ -274,7 +306,9 @@ val arrowsPatch = bytecodePatch(
                 ) {
                     throw PatchException("Unexpected bottom bar method in $barClass")
                 }
-                if (instructions.any { instruction ->
+                val start = instructions.takeWhile { it.opcode != Opcode.PACKED_SWITCH && it.opcode != Opcode.SPARSE_SWITCH }
+                val case = barCase()
+                if ((start + case).any { instruction ->
                         instruction.opcode.setsRegister() && (instruction as OneRegisterInstruction).registerA.let {
                             it == row || it == row + 1 || (instruction.opcode.setsWideRegister() && it + 1 == row)
                         }
@@ -282,7 +316,7 @@ val arrowsPatch = bytecodePatch(
                 ) {
                     throw PatchException("The bottom bar in $barClass overwrites its row or composer")
                 }
-                if (instructions.none { it.methodReference?.let { call -> call.definingClass == button.definingClass && call.name == button.name } == true }) {
+                if (case.none { it.methodReference?.let { call -> call.definingClass == button.definingClass && call.name == button.name } == true }) {
                     throw PatchException("The bottom bar in $barClass has no buttons")
                 }
 

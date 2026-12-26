@@ -46,7 +46,7 @@ private const val GROUP = "Landroid/view/ViewGroup;"
 private const val HOLDER_INIT = "<init>(Landroid/view/View;)V"
 private const val CHECK_WITHIN = 6
 private const val VIEW_SET_WITHIN = 16
-private const val INFLATE_WITHIN = 8
+private const val INFLATE_WITHIN = 4
 private const val ITERATOR_NEXT = "Ljava/util/Iterator;->next()Ljava/lang/Object;"
 private const val STRING_LENGTH = "Ljava/lang/String;->length()I"
 private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
@@ -236,27 +236,15 @@ internal fun BytecodePatchContext.findFollowUpBarStub(): HookSite {
             (call.returnType == VIEW || call.returnType == VIEW_STUB) &&
             call.parameterTypes.map(CharSequence::toString) == listOf(VIEW, "I")
     }
-    // 459 inflates the stub directly: findViewById -> if-eqz -> check-cast ViewStub -> inflate.
-    fun inflatesDirectly(index: Int, stubRegister: Int): Boolean {
-        val cast = code[index]
-        if (cast.opcode != Opcode.CHECK_CAST || (cast as OneRegisterInstruction).registerA != stubRegister) return false
-        if ((cast as ReferenceInstruction).reference.toString() != VIEW_STUB) return false
-        val call = code.getOrNull(index + 1) ?: return false
-        return call.opcode == Opcode.INVOKE_VIRTUAL && call.arguments().singleOrNull() == stubRegister &&
-            call.methodRef()?.toString() == INFLATE
-    }
     fun inflateAt(find: Int): Int? {
         val result = code.getOrNull(find + 1)
         val test = code.getOrNull(find + 2)
         val searched = code[find].arguments()
         if (code[find].methodRef()?.toString() != FIND_VIEW || searched.size != 2) return null
         if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || test?.opcode != Opcode.IF_EQZ) return null
-        val testRegister = (test as OneRegisterInstruction).registerA
-        if (testRegister != (result as OneRegisterInstruction).registerA) return null
-        val inflate = (find + 3..minOf(code.lastIndex, find + 2 + INFLATE_WITHIN)).firstOrNull {
-            (inflates(it) && testRegister in code[it].arguments()) || inflatesDirectly(it, testRegister)
-        } ?: return null
-        if ((find + 3 until inflate).any { at -> searched.any { code[at].writesRegister(it) } }) {
+        if ((test as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
+        val inflate = (find + 3..minOf(code.lastIndex, find + 2 + INFLATE_WITHIN)).firstOrNull { inflates(it) } ?: return null
+        if (code[inflate].arguments() != searched || (find + 3 until inflate).any { at -> searched.any { code[at].writesRegister(it) } }) {
             return null
         }
         return inflate
@@ -303,19 +291,16 @@ internal fun BytecodePatchContext.findHomeButtonNames(): HookSite? {
     val where = "${classDef.type}->${method.name}"
     val code = method.code()
     val casts = code.indices.filter { index ->
-        if (index < 3) return@filter false
-        val test = code[index]
-        if (test.opcode != Opcode.IF_EQZ) return@filter false
-        val register = (test as OneRegisterInstruction).registerA
-        val length = code.getOrNull(index + 1) ?: return@filter false
-        if (length.methodRef()?.toString() != STRING_LENGTH || length.arguments() != listOf(register)) return@filter false
-        val move = code[index - 1]
-        if (move.opcode != Opcode.MOVE_RESULT_OBJECT || (move as OneRegisterInstruction).registerA != register) return@filter false
-        val source = code[index - 2].methodRef() ?: return@filter false
-        // 458 casts Iterator.next() to String; 459 hands the iterator to a String-returning helper.
-        (source.toString() == ITERATOR_NEXT && code[index - 3].opcode == Opcode.CHECK_CAST &&
-            (code[index - 3] as ReferenceInstruction).reference.toString() == STRING) ||
-            (source.returnType == STRING && source.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Iterator;"))
+        if (code[index].opcode != Opcode.CHECK_CAST || index < 2) return@filter false
+        val register = (code[index] as OneRegisterInstruction).registerA
+        val test = code.getOrNull(index + 1)
+        code[index - 2].methodRef()?.toString() == ITERATOR_NEXT &&
+            code[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (code[index - 1] as OneRegisterInstruction).registerA == register &&
+            (code[index] as ReferenceInstruction).reference.toString() == STRING &&
+            test?.opcode == Opcode.IF_EQZ && (test as OneRegisterInstruction).registerA == register &&
+            code.getOrNull(index + 2)?.methodRef()?.toString() == STRING_LENGTH &&
+            code[index + 2].arguments() == listOf(register)
     }
     val cast = casts.singleOrNull() ?: refuseMetaAi("$where takes ${casts.size} button names from a list, not one")
     val register = (code[cast] as OneRegisterInstruction).registerA

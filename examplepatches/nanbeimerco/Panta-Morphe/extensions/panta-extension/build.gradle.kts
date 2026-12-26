@@ -23,7 +23,30 @@ android {
     }
 }
 
+// Gboard's settings page, only to compile FitSettingsFragment against (see src/stubs).
+val androidJar = files(
+    provider {
+        project.extensions
+            .getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
+            .sdkComponents.bootClasspath.get()
+    },
+)
+val compileStubs = tasks.register<JavaCompile>("compileStubs") {
+    source = fileTree("src/stubs/java")
+    classpath = androidJar
+    destinationDirectory = layout.buildDirectory.dir("stubs/classes")
+    sourceCompatibility = "11"
+    targetCompatibility = "11"
+}
+val stubsJar = tasks.register<Jar>("stubsJar") {
+    from(compileStubs.flatMap { it.destinationDirectory })
+    include("com/google/**")
+    archiveFileName = "stubs.jar"
+    destinationDirectory = layout.buildDirectory.dir("stubs")
+}
+
 dependencies {
+    compileOnly(files(stubsJar))
     // Gboard's own copy is used: TypoStatusPreference is a Preference.
     compileOnly("androidx.preference:preference:1.2.1")
     testImplementation("junit:junit:4.13.2")

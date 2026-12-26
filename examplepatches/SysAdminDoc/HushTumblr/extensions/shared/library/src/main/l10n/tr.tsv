@@ -156,11 +156,13 @@ Disable analytics	Analizleri devre dışı bırak
 Firebase and Google Analytics collection is turned off	Firebase ve Google Analytics veri toplama kapalı
 Hide advertising ID	Reklam kimliğini gizle
 Sanitize sharing links	Paylaşılan bağlantıları temizle
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	Fotoğraf konumunu kaldır
 Remove ad tracking permissions	Reklam izleme izinlerini kaldır
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr artık Google'ın reklam kimliği iznini veya Android'in reklam hizmetlerini kullanamaz. Bu, yamalarken ayarlandı. Geri getirmek için bu yama olmadan yeniden yamala.
 Tumblr's access to the ad ID and Android's ad services is removed	Tumblr'ın reklam kimliğine ve Android reklam hizmetlerine erişimi kaldırıldı
 Spoof signature for Google sign-in	Google ile oturum açma için imzayı taklit et
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Android'e bunun orijinal Tumblr olduğunu söyler; böylece Google ile giriş microG-RE veya XSpoofSignatures modülüyle çalışabilir. Normal Google Play hizmetleri bunu yok sayar. Bu, yamalarken ayarlandı. Kaldırmak için bu yama olmadan yeniden yamala.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Android'e bunun orijinal Tumblr olduğunu söyler; böylece Google ile giriş Morphe MicroG veya XSpoofSignatures modülüyle çalışabilir. Normal Google Play hizmetleri bunu yok sayar. Bu, yamalarken ayarlandı. Kaldırmak için bu yama olmadan yeniden yamala.
 Tumblr's original signature is added to the app	Tumblr'ın orijinal imzası uygulamaya eklendi
 %1$s (%2$s to %3$s)	%1$s (%2$s yerine %3$s)
 Your choice is saved, but this build doesn't include the patch for it.	Seçimin kaydedildi ama bu sürüm onun yamasını içermiyor.
@@ -219,6 +221,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	Anlık uyarılar
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr ve içindeki reklam şirketleri, reklam takibi sınırlı olarak boş bir reklam kimliği görür. Reklam kimliğini Android ayarlarından silmişsin gibi olur.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	Paylaştığın veya kopyaladığın bağlantılar, Tumblr'ın eklediği paylaşım etiketini taşımaz. Yine aynı gönderiyi açarlar.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	Paylaştığın JPEG fotoğraflar, çekildikleri yer, kameranın seri numaraları ve üretici notları olmadan yüklenir. Döndürmeleri korunur, telefonundaki kopya da olduğu gibi kalır.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Tumblr hesabındaki e-postayı ve bir Tumblr parolasını kullan. Bu yamalı uygulama farklı bir anahtarla imzalandığı için Google ile giriş çalışmayabilir. Anlık bildirimler test edilmedi.
 # context: the Feed page and its Hide ads switch.
 Feed	Akış
@@ -254,6 +258,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	Hareketli avatarları duraklat
 Shows a still picture for blogs with a moving avatar.	Hareketli avatarı olan bloglar için sabit bir resim gösterir.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	İsimlerin yanındaki rozetleri gizle
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	Gönderilerde, yanıtlarda ve mesajlarda blog adlarından sonraki rozetleri kaldırır. Blogun kendi sayfası rozetlerini göstermeye devam eder.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Metin boyutu
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblr'ın metnini telefonunun yazı tipi boyutundan daha büyük ya da küçük yapar. Boyutu aşağıdan seç.
@@ -268,6 +275,24 @@ Fix hard-to-read text	Okunması zor metni düzelt
 Plain post text	Sade gönderi metni
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Gönderi metnini, yazarının seçtiği el yazısı, tırnaklı veya sohbet yazı tipleri ve renkler yerine uygulamanın yazı tipi ve rengiyle gösterir. Bağlantılar ve kod olduğu gibi kalır.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Y/N'yi doldur
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	Okurun kahraman olduğu hikâyelerdeki Y/N'yi aşağıda belirlediğin ad olarak gösterir. Yalnızca ekran değişir: kopyaladığın, yeniden blogladığın veya düzenlediğin metin Y/N'yi korur.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Y/N için adın
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	Ad
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	Gönderi metninde tek başına duran Y/N, y/n ve (Y/N) bu ad olarak görünür. Kapatmak için boş bırak.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	En fazla 40 karakterlik tek bir satır kullan.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	Ad belirlenmedi, bu yüzden Y/N olduğu gibi kalır. Belirlemek için dokun.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/N, %1$s olarak görünür
+# context: a toast after the name for Y/N is saved.
+Name saved	Ad kaydedildi
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Trend bir konunun altındaki ilgili etiketleri, Tumblr'ın yarıdan kestiği büyük metin boyutlarında sığdırır ve bir gönderinin altındaki sayıları tek satırda tutar, yer yoksa biraz küçültür, böylece son rakamlar ikinci satıra kaymaz. Ayrıca bir blogda arama yaparken yazdığın kutuya zemin ekler, böylece yazı açık renkli bir başlığın üzerinde de okunur. Ekranın üstündeki sekme satırı, adlar sığmadığında uzar.
 Dark search bar and Follow button	Koyu arama çubuğu ve Takip et düğmesi
@@ -372,6 +397,10 @@ Hide posts with these words	Bu kelimeleri içeren gönderileri gizle
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Gizlenen bir sözcük aşağıdaki seçili alanlardan biriyle eşleştiğinde gönderileri akışlarınızdan kaldırır.
 Hide filtered posts	Filtrelenen gönderileri gizle
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Tumblr'ın filtrelediğiniz etiketler ve sözcükler yüzünden örttüğü gönderileri akışlarınızdan kaldırır.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	Filtrelenen gönderilerde etiketleri göster
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	Tumblr'ın filtreleriniz yüzünden gönderinin üstüne koyduğu örtüde gönderinin etiketlerini, eşleşenler önce olmak üzere listeler. Filtrelenen gönderileri gizle kapalıyken çalışır.
+Tags on this post: %s	Bu gönderinin etiketleri: %s
 Words to hide	Gizlenecek kelimeler
 One word or phrase a line	Her satıra bir kelime ya da ifade
 Changes are saved only when you tap Save.	Değişiklikler yalnızca Kaydet düğmesine dokunduğunda kaydedilir.
@@ -396,6 +425,10 @@ Reorder the bottom bar	Alt çubuğu yeniden sırala
 Puts the bottom bar's tabs in the order set below.	Alt çubuktaki sekmeleri aşağıda seçilen sıraya koyar.
 Start on another tab	Başka bir sekmede başla
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Tumblr'ı simgesinden başlattığında aşağıda seçilen sekmede açar. Bağlantılar ve bildirimler yine kendi hedeflerini açar.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	Pano konumunu geri yükle
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Android veya durmaya zorlama Tumblr'ı kapattığında Takip Edilenler en üst yerine okuduğun gönderide açılır. Yalnızca o gönderinin kimliği telefonunda saklanır.
+Couldn't find your place, so Following starts at the top.	Kaldığın yer bulunamadı, bu yüzden Takip Edilenler en üstten başlıyor.
 Start tab	Başlangıç sekmesi
 Couldn't save the tab. Try again.	Sekme kaydedilemedi. Tekrar dene.
 Tab order	Sekme sırası
@@ -469,6 +502,18 @@ Nothing to clear yet.	Henüz temizlenecek bir şey yok.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	Bu telefonun görüldü olarak işaretlediği %1$s gönderiyi unutur.
 Seen posts cleared. Tap again to put them back.	Görülen gönderiler temizlendi. Geri getirmek için yeniden dokun.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	Zaten yeniden blogladığın gönderileri işaretle
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	Bu telefondan yeniden blogladığın bir gönderi ve onun her başka yeniden blogu, yeniden bloglama düğmesini vurgulu gösterir. TalkBack de onu daha önce yeniden bloglanmış olarak okur. Liste bu telefonda kalır, en fazla 5.000 gönderi.
+Hide posts you already reblogged	Zaten yeniden blogladığın gönderileri gizle
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	Zaten yeniden blogladığın gönderileri işaretle açıkken bu gönderiler panonun bir sonraki yüklemesinde çıkarılır. Kendi gönderilerin ve yeniden blogların kalır.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	Yeniden bloglanan gönderileri unut
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	Bu telefonun yeniden bloglandı olarak işaretlediği %1$s gönderiyi unutur.
+Reblogged posts forgotten. Tap again to put them back.	Yeniden bloglanan gönderiler unutuldu. Geri getirmek için yeniden dokun.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	daha önce yeniden bloglandı
 Hide liked posts	Beğenilen gönderileri gizle
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Zaten beğendiğin gönderileri panondan kaldırır. Beğenilerin ve Tumblr'ın geri kalanı onları göstermeye devam eder.
 Hide followed blogs in For you	Senin için sekmesinde takip edilen blogları gizle
@@ -597,6 +642,9 @@ Couldn't save the length. Try again.	Uzunluk kaydedilemedi. Yeniden dene.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Uzun metinleri aç
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Devamını oku veya Gönderiyi görüntüle yerine gönderilerin tamamını, blog açıklamalarının, Tumblr TV açıklamalarının ve yanıt önizlemelerinin tam metnini gösterir.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	Gönderi metnini seç
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	Seçmek için gönderideki bir kelimeye uzun basın, ardından tutamaçları sürükleyip metni kopyalayın, paylaşın veya çevirin.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Video bağlantısını paylaş
 Copy video link	Video bağlantısını kopyala
@@ -612,6 +660,12 @@ Download all photos	Tüm fotoğrafları indir
 Quick tags	Hızlı etiketler
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Bir gönderiyi etiketlediğin ekrana kendi etiket setlerinden oluşan bir sıra ekler. Tek dokunuş setin tamamını koyar.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	Soranı etiketle
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	Bir soruyu yanıtlarken Hızlı etiketler sırası soranın blog adını da etiket olarak sunar. Anonim sorularda bir şey sunulmaz.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	Soranı etiketle: %1$s
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	Etiket setlerin
 # context: that row's summary with nothing in it.
@@ -662,6 +716,18 @@ your folder	senin klasörün
 This phone has no folder picker, so files keep going to Downloads.	Bu telefonda klasör seçici yok, bu yüzden dosyalar İndirilenler klasörüne gitmeye devam ediyor.
 Couldn't open the folder picker. Try again.	Klasör seçici açılamadı. Tekrar dene.
 Couldn't use that folder. Try another one.	Bu klasör kullanılamadı. Başka birini dene.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	Ayarları otomatik dışa aktar
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	Ayarlarının bir kopyasını seçtiğin klasörde tutar ve her değişiklikten sonra günceller, böylece uygulamayı kaldırsan da kaybolmazlar. Klasör seçmek için dokun.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	Ayarların her değişiklikten sonra %2$s adıyla %1$s klasörüne kopyalanır. Değiştirmek için dokun.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	Tumblr artık %1$s klasörüne yazamıyor, bu yüzden ayarların kopyalanmıyor. Yeniden klasör seçmek için dokun.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	Son kopya %1$s klasörüne kaydedilemedi. Klasörün hâlâ orada olup olmadığına bak ya da başka bir klasör seçmek için dokun.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	Bu telefonda klasör seçici yok, bu yüzden ayarlarını kopyalayacak bir klasör seçilemiyor.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	%1$d fotoğrafın tümünü indir
 # context: %1$s is a folder's name.
@@ -690,6 +756,8 @@ tabs across the top	üstteki sekmeler
 opening a cut post in place	kısaltılmış gönderileri yerinde açma
 LiveRamp at launch	açılışta LiveRamp
 Crashlytics at launch	açılışta Crashlytics
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	Tumblr'ın kendi olay günlüğü
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	Bir gönderide dene
 Nothing you type here is saved.	Buraya yazdıkların kaydedilmez.
@@ -775,6 +843,13 @@ Don't count photos	Fotoğrafları sayma
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Uzun gönderiler kısaltılırken fotoğraflar uzunluğa sayılmaz, yani bir gönderi yalnızca metni yüzünden kesilir.
 Open replies without the keyboard	Yanıtları klavye olmadan aç
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Bir gönderinin yanıtlarını klavyeyi açmadan gösterir. Yazmak istediğinde yanıt kutusuna dokun.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	Yorum sıralamasını hatırla
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	Her gönderinin yanıtlarını her seferinde “Önce en iyiler” yerine en son seçtiğin sıralamayla açar.
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	Tam yeniden blogu aç
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	Bir gönderinin başlığında yeniden bloglandığı bloga dokunmak, blogun en yeni gönderileri yerine o yeniden blogu açar.
 Hide the For you tab	Senin için sekmesini gizle
 Takes For you out of the tabs at the top of your dashboard.	Senin için sekmesini panonun üstündeki sekmelerden kaldırır.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

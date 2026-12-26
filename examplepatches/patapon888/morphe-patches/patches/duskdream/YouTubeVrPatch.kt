@@ -1,17 +1,17 @@
 package duskdream
 
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 
 private const val PACKAGE_INFO = "Landroid/content/pm/PackageInfo;"
 private const val SIGNATURES = "[Landroid/content/pm/Signature;"
 
 /** The dome's shader uses a float suffix that strict GLSL ES 1.00 compilers reject, so it isn't drawn. */
-private val youTubeVrShaderPatch = resourcePatch {
+private val youTubeVrShaderPatch = patch {
     execute {
-        val shader = get("assets/shaders/geodome.fplshader")
+        val shader = resourceFile("assets/shaders/geodome.fplshader")
         val text = String(shader.readBytes(), Charsets.ISO_8859_1)
         if ("= 0.25f;" !in text) throw PatchException("geodome shader not as expected. Unsupported app version?")
         // Same length: the shader is stored in a flatbuffer.
@@ -20,7 +20,7 @@ private val youTubeVrShaderPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val youTubeVrPatch = bytecodePatch(
+val youTubeVrPatch = patch(
     name = "DuskDream (YouTube VR)",
     description = "Runs YouTube VR edge to edge with its background, signed in through MicroG RE."
 ) {

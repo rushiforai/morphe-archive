@@ -4,10 +4,7 @@ Package `dev.vodik7.atvtools`, supported target `2.0.0` build `66` (versionCode 
 minSdk 26, all four ABIs).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/atvtools/`](../../patches/src/main/kotlin/dev/hyzor/patches/atvtools/).
 
-| Patch | Default | What it does |
-|---|---|---|
-| Unlock Premium | on | Seeds the billing helper's purchases `StateFlow` with a synthetic Play Billing purchase, finishes the `PremiumActivity` upsell before it renders, disables the two native anti-tamper checks in `liba.so`, and spoofs the stock signing cert in the `X-Android-Cert` request header. |
-| Disable tracking | on | Pins the Firebase/Google Analytics flags off, removes the advertising-ID and install-attribution permissions, disables the Analytics/Sessions/DataTransport upload components and the AdMob init provider, no-ops Google UMP consent and the AdMob/Crashlytics entry points, hides the app-open and native ad slots, and leaves the local-network and device tools untouched. |
+Both patches are on by default.
 
 ## How the app decides you are premium
 
@@ -45,10 +42,8 @@ The `Unlock Premium` patch creates `H4.j("{}", "morphe")` and puts it in a singl
 
 ## Tracking, ads and permissions in 2.0.0 build 66
 
-Build 66 bundles no third-party analytics SDKs other than Google's Firebase/AdMob stack (no
-AppsFlyer, Adjust, Amplitude, Sentry, Datadog, Firebase Messaging, or ironSource classes were
-found in the decompiled tree). The HTTP calls to GitHub's debloat lists and to the TV server on
-port 15020 are user-facing functionality.
+Build 66 bundles no analytics SDKs other than Google's Firebase/AdMob stack. The HTTP calls to
+GitHub's debloat lists and to the TV server on port 15020 are user-facing features and stay.
 
 - **Firebase Analytics / Crashlytics / Sessions / Installations / DataTransport** — all are
   auto-initialised by `FirebaseInitProvider` and `ComponentDiscoveryService`; the stock manifest
@@ -74,9 +69,8 @@ port 15020 are user-facing functionality.
   `AdActivity`, `AdService`, `OutOfContextTestingActivity`, `NotificationHandlerActivity`, and
   the `com.google.android.gms.ads.APPLICATION_ID` meta-data.
 
-The app's premium predicate already skips the consent flow when a purchase exists, which is why
-`Unlock Premium` alone made the stock flow look consent-free; with `Disable tracking` the
-Firebase/AdMob surfaces are disabled independently of entitlement.
+The premium predicate already skips the consent flow when a purchase exists, so `Unlock Premium`
+alone looks consent-free; `Disable tracking` works independently of entitlement.
 
 ## What the patch changes
 
@@ -136,35 +130,22 @@ Applies to 2.0.0 build 66 on a clean install (verified 2026-12-24, Pixel 9 emula
    straight to the main screen instead of drawing the purchase sheet. Tapping **Premium** on the
    stock build shows the "atvTools Pro — Unlock every feature" screen.
 
-With `Disable tracking` enabled, no Google UMP consent dialog appears at any point and the
-Settings ad-privacy row triggers no request or dialog. The **What's New** sheet, **Close**,
-main-screen chips and three-dot menu are unchanged.
-
-Nothing in this flow needs a connected Android TV device or an account.
+The Settings ad-privacy row triggers no request or dialog. Nothing in this flow needs a connected
+Android TV device or an account.
 
 ## Port notes
 
-This is a port of the atvTools patches in
+`Unlock Premium` is a port of the atvTools patches in
 [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
 (`app.morphe.patches.atvtools.misc`, GPL-3.0-only), which supports 1.3.2 (build 49) and 2.0.0
-(build 53). The Java-side fingerprints resolved unchanged for build 66; the class names are
-R8-renamed again (`N8.e` and `H4.j` here), which is why they anchor on constructor
-shape/strings and the `toString()` literal. The native patterns were re-resolved against build
-66's `liba.so` for all three supported ABIs; the old build 53 bytes do not match. The
-repository adds the shared signature/native-check helpers from the same upstream bundle
-(`SpoofCertificateHeaderPatch`, `NativeCheck`) in local packages.
+(build 53). The Java fingerprints resolved unchanged for build 66: they anchor on constructor shape,
+strings and the `toString()` literal, not on the R8 names. The native patterns had to be re-resolved
+for all three ABIs. Upstream declares `ApkFileType.XAPK_REQUIRED`; build 66 is a plain universal APK,
+so `Constants` declares `ApkFileType.APK`.
 
-Upstream declares `ApkFileType.XAPK_REQUIRED`; the tested build 66 artifact is a plain universal
-APK, so `Constants` declares `ApkFileType.APK`. All four ABIs are in the APK; only
-arm32/arm64/x86_64 have targets. The project keeps one supported version per app, so only build
-66 is listed in `targetsByVersionCode`.
-
-`Disable tracking` is new work for this bundle, modeled on the repository's other "Disable
-tracking" patches (manifest flags, permission removal, component disables, no-op entry points).
-In build 66 the R8-renamed app classes are `LI8/j;` (MobileAds init), `LI8/l;` (Crashlytics
-reporter) and `S8/k` (native-ad slot); the fingerprints for those anchor on string literals or
-the exact argument shape, while `Y0.c` is the consent SDK's internal entry with its obfuscated
-parameter types deliberately unpinned. The tracking hooks match exactly once under `--validate`.
+`Disable tracking` is new work for this bundle. Its fingerprints anchor on string literals or the
+exact argument shape, except `Y0.c`, the consent SDK's internal entry, whose obfuscated parameter
+types are deliberately unpinned.
 
 ## Known issues and limits
 
@@ -178,74 +159,35 @@ parameter types deliberately unpinned. The tracking hooks match exactly once und
 - **`X-Android-Cert`:** the patch only rewrites header writes matched by the `X-Android-Cert`
   literal plus an `addRequestProperty`/`setRequestProperty` call. A future SDK or app change
   that computes the header another way needs a new fingerprint.
-- **`PremiumActivity`:** it always finishes immediately, so there is no in-app purchase or
-  restore UI; the fake purchase makes the restore path report success (`restore_success`).
+- **`PremiumActivity`** always finishes immediately, so there is no purchase or restore UI; the
+  restore path reports success because of the fake purchase.
 - **Tracking-only build and the native check:** `Disable tracking` alone changes the APK
   signature without disabling `liba.so`'s integrity check, so a re-signed tracking-only build
   is killed by the app's native anti-tamper check (SIGABRT) on launch. Keep `Unlock Premium`
   (which carries `DisableSignatureCheckPatch`) in the applied set; the default patch set
   includes both.
-- **Firebase SDKs still initialise idle:** `FirebaseInitProvider` stays enabled (as on nzb360,
-  removing it risks `FirebaseApp` lookups throwing), so Crashlytics/Sessions/Analytics log
-  their initialisation lines; the collection gates are off via the manifest (`App measurement
-  deactivated via the manifest`, `Sessions SDK disabled through data collection`, Crashlytics
-  `automatic data collection DISABLED by firebase_crashlytics_collection_enabled manifest
-  flag`). The consent state stays `Loading` and the ad surfaces are hidden, so no AdMob
-  initialisation or ad request runs. `AdService`/`AdActivity` and the ads meta-data remain
+- **Firebase SDKs still initialise idle:** `FirebaseInitProvider` stays enabled, because removing it
+  risks `FirebaseApp` lookups throwing. Crashlytics/Sessions/Analytics log their initialisation lines,
+  but the manifest flags keep collection off. `AdService`/`AdActivity` and the ads meta-data remain
   dormant in the manifest.
-- **Consent state / ad-privacy row:** with `Y0.c` a no-op there is no consent form and no
-  network request; the Settings ad-privacy action is therefore inert.
-- **Local HTTP calls:** the GitHub debloat-list fetches and port 15020 TV-server requests are
-  the app's own features and are left untouched.
-- **Static-only tracking coverage:** the tracking-only APK could not be launched on the
-  emulator because of the native signature check above; its bytecode and manifest were verified
-  statically, and runtime behaviour was verified with the default set (`Unlock Premium` +
-  `Disable tracking`).
 
 ## Verification
 
-Build: `patches-1.24.1.mpp` (2026-12-24), Morphe Desktop CLI 2.8.0, applied with `--validate`
-(default set: `Unlock Premium` + `Disable tracking`) to the stock 2.0.0 build 66 APK
-(`atvTools_v2.0.0_66.apk`, 47 MB): both applied cleanly, 9 of 24,800 classes made mutable,
-signed with the project key (`07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`).
-The tracking-only application (`--exclusive -e "Disable tracking"`) also applied cleanly with
-5 of 24,800 classes mutable, but is not device-runnable without the native anti-tamper patch
-(see Known issues); its APK/manifest were checked statically in
-`.tmp/atvTools/2.0.0_66/harness/`.
+`patches-1.24.1.mpp` (2026-12-24), Morphe Desktop CLI 2.8.0. The default set applied with
+`--validate`, 9 of 24,800 classes mutable. Static readback confirmed every hook in the table above,
+the patched native bytes for the three ABIs, and a byte-identical `lib/x86/liba.so`.
 
-- `python3 tools/verify_fingerprints.py` resolves all eight method anchors (three premium, five
-  tracking) and eight string anchors on the stock APK.
-- Patched APK readback (`out/atvtools-2.0.0-patched.apk` and the tracking-only APK):
-  `LN8/e;<init>` starts with the synthetic `H4/j("{}", "morphe")` singleton `MutableStateFlow`
-  stored into `f9169c`; `PremiumActivity.onCreate` is `super.onCreate; finish; return-void`;
-  the Firebase Installations header write is preceded by
-  `const-string "0C60FB639390B7F5CFABE85F9873CE943DB7948D"`. The five tracking classes start
-  with `return-void` (or `sget-object Kotlin/Unit.INSTANCE; return-object` for
-  `LI8/j;.invokeSuspend`), and the patched manifest has the 14 Firebase/GA keys set off, the
-  five ad/install-referrer permissions removed, and the seven upload/AdMob components marked
-  `enabled=false`.
-- Patched `liba.so` checks: all six patterns (three ABIs × certificate/runtime) are absent and
-  their replacements present; `lib/x86/liba.so` is byte-identical to stock.
-- Device: Pixel 9 emulator (`sdk_gphone64_x86_64`, Android 16 / API 36, google_apis_playstore
-  image), in-place update to the combined patched APK (2026-12-24, x86_64 ABI):
-  - cold start lands on `MainActivity` with no fatal exception; `dumpsys package
-    dev.vodik7.atvtools` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission;
-  - `logcat` shows `FA: App measurement deactivated via the manifest`,
-    `Analytics storage consent denied; will not get app instance id`,
-    `FirebaseSessions: Sessions SDK disabled through data collection. Events will not be sent.`,
-    and (with `log.tag.FirebaseCrashlytics VERBOSE`) `Crashlytics automatic data collection
-    DISABLED by firebase_crashlytics_collection_enabled manifest flag`; there are no
-    `UserMessagingPlatform`, `MobileAds`, `AdService` or `com.google.android.gms.ads` request
-    lines and no consent dialog;
-  - Settings opens and scrolls; the three-dot **Premium** entry still finishes `PremiumActivity`
-    and returns to `MainActivity` (screenshots in `.tmp/atvTools/2.0.0_66/screenshots/`,
-    including `03-combined-main.png`);
-  - the process stays alive with the patched x86_64 `liba.so`; no certificate/runtime kill or
-    Java `FATAL EXCEPTION` in `logcat`.
-- Not exercised: a connected Android TV/Fire TV device and opening a Pro tool (*Apps control*,
-  *Screen mirror*, *Permissions*, …) end-to-end, the restore toast, opening the Settings
-  ad-privacy action (it is a no-op by design), a fresh-install first-run with the tracking
-  patch (the combined build was installed over the previously patched build), the tracking-only
-  runtime (blocked by the native anti-tamper check), and the arm32/arm64 native paths on real
-  hardware (those two ABI patches are verified statically from the rebuilt APK's `liba.so`
-  bytes).
+On a Pixel 9 emulator (Android 16, x86_64, Play Store image), installed over an earlier patched build:
+
+- Cold start without a fatal exception or native kill; Settings opens; **Premium** returns to
+  `MainActivity`.
+- `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission.
+- `logcat` shows `FA: App measurement deactivated via the manifest`,
+  `Sessions SDK disabled through data collection` and `Crashlytics automatic data collection DISABLED
+  by firebase_crashlytics_collection_enabled manifest flag`, and no consent, `MobileAds` or ad request
+  lines.
+
+Not exercised: a connected Android TV/Fire TV device, opening a Pro tool (*Apps control*, *Screen
+mirror*, *Permissions*, …) end to end, the restore toast, a clean-install first run with the tracking
+patch, the tracking-only build at runtime (blocked by the native check), and the arm32/arm64 native
+paths on real hardware.

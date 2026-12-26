@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/hfbauman/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+### ✨ New Features
+
+* **waze:** Add Auto vehicle type from AARE patch ([85feba3](https://github.com/hfbauman/morphe-patches/commit/85feba36e758c0c78c1e84f5eecc71979a667dfa))
+
+## [1.2.0-dev.1](https://github.com/hfbauman/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **waze:** Add Auto vehicle type from AARE patch ([85feba3](https://github.com/hfbauman/morphe-patches/commit/85feba36e758c0c78c1e84f5eecc71979a667dfa))
+
 ## [1.1.0](https://github.com/hfbauman/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-24)
 
 ### ✨ New Features

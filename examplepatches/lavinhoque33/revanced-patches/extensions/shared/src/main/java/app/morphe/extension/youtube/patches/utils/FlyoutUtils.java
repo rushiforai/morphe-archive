@@ -445,6 +445,9 @@ public final class FlyoutUtils {
             final boolean hasCustomItems = customItemTextRefs.stream()
                     .anyMatch(ref -> isInMenu(ref.get(), menuContainer));
             View lastChild = menuContainer.getChildAt(menuContainer.getChildCount() - 1);
+            if (lastChild instanceof InjectedItemsScrollView injectedItems && injectedItems.appList != null) {
+                lastChild = injectedItems.appList;
+            }
             if (!(lastChild instanceof ViewGroup itemList)) {
                 return;
             }
@@ -543,8 +546,10 @@ public final class FlyoutUtils {
      */
     private static int getDragHandleHeight(ViewGroup menuContainer) {
         for (int i = 0, count = menuContainer.getChildCount(); i < count; i++) {
-            if (menuContainer.getChildAt(i) instanceof ImageView handle) {
-                return handle.getHeight();
+            // The handle is an ImageView, or a plain View on older app versions.
+            View child = menuContainer.getChildAt(i);
+            if (child instanceof ImageView || child.getClass() == View.class) {
+                return child.getHeight();
             }
         }
 
@@ -588,7 +593,10 @@ public final class FlyoutUtils {
             View view = customItemTextRefs.get(customItemTextRefs.size() - 1).get();
             FlyoutMenuInfo menuInfo = getFlyoutMenuInfo(flyoutPanel, index);
             if (menuInfo != null) {
-                LinearLayout container = menuInfo.menuContainer();
+                InjectedItemsScrollView injectedItems = InjectedItemsScrollView.find(menuInfo.menuContainer());
+                LinearLayout container = injectedItems == null
+                        ? menuInfo.menuContainer()
+                        : injectedItems.itemsContainer;
                 while (view != null && view.getParent() instanceof ViewGroup parent && parent != container) {
                     view = parent;
                 }
@@ -615,7 +623,8 @@ public final class FlyoutUtils {
 
     /**
      * Records native save items before hidden or empty entries are skipped.
-     * Rows in this fork are direct children of the menu container rather than an InjectedItemsScrollView.
+     * The injected rows of a popup menu are direct children of the menu container,
+     * and the ones of a bottom sheet are inside an {@link InjectedItemsScrollView}.
      */
     public static void setCurrentButtonInfo(@Nullable Enum<?> buttonEnum) {
         // Before the checks below, as a save item hidden by a Morphe setting must not be replaced by the injected one.
@@ -630,13 +639,18 @@ public final class FlyoutUtils {
                 injectedSaveContainerRef = new WeakReference<>(null);
                 if (view != null && container != null && view.getParent() == container) {
                     customItemTextRefs.removeIf(ref -> ref.get() == null || view.findViewById(ITEM_TEXT_ID) == ref.get());
-                    int index = container.indexOfChild(view);
-                    container.removeView(view);
-                    if (customItemTextRefs.isEmpty()) {
-                        // The divider is right after the injected items.
-                        View divider = container.getChildAt(index);
-                        if (divider instanceof ViewGroup group && group.getChildCount() == 0) {
-                            container.removeView(divider);
+                    InjectedItemsScrollView injectedItems = InjectedItemsScrollView.of(view);
+                    if (injectedItems != null) {
+                        injectedItems.removeItem(view);
+                    } else {
+                        int index = container.indexOfChild(view);
+                        container.removeView(view);
+                        if (customItemTextRefs.isEmpty()) {
+                            // The divider is right after the injected items.
+                            View divider = container.getChildAt(index);
+                            if (divider instanceof ViewGroup group && group.getChildCount() == 0) {
+                                container.removeView(divider);
+                            }
                         }
                     }
                     if (flyoutPopupWindow != null && flyoutPopupWindow.isShowing()) {
@@ -671,6 +685,11 @@ public final class FlyoutUtils {
                 return -1;
             }
 
+            if (!menuInfo.isPopupWindow()) {
+                return addBottomSheetItem(context, menuInfo.menuContainer(), menuInfo.adjustedIndex() - index,
+                        icon, text, clickListener, longClickListener, index, isDivider);
+            }
+
             View view = isDivider
                     ? createFlyoutDivider(context)
                     : addFlyoutButton(context, menuInfo.menuContainer(), icon, text, clickListener);
@@ -702,6 +721,48 @@ public final class FlyoutUtils {
         }
 
         return -1;
+    }
+
+    /**
+     * Adds an item, or the divider after the items, to the injected items of a bottom sheet menu.
+     * They scroll together with the items of the app, so all of them can be reached when the menu
+     * is taller than the window, such as in landscape.
+     *
+     * @param listIndex Index of the app list in the menu container, where the injected items go.
+     * @return The index of the next item, or -1 if nothing was added.
+     */
+    private static int addBottomSheetItem(
+            Context context,
+            LinearLayout menuContainer,
+            int listIndex,
+            @Nullable Drawable icon,
+            @Nullable String text,
+            @Nullable View.OnClickListener clickListener,
+            @Nullable View.OnLongClickListener longClickListener,
+            int index,
+            boolean isDivider
+    ) {
+        InjectedItemsScrollView injectedItems = InjectedItemsScrollView.find(menuContainer);
+        if (isDivider) {
+            if (injectedItems == null) {
+                return -1;
+            }
+            injectedItems.addDivider(createFlyoutDivider(context));
+            return index + 1;
+        }
+
+        if (injectedItems == null) {
+            // The injected items end up under the drag handle, so they have to clear it.
+            injectedItems = InjectedItemsScrollView.addToMenu(
+                    context, menuContainer, listIndex, getDragHandleHeight(menuContainer));
+        }
+        LinearLayout items = injectedItems.itemsContainer;
+        View view = addFlyoutButton(context, items, icon, text, clickListener);
+        if (longClickListener != null) {
+            view.setOnLongClickListener(longClickListener);
+        }
+        items.addView(view, Math.min(index, items.getChildCount()));
+        return index + 1;
     }
 
     /**
@@ -835,8 +896,14 @@ public final class FlyoutUtils {
                             if (menuRoot instanceof ViewGroup group
                                     && group.getChildAt(0) instanceof LinearLayout linearLayout) {
                                 menuContainer = linearLayout;
-                                // Skip an index to inject the button after the bottom sheet handle.
-                                adjustedIndex += 1;
+                                // Skip an index to inject the button after the bottom sheet handle,
+                                // unless the handle is after the list, as in the menu of the additional
+                                // player settings. The handle is drawn over the top of the menu either way.
+                                final int childCount = linearLayout.getChildCount();
+                                if (childCount < 2 || !(linearLayout.getChildAt(0) instanceof ViewGroup)
+                                        || linearLayout.getChildAt(childCount - 1) instanceof ViewGroup) {
+                                    adjustedIndex += 1;
+                                }
                             }
                         }
                     }

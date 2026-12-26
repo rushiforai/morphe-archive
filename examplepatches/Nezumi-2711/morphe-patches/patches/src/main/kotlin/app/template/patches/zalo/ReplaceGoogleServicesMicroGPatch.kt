@@ -6,7 +6,6 @@ package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.instanceOf
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
@@ -19,12 +18,10 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.classDefBy
-import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -32,9 +29,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -94,55 +89,6 @@ private object DriveTokenGetter : Fingerprint(
     filters = listOf(string("appBackupGdriveToken")),
 )
 
-// Play services client maps loader (MapsInitializer internals): returns the context whose class loader and
-// resources host the maps module, cached in a static field. Real GMS rejects the re-signed app's Maps API key.
-private const val MAPS_LOAD_FAILED = "Unable to load maps module, maps container context is null"
-
-private object MapsContainerContext : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "Landroid/content/Context;",
-    parameters = listOf("Landroid/content/Context;", "L"),
-    filters = listOf(
-        string("com.google.android.gms.maps_legacy_dynamite"),
-        string("com.google.android.gms.maps_core_dynamite"),
-        string("com.google.android.gms.maps_dynamite"),
-        string(MAPS_LOAD_FAILED),
-    ),
-)
-
-// GoogleMap wrapper, anchored by addMarker; its constructor receives the IGoogleMapDelegate for every map.
-private object GoogleMapAddMarker : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "L",
-    parameters = listOf("Lcom/google/android/gms/maps/model/MarkerOptions;"),
-    filters = listOf(
-        instanceOf("Lcom/google/android/gms/maps/model/AdvancedMarkerOptions;"),
-        string("MarkerOptions must not be null."),
-        string("com.google.android.gms.maps.model.internal.IMarkerDelegate"),
-    ),
-)
-
-private object GoogleMapConstructor : Fingerprint(
-    classFingerprint = GoogleMapAddMarker,
-    name = "<init>",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    returnType = "V",
-    parameters = listOf("L"),
-    filters = listOf(opcode(Opcode.IPUT_OBJECT)),
-)
-
-// GoogleMap.getMyLocation (IGoogleMapDelegate code 23).
-private object GoogleMapGetMyLocation : Fingerprint(
-    classFingerprint = GoogleMapAddMarker,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Landroid/location/Location;",
-    parameters = listOf(),
-    filters = listOf(
-        literal(0x17),
-        fieldAccess(definingClass = "Landroid/location/Location;", name = "CREATOR"),
-    ),
-)
-
 private const val TYPES_LATEST = 9
 private const val SYNC_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleAccountBaseView;"
 private const val MANAGE_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/ManageGoogleAccountView;"
@@ -160,13 +106,23 @@ private fun replaceBody(method: MutableMethod, minRegisters: Int, body: String) 
     method.addInstructionsWithLabels(0, body)
 }
 
+/** Replaces the const-string at [index] with the result of the extension's `MicroG.[getter]()`. */
+private fun replaceString(method: MutableMethod, index: Int, register: Int, getter: String) {
+    method.replaceInstruction(index, "invoke-static {}, $MICROG->$getter()Ljava/lang/String;")
+    method.addInstructions(index + 1, "move-result-object v$register")
+}
+
+// Both methods take the e-mail Zalo asks for (or null); the picker preselects it.
 private fun replaceAccountPicker(method: MutableMethod, contextOwner: String) = replaceBody(method, 10, """
     const/4 v0, 0x1
     new-array v3, v0, [Ljava/lang/String;
     const/4 v1, 0x0
     const/4 v2, 0x0
-    const-string v4, "app.revanced"
+    invoke-static {}, $MICROG->accountType()Ljava/lang/String;
+    move-result-object v4
     aput-object v4, v3, v1
+    invoke-static {p1}, $MICROG_SUPPORT->requestedAccount(Ljava/lang/String;)Landroid/accounts/Account;
+    move-result-object v1
     const/4 v4, 0x0
     const/4 v5, 0x0
     const/4 v6, 0x0
@@ -191,15 +147,7 @@ private val driveMicroGManifest = patch{
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document.getElementsByTagName("application").item(0) as Element
-            val queries = document.manifestQueries()
-            if ((0 until queries.childNodes.length).none {
-                    val node = queries.childNodes.item(it) as? Element
-                    node?.tagName == "package" && node.getAttribute("android:name") == "app.revanced.android.gms"
-                }) {
-                queries.appendChild(document.createElement("package").apply {
-                    setAttribute("android:name", "app.revanced.android.gms")
-                })
-            }
+            // microG 8 still reads the metadata names of microG 7.
             val metadata = mapOf(
                 "app.revanced.android.gms.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
                 "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT,
@@ -260,7 +208,7 @@ private fun Method.invokes(predicate: (MethodReference) -> Boolean) =
 @Suppress("unused")
 val replaceGoogleServicesMicroGPatch = patch(
     name = "Replace Google services via microG",
-    description = "Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
+    description = "Uses microG for Google Drive photo backup. Requires microG 7 or newer.",
     default = true,
 ) {
     compatibleWith(driveCompatibility)
@@ -270,6 +218,8 @@ val replaceGoogleServicesMicroGPatch = patch(
 
     execute {
         registerApplied(PatchId.REPLACE_GOOGLE_SERVICES_VIA_MICROG)
+        // Google Maps through microG is part of the core, so this patch alone has it too.
+        installNezumiCore()
         check(BackupConfiguration.matchAll(1..1).size == 1)
         check(BackupEligibility.matchAll(1..1).size == 1)
         enableDriveMediaBackup(BackupConfiguration.method)
@@ -290,7 +240,7 @@ val replaceGoogleServicesMicroGPatch = patch(
             SYNC_VIEW, MANAGE_VIEW, "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleAccountMediaRestoreView;",
             CHOOSE_ACCOUNT_SHEET, ZCLOUD_LOGIN_SHEET,
         )
-        val owners = scopedAccounts + authOwners + "Lcom/zing/zalo/ui/ZaloLauncherActivity;"
+        val owners = scopedAccounts + authOwners
         // Account picker methods, found by shape: the Sync view's (String)V that calls
         // AccountManager.addAccount, and the Manage view's try-free (String)V that looks up accounts and delegates to it.
         fun isStringConsumer(m: Method) = m.parameterTypes == listOf("Ljava/lang/String;") && m.returnType == "V"
@@ -301,7 +251,7 @@ val replaceGoogleServicesMicroGPatch = patch(
             isStringConsumer(m) && m.invokes { it.name == syncPicker && it.parameterTypes == listOf("Ljava/lang/String;") } &&
                 m.invokes { it.name == "getAccountsByType" } && m.implementation!!.tryBlocks.isEmpty()
         }.name
-        val counts = mutableMapOf("binding" to 0, "type" to 0, "picker" to 0, "refresh" to 0, "result" to 0, "launch" to 0)
+        val counts = mutableMapOf("binding" to 0, "type" to 0, "picker" to 0, "refresh" to 0, "result" to 0)
         val modified = LinkedHashSet<MutableMethod>()
         classDefForEach { classDef ->
             if (classDef.type !in owners) return@classDefForEach
@@ -318,7 +268,8 @@ val replaceGoogleServicesMicroGPatch = patch(
                     modified += method
                     return@forEach
                 }
-                original.implementation!!.instructions.forEachIndexed { index, instruction ->
+                // Last to first: a replaced string becomes two instructions, which shifts the ones after it.
+                original.implementation!!.instructions.toList().withIndex().reversed().forEach { (index, instruction) ->
                     val reference = (instruction as? ReferenceInstruction)?.reference
                     val literal = (reference as? StringReference)?.string
                     val register = (instruction as? OneRegisterInstruction)?.registerA
@@ -327,11 +278,11 @@ val replaceGoogleServicesMicroGPatch = patch(
                         counts["result"] = counts.getValue("result") + 1
                         modified += method
                     } else if (literal == "com.google.android.gms" && classDef.type in authOwners) {
-                        method.replaceInstruction(index, "const-string v$register, \"app.revanced.android.gms\"")
+                        replaceString(method, index, register!!, "packageName")
                         counts["binding"] = counts.getValue("binding") + 1
                         modified += method
                     } else if (literal == "com.google" && classDef.type in scopedAccounts + authOwners) {
-                        method.replaceInstruction(index, "const-string v$register, \"app.revanced\"")
+                        replaceString(method, index, register!!, "accountType")
                         counts["type"] = counts.getValue("type") + 1
                         modified += method
                     }
@@ -345,117 +296,17 @@ val replaceGoogleServicesMicroGPatch = patch(
                         modified += method
                     }
                 }
-                if (classDef.type == "Lcom/zing/zalo/ui/ZaloLauncherActivity;" && original.name == "onCreate" &&
-                    original.parameterTypes == listOf("Landroid/os/Bundle;")) {
-                    check(method.implementation!!.registerCount > 2)
-                    method.addInstructions(0, "move-object/from16 v0, p0\ninvoke-static {v0}, $MICROG_SUPPORT->checkGmsCore(Landroid/app/Activity;)Z\nmove-result v0")
-                    counts["launch"] = counts.getValue("launch") + 1
-                    modified += method
-                }
             }
         }
-        check(counts == mapOf("binding" to 1, "type" to TYPES_LATEST, "picker" to 2, "refresh" to 1, "result" to 1, "launch" to 1)) {
+        check(counts == mapOf("binding" to 1, "type" to TYPES_LATEST, "picker" to 2, "refresh" to 1, "result" to 1)) {
             "Unexpected Zalo Drive microG targets: $counts"
         }
         wrapDriveTokenRefresh(DriveTokenGetter.also { check(it.matchAll(1..1).size == 1) }.method,
             DriveTokenRefresher.classDef.type, DriveTokenRefresher.method.name)
         wrapDriveGetToken(DriveTokenRefresher.method, GoogleAuthTokenService.originalClassDef)
-        check(MapsContainerContext.matchAll(1..1).size == 1)
-        redirectMapsToMicroG(MapsContainerContext.method)
-        check(GoogleMapAddMarker.matchAll(1..1).size == 1)
-        check(GoogleMapConstructor.matchAll(1..1).size == 1)
-        installMapLocationSource(GoogleMapConstructor.method)
-        check(GoogleMapGetMyLocation.matchAll(1..1).size == 1)
-        returnNullMyLocationOnFailure(GoogleMapGetMyLocation.method)
-        registerTouched(PatchId.REPLACE_GOOGLE_SERVICES_VIA_MICROG, GoogleMapGetMyLocation.method)
         registerHooks(PatchId.REPLACE_GOOGLE_SERVICES_VIA_MICROG, BackupConfiguration.method, eligibility, *modified.toTypedArray(),
-            DriveTokenGetter.method, DriveTokenRefresher.method, MapsContainerContext.method,
-            GoogleMapConstructor.method)
+            DriveTokenGetter.method, DriveTokenRefresher.method)
     }
-}
-
-// Serves the maps module from microG: while the loader's container cache is empty, asks MapsMicroG for microG's
-// package context and caches and returns it; a null answer runs the original Google Play services lookup. The cache
-// check comes first so the extension only runs on a fresh load (first use, or Zalo's UnsatisfiedLinkError retry,
-// where MapsMicroG falls back to Google Play services).
-private fun redirectMapsToMicroG(method: MutableMethod) {
-    val instructions = method.implementation!!.instructions
-    val first = instructions.first()
-    fun FieldReference.same(other: FieldReference) =
-        definingClass == other.definingClass && name == other.name && type == other.type
-    val cache = (first as? ReferenceInstruction)?.reference as? FieldReference
-    check(first.opcode == Opcode.SGET_OBJECT && cache != null && cache.definingClass == method.definingClass &&
-        cache.type == "Landroid/content/Context;") { "Maps loader does not start with its container cache read" }
-    val register = (first as OneRegisterInstruction).registerA
-    check(register < 16) { "Maps loader cache register v$register is out of range" }
-    val failure = instructions.indexOfFirst {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MAPS_LOAD_FAILED
-    }
-    val stores = instructions.withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.SPUT_OBJECT &&
-            ((instruction as ReferenceInstruction).reference as? FieldReference)?.same(cache) == true
-    }
-    check(stores.size == 1 && stores.single().index < failure) { "Unexpected maps container cache writes" }
-    val field = "${cache.definingClass}->${cache.name}:${cache.type}"
-    method.addInstructionsWithLabels(0, """
-        sget-object v$register, $field
-        if-nez v$register, :nezumi_maps_original
-        invoke-static {p0}, $MAPS_MICROG->getMapsContext(Landroid/content/Context;)Landroid/content/Context;
-        move-result-object v$register
-        if-eqz v$register, :nezumi_maps_original
-        sput-object v$register, $field
-        return-object v$register
-    """.trimIndent(), ExternalLabel("nezumi_maps_original", first))
-}
-
-// microG's map asks microG's fused location service for the last location on the main thread once my-location is
-// on, which never answers inside Zalo (ANR). Every GoogleMap is built here before Zalo enables my-location, so
-// MapsLocationSource sets a LocationManager-backed location source on it first (no-op when maps use real GMS).
-private fun installMapLocationSource(constructor: MutableMethod) {
-    val owner = classDefBy(constructor.definingClass)
-    check(owner.methods.count { it.name == "<init>" } == 1) { "GoogleMap wrapper has more than one constructor" }
-    val delegateType = constructor.parameterTypes.single().toString()
-    fun implementsIInterface(type: String): Boolean {
-        var current: String? = type
-        while (current != null && current != "Ljava/lang/Object;") {
-            val classDef = classDefByOrNull(current) ?: return false
-            if ("Landroid/os/IInterface;" in classDef.interfaces) return true
-            current = classDef.superclass
-        }
-        return false
-    }
-    check(implementsIInterface(delegateType)) { "GoogleMap delegate $delegateType is not an IInterface" }
-    val instructions = constructor.implementation!!.instructions
-    check(constructor.implementation!!.tryBlocks.isEmpty()) { "GoogleMap constructor has unexpected try blocks" }
-    val stores = instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
-    val store = stores.singleOrNull() as? TwoRegisterInstruction
-    val field = (store as? ReferenceInstruction)?.reference as? FieldReference
-    val delegateRegister = constructor.implementation!!.registerCount - 1
-    check(store != null && field != null && field.definingClass == owner.type && field.type == delegateType &&
-        store.registerA == delegateRegister) { "GoogleMap constructor does not store its delegate parameter" }
-    val returns = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
-    check(returns.size == 1) { "GoogleMap constructor has ${returns.size} returns" }
-    constructor.addInstructions(returns.single().index,
-        "invoke-static {p1}, $MAPS_LOCATION_SOURCE->install(Ljava/lang/Object;)V")
-}
-
-// microG's getMyLocation runs in-process and throws Mapbox's LocationComponentNotInitializedException (a
-// RuntimeException) until the map style has loaded; Zalo only catches RemoteException there, and that handler
-// rethrows it as RuntimeRemoteException. Add a RuntimeException catch over the same range that returns null
-// ("no location yet"), which every caller handles. The stock RemoteException handler is kept unchanged.
-// Harmless with real GMS, where the call is a remote transact that does not throw RuntimeExceptions.
-private fun returnNullMyLocationOnFailure(method: MutableMethod) {
-    val implementation = method.implementation!!
-    val tryBlocks = implementation.tryBlocks
-    check(tryBlocks.size == 1 && tryBlocks.single().exceptionHandler.exceptionType == "Landroid/os/RemoteException;") {
-        "GoogleMap.getMyLocation: expected one RemoteException try block"
-    }
-    check(implementation.registerCount >= 1) { "GoogleMap.getMyLocation has no register for null" }
-    val tryBlock = tryBlocks.single()
-    val handler = implementation.instructions.size
-    method.addInstructions(handler, "const/4 v0, 0x0\nreturn-object v0")
-    implementation.addCatch("Ljava/lang/RuntimeException;", tryBlock.start, tryBlock.end,
-        implementation.newLabelForIndex(handler))
 }
 
 // Routes the background token refresh through DriveTokenRecovery: retries transient failures with a forced

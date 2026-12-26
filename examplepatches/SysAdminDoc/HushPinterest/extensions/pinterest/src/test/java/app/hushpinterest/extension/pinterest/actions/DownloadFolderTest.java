@@ -69,6 +69,14 @@ public class DownloadFolderTest {
 
     @Test public void onlyAPlainPathInsideAStandardFolderReadsAsOne() {
         assertNull(DownloadFolder.normalize(null));
+        // A board's name as one folder's: nothing Android refuses, never cut through a character,
+        // and still read back from history inside the longest folder that can be picked.
+        assertEquals("Art 100%, mine", DownloadFolder.name(" ..Art/\n100%, mine?. ", DownloadFolder.NAME_LENGTH));
+        String smile = new String(Character.toChars(0x1f600));
+        assertEquals("x".repeat(59), DownloadFolder.name("x".repeat(59) + smile, DownloadFolder.NAME_LENGTH));
+        String board = DownloadFolder.inside("Pictures/" + "x".repeat(DownloadFolder.MAX_LENGTH - "Pictures/".length()),
+                "x".repeat(58) + smile);
+        assertEquals(board, DownloadFolder.decode(DownloadFolder.encode(board)));
         assertNull(DownloadFolder.normalize(""));
         assertNull(DownloadFolder.normalize("Download"));
         assertNull(DownloadFolder.normalize("Pictures/../Android/data"));

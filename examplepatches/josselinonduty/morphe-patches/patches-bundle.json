@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-21T00:16:53",
-  "description": "## [1.5.0](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-21)\n\n### ✨ New Features\n\n* **snapchat:** block swiping and targeting removed tabs, resources ([bf0f5b5](https://github.com/josselinonduty/morphe-patches/commit/bf0f5b5dc45a5cc78b147e928e827bad4a452eea))\n* **snapchat:** choose the default tab ([d4c481c](https://github.com/josselinonduty/morphe-patches/commit/d4c481c94e03e279e6c72af0ce0f3903d5f2b31a))\n* **snapchat:** disable cameras and choose the default one ([ca5ac73](https://github.com/josselinonduty/morphe-patches/commit/ca5ac7384094dffa47de2ca78a3dc5e1e2144352))",
-  "download_url": "https://github.com/josselinonduty/morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-25T23:53:54",
+  "description": "## [1.6.0](https://github.com/josselinonduty/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-25)\n\n### ✨ New Features\n\n* **snapchat:** add a developer mode that logs screens, taps and requests ([c655a1b](https://github.com/josselinonduty/morphe-patches/commit/c655a1b31f44624f0c04f6b6f5cc48bf585069fc))\n* **snapchat:** hide My AI and Games from the chat shortcut bar ([0fd672c](https://github.com/josselinonduty/morphe-patches/commit/0fd672cd790751a810cb114e9470bb685309663d))\n* **snapchat:** unlock Snapchat+ features locally without contacting the server ([af213a8](https://github.com/josselinonduty/morphe-patches/commit/af213a8032c16cd6c4bd8431ee4fcdca55b5314e))\n\n### 🐛 Bug Fixes\n\n* **snapchat:**  hide my ai and team snapchat from contacts completely when enabled ([163def7](https://github.com/josselinonduty/morphe-patches/commit/163def7c2a1342d8c55089c1bfeac3110e03c95d))\n* **snapchat:** remove My AI and Team Snapchat from contacts and chat list at the source ([b5d8e69](https://github.com/josselinonduty/morphe-patches/commit/b5d8e69acf32435e18924c11d90930c3fcd34326))",
+  "download_url": "https://github.com/josselinonduty/morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "public_key": "OmxxYdeQIlukOZ4Tnh1iuEXSMzi1goFAA2aOMxgFXhc="
 }

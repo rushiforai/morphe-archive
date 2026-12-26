@@ -8,10 +8,10 @@
 package app.pebblepatches.patches.shared.gms
 
 /**
- * Package prefix of Morphe's GmsCore (MicroG-RE), which installs as `app.revanced.android.gms`.
- * Morphe keeps the old ReVanced vendor id for compatibility with existing installs.
+ * Package prefix of Morphe MicroG, which installs as `app.morphe.android.gms` since 8.0.0. Older versions
+ * (MicroG-RE) use `app.revanced` and stay installed next to it. GmsCoreConnection in the extension must match.
  */
-internal const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+internal const val GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
 
 /**
  * Permissions, intent actions and content provider authorities that GmsCore provides

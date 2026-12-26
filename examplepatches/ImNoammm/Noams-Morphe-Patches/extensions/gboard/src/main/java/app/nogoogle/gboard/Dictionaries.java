@@ -3,18 +3,10 @@ package app.nogoogle.gboard;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.GradientDrawable;
-import android.inputmethodservice.InputMethodService;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.PopupWindow;
-import android.widget.TextView;
+
+import app.nogoogle.gboard.extras.PortedFeatures;
 
 import java.io.DataInputStream;
 import java.io.FileInputStream;
@@ -22,7 +14,6 @@ import java.io.FileNotFoundException;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Locale;
@@ -31,24 +22,42 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * "Download dictionaries from Google" and "Download handwriting models from Google" (both off by
- * default). Only English's dictionary comes with Gboard: the other languages' dictionaries (word
- * suggestions, autocorrect) are downloaded from Google when a language is used, and so are the models
- * that read handwriting (writing with a stylus). With a switch on, Gboard's own downloader gets those
- * files through the network helper app, which for this reaches only that Google folder. With it off, a
- * language without a dictionary, or stylus writing without its model, shows a hint.
+ * The dictionaries, handwriting models and themes from Google (No-Google settings → Downloads, all off by
+ * default). Only English's dictionary comes with Gboard: the other languages' dictionaries
+ * (word suggestions, autocorrect, emoji search, typing in Chinese, Japanese and Korean) are downloaded from
+ * Google when a language is used, and so are the bigger dictionary the original has for US English, the models of
+ * Smart Compose and Grammar check, the models that read handwriting (writing with a stylus) and most themes. With a
+ * switch on, Gboard's own downloader gets those files through the network helper app, which for this reaches only
+ * those Google folders. With it off, what is missing for a language, a feature that is on or stylus writing shows as
+ * a hint.
  */
 public final class Dictionaries {
     private static final String TAG = "NoGoogleDict";
-    static final String FOLDER = "https://www.gstatic.com/android/keyboard/dictionarypack/";
-    static final String HANDWRITING_FOLDER = "https://dl.google.com/handwriting/models/";
+    private static final String KEYBOARD = "https://www.gstatic.com/android/keyboard/";
+    private static final String CHINESE_KOREAN = KEYBOARD + "hmmpack/";
+    private static final String JAPANESE = "https://dl.google.com/dl/edgedl/japanese-ime/dictionary/";
+    private static final String NEXT_WORDS = KEYBOARD + "next_word_predictor/";
+    private static final String GRAMMAR = KEYBOARD + "spell_checker/";
+    /** What Google's servers send for lm_redirect_rule: a dictionary of 53 MB for US English, not the 9 MB one. */
+    private static final String BIG_ENGLISH = "en-US|en-840";
+    // FetchProvider in gifproxy has the same list.
+    private static final String[] FOLDERS = {
+            KEYBOARD + "dictionarypack/",
+            CHINESE_KOREAN, JAPANESE,
+            KEYBOARD + "modelpack/emoji/", KEYBOARD + "emoji/", // emoji search: the languages, then their words
+            KEYBOARD + "emoticon_content_desc/", // what TalkBack calls the emoticons
+            NEXT_WORDS, GRAMMAR,
+            KEYBOARD + "langid/", // which of two languages a sentence is in
+            KEYBOARD + "kc_triggering_model/", // which key a tap near the edge of one was meant for
+            "https://edgedl.me.gvt1.com/edgedl/gboard/klp/dict/", // BIG_ENGLISH
+    };
+    private static final String HANDWRITING_FOLDER = "https://dl.google.com/handwriting/models/";
+    private static final String THEME_LISTS = KEYBOARD + "modelpack/theme_indices/";
+    private static final String THEMES = KEYBOARD + "theme/";
     // A language's manifest, fetched before its dictionary: <metadata url>-perlang/<language tag>.json?v=...
     private static final String PER_LANGUAGE = "-perlang/";
     private static final Map<String, Boolean> BUNDLED = new ConcurrentHashMap<>(); // language tag: comes with Gboard
     private static final Set<String> HINTED = ConcurrentHashMap.newKeySet();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static WeakReference<InputMethodService> keyboard = new WeakReference<>(null); // main thread only
-    private static String waiting; // main thread only: a hint for when the keyboard shows
 
     private Dictionaries() {
     }
@@ -65,8 +74,17 @@ public final class Dictionaries {
         if (NoGoogleSettings.bool(setting)) return PackageManager.PERMISSION_GRANTED;
         String tag = language(url);
         if (tag != null && Boolean.FALSE.equals(BUNDLED.get(tag))) {
-            hint(tag, "No word suggestions for " + Locale.forLanguageTag(tag).getDisplayName()
-                    + ": turn on \"Download dictionaries from Google\" in No-Google settings");
+            hint(tag, "Word suggestions and emoji search in " + Locale.forLanguageTag(tag).getDisplayName()
+                    + " need Google's dictionary");
+        } else if (url.startsWith(CHINESE_KOREAN)) {
+            hint(CHINESE_KOREAN, "Typing Chinese or Korean needs Google's dictionary");
+        } else if (url.startsWith(JAPANESE)) {
+            hint(JAPANESE, "Kanji need Google's Japanese dictionary");
+        } else if (url.startsWith(NEXT_WORDS) && PortedFeatures.smartCompose()) {
+            hint(NEXT_WORDS, "Smart Compose needs Google's English model");
+        } else if (url.startsWith(GRAMMAR) && NoGoogleSettings.bool(NoGoogleSettings.GRAMMAR_HINT)) {
+            NoGoogleSettings.put(NoGoogleSettings.GRAMMAR_HINT, false); // only once ever: Grammar check starts on
+            hint(GRAMMAR, "Grammar check needs a model from Google");
         }
         return granted;
     }
@@ -87,12 +105,25 @@ public final class Dictionaries {
         return new HelperConnection(stock.getURL());
     }
 
+    /** Called with every flag Gboard reads: the bigger English dictionary, once it can be downloaded. */
+    static Object apply(String flag, Object value) {
+        return "lm_redirect_rule".equals(flag) && NoGoogleSettings.bool(NoGoogleSettings.DICTIONARY_DOWNLOADS) ? BIG_ENGLISH : value;
+    }
+
     /** The switch that lets Gboard download this file from Google, or null for any other file. */
     private static String setting(String url) {
         if (url == null) return null;
-        if (url.startsWith(FOLDER)) return NoGoogleSettings.DICTIONARY_DOWNLOADS;
+        for (String folder : FOLDERS) {
+            if (url.startsWith(folder)) return NoGoogleSettings.DICTIONARY_DOWNLOADS;
+        }
         if (url.startsWith(HANDWRITING_FOLDER)) return NoGoogleSettings.HANDWRITING_DOWNLOADS;
+        if (url.startsWith(THEME_LISTS) || url.startsWith(THEMES)) return NoGoogleSettings.THEME_DOWNLOADS;
         return null;
+    }
+
+    /** A theme or its preview, which Gboard doesn't get through its downloader but like a GIF: GifBridge asks this. */
+    public static boolean theme(String url) {
+        return url.startsWith(THEMES) && NoGoogleSettings.bool(NoGoogleSettings.THEME_DOWNLOADS);
     }
 
     /**
@@ -102,8 +133,7 @@ public final class Dictionaries {
     public static void stylusFailed(Object status) {
         if ("NOT_DOWNLOADED".equals(String.valueOf(status))
                 && !NoGoogleSettings.bool(NoGoogleSettings.HANDWRITING_DOWNLOADS)) {
-            hint("handwriting", "Writing with a stylus needs Google's handwriting model: turn on "
-                    + "\"Download handwriting models from Google\" in No-Google settings");
+            hint("handwriting", "Writing with a stylus needs Google's handwriting model");
         }
     }
 
@@ -115,55 +145,9 @@ public final class Dictionaries {
         return Locale.forLanguageTag(url.substring(at + PER_LANGUAGE.length(), end)).toLanguageTag();
     }
 
-    /** Patched in at the start of Gboard's onStartInputView: a hint that came while it was hidden shows now. */
-    public static void keyboardShown(InputMethodService ime) {
-        keyboard = new WeakReference<>(ime);
-        if (waiting != null) MAIN.postDelayed(Dictionaries::showWaiting, 500); // once it is on screen
-    }
-
-    /**
-     * A note on the keyboard, once per key while it runs: Android drops a keyboard's toasts while its
-     * notifications are off (as they are until allowed).
-     */
+    /** A note on the keyboard, once per key while it runs. */
     private static void hint(String key, String message) {
-        if (!HINTED.add(key)) return;
-        Log.i(TAG, message);
-        MAIN.post(() -> {
-            waiting = message;
-            showWaiting();
-        });
-    }
-
-    private static void showWaiting() {
-        InputMethodService ime = keyboard.get();
-        Window w = ime == null || ime.getWindow() == null ? null : ime.getWindow().getWindow();
-        View parent = w == null ? null : w.getDecorView();
-        if (waiting == null || parent == null || !ime.isInputViewShown() || parent.getWindowToken() == null) return;
-        float dp = ime.getResources().getDisplayMetrics().density;
-        TextView note = new TextView(ime);
-        note.setText(waiting);
-        waiting = null;
-        note.setTextColor(0xFFFFFFFF);
-        note.setTextSize(14);
-        note.setMaxWidth((int) (ime.getResources().getDisplayMetrics().widthPixels * 0.9f));
-        note.setPadding((int) (16 * dp), (int) (10 * dp), (int) (16 * dp), (int) (10 * dp));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xF0303134);
-        background.setCornerRadius(18 * dp);
-        note.setBackground(background);
-        PopupWindow popup = new PopupWindow(note, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        note.setOnClickListener(v -> popup.dismiss());
-        try {
-            popup.showAtLocation(parent, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, (int) (8 * dp));
-            MAIN.postDelayed(() -> {
-                try {
-                    popup.dismiss();
-                } catch (RuntimeException ignored) { // the keyboard went away meanwhile
-                }
-            }, 7000);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "cannot show the hint", e);
-        }
+        if (HINTED.add(key)) KeyboardNote.show(message, ModMenuActivity.SECTION_DOWNLOADS);
     }
 
     /**
@@ -171,8 +155,10 @@ public final class Dictionaries {
      * helper's download stream (status, file size, then the body from the requested offset).
      */
     private static final class HelperConnection extends HttpURLConnection {
-        private final Object lock = new Object();
-        private ParcelFileDescriptor pfd; // guarded by lock; null once disconnected
+        private final Object lock = new Object(); // guards these three
+        private ParcelFileDescriptor pfd;
+        private IOException failure;
+        private boolean disconnected;
         private InputStream body;
         private int code = -1;
         private long length = -1; // of the body, -1 if unknown
@@ -194,18 +180,17 @@ public final class Dictionaries {
             }
             ParcelFileDescriptor p;
             try {
-                p = ModelDownloads.open(url.toString(), from);
+                p = open(from);
             } catch (IOException e) {
                 // No helper, one that doesn't serve this keyboard, or one too old for this folder.
                 String m = String.valueOf(e.getMessage());
                 String fix = m.startsWith("blocked") ? "update" : m.startsWith("reinstall") ? "reinstall"
                         : m.startsWith("install") ? "install" : null;
-                String what = url.toString().startsWith(HANDWRITING_FOLDER) ? "handwriting models" : "dictionaries";
-                if (fix != null) hint("helper", "To download " + what + ", " + fix + " the network helper app in No-Google settings");
+                String setting = setting(url.toString());
+                String what = NoGoogleSettings.HANDWRITING_DOWNLOADS.equals(setting) ? "handwriting models"
+                        : NoGoogleSettings.THEME_DOWNLOADS.equals(setting) ? "themes" : "dictionaries";
+                if (fix != null) hint("helper", "To download " + what + ", " + fix + " the network helper app");
                 throw e;
-            }
-            synchronized (lock) {
-                pfd = p;
             }
             try {
                 DataInputStream in = new DataInputStream(new FileInputStream(p.getFileDescriptor()));
@@ -218,6 +203,40 @@ public final class Dictionaries {
                 throw e; // the site couldn't be reached: Gboard tries again later
             }
             connected = true;
+        }
+
+        /**
+         * Waits for the helper in a way that disconnect() ends at once: the helper can take half a second to start, and while a
+         * download that Gboard cancelled is still there, its downloader refuses the same file.
+         */
+        private ParcelFileDescriptor open(long from) throws IOException {
+            Thread opening = new Thread(() -> {
+                ParcelFileDescriptor p = null;
+                IOException e = null;
+                try {
+                    p = ModelDownloads.open(url.toString(), from);
+                } catch (Throwable t) {
+                    e = t instanceof IOException ? (IOException) t : new IOException(t);
+                }
+                synchronized (lock) {
+                    pfd = p;
+                    failure = e;
+                    lock.notifyAll();
+                    if (!disconnected) return;
+                }
+                disconnect(); // closes what came too late
+            }, TAG);
+            synchronized (lock) {
+                if (!disconnected) opening.start();
+                try {
+                    while (pfd == null && failure == null && !disconnected) lock.wait();
+                } catch (InterruptedException e) {
+                    disconnected = true;
+                }
+                if (disconnected) throw new IOException("cancelled");
+                if (failure != null) throw failure;
+                return pfd;
+            }
         }
 
         @Override
@@ -244,6 +263,8 @@ public final class Dictionaries {
             synchronized (lock) {
                 p = pfd;
                 pfd = null;
+                disconnected = true;
+                lock.notifyAll();
             }
             if (p == null) return;
             try {

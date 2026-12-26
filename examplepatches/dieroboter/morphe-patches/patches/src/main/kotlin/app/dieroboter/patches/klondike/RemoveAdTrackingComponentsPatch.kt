@@ -31,24 +31,33 @@ private val INIT_PROVIDERS = setOf(
 
 private fun Element.androidName() = getAttribute("android:name")
 
-/** Removes every element with the given tag whose android:name is in [names]; returns the count. */
-private fun removeNamed(document: Document, tag: String, names: Set<String>): Int {
+/**
+ * Collects the elements with the given tag whose android:name is in
+ * [names], asserting each expected name matched exactly once: a
+ * count-only check would let a duplicate mask a renamed or dropped
+ * component. Removal is the caller's, after every anchor in the
+ * document has passed, so a failed anchor leaves it untouched.
+ */
+private fun collectNamed(document: Document, tag: String, names: Set<String>): List<Node> {
     val nodes = document.getElementsByTagName(tag)
     val dead = mutableListOf<Node>()
+    val counts = names.associateWith { 0 }.toMutableMap()
     for (i in 0 until nodes.length) {
         val element = nodes.item(i) as Element
-        if (element.androidName() in names) dead += element
+        val name = element.androidName()
+        if (name in names) {
+            dead += element
+            counts[name] = counts.getValue(name) + 1
+        }
     }
-    dead.forEach { it.parentNode?.removeChild(it) }
-    return dead.size
-}
-
-private fun expect(what: String, actual: Int, expected: Int) {
-    if (actual != expected) {
+    val wrong = counts.filterValues { it != 1 }
+    if (wrong.isNotEmpty()) {
         throw PatchException(
-            "Klondike manifest anchor failed: removed $actual $what (expected $expected)."
+            "Klondike manifest anchor failed: $tag counts $wrong " +
+                "(expected each of $names exactly once)."
         )
     }
+    return dead
 }
 
 /**
@@ -71,7 +80,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
  * only consumer, DoodleBI, is disabled by the analytics patch, and the
  * FirebaseInitProvider removal stops auto-init).
  *
- * Every removal is counted and asserted, so a manifest that no longer
+ * Every removal asserts its exact name set first, so a manifest that no longer
  * matches the analyzed 6.0 shape fails the patch instead of silently
  * half-applying.
  */
@@ -88,16 +97,35 @@ val removeAdTrackingComponentsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            expect(
-                "tracking permissions",
-                removeNamed(document, "uses-permission", TRACKING_PERMISSIONS),
-                TRACKING_PERMISSIONS.size
-            )
-            expect(
-                "init providers",
-                removeNamed(document, "provider", INIT_PROVIDERS),
-                INIT_PROVIDERS.size
-            )
+            // Scan both declaration forms: a tracking permission declared
+            // as uses-permission-sdk-23 is still granted on modern
+            // Android and must not survive the strip. Presence of the
+            // sdk-23 form is not asserted; the removed name set is, so
+            // an sdk-23 duplicate of a plain declaration cannot break
+            // the count.
+            val removedPermissionNames = mutableSetOf<String>()
+            val deadPermissions = mutableListOf<Node>()
+            for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+                val nodes = document.getElementsByTagName(tag)
+                for (i in 0 until nodes.length) {
+                    val element = nodes.item(i) as Element
+                    if (element.androidName() in TRACKING_PERMISSIONS) {
+                        deadPermissions += element
+                        removedPermissionNames += element.androidName()
+                    }
+                }
+            }
+            // Assert before removing, matching the other strip patches:
+            // a failed anchor leaves the document untouched.
+            if (removedPermissionNames != TRACKING_PERMISSIONS) {
+                throw PatchException(
+                    "Klondike manifest anchor failed: expected permissions " +
+                        "$TRACKING_PERMISSIONS, found $removedPermissionNames."
+                )
+            }
+            val deadProviders = collectNamed(document, "provider", INIT_PROVIDERS)
+            deadPermissions.forEach { it.parentNode?.removeChild(it) }
+            deadProviders.forEach { it.parentNode?.removeChild(it) }
         }
     }
 }

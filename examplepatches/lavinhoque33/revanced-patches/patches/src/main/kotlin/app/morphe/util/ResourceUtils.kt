@@ -579,6 +579,9 @@ internal fun buildPreferenceIconRow(
     }
 
     val root = row.documentElement
+    // The app's row is made for a RecyclerView, whose rows show their own ripple. A ListView presses its rows
+    // itself, so the ripple would be lit by the list in addition to the feedback of the settings screen.
+    root.removeAttribute("android:background")
     root.setAttribute("android:paddingLeft", "${paddingStartDp}dp")
     root.setAttribute("android:paddingStart", "${paddingStartDp}dp")
     root.setAttribute("android:minHeight", "54dp")

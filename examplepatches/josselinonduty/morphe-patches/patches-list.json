@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -105,6 +105,40 @@
       "options": []
     },
     {
+      "name": "Developer mode",
+      "description": "Adds a switch that logs screens, taps, requests and analytics to logcat (tag SnapDev). Off by default; nothing is sent anywhere.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable ads",
       "description": "Blocks ads and analytics uploads, and removes the advertising ID permissions.",
       "default": true,
@@ -173,8 +207,42 @@
       "options": []
     },
     {
+      "name": "Hide Games",
+      "description": "Removes Games from the shortcut bar at the top of the Chat list.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide My AI",
-      "description": "Removes the My AI row from the Chat list.",
+      "description": "Removes My AI from the Chat list and from the contacts (new chat, send to...).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -208,7 +276,7 @@
     },
     {
       "name": "Hide Team Snapchat",
-      "description": "Removes the Team Snapchat row from the Chat list.",
+      "description": "Removes Team Snapchat from the Chat list and from the contacts (new chat, send to...).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -447,6 +515,40 @@
     {
       "name": "Spoof Snapchat signature",
       "description": "Required for login: makes the patched app look originally signed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Snapchat+ locally",
+      "description": "Unlocks the Snapchat+ features that only run on the phone, without telling Snapchat's servers: subscription requests and analytics are blocked while it is switched on.",
       "default": true,
       "category": null,
       "compatiblePackages": [

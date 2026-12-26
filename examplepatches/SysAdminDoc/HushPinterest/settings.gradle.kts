@@ -36,10 +36,11 @@ pluginManagement {
 //
 // The settings classpath brings Bouncy Castle 1.80.2, by way of the patcher's 1.77 pin and the
 // 1.80.2 that AGP 9.5.3's build tools (sdk-common 32.5.3, apkzlib and builder 9.5.3) ask for:
-// 1.77 is inside all seven advisories (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 1.67 to 1.83
-// apart from 1.80.2 and 1.81.1, CVE-2025-14813, CVE-2026-0636 fixed in 1.84, CVE-2026-8763,
-// CVE-2026-13506 fixed in 1.85, CVE-2026-97873 fixed in 1.86), and 1.80.2 is inside
-// CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873.
+// 1.77 is inside all nine advisories (CVE-2025-8916 1.44 to 1.78, CVE-2026-5588 bcpkix 1.49 up
+// to 1.84, CVE-2026-5598 bcprov 1.71 up to 1.84 apart from 1.80.2 and 1.81.1, CVE-2025-14813,
+// CVE-2026-0636 fixed in 1.84, CVE-2026-8763, CVE-2026-13506, CVE-2026-12860 fixed in 1.85,
+// CVE-2026-97873 fixed in 1.86), and 1.80.2 is inside CVE-2026-5588, CVE-2026-8763,
+// CVE-2026-13506, CVE-2026-12860 and CVE-2026-97873.
 // :patches and :extensions:pinterest each force their own graphs to
 // the reviewed release, but neither reaches this one: a force on a project configuration cannot
 // touch the classpath the plugins themselves resolve on, and that classpath is where the

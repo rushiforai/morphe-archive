@@ -71,14 +71,22 @@ public final class PlayerTap {
             started = true;
         }
         Log.i(TAG, "stats: player captured " + player.getClass().getName() + "@" + System.identityHashCode(player));
-        if (first) main.postDelayed(PlayerTap::poll, 2000);
+        if (!first) return;
+        try {
+            // before this player's audio session is announced
+            android.content.Context c = Features.context();
+            if (c != null) EqPresets.register(c);
+        } catch (Throwable t) {
+            Log.w(TAG, "equalizer not registered yet: " + t);
+        }
+        main.postDelayed(PlayerTap::poll, 2000);
     }
 
     private static void poll() {
         try {
-            String line = line();
+            String line = Features.onScreen() ? line() : null;
             // addon audio ended: its line goes, even when YT's player has none to show yet
-            if (line == null && addonLine) line = "";
+            if (line == null && addonLine && Features.onScreen()) line = "";
             if (line != null) addonLine = fromAddon;
             if (line != null && !line.equals(last)) {
                 last = line;
@@ -156,7 +164,6 @@ public final class PlayerTap {
         return isAudioFormat(o) ? o : null;
     }
 
-    /** Breadth-first over app (obfuscated) fields, depth 5, remembering the path to an audio Format. */
     /** The audio Format a player (YT's or ours) is decoding, or null. */
     public static Object audioFormat(Object player) throws Exception {
         List<Field> known = ourPath;

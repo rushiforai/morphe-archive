@@ -424,6 +424,7 @@ public class SettingsDialogTest {
         EditText field = old.findViewById(android.R.id.edit);
         String draft = "caf\u00e9 " + "\u732b".repeat(12000);
         field.setText(draft);
+        field.requestFocus();
         field.setSelection(2, 8);
         controller.recreate();
         ShadowLooper.idleMainLooper();
@@ -434,6 +435,7 @@ public class SettingsDialogTest {
         assertEquals(draft, restoredField.getText().toString());
         assertEquals(2, restoredField.getSelectionStart());
         assertEquals(8, restoredField.getSelectionEnd());
+        assertTrue("the rebuilt editor let go of the draft's focus", restoredField.isFocused());
         assertEquals("saved", TextSettings.HIDDEN_WORDS.savedValue());
         restored.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
         page = pageOf((SettingsDialog) controller.get().getFragmentManager().findFragmentByTag(TAG));
@@ -441,6 +443,22 @@ public class SettingsDialogTest {
         AlertDialog fresh = ShadowAlertDialog.getLatestAlertDialog();
         assertEquals("saved", ((EditText) fresh.findViewById(android.R.id.edit)).getText().toString());
         fresh.dismiss();
+    }
+
+    @Test
+    public void searchKeepsItsTextFocusAndCaretThroughTwoRotations() {
+        EditText search = searchOf(show(controller.get()).getView());
+        search.requestFocus();
+        search.setText("release");
+        search.setSelection(3);
+        for (int turn = 1; turn <= 2; turn++) {
+            controller.recreate();
+            ShadowLooper.idleMainLooper();
+            search = searchOf(restored().getView());
+            assertEquals("release", search.getText().toString());
+            assertTrue("rotation " + turn + " left Search without focus", search.isFocused());
+            assertEquals(3, search.getSelectionStart());
+        }
     }
 
     private static final String TRY_A_POST = "Type part of a post above to see what the word filter does with it.";

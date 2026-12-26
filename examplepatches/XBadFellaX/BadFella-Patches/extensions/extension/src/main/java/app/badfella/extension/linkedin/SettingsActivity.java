@@ -534,9 +534,9 @@ final class SettingsScreen extends ContextThemeWrapper {
                 .action("Paste settings backup", "Import settings from the clipboard.", this::importSettings)
                 .action("Reset to defaults", "Reset all BadFella Patches settings.", this::resetSettings));
         if (Settings.isGmsCoreSupportIncluded()) {
-            categories.add(new Category("microG RE", IconDrawable.MORE)
+            categories.add(new Category("Morphe MicroG", IconDrawable.MORE)
                     .toggle(Settings.MICROG_BATTERY_REMINDER, true, "Battery optimization reminder",
-                            "Show a reminder when Android limits microG RE in the background."));
+                            "Show a reminder when Android limits Morphe MicroG in the background."));
         }
 
         Category diagnostics = new Category("Diagnostics", IconDrawable.MORE)

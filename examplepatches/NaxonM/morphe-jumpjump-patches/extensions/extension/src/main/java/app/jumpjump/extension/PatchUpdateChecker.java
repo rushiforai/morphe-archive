@@ -286,12 +286,9 @@ public final class PatchUpdateChecker {
     private static String currentLang(Context ctx) {
         try {
             if (ctx != null && android.os.Build.VERSION.SDK_INT >= 33) {
-                android.app.LocaleManager lm = ctx.getSystemService(android.app.LocaleManager.class);
-                if (lm != null && !lm.getApplicationLocales().isEmpty()) {
-                    Locale loc = lm.getApplicationLocales().get(0);
-                    if (loc != null && loc.getLanguage() != null) {
-                        return loc.getLanguage().toLowerCase(Locale.US);
-                    }
+                String appLang = Api33LocaleHelper.getAppLanguage(ctx);
+                if (appLang != null) {
+                    return appLang;
                 }
             }
             if (ctx != null) {
@@ -304,5 +301,21 @@ public final class PatchUpdateChecker {
         }
         String lang = Locale.getDefault().getLanguage();
         return lang == null ? "en" : lang.toLowerCase(Locale.US);
+    }
+
+    private static final class Api33LocaleHelper {
+        private Api33LocaleHelper() {
+        }
+
+        static String getAppLanguage(Context ctx) {
+            android.app.LocaleManager lm = ctx.getSystemService(android.app.LocaleManager.class);
+            if (lm != null && !lm.getApplicationLocales().isEmpty()) {
+                Locale loc = lm.getApplicationLocales().get(0);
+                if (loc != null && loc.getLanguage() != null) {
+                    return loc.getLanguage().toLowerCase(Locale.US);
+                }
+            }
+            return null;
+        }
     }
 }

@@ -67,7 +67,7 @@ import java.util.List;
  *     touch-transparent vertical distance gauge showing your vehicle chevron at 0 m, graduated
  *     horizon scale, live shrinking approach line, gliding camera target node, and secondary pips.
  *  4) Split-second full-screen crimson alert flash (RedAlertFlashView) + fixed-geometry high-contrast
- *     in-navigation warning HUD (NavAlertView), plus DebugSimRoadView in Test Live Nav simulator.
+ *     in-navigation warning HUD (NavAlertView), plus floating SpoofControlBarView when GPS mock spoofing is active.
  *
  * Uses named static classes exclusively (no anonymous inner classes) for D8 compatibility.
  */
@@ -96,13 +96,12 @@ final class MobileCameraOverlay {
     private static RadarFabView fabView;
     private static MapSpotlightView spotlightView;
     private static NavRoadMarkersView navRoadMarkersView;
-    private static DebugSimRoadView debugSimRoadView;
     private static NavDistanceRailView navRailView;
     private static RedAlertFlashView redFlashView;
     private static NavAlertView navAlertView;
     private static MinModeTrapBannerView minModeBannerView;
     private static DebugHudView debugHudView;
-    private static DebugNavBarView debugNavBarView;
+    private static SpoofControlBarView spoofControlBarView;
 
     private static final long PULSE_DURATION_MS = 2_800L;
     private static final long WATCHER_GLOW_DURATION_MS = 6_200L;
@@ -134,7 +133,6 @@ final class MobileCameraOverlay {
     private static int pendingRailTop = -1, pendingRailH = -1;
     private static int pendingRailStreak = 0;
     private static int missingDecorTicks = 0;
-    private static boolean debugNavSawDecor = false;
 
     private static volatile long redFlashStartElapsed;
     private static volatile long lastDisabledGenRefreshElapsed;
@@ -203,6 +201,7 @@ final class MobileCameraOverlay {
 
     static boolean anyTrapFeatureActive() {
         return MobileSpeedCameras.ON
+                || GpsSpoofer.isSpoofEnabled()
                 || (Shapes.speedCamerasPatched() && (SpeedCameras.ON || SpeedCameras.MAP || SpeedCameras.FLOCK || SpeedCameras.FLOCK_MAP || SpeedCameras.FLOCK_ALERT))
                 || (Shapes.wazeAlertsPatched() && (WazeAlerts.ON || WazeAlerts.MAP || WazeAlerts.CHIME));
     }
@@ -242,7 +241,10 @@ final class MobileCameraOverlay {
         MAIN.removeCallbacks(SPOTLIGHT_EXPIRE);
         spotlightOpen = false;
         resetNavLayoutStability();
+        lastAppliedMarkerClipH = Integer.MIN_VALUE;
+        lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         if (navRoadMarkersView != null) {
+            navRoadMarkersView.setClipBounds(null);
             navRoadMarkersView.clearMarkersNow();
         }
         syncUiNow();
@@ -262,6 +264,8 @@ final class MobileCameraOverlay {
         redFlashStartElapsed = 0L;
         dismissedAlertId = null;
         resetNavLayoutStability();
+        lastAppliedMarkerClipH = Integer.MIN_VALUE;
+        lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         clearNavAlertOnMain();
         detachNavViews();
         if (spotlightView != null) {
@@ -271,21 +275,6 @@ final class MobileCameraOverlay {
         }
         syncUiNow();
         MAIN.postDelayed(new SyncRunnable(), 360L);
-    }
-
-    static void onExitedDebugNavigation() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            MAIN.post(new ExitedDebugNavRunnable());
-            return;
-        }
-        redFlashStartElapsed = 0L;
-        dismissedAlertId = null;
-        debugNavSawDecor = false;
-        resetNavLayoutStability();
-        clearNavAlertOnMain();
-        detachNavViews();
-        syncUiNow();
-        MAIN.postDelayed(new SyncRunnable(), 180L);
     }
 
     private static void resetNavLayoutStability() {
@@ -352,7 +341,7 @@ final class MobileCameraOverlay {
             MAIN.post(new RedFlashRunnable());
             return;
         }
-        if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()) {
+        if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavigating()) {
             return;
         }
         long now = SystemClock.elapsedRealtime();
@@ -417,10 +406,6 @@ final class MobileCameraOverlay {
             navRoadMarkersView.syncFrames();
             navRoadMarkersView.invalidate();
         }
-        if (debugSimRoadView != null) {
-            debugSimRoadView.syncFrames();
-            debugSimRoadView.invalidate();
-        }
     }
 
     static void clearNavAlert() {
@@ -444,10 +429,6 @@ final class MobileCameraOverlay {
         if (navRailView != null) navRailView.stopFrames();
         detachView(navRailView);
         navRailView = null;
-        if (debugSimRoadView != null) {
-            debugSimRoadView.syncFrames();
-            debugSimRoadView.invalidate();
-        }
         if (redFlashView != null) {
             redFlashView.syncFrames();
         }
@@ -464,16 +445,7 @@ final class MobileCameraOverlay {
 
     private static void syncUiNow() {
         try {
-            if (!MobileSpeedCameras.isNavigating() && !MobileSpeedCameras.isDebugNavActive()) {
-                Activity ma = resolveMapsActivity();
-                View d0 = (ma != null && ma.getWindow() != null) ? ma.getWindow().getDecorView() : null;
-                if (d0 instanceof ViewGroup && d0.getWidth() > 0 && d0.getHeight() > 0 && d0.isShown()) {
-                    if (MobileSpeedCameras.consumePendingStartDebugNav()) {
-                        MobileSpeedCameras.startDebugNav((ViewGroup) d0);
-                    }
-                }
-            }
-            boolean nav = MobileSpeedCameras.isNavOrDebugActive();
+            boolean nav = MobileSpeedCameras.isNavigating();
             if (nav) {
                 watcherAlertMode = false;
                 if (spotlightOpen) {
@@ -486,7 +458,7 @@ final class MobileCameraOverlay {
                 boolean hasWatcherWake = MobileSpeedCameras.activeWatcherWakeCam() != null;
                 if (!hasWatcherWake) {
                     if (activeAlertCam != null || navAlertView != null || navRailView != null
-                            || debugSimRoadView != null || redFlashView != null || debugNavBarView != null) {
+                            || redFlashView != null) {
                         clearNavAlertOnMain();
                         detachNavViews();
                     }
@@ -496,15 +468,6 @@ final class MobileCameraOverlay {
                         navRailView.stopFrames();
                         detachView(navRailView);
                         navRailView = null;
-                    }
-                    if (debugSimRoadView != null) {
-                        debugSimRoadView.stopFrames();
-                        detachView(debugSimRoadView);
-                        debugSimRoadView = null;
-                    }
-                    if (debugNavBarView != null) {
-                        detachView(debugNavBarView);
-                        debugNavBarView = null;
                     }
                 }
                 syncMainMapViews();
@@ -591,9 +554,7 @@ final class MobileCameraOverlay {
         }
 
         // Hide all overlays only when typing into an input field (Search / Origin / Destination) or during Offline Area Picker
-        boolean suppressAll = (decor.findFocus() instanceof EditText)
-                || decor.findViewWithTag(PickerOverlay.TAG) != null
-                || decor.findViewWithTag("ua_picker_overlay") != null;
+        boolean suppressAll = isInputOrPickerActive(decor);
         if (suppressAll) {
             stopSheetCoverWatch();
             lastPlaceSheetPatchTopY = -1;
@@ -604,6 +565,7 @@ final class MobileCameraOverlay {
                 navRoadMarkersView.stopFrames();
                 navRoadMarkersView.setVisibility(View.GONE);
             }
+            if (spoofControlBarView != null) spoofControlBarView.setVisibility(View.GONE);
             return;
         }
 
@@ -617,6 +579,8 @@ final class MobileCameraOverlay {
         if (!MobileSpeedCameras.ON) {
             spotlightOpen = false;
             detachMainMapViews();
+            boolean hideSpoof = sheetTopY >= 0 && sheetTopY < Math.round(decorH * 0.25f);
+            syncSpoofBar(decor, isMainMapDark(a), false, sheetTopY, hideSpoof);
             return;
         }
 
@@ -638,9 +602,14 @@ final class MobileCameraOverlay {
             } else {
                 updateFabMarginsIfBoundsChanged(a, decor, fabView);
             }
-            // Hide button if an expanded bottom/place sheet slides up over it
-            covered = isCoveredBySheet(decor, fabView);
-            fabView.setVisibility(covered ? View.GONE : View.VISIBLE);
+            // Hide button immediately if any bottom sheet, Settings page, account menu, or scrim covers it
+            covered = !fabView.dragging && isFabObscuredByOverlay(decor, fabView);
+            if (covered) {
+                fabView.stopFrames();
+                fabView.setVisibility(View.GONE);
+            } else {
+                fabView.setVisibility(View.VISIBLE);
+            }
         } else if (fabView != null) {
             if (inRoutePreview) {
                 fabView.stopFrames();
@@ -729,7 +698,9 @@ final class MobileCameraOverlay {
                 decor.addView(spotlightView, slp);
             }
             decor.bringChildToFront(spotlightView);
-            if (fabView != null) decor.bringChildToFront(fabView);
+            if (fabView != null && !covered && fabView.getVisibility() == View.VISIBLE) {
+                decor.bringChildToFront(fabView);
+            }
             spotlightView.setVisibility(View.VISIBLE);
             spotlightView.startFrames();
         } else if (spotlightView != null) {
@@ -737,11 +708,11 @@ final class MobileCameraOverlay {
             detachView(spotlightView);
             spotlightView = null;
             lastAppliedSpotlightClipH = Integer.MIN_VALUE;
-        } else if (fabView != null && !inRoutePreview) {
+        } else if (fabView != null && !inRoutePreview && !covered && fabView.getVisibility() == View.VISIBLE) {
             decor.bringChildToFront(fabView);
         }
 
-        if (navRoadMarkersView != null || spotlightView != null) {
+        if (navRoadMarkersView != null || spotlightView != null || fabView != null) {
             ensureSheetCoverWatch(decor, false);
         } else {
             stopSheetCoverWatch();
@@ -831,11 +802,13 @@ final class MobileCameraOverlay {
         if (fabView != null && fabView.getVisibility() == View.VISIBLE) {
             fabView.syncAnimation();
         }
+        syncSpoofBar(decor, dark, false, sheetTopY, fullSheetCovered);
         syncDebugHudView(decor, covered);
     }
 
     private static void syncNavViews() {
-        if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()
+        if (!MobileSpeedCameras.ON || (!MobileSpeedCameras.NAV && !MobileSpeedCameras.MAP)
+                || !MobileSpeedCameras.isNavigating()
                 || Steer.isNonDrivingNavSuppressed()) {
             detachNavViews();
             return;
@@ -843,7 +816,7 @@ final class MobileCameraOverlay {
 
         // Google Maps 1 Hz black-and-white Power Saving navigation screen (MinModeActivity):
         // render pure OLED monochrome speed-trap pins + 1 Hz alert card inside BurnInLayout below the tap catcher.
-        Activity minModeAct = !MobileSpeedCameras.isDebugNavActive() ? PowerSaving.activeMinModeActivity() : null;
+        Activity minModeAct = PowerSaving.activeMinModeActivity();
         if (minModeAct != null) {
             syncMinModeNavViews(minModeAct);
             return;
@@ -853,32 +826,13 @@ final class MobileCameraOverlay {
             minModeBannerView = null;
         }
 
-        ViewGroup decor = null;
-        if (MobileSpeedCameras.isDebugNavActive()) {
+        ViewGroup decor = Shapes.pickDecor(Shapes.rootViews());
+        if (decor == null) {
             Activity a = resolveMapsActivity();
             if (a != null && a.getWindow() != null && a.getWindow().getDecorView() instanceof ViewGroup) {
                 View d = a.getWindow().getDecorView();
                 if (d.isShown() && d.getWidth() > 0 && d.getHeight() > 0) {
                     decor = (ViewGroup) d;
-                }
-            }
-            if (decor == null) {
-                if (debugNavSawDecor) {
-                    MobileSpeedCameras.stopDebugNav();
-                }
-                detachNavViews();
-                return;
-            }
-            debugNavSawDecor = true;
-        } else {
-            decor = Shapes.pickDecor(Shapes.rootViews());
-            if (decor == null) {
-                Activity a = resolveMapsActivity();
-                if (a != null && a.getWindow() != null && a.getWindow().getDecorView() instanceof ViewGroup) {
-                    View d = a.getWindow().getDecorView();
-                    if (d.isShown() && d.getWidth() > 0 && d.getHeight() > 0) {
-                        decor = (ViewGroup) d;
-                    }
                 }
             }
         }
@@ -906,64 +860,46 @@ final class MobileCameraOverlay {
             pendingRailStreak = 0;
         }
 
-        // 1. Test Live Navigation Simulator road backdrop OR Real-Nav Projected Speed Trap Markers
-        if (MobileSpeedCameras.isDebugNavActive()) {
+        // 1. Real-Nav Projected Speed Trap Markers
+        long nowWd = SystemClock.elapsedRealtime();
+        if ((nowWd - lastDisabledGenRefreshElapsed) >= 1_500L) {
+            lastDisabledGenRefreshElapsed = nowWd;
+            SavedOnMap.runSafetyWatchdog();
+        }
+        SavedOnMap.refreshIfEmptyInNav();
+        if (!(liveSheetTopScreenY >= 0 && liveSheetTopScreenY <= Math.round(dh * 0.14f))) {
+            MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
+        }
+        if (MobileSpeedCameras.useOverlayMarkers()
+                || SavedOnMap.isNativePinsFailsafeActive()
+                || MobileSpeedCameras.isRealNavPinOverlayActive()) {
+            if (navRoadMarkersView != null && navRoadMarkersView.getParent() != decor) {
+                navRoadMarkersView.stopFrames();
+                detachView(navRoadMarkersView);
+                navRoadMarkersView = null;
+                lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+            }
+            if (navRoadMarkersView == null) {
+                navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
+                lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+                FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                decor.addView(navRoadMarkersView, rmp);
+            }
+            try { decor.bringChildToFront(navRoadMarkersView); } catch (Throwable ignored) {}
+            ensureSheetCoverWatch(decor, true);
+            navRoadMarkersView.syncFrames();
+        } else {
             if (navRoadMarkersView != null) {
                 navRoadMarkersView.stopFrames();
                 detachView(navRoadMarkersView);
                 navRoadMarkersView = null;
+                lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
             }
-            if (debugSimRoadView != null && debugSimRoadView.getParent() != decor) {
-                debugSimRoadView.stopFrames();
-                detachView(debugSimRoadView);
-                debugSimRoadView = null;
-            }
-            if (debugSimRoadView == null) {
-                debugSimRoadView = new DebugSimRoadView(decor.getContext());
-                FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                decor.addView(debugSimRoadView, slp);
-            }
-            debugSimRoadView.syncFrames();
-        } else {
-            if (debugSimRoadView != null) {
-                debugSimRoadView.stopFrames();
-                detachView(debugSimRoadView);
-                debugSimRoadView = null;
-            }
-            SavedOnMap.refreshIfEmptyInNav();
-            if (!(liveSheetTopScreenY >= 0 && liveSheetTopScreenY <= Math.round(dh * 0.14f))) {
-                MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
-            }
-            if (MobileSpeedCameras.useOverlayMarkers() || SavedOnMap.isNativePinsFailsafeActive()) {
-                if (navRoadMarkersView != null && navRoadMarkersView.getParent() != decor) {
-                    navRoadMarkersView.stopFrames();
-                    detachView(navRoadMarkersView);
-                    navRoadMarkersView = null;
-                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
-                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
-                }
-                if (navRoadMarkersView == null) {
-                    navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
-                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
-                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
-                    FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                    decor.addView(navRoadMarkersView, rmp);
-                }
-                try { decor.bringChildToFront(navRoadMarkersView); } catch (Throwable ignored) {}
-                ensureSheetCoverWatch(decor, true);
-                navRoadMarkersView.syncFrames();
-            } else {
-                if (navRoadMarkersView != null) {
-                    navRoadMarkersView.stopFrames();
-                    detachView(navRoadMarkersView);
-                    navRoadMarkersView = null;
-                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
-                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
-                }
-                stopSheetCoverWatch();
-            }
+            stopSheetCoverWatch();
         }
 
         // Keep Shapes.navTiles cleanly accessible above the map markers
@@ -972,7 +908,7 @@ final class MobileCameraOverlay {
         }
 
         // 2. Fixed-Geometry Top Speed Trap Warning Banner HUD + Vertical Approach Distance Rail
-        if (activeAlertCam != null) {
+        if (MobileSpeedCameras.NAV && activeAlertCam != null) {
             if (navAlertView != null && navAlertView.getParent() != decor) {
                 navAlertView.stopFrames();
                 detachView(navAlertView);
@@ -1065,40 +1001,8 @@ final class MobileCameraOverlay {
             }
         }
 
-        // 3. Interactive Test Live Navigation Control Bar (only during simulated test nav)
-        if (MobileSpeedCameras.isDebugNavActive()) {
-            if (debugNavBarView != null && debugNavBarView.getParent() != decor) {
-                detachView(debugNavBarView);
-                debugNavBarView = null;
-            }
-            int[] in = safeInsets(decor);
-            int sideMargin = Math.round(10f * d);
-            int maxW = Math.round(440f * d);
-            int barW = Math.min(maxW, Math.max(Math.round(260f * d), dw - 2 * sideMargin));
-            int bottomMargin = Math.max(in[3] + Math.round(28f * d), Math.round(52f * d));
-            if (debugNavBarView == null) {
-                debugNavBarView = new DebugNavBarView(decor.getContext());
-                FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(barW, ViewGroup.LayoutParams.WRAP_CONTENT);
-                blp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                blp.bottomMargin = bottomMargin;
-                decor.addView(debugNavBarView, blp);
-            } else {
-                ViewGroup.LayoutParams rawLp = debugNavBarView.getLayoutParams();
-                if (rawLp instanceof FrameLayout.LayoutParams) {
-                    FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) rawLp;
-                    if (blp.width != barW || Math.abs(blp.bottomMargin - bottomMargin) > 4) {
-                        blp.width = barW;
-                        blp.bottomMargin = bottomMargin;
-                        debugNavBarView.setLayoutParams(blp);
-                    }
-                }
-            }
-            debugNavBarView.syncLabel();
-            try { decor.bringChildToFront(debugNavBarView); } catch (Throwable ignored) {}
-        } else if (debugNavBarView != null) {
-            detachView(debugNavBarView);
-            debugNavBarView = null;
-        }
+        // 3. Interactive GPS Mock Spoofer Control Bar (shown whenever GPS spoofing is enabled)
+        syncSpoofBar(decor, Shapes.navDarkScheme(), true, -1, false);
 
         syncDebugHudView(decor, false);
 
@@ -1126,10 +1030,62 @@ final class MobileCameraOverlay {
         }
     }
 
+    private static void syncSpoofBar(ViewGroup decor, boolean dark, boolean inNav, int sheetTopY, boolean hidden) {
+        if (!GpsSpoofer.isSpoofEnabled() || decor == null || !decor.isShown() || hidden) {
+            if (spoofControlBarView != null) {
+                detachView(spoofControlBarView);
+                spoofControlBarView = null;
+            }
+            return;
+        }
+        if (spoofControlBarView != null && (spoofControlBarView.getParent() != decor
+                || spoofControlBarView.builtDark != dark
+                || spoofControlBarView.builtRect != Shapes.RECT)) {
+            detachView(spoofControlBarView);
+            spoofControlBarView = null;
+        }
+        float d = decor.getResources().getDisplayMetrics().density;
+        int dw = decor.getWidth(), dh = decor.getHeight();
+        boolean land = dw > dh;
+        int[] in = safeInsets(decor);
+        int sideMargin = Math.round(10f * d);
+        int maxW = Math.round((land ? 430f : 420f) * d);
+        int barW = Math.min(maxW, Math.max(Math.round(256f * d), dw - in[0] - in[2] - 2 * sideMargin));
+        int bottomMargin;
+        if (inNav) {
+            bottomMargin = land
+                    ? Math.max(in[3] + Math.round(12f * d), Math.round(16f * d))
+                    : Math.max(in[3] + Math.round(90f * d), Math.round(104f * d));
+        } else if (sheetTopY >= 0 && (dh - sheetTopY) < Math.round(dh * 0.44f)) {
+            bottomMargin = Math.max(in[3] + Math.round(14f * d), (dh - sheetTopY) + Math.round(10f * d));
+        } else {
+            bottomMargin = Math.max(in[3] + Math.round(72f * d), Math.round(82f * d));
+        }
+        if (spoofControlBarView == null) {
+            spoofControlBarView = new SpoofControlBarView(decor.getContext(), dark, Shapes.RECT);
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(barW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            blp.bottomMargin = bottomMargin;
+            decor.addView(spoofControlBarView, blp);
+        } else {
+            spoofControlBarView.setVisibility(View.VISIBLE);
+            ViewGroup.LayoutParams rawLp = spoofControlBarView.getLayoutParams();
+            if (rawLp instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) rawLp;
+                if (blp.width != barW || Math.abs(blp.bottomMargin - bottomMargin) > 4) {
+                    blp.width = barW;
+                    blp.bottomMargin = bottomMargin;
+                    spoofControlBarView.setLayoutParams(blp);
+                }
+            }
+        }
+        spoofControlBarView.syncLabel();
+        try { decor.bringChildToFront(spoofControlBarView); } catch (Throwable ignored) {}
+    }
+
     private static void syncDebugHudView(ViewGroup decor, boolean covered) {
         if (!MobileSpeedCameras.ON
                 || !MobileSpeedCameras.DEBUG_HUD
-                || MobileSpeedCameras.isDebugNavActive()
                 || decor == null
                 || !decor.isShown()
                 || covered) {
@@ -1145,7 +1101,7 @@ final class MobileCameraOverlay {
         }
         float d = decor.getResources().getDisplayMetrics().density;
         int[] in = safeInsets(decor);
-        int topMargin = in[1] + Math.round(MobileSpeedCameras.isNavOrDebugActive() ? 8f * d : 66f * d);
+        int topMargin = in[1] + Math.round(MobileSpeedCameras.isNavigating() ? 8f * d : 66f * d);
         int leftMargin = in[0] + Math.round(10f * d);
         int maxW = Math.min(Math.round(320f * d), Math.max(Math.round(180f * d), decor.getWidth() - leftMargin - in[2] - Math.round(10f * d)));
         int h = Math.round(78f * d);
@@ -1189,14 +1145,9 @@ final class MobileCameraOverlay {
             detachView(redFlashView);
             redFlashView = null;
         }
-        if (debugSimRoadView != null) {
-            debugSimRoadView.stopFrames();
-            detachView(debugSimRoadView);
-            debugSimRoadView = null;
-        }
-        if (debugNavBarView != null) {
-            detachView(debugNavBarView);
-            debugNavBarView = null;
+        if (spoofControlBarView != null) {
+            detachView(spoofControlBarView);
+            spoofControlBarView = null;
         }
         if (debugHudView != null) {
             detachView(debugHudView);
@@ -1220,7 +1171,9 @@ final class MobileCameraOverlay {
 
         // 1. Monochrome 1 Hz on-road speed trap pins over MinMode's B&W road map (Overlay mode only)
         // Inserted below gesture_detector_view (last child) so tapping anywhere still exits to full nav.
-        if (MobileSpeedCameras.useOverlayMarkers() || SavedOnMap.isNativePinsFailsafeActive()) {
+        if (MobileSpeedCameras.useOverlayMarkers()
+                || SavedOnMap.isNativePinsFailsafeActive()
+                || MobileSpeedCameras.isRealNavPinOverlayActive()) {
             if (navRoadMarkersView != null && navRoadMarkersView.getParent() != host) {
                 navRoadMarkersView.stopFrames();
                 detachView(navRoadMarkersView);
@@ -1304,19 +1257,14 @@ final class MobileCameraOverlay {
             detachView(navRailView);
             navRailView = null;
         }
-        if (debugSimRoadView != null) {
-            debugSimRoadView.stopFrames();
-            detachView(debugSimRoadView);
-            debugSimRoadView = null;
-        }
         if (redFlashView != null) {
             redFlashView.stopFrames();
             detachView(redFlashView);
             redFlashView = null;
         }
-        if (debugNavBarView != null) {
-            detachView(debugNavBarView);
-            debugNavBarView = null;
+        if (spoofControlBarView != null && !GpsSpoofer.isSpoofEnabled()) {
+            detachView(spoofControlBarView);
+            spoofControlBarView = null;
         }
     }
 
@@ -1379,9 +1327,9 @@ final class MobileCameraOverlay {
         }
 
         int maxBottom = h - in[3] - Math.round((land ? 66f : 112f) * d);
-        if (debugNavBarView != null && debugNavBarView.getParent() == decor) {
-            int barTop = debugNavBarView.getTop();
-            int est = barTop > 0 ? barTop : (h - in[3] - Math.round(145f * d));
+        if (spoofControlBarView != null && spoofControlBarView.getParent() == decor && spoofControlBarView.getVisibility() == View.VISIBLE) {
+            int barTop = spoofControlBarView.getTop();
+            int est = barTop > 0 ? barTop : (h - in[3] - Math.round(170f * d));
             maxBottom = Math.min(maxBottom, est - Math.round(10f * d));
         } else if (!land) {
             int[] winLoc = new int[2];
@@ -1466,8 +1414,8 @@ final class MobileCameraOverlay {
 
     static boolean isOurOverlayView(View v) {
         return v == null || v == fabView || v == spotlightView || v == navRoadMarkersView
-                || v == navRailView || v == debugSimRoadView || v == redFlashView || v == navAlertView
-                || v == minModeBannerView || v == debugHudView || v == debugNavBarView || v == Shapes.navTiles;
+                || v == navRailView || v == redFlashView || v == navAlertView
+                || v == minModeBannerView || v == debugHudView || v == spoofControlBarView || v == Shapes.navTiles;
     }
 
     private static int scanTopGuidanceBanner(View v, int w, int h, int winTop, int[] scratch) {
@@ -1524,6 +1472,10 @@ final class MobileCameraOverlay {
     private static final int[] CAND_BOT = new int[28];
     private static final int[] CAND_VIS_W = new int[28];
     private static final int[] CAND_H = new int[28];
+    private static final int[] FAB_FACE_RECT = new int[4];
+    private static final View[] FAB_MAP_ANCESTORS = new View[24];
+    private static WeakReference<View> fabMapSurfaceRef = new WeakReference<>(null);
+    private static long lastFabMapSurfaceScanMs = 0L;
 
     private static final class SheetCoverPreDrawListener implements ViewTreeObserver.OnPreDrawListener {
         @Override
@@ -1588,7 +1540,7 @@ final class MobileCameraOverlay {
         ViewGroup decor = sheetWatchDecor.get();
         if (decor == null || !decor.isAttachedToWindow()
                 || PowerSaving.isMinModeActive()
-                || (navRoadMarkersView == null && spotlightView == null)) {
+                || (navRoadMarkersView == null && spotlightView == null && fabView == null)) {
             stopSheetCoverWatch();
             return;
         }
@@ -1942,22 +1894,251 @@ final class MobileCameraOverlay {
                 }
             }
         }
+        if (fabView != null && fabView.getParent() == decor && !fabView.dragging) {
+            boolean suppressed = !MobileSpeedCameras.ON || !MobileSpeedCameras.MAP_BUTTON
+                    || MobileSpeedCameras.isNavigating()
+                    || Steer.sessionOpen() || SavedOnMap.isRouteDrawn()
+                    || isInputOrPickerActive(decor);
+            if (suppressed) {
+                if (fabView.getVisibility() != View.GONE) {
+                    fabView.stopFrames();
+                    fabView.setVisibility(View.GONE);
+                }
+            } else {
+                boolean obscured = isFabObscuredByOverlay(decor, fabView);
+                int wantVis = obscured ? View.GONE : View.VISIBLE;
+                if (fabView.getVisibility() != wantVis) {
+                    if (obscured) {
+                        fabView.stopFrames();
+                        fabView.setVisibility(View.GONE);
+                    } else {
+                        fabView.setVisibility(View.VISIBLE);
+                        decor.bringChildToFront(fabView);
+                        fabView.syncAnimation();
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isInputOrPickerActive(ViewGroup decor) {
+        if (decor == null) return false;
+        return (decor.findFocus() instanceof EditText)
+                || decor.findViewWithTag(PickerOverlay.TAG) != null
+                || decor.findViewWithTag("ua_picker_overlay") != null;
+    }
+
+    private static void computeFabFaceScreenRect(ViewGroup decor, View target, int[] out) {
+        float d = target.getResources().getDisplayMetrics().density;
+        int pad = (target instanceof RadarFabView) ? Math.round(Shapes.GLOW_DP * d) : 0;
+        int tw = target.getWidth();
+        int th = target.getHeight();
+        if (tw > 0 && th > 0) {
+            target.getLocationOnScreen(SHEET_TARGET_LOC);
+            int l = SHEET_TARGET_LOC[0] + pad;
+            int t = SHEET_TARGET_LOC[1] + pad;
+            int r = SHEET_TARGET_LOC[0] + tw - pad;
+            int b = SHEET_TARGET_LOC[1] + th - pad;
+            if (r <= l) { l = SHEET_TARGET_LOC[0]; r = SHEET_TARGET_LOC[0] + tw; }
+            if (b <= t) { t = SHEET_TARGET_LOC[1]; b = SHEET_TARGET_LOC[1] + th; }
+            out[0] = l; out[1] = t; out[2] = r; out[3] = b;
+            return;
+        }
+        decor.getLocationOnScreen(SHEET_WIN_LOC);
+        ViewGroup.LayoutParams rawLp = target.getLayoutParams();
+        if (rawLp instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+            int fallback = (target instanceof RadarFabView) ? ((RadarFabView) target).boxPx : 0;
+            int fw = lp.width > 0 ? lp.width : fallback;
+            int fh = lp.height > 0 ? lp.height : fallback;
+            int l = SHEET_WIN_LOC[0] + lp.leftMargin + pad;
+            int t = SHEET_WIN_LOC[1] + lp.topMargin + pad;
+            int r = SHEET_WIN_LOC[0] + lp.leftMargin + fw - pad;
+            int b = SHEET_WIN_LOC[1] + lp.topMargin + fh - pad;
+            out[0] = l; out[1] = t; out[2] = Math.max(l, r); out[3] = Math.max(t, b);
+            return;
+        }
+        out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
     }
 
     private static boolean isCoveredBySheet(ViewGroup decor, View target) {
-        if (target == null || target.getWidth() <= 0 || target.getHeight() <= 0) return false;
+        if (target == null) return false;
         int sheetY = liveSheetTopScreenY;
         if (sheetY < 0) {
             sheetY = computeLiveSheetTopScreenY(decor);
         }
         if (sheetY < 0) return false;
-        target.getLocationOnScreen(SHEET_TARGET_LOC);
-        int cy = SHEET_TARGET_LOC[1] + target.getHeight() / 2;
-        return cy >= sheetY;
+        computeFabFaceScreenRect(decor, target, FAB_FACE_RECT);
+        if (FAB_FACE_RECT[3] <= FAB_FACE_RECT[1]) return false;
+        // Hide as soon as a rising sheet touches the bottom of the visible button face.
+        return FAB_FACE_RECT[3] > sheetY;
+    }
+
+    private static View resolveFabMapSurface(ViewGroup decor, long now) {
+        int w = decor.getWidth(), h = decor.getHeight();
+        View cached = fabMapSurfaceRef.get();
+        long maxAge = (cached != null && !cached.isShown()) ? 150L : 500L;
+        if (cached != null && cached.isAttachedToWindow() && cached.getRootView() == decor
+                && (cached instanceof SurfaceView || cached instanceof TextureView)
+                && (now - lastFabMapSurfaceScanMs) < maxAge) {
+            return cached;
+        }
+        lastFabMapSurfaceScanMs = now;
+        View found = CameraScreenProjector.findPrimaryMapSurface(decor, Math.round(w * 0.45f), Math.round(h * 0.30f));
+        if (found == null) {
+            found = CameraScreenProjector.findPrimaryMapSurfaceAny(decor);
+        }
+        fabMapSurfaceRef = new WeakReference<>(found);
+        return found;
+    }
+
+    /**
+     * Zero-allocation check for whether the main-map Watcher button is obscured by any bottom sheet,
+     * Google Maps Settings screen, account menu, floating modal card, or full-screen dim scrim.
+     */
+    private static boolean isFabObscuredByOverlay(ViewGroup decor, RadarFabView fab) {
+        if (decor == null || fab == null) return false;
+        if (isCoveredBySheet(decor, fab)) return true;
+
+        int decorW = decor.getWidth(), decorH = decor.getHeight();
+        if (decorW <= 0 || decorH <= 0) return false;
+        computeFabFaceScreenRect(decor, fab, FAB_FACE_RECT);
+        int fLeft = FAB_FACE_RECT[0], fTop = FAB_FACE_RECT[1];
+        int fRight = FAB_FACE_RECT[2], fBot = FAB_FACE_RECT[3];
+        if (fRight <= fLeft || fBot <= fTop) return false;
+
+        decor.getLocationOnScreen(SHEET_WIN_LOC);
+        int winLeft = SHEET_WIN_LOC[0];
+        int winTop = SHEET_WIN_LOC[1];
+        float d = decor.getResources().getDisplayMetrics().density;
+        int minOverlayW = decorW > decorH
+                ? Math.round(Math.min(decorW * 0.42f, Math.max(240f * d, decorW * 0.30f)))
+                : Math.round(decorW * 0.36f);
+        int minOverlayH = Math.round(80f * d);
+
+        long now = SystemClock.elapsedRealtime();
+        View mapSurface = resolveFabMapSurface(decor, now);
+        if (mapSurface != null) {
+            if (!mapSurface.isShown()) {
+                return true;
+            }
+            int ancCount = 0;
+            View cur = mapSurface;
+            while (cur != null && ancCount < FAB_MAP_ANCESTORS.length) {
+                FAB_MAP_ANCESTORS[ancCount++] = cur;
+                if (cur == decor) break;
+                ViewParent p = cur.getParent();
+                cur = (p instanceof View) ? (View) p : null;
+            }
+            if (cur == decor && ancCount >= 2) {
+                for (int k = ancCount - 1; k >= 1; k--) {
+                    View parentV = FAB_MAP_ANCESTORS[k];
+                    if (!(parentV instanceof ViewGroup)) continue;
+                    ViewGroup parent = (ViewGroup) parentV;
+                    View mapChild = FAB_MAP_ANCESTORS[k - 1];
+                    int childCount = parent.getChildCount();
+                    int mapIdx = -1;
+                    for (int i = 0; i < childCount; i++) {
+                        if (parent.getChildAt(i) == mapChild) {
+                            mapIdx = i;
+                            break;
+                        }
+                    }
+                    if (mapIdx < 0) continue;
+                    float mapZ = Build.VERSION.SDK_INT >= 21 ? mapChild.getZ() : 0f;
+                    for (int i = 0; i < childCount; i++) {
+                        if (i == mapIdx) continue;
+                        View sib = parent.getChildAt(i);
+                        if (sib == null || isOurOverlayView(sib)
+                                || sib.getVisibility() != View.VISIBLE || sib.getAlpha() < 0.08f) {
+                            continue;
+                        }
+                        float sibZ = Build.VERSION.SDK_INT >= 21 ? sib.getZ() : 0f;
+                        if (sibZ < mapZ || (sibZ == mapZ && i < mapIdx)) {
+                            continue;
+                        }
+                        if (hasOverlayCoveringRect(sib, decor, decorW, decorH, winLeft, winTop,
+                                fLeft, fTop, fRight, fBot, minOverlayW, minOverlayH, 0)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Fallback when no SurfaceView/TextureView exists (e.g. map surface torn down while Settings is open)
+        for (int i = 0; i < decor.getChildCount(); i++) {
+            View ch = decor.getChildAt(i);
+            if (ch == null || isOurOverlayView(ch)
+                    || ch.getVisibility() != View.VISIBLE || ch.getAlpha() < 0.08f) {
+                continue;
+            }
+            if (hasOverlayCoveringRect(ch, decor, decorW, decorH, winLeft, winTop,
+                    fLeft, fTop, fRight, fBot, minOverlayW, minOverlayH, 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasOverlayCoveringRect(View v, ViewGroup decor, int decorW, int decorH,
+                                                  int winLeft, int winTop,
+                                                  int fLeft, int fTop, int fRight, int fBot,
+                                                  int minOverlayW, int minOverlayH, int depth) {
+        if (v == null || depth > 10 || isOurOverlayView(v)
+                || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.08f) {
+            return false;
+        }
+        int vw = v.getWidth();
+        int vh = v.getHeight();
+        if (vw <= 0 || vh <= 0) return false;
+
+        v.getLocationOnScreen(SHEET_VIEW_LOC);
+        int left = SHEET_VIEW_LOC[0];
+        int top = SHEET_VIEW_LOC[1];
+        int right = left + vw;
+        int bot = top + vh;
+
+        if (right <= fLeft || left >= fRight || bot <= fTop || top >= fBot) {
+            return false;
+        }
+
+        boolean skipOwnBg = (v == decor || v.getId() == android.R.id.content);
+        if (!skipOwnBg) {
+            Drawable bg = v.getBackground();
+            if (bg != null) {
+                int visW = Math.min(winLeft + decorW, right) - Math.max(winLeft, left);
+                int visH = Math.min(winTop + decorH, bot) - Math.max(winTop, top);
+                if (visW >= minOverlayW && visH >= minOverlayH && paintedDrawable(bg, 0)) {
+                    return true;
+                }
+                if (visW >= Math.round(decorW * 0.85f) && visH >= Math.round(decorH * 0.80f)
+                        && isScrimDrawable(bg, 0)) {
+                    return true;
+                }
+            }
+        }
+
+        if (v instanceof ViewGroup && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
+            ViewGroup g = (ViewGroup) v;
+            int count = g.getChildCount();
+            for (int i = count - 1; i >= 0; i--) {
+                if (hasOverlayCoveringRect(g.getChildAt(i), decor, decorW, decorH, winLeft, winTop,
+                        fLeft, fTop, fRight, fBot, minOverlayW, minOverlayH, depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean paintedDrawable(Drawable bg) {
-        if (bg == null) return false;
+        return paintedDrawable(bg, 0);
+    }
+
+    private static boolean paintedDrawable(Drawable bg, int depth) {
+        if (bg == null || depth > 6) return false;
         if (bg instanceof ColorDrawable) {
             return (((ColorDrawable) bg).getColor() >>> 24) >= 140;
         }
@@ -1984,7 +2165,7 @@ final class MobileCameraOverlay {
             for (int i = 0; i < r.getNumberOfLayers(); i++) {
                 if (r.getId(i) == android.R.id.mask) continue;
                 Drawable layer = r.getDrawable(i);
-                if (layer != null && paintedDrawable(layer)) return true;
+                if (layer != null && paintedDrawable(layer, depth + 1)) return true;
             }
             return false;
         }
@@ -1992,15 +2173,53 @@ final class MobileCameraOverlay {
             LayerDrawable ld = (LayerDrawable) bg;
             for (int i = 0; i < ld.getNumberOfLayers(); i++) {
                 Drawable layer = ld.getDrawable(i);
-                if (layer != null && paintedDrawable(layer)) return true;
+                if (layer != null && paintedDrawable(layer, depth + 1)) return true;
             }
             return false;
         }
         if (Build.VERSION.SDK_INT >= 23 && bg instanceof DrawableWrapper) {
             Drawable inner = ((DrawableWrapper) bg).getDrawable();
-            if (inner != null) return paintedDrawable(inner);
+            if (inner != null && inner != bg) return paintedDrawable(inner, depth + 1);
+        }
+        Drawable cur = bg.getCurrent();
+        if (cur != null && cur != bg) {
+            return paintedDrawable(cur, depth + 1);
         }
         return bg.getAlpha() >= 140 && bg.getOpacity() != PixelFormat.TRANSPARENT;
+    }
+
+    private static boolean isScrimDrawable(Drawable bg, int depth) {
+        if (bg == null || depth > 6) return false;
+        if (bg instanceof ColorDrawable) {
+            return (((ColorDrawable) bg).getColor() >>> 24) >= 40;
+        }
+        if (bg instanceof GradientDrawable) {
+            if (bg.getAlpha() < 40) return false;
+            if (Build.VERSION.SDK_INT >= 24) {
+                GradientDrawable gd = (GradientDrawable) bg;
+                int[] colors = gd.getColors();
+                if (colors != null && colors.length > 0) {
+                    for (int i = 0; i < colors.length; i++) {
+                        if ((colors[i] >>> 24) < 40) return false;
+                    }
+                    return true;
+                }
+                ColorStateList csl = gd.getColor();
+                if (csl != null) {
+                    return (csl.getDefaultColor() >>> 24) >= 40;
+                }
+            }
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 23 && bg instanceof DrawableWrapper) {
+            Drawable inner = ((DrawableWrapper) bg).getDrawable();
+            if (inner != null && inner != bg) return isScrimDrawable(inner, depth + 1);
+        }
+        Drawable cur = bg.getCurrent();
+        if (cur != null && cur != bg) {
+            return isScrimDrawable(cur, depth + 1);
+        }
+        return false;
     }
 
     private static boolean isMainMapDark(Context c) {
@@ -2083,19 +2302,23 @@ final class MobileCameraOverlay {
             detachView(fabView);
             fabView = null;
         }
-        if (navRoadMarkersView != null && !MobileSpeedCameras.isNavOrDebugActive()) {
+        if (navRoadMarkersView != null && !MobileSpeedCameras.isNavigating()) {
             navRoadMarkersView.stopFrames();
             detachView(navRoadMarkersView);
             navRoadMarkersView = null;
             lastAppliedMarkerClipH = Integer.MIN_VALUE;
             lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         }
-        if (navRoadMarkersView == null && spotlightView == null) {
+        if (navRoadMarkersView == null && spotlightView == null && fabView == null) {
             stopSheetCoverWatch();
         }
-        if (debugHudView != null && !MobileSpeedCameras.isNavOrDebugActive()) {
+        if (debugHudView != null && !MobileSpeedCameras.isNavigating()) {
             detachView(debugHudView);
             debugHudView = null;
+        }
+        if (spoofControlBarView != null && !GpsSpoofer.isSpoofEnabled()) {
+            detachView(spoofControlBarView);
+            spoofControlBarView = null;
         }
     }
 
@@ -2303,10 +2526,6 @@ final class MobileCameraOverlay {
         @Override public void run() { onExitedNavigation(); }
     }
 
-    private static final class ExitedDebugNavRunnable implements Runnable {
-        @Override public void run() { onExitedDebugNavigation(); }
-    }
-
     private static final class RedFlashRunnable implements Runnable {
         @Override public void run() { triggerRedFlash(); }
     }
@@ -2405,60 +2624,63 @@ final class MobileCameraOverlay {
         @Override public void run() { clearNavAlertOnMain(); }
     }
 
-    private static final class DebugNavActionListener implements View.OnClickListener {
+    private static final class SpoofActionListener implements View.OnClickListener {
         static final int ACT_RESTART = 1;
         static final int ACT_PAUSE = 2;
-        static final int ACT_SCENARIO = 3;
-        static final int ACT_SLOWER = 4;
-        static final int ACT_FASTER = 5;
-        static final int ACT_EXIT = 6;
-        static final int ACT_LEFT = 7;
-        static final int ACT_RIGHT = 8;
-        static final int ACT_MODE = 9;
-        static final int ACT_NEXT = 10;
+        static final int ACT_SLOWER = 3;
+        static final int ACT_FASTER = 4;
+        static final int ACT_STEP_BACK = 5;
+        static final int ACT_STEP_FWD = 6;
+        static final int ACT_SETTINGS = 7;
+        static final int ACT_STOP = 8;
         private final int action;
 
-        DebugNavActionListener(int action) {
+        SpoofActionListener(int action) {
             this.action = action;
         }
 
         @Override public void onClick(View v) {
+            Context ctx = v != null ? v.getContext() : Shapes.appContext();
             switch (action) {
                 case ACT_RESTART:
-                    MobileSpeedCameras.restartDebugNav();
+                    GpsSpoofer.restartRoute();
                     break;
                 case ACT_PAUSE:
-                    MobileSpeedCameras.toggleDebugNavPause();
-                    break;
-                case ACT_SCENARIO:
-                    MobileSpeedCameras.cycleDebugNavScenario();
+                    GpsSpoofer.togglePause();
                     break;
                 case ACT_SLOWER:
-                    MobileSpeedCameras.adjustDebugNavSpeed(-20f);
+                    GpsSpoofer.adjustSpeedKmh(-10f);
                     break;
                 case ACT_FASTER:
-                    MobileSpeedCameras.adjustDebugNavSpeed(20f);
+                    GpsSpoofer.adjustSpeedKmh(10f);
                     break;
-                case ACT_LEFT:
-                    MobileSpeedCameras.steerDebugNav(-20f);
+                case ACT_STEP_BACK:
+                    if (GpsSpoofer.routeMode(ctx) == GpsSpoofer.ROUTE_FREE_HEADING) {
+                        GpsSpoofer.steerDeg(-15f);
+                    } else {
+                        GpsSpoofer.stepProgressFraction(-0.10f);
+                    }
                     break;
-                case ACT_RIGHT:
-                    MobileSpeedCameras.steerDebugNav(20f);
+                case ACT_STEP_FWD:
+                    if (GpsSpoofer.routeMode(ctx) == GpsSpoofer.ROUTE_FREE_HEADING) {
+                        GpsSpoofer.steerDeg(15f);
+                    } else {
+                        GpsSpoofer.stepProgressFraction(0.10f);
+                    }
                     break;
-                case ACT_MODE:
-                    MobileSpeedCameras.toggleDebugFreeSteer();
+                case ACT_SETTINGS:
+                    if (ctx != null) {
+                        try {
+                            ctx.startActivity(Screens.intent(ctx, CustomizationActivity.class)
+                                    .putExtra(CustomizationActivity.EXTRA_PAGE, CustomizationActivity.PAGE_SPOOF));
+                        } catch (Throwable ignored) {}
+                    }
                     break;
-                case ACT_NEXT:
-                    MobileSpeedCameras.jumpToNextDebugTrap();
-                    break;
-                case ACT_EXIT:
-                    MobileSpeedCameras.stopDebugNav();
+                case ACT_STOP:
+                    GpsSpoofer.stop(ctx);
                     break;
             }
-            if (debugNavBarView != null) debugNavBarView.syncLabel();
-            if (debugSimRoadView != null) debugSimRoadView.invalidate();
-            if (navRailView != null) navRailView.invalidate();
-            if (navAlertView != null) navAlertView.invalidate();
+            if (spoofControlBarView != null) spoofControlBarView.syncLabel();
             if (debugHudView != null) debugHudView.invalidate();
         }
     }
@@ -2493,7 +2715,7 @@ final class MobileCameraOverlay {
             boolean screenOn = MobileSpeedCameras.isScreenInteractiveNow();
             boolean active = anyTrapFeatureActive()
                     && (inMinMode
-                        || (screenOn && (resolveMapsActivity() != null || MobileSpeedCameras.isNavOrDebugActive() || MobileSpeedCameras.isAppForeground())));
+                        || (screenOn && (resolveMapsActivity() != null || MobileSpeedCameras.isNavigating() || MobileSpeedCameras.isAppForeground())));
             if (!active) {
                 tickerRunning = false;
                 if (navRoadMarkersView != null && !screenOn && !inMinMode) {
@@ -2504,11 +2726,11 @@ final class MobileCameraOverlay {
             boolean saver = MobileSpeedCameras.BATTERY_SAVER;
             long delay = inMinMode
                     ? 1_000L
-                    : (MobileSpeedCameras.isDebugNavActive()
-                        ? 180L
-                        : (MobileSpeedCameras.isNavigating()
-                            ? (saver ? 850L : 550L)
-                            : (MobileSpeedCameras.DEBUG_HUD ? 260L : (saver ? 1_100L : 750L))));
+                    : (MobileSpeedCameras.isNavigating()
+                        ? (saver ? 850L : (GpsSpoofer.isSpoofEnabled() ? 280L : 550L))
+                        : (GpsSpoofer.isSpoofEnabled() || MobileSpeedCameras.DEBUG_HUD
+                            ? 260L
+                            : (saver ? 1_100L : 750L)));
             MAIN.postDelayed(this, delay);
         }
     }
@@ -3007,7 +3229,7 @@ final class MobileCameraOverlay {
             }
             if (drawCams.isEmpty()) return;
 
-            boolean navFallback = vp.tilt >= 1.5f && MobileSpeedCameras.isNavOrDebugActive();
+            boolean navFallback = vp.tilt >= 1.5f && MobileSpeedCameras.isNavigating();
             projector.prepare(vp, mapRect, d, navFallback, 0.75f, 1.20f);
             float margin = 36f * d;
             long revealBase = scanRevealElapsed > 0L ? scanRevealElapsed : pulseStartElapsed;
@@ -3196,9 +3418,11 @@ final class MobileCameraOverlay {
         }
 
         private boolean isModeActive() {
-            if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive()
-                    || (!MobileSpeedCameras.useOverlayMarkers() && !SavedOnMap.isNativePinsFailsafeActive())) return false;
-            if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV && !Steer.isNonDrivingNavSuppressed();
+            if (!MobileSpeedCameras.ON) return false;
+            if (MobileSpeedCameras.isNavigating()) {
+                return (MobileSpeedCameras.NAV || MobileSpeedCameras.MAP) && !Steer.isNonDrivingNavSuppressed();
+            }
+            if (!MobileSpeedCameras.useOverlayMarkers() && !SavedOnMap.isNativePinsFailsafeActive()) return false;
             return MobileSpeedCameras.WATCHER
                     || MobileSpeedCameras.MAP
                     || (Steer.sessionOpen() && MobileSpeedCameras.NAV)
@@ -4173,7 +4397,7 @@ final class MobileCameraOverlay {
 
         void syncFrames() {
             boolean need = activeAlertCam != null && MobileSpeedCameras.ON
-                    && MobileSpeedCameras.NAV && MobileSpeedCameras.isNavOrDebugActive();
+                    && MobileSpeedCameras.NAV && MobileSpeedCameras.isNavigating();
             if (need && !running) {
                 running = true;
                 Choreographer.getInstance().postFrameCallback(this);
@@ -4193,7 +4417,7 @@ final class MobileCameraOverlay {
         @Override
         public void doFrame(long frameTimeNanos) {
             if (!running || !isAttachedToWindow() || activeAlertCam == null
-                    || !MobileSpeedCameras.isNavOrDebugActive()) {
+                    || !MobileSpeedCameras.isNavigating()) {
                 running = false;
                 return;
             }
@@ -4420,218 +4644,6 @@ final class MobileCameraOverlay {
             arrowPath.lineTo(spineX - 5.0f * d, baseY + 4.8f * d);
             arrowPath.close();
             canvas.drawPath(arrowPath, carBlue);
-        }
-    }
-
-    // ---- 3B. Live Heading-Up Radar Preview (ONLY active during Test Drive) ------------
-
-    private static final class DebugSimRoadView extends View implements Choreographer.FrameCallback {
-        private final float d;
-        private final Paint surfaceFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint surfaceRing = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint roadPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path routePath = new Path();
-        private final Path arrowPath = new Path();
-
-        private boolean running;
-
-        DebugSimRoadView(Context ctx) {
-            super(ctx);
-            this.d = ctx.getResources().getDisplayMetrics().density;
-            surfaceFill.setStyle(Paint.Style.FILL);
-            surfaceRing.setStyle(Paint.Style.STROKE);
-            roadPaint.setStyle(Paint.Style.STROKE);
-            roadPaint.setStrokeCap(Paint.Cap.ROUND);
-            roadPaint.setStrokeJoin(Paint.Join.ROUND);
-            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            textPaint.setTextAlign(Paint.Align.CENTER);
-        }
-
-        void syncFrames() {
-            boolean need = MobileSpeedCameras.isDebugNavActive();
-            if (need && !running) {
-                running = true;
-                Choreographer.getInstance().postFrameCallback(this);
-            } else if (!need && running) {
-                running = false;
-            }
-            invalidate();
-        }
-
-        void stopFrames() {
-            running = false;
-            try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
-        }
-
-        @Override
-        public void doFrame(long frameTimeNanos) {
-            if (!running || !isAttachedToWindow() || !MobileSpeedCameras.isDebugNavActive()) {
-                running = false;
-                return;
-            }
-            MobileSpeedCameras.stepDebugNavSimulation();
-            if (debugNavBarView != null) debugNavBarView.syncLabel();
-            invalidate();
-            Choreographer.getInstance().postFrameCallback(this);
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent e) {
-            return false;
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            if (!MobileSpeedCameras.isDebugNavActive()) return;
-            int w = getWidth(), h = getHeight();
-            if (w <= 0 || h <= 0) return;
-
-            double uLat = MobileSpeedCameras.debugUserLat();
-            double uLng = MobileSpeedCameras.debugUserLng();
-            if (Double.isNaN(uLat) || Double.isNaN(uLng)) return;
-
-            boolean dark = Shapes.navDarkScheme();
-            float headingDeg = MobileSpeedCameras.debugHeadingDeg();
-            double headRad = Math.toRadians(headingDeg);
-            double sinH = Math.sin(headRad);
-            double cosH = Math.cos(headRad);
-            double cosLat = Math.max(0.15, Math.cos(Math.toRadians(uLat)));
-
-            // Translucent backdrop so route bends, range rings, and decoy/live traps read crisply
-            c.drawColor(dark ? 0xD8111318 : 0xD8EEF1F5);
-
-            float carX = w * 0.5f;
-            float carY = h * 0.65f;
-            float topSafeY = stabilizedAlertTop > 0 ? stabilizedAlertTop + 98f * d : h * 0.23f;
-            float availUp = Math.max(120f * d, carY - topSafeY);
-            float pxPerM = availUp / 950f;
-
-            // Range rings (250 m, 500 m, 1000 m) centered on the virtual car
-            surfaceRing.setStrokeWidth(Math.max(1f, 1.1f * d));
-            textPaint.setTextSize(10.5f * d);
-            textPaint.setColor(dark ? 0x80C4C7C5 : 0x905F6368);
-            int[] rings = new int[]{250, 500, 1000};
-            for (int i = 0; i < rings.length; i++) {
-                float rPx = rings[i] * pxPerM;
-                surfaceRing.setColor(dark ? 0x26FFFFFF : 0x22000000);
-                c.drawCircle(carX, carY, rPx, surfaceRing);
-                float labelY = carY - rPx - 4f * d;
-                if (labelY >= topSafeY - 12f * d) {
-                    String lbl = rings[i] >= 1000 ? "1 km" : (rings[i] + " m");
-                    c.drawText(lbl, carX, labelY, textPaint);
-                }
-            }
-
-            // Soft forward heading cone so Free-steer aim is immediately obvious
-            if (MobileSpeedCameras.isDebugFreeSteer()) {
-                float coneR = 620f * pxPerM;
-                float halfSpread = coneR * 0.249f; // ~14 deg match cone
-                arrowPath.reset();
-                arrowPath.moveTo(carX, carY);
-                arrowPath.lineTo(carX - halfSpread, carY - coneR);
-                arrowPath.lineTo(carX + halfSpread, carY - coneR);
-                arrowPath.close();
-                surfaceFill.setColor(dark ? 0x1F8AB4F8 : 0x1F1A73E8);
-                c.drawPath(arrowPath, surfaceFill);
-            }
-
-            // Real route polyline rotated into heading-up frame
-            MobileSpeedCameras.RouteGeometry rg = MobileSpeedCameras.debugRouteGeometry();
-            if (rg != null && rg.n >= 2) {
-                routePath.reset();
-                for (int i = 0; i < rg.n; i++) {
-                    double lat = rg.pts[i * 2];
-                    double lng = rg.pts[i * 2 + 1];
-                    double eastM = Math.toRadians(lng - uLng) * 6_371_000.0 * cosLat;
-                    double northM = Math.toRadians(lat - uLat) * 6_371_000.0;
-                    double rx = eastM * cosH - northM * sinH;
-                    double ry = eastM * sinH + northM * cosH;
-                    float sx = (float) (carX + rx * pxPerM);
-                    float sy = (float) (carY - ry * pxPerM);
-                    if (i == 0) routePath.moveTo(sx, sy);
-                    else routePath.lineTo(sx, sy);
-                }
-                boolean free = MobileSpeedCameras.isDebugFreeSteer();
-                roadPaint.setStrokeWidth((free ? 10f : 14f) * d);
-                roadPaint.setColor(free ? (dark ? 0x443C4043 : 0x449AA0A6) : (dark ? 0xAA2B2F36 : 0xAA9AA0A6));
-                c.drawPath(routePath, roadPaint);
-                roadPaint.setStrokeWidth((free ? 5f : 8f) * d);
-                roadPaint.setColor(free ? 0x664285F4 : 0xEE1A73E8);
-                c.drawPath(routePath, roadPaint);
-            }
-
-            // All nearby real & demo traps in heading-up space
-            List<MobileSpeedCameras.MobileCamera> snap = MobileSpeedCameras.getDebugEvaluationSnapshot(uLat, uLng);
-            MobileSpeedCameras.MobileCamera active = MobileSpeedCameras.activeWarnCam;
-            long now = SystemClock.elapsedRealtime();
-            float pulse = 0.5f + 0.5f * (float) Math.sin(now * 0.012);
-            int minConfs = MobileSpeedCameras.minConfirmThreshold();
-
-            for (int i = 0; i < snap.size(); i++) {
-                MobileSpeedCameras.MobileCamera cam = snap.get(i);
-                double eastM = Math.toRadians(cam.lng - uLng) * 6_371_000.0 * cosLat;
-                double northM = Math.toRadians(cam.lat - uLat) * 6_371_000.0;
-                double distM = Math.hypot(eastM, northM);
-                if (distM > 1_800.0) continue;
-
-                double rx = eastM * cosH - northM * sinH;
-                double ry = eastM * sinH + northM * cosH;
-                float sx = (float) (carX + rx * pxPerM);
-                float sy = (float) (carY - ry * pxPerM);
-                if (sx < -30f * d || sx > w + 30f * d || sy < -30f * d || sy > h + 30f * d) continue;
-
-                boolean isActive = active != null && active.id.equals(cam.id);
-                boolean isDecoy = "debug:decoy".equals(cam.id);
-                boolean filteredOut = !MobileSpeedCameras.passesTypeAndConfirmFilter(
-                        cam, minConfs, MobileSpeedCameras.FILTER_REDLIGHT, MobileSpeedCameras.POLICE);
-                float rBadge = (isActive ? 16.5f : 13.5f) * d;
-
-                if (isActive) {
-                    surfaceRing.setStrokeWidth((2.5f + 1.5f * pulse) * d);
-                    int alpha = Math.round((0.45f + 0.45f * pulse) * 255f);
-                    surfaceRing.setColor((alpha << 24) | 0x00EA4335);
-                    c.drawCircle(sx, sy, rBadge + (5f + 5f * pulse) * d, surfaceRing);
-                }
-
-                surfaceFill.setColor(filteredOut ? (dark ? 0x6620232A : 0x66FFFFFF)
-                        : (dark ? 0xF51E2022 : 0xFAFFFFFF));
-                c.drawCircle(sx, sy, rBadge, surfaceFill);
-
-                int ringCol = (isDecoy || filteredOut)
-                        ? (dark ? 0xFF757B82 : 0xFF9AA0A6)
-                        : MobileSpeedCameras.badgeRingColor(cam.kind);
-                surfaceRing.setStrokeWidth((isActive ? 3.2f : 2.6f) * d);
-                surfaceRing.setColor(ringCol);
-                c.drawCircle(sx, sy, rBadge, surfaceRing);
-
-                String txt = extractDigits(cam.vmax);
-                if (txt.isEmpty()) {
-                    if (cam.kind == MobileSpeedCameras.KIND_MOBILE_REDLIGHT) txt = "R";
-                    else if (cam.kind == MobileSpeedCameras.KIND_POLICE) txt = "P";
-                    else if (cam.kind == MobileSpeedCameras.KIND_MOBILE_DISTANCE) txt = "D";
-                    else txt = "!";
-                }
-                textPaint.setTextSize((txt.length() >= 3 ? 9.5f : 11f) * d);
-                textPaint.setColor(filteredOut ? 0xFF888E96 : (dark ? 0xFFF1F3F4 : 0xFF1F1F1F));
-                Paint.FontMetrics fm = textPaint.getFontMetrics();
-                c.drawText(txt, sx, sy - (fm.ascent + fm.descent) * 0.5f, textPaint);
-            }
-
-            // Virtual car directional arrow anchored at (carX, carY)
-            surfaceFill.setColor(0xFFFFFFFF);
-            c.drawCircle(carX, carY, 17f * d, surfaceFill);
-            surfaceRing.setStrokeWidth(1.5f * d);
-            surfaceRing.setColor(0x33000000);
-            c.drawCircle(carX, carY, 17f * d, surfaceRing);
-            arrowPath.reset();
-            arrowPath.moveTo(carX, carY - 11f * d);
-            arrowPath.lineTo(carX + 9f * d, carY + 9f * d);
-            arrowPath.lineTo(carX, carY + 5f * d);
-            arrowPath.lineTo(carX - 9f * d, carY + 9f * d);
-            arrowPath.close();
-            surfaceFill.setColor(0xFF1A73E8);
-            c.drawPath(arrowPath, surfaceFill);
         }
     }
 
@@ -5270,73 +5282,99 @@ final class MobileCameraOverlay {
         }
     }
 
-    private static final class DebugNavBarView extends LinearLayout {
+    private static final class SpoofControlBarView extends LinearLayout {
+        final boolean builtDark;
+        final boolean builtRect;
         private final TextView statusTv;
         private final TextView pauseBtn;
-        private final TextView modeBtn;
-        private final TextView srcBtn;
+        private final TextView stepBackBtn;
+        private final TextView stepFwdBtn;
 
-        DebugNavBarView(Context ctx) {
+        SpoofControlBarView(Context ctx, boolean dark, boolean rect) {
             super(ctx);
+            this.builtDark = dark;
+            this.builtRect = rect;
             float d = ctx.getResources().getDisplayMetrics().density;
-            boolean dark = Shapes.navDarkScheme();
             setOrientation(VERTICAL);
             setClickable(true);
             setFocusable(true);
             int padH = Math.round(10f * d);
-            int padV = Math.round(9f * d);
+            int padV = Math.round(8f * d);
             setPadding(padH, padV, padH, padV);
 
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
             bg.setColor(dark ? (Shapes.BLACK ? 0xF5000000 : 0xF51E2022) : 0xFAFFFFFF);
             bg.setStroke(Math.max(1, Math.round(1.0f * d)), dark ? 0x26FFFFFF : 0x1A000000);
-            bg.setCornerRadius(Shapes.RECT ? Math.min(Shapes.r(), 16f * d) : 22f * d);
+            bg.setCornerRadius(rect ? Math.min(Shapes.r(), 16f * d) : 22f * d);
             setBackground(bg);
             setElevation(8f * d);
-
-            statusTv = new TextView(ctx);
-            statusTv.setTextColor(dark ? 0xFFE3E3E3 : 0xFF1F1F1F);
-            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            statusTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            statusTv.setGravity(Gravity.CENTER_HORIZONTAL);
-            statusTv.setPadding(0, 0, 0, Math.round(7f * d));
-            addView(statusTv, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             int btnBg = dark ? 0xFF2D2F33 : 0xFFF1F3F4;
             int btnFg = dark ? 0xFFE3E3E3 : 0xFF1F1F1F;
 
-            // Row 1: virtual steering & speed
+            // Header row: live status on the left + Reset, Settings, Stop on the right
+            LinearLayout topRow = new LinearLayout(ctx);
+            topRow.setOrientation(HORIZONTAL);
+            topRow.setGravity(Gravity.CENTER_VERTICAL);
+            statusTv = new TextView(ctx);
+            statusTv.setTextColor(dark ? 0xFFE3E3E3 : 0xFF1F1F1F);
+            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            statusTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            statusTv.setSingleLine(true);
+            statusTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            slp.setMargins(Math.round(2f * d), 0, Math.round(6f * d), 0);
+            topRow.addView(statusTv, slp);
+
+            topRow.addView(makeIconBtn(ctx, d, "\u21BA", btnBg, btnFg, SpoofActionListener.ACT_RESTART, rect));
+            topRow.addView(makeIconBtn(ctx, d, "\u2699", btnBg, btnFg, SpoofActionListener.ACT_SETTINGS, rect));
+            topRow.addView(makeIconBtn(ctx, d, "\u2715", 0xFFD93025, 0xFFFFFFFF, SpoofActionListener.ACT_STOP, rect));
+            addView(topRow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            // Drive control row: scrub/steer, pause/play, speed -10 / +10
             LinearLayout driveRow = new LinearLayout(ctx);
             driveRow.setOrientation(HORIZONTAL);
             driveRow.setGravity(Gravity.CENTER);
-            driveRow.addView(makeBtn(ctx, d, "\u25C0", btnBg, btnFg, 1.0f, DebugNavActionListener.ACT_LEFT));
-            pauseBtn = makeBtn(ctx, d, "Pause", btnBg, btnFg, 1.15f, DebugNavActionListener.ACT_PAUSE);
+            LayoutParams dlp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.topMargin = Math.round(6f * d);
+            stepBackBtn = makeBtn(ctx, d, "-10%", btnBg, btnFg, 0.9f, SpoofActionListener.ACT_STEP_BACK, rect);
+            driveRow.addView(stepBackBtn);
+            pauseBtn = makeBtn(ctx, d, "Pause", btnBg, btnFg, 1.25f, SpoofActionListener.ACT_PAUSE, rect);
             driveRow.addView(pauseBtn);
-            driveRow.addView(makeBtn(ctx, d, "\u25B6", btnBg, btnFg, 1.0f, DebugNavActionListener.ACT_RIGHT));
-            driveRow.addView(makeBtn(ctx, d, "-20", btnBg, btnFg, 0.85f, DebugNavActionListener.ACT_SLOWER));
-            driveRow.addView(makeBtn(ctx, d, "+20", btnBg, btnFg, 0.85f, DebugNavActionListener.ACT_FASTER));
-            addView(driveRow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            // Row 2: mode, trap jump, live/demo source, reset, exit
-            LinearLayout actRow = new LinearLayout(ctx);
-            actRow.setOrientation(HORIZONTAL);
-            actRow.setGravity(Gravity.CENTER);
-            LayoutParams actLp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            actLp.topMargin = Math.round(6f * d);
-            modeBtn = makeBtn(ctx, d, "Auto", btnBg, btnFg, 0.95f, DebugNavActionListener.ACT_MODE);
-            actRow.addView(modeBtn);
-            actRow.addView(makeBtn(ctx, d, I18n.tr("Next", "N\u00E4ch."), btnBg, btnFg, 0.95f, DebugNavActionListener.ACT_NEXT));
-            srcBtn = makeBtn(ctx, d, I18n.tr("Demo", "Demo"), btnBg, btnFg, 0.95f, DebugNavActionListener.ACT_SCENARIO);
-            actRow.addView(srcBtn);
-            actRow.addView(makeBtn(ctx, d, I18n.tr("Reset", "Neu"), btnBg, btnFg, 0.9f, DebugNavActionListener.ACT_RESTART));
-            actRow.addView(makeBtn(ctx, d, I18n.tr("Exit", "Ende"), 0xFFD93025, 0xFFFFFFFF, 1.0f, DebugNavActionListener.ACT_EXIT));
-            addView(actRow, actLp);
+            stepFwdBtn = makeBtn(ctx, d, "+10%", btnBg, btnFg, 0.9f, SpoofActionListener.ACT_STEP_FWD, rect);
+            driveRow.addView(stepFwdBtn);
+            driveRow.addView(makeBtn(ctx, d, "-10", btnBg, btnFg, 0.85f, SpoofActionListener.ACT_SLOWER, rect));
+            driveRow.addView(makeBtn(ctx, d, "+10", btnBg, btnFg, 0.85f, SpoofActionListener.ACT_FASTER, rect));
+            addView(driveRow, dlp);
 
             syncLabel();
         }
 
-        private static TextView makeBtn(Context ctx, float d, String label, int fillColor, int textColor, float weight, int action) {
+        private static TextView makeIconBtn(Context ctx, float d, String label, int fillColor, int textColor, int action, boolean rect) {
+            TextView tv = new TextView(ctx);
+            tv.setText(label);
+            tv.setTextColor(textColor);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            tv.setGravity(Gravity.CENTER);
+            tv.setSingleLine(true);
+
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.RECTANGLE);
+            gd.setColor(fillColor);
+            gd.setCornerRadius(rect ? Math.min(Shapes.r(), 9f * d) : 15f * d);
+            tv.setBackground(gd);
+
+            int size = Math.round(28f * d);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            lp.setMargins(Math.round(3f * d), 0, 0, 0);
+            tv.setLayoutParams(lp);
+            tv.setOnClickListener(new SpoofActionListener(action));
+            return tv;
+        }
+
+        private static TextView makeBtn(Context ctx, float d, String label, int fillColor, int textColor, float weight, int action, boolean rect) {
             TextView tv = new TextView(ctx);
             tv.setText(label);
             tv.setTextColor(textColor);
@@ -5344,29 +5382,32 @@ final class MobileCameraOverlay {
             tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             tv.setGravity(Gravity.CENTER);
             tv.setSingleLine(true);
-            tv.setPadding(Math.round(3f * d), Math.round(9f * d), Math.round(3f * d), Math.round(9f * d));
+            tv.setPadding(Math.round(3f * d), Math.round(8f * d), Math.round(3f * d), Math.round(8f * d));
 
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.RECTANGLE);
             gd.setColor(fillColor);
-            gd.setCornerRadius(Shapes.RECT ? Math.min(Shapes.r(), 10f * d) : 16f * d);
+            gd.setCornerRadius(rect ? Math.min(Shapes.r(), 10f * d) : 16f * d);
             tv.setBackground(gd);
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
             int m = Math.round(2.5f * d);
             lp.setMargins(m, 0, m, 0);
             tv.setLayoutParams(lp);
-            tv.setOnClickListener(new DebugNavActionListener(action));
+            tv.setOnClickListener(new SpoofActionListener(action));
             return tv;
         }
 
         void syncLabel() {
-            statusTv.setText(MobileSpeedCameras.debugNavStatusLine());
-            pauseBtn.setText(MobileSpeedCameras.isDebugNavPaused() ? "Play" : "Pause");
-            modeBtn.setText(MobileSpeedCameras.isDebugFreeSteer()
-                    ? I18n.tr("Free", "Frei") : I18n.tr("Auto", "Auto"));
-            srcBtn.setText(MobileSpeedCameras.isDebugUsingLiveTraps()
-                    ? I18n.tr("Live", "Echt") : I18n.tr("Demo", "Demo"));
+            String line = GpsSpoofer.statusLine();
+            if (GpsSpoofer.needsRestartForLocationSource()) {
+                line = line + " \u00B7 " + I18n.tr("Restart", "Neustart");
+            }
+            statusTv.setText(line);
+            pauseBtn.setText(GpsSpoofer.isPaused() ? I18n.tr("Resume", "Weiter") : I18n.tr("Pause", "Pause"));
+            boolean free = GpsSpoofer.routeMode(getContext()) == GpsSpoofer.ROUTE_FREE_HEADING;
+            stepBackBtn.setText(free ? "\u25C0 15\u00B0" : "-10%");
+            stepFwdBtn.setText(free ? "15\u00B0 \u25B6" : "+10%");
         }
     }
 

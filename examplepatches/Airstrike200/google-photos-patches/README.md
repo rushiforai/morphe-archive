@@ -27,7 +27,6 @@ Morphe Settings is pulled in automatically whenever a patch needs it.
 | **GmsCore support** | ON | `package-name` (`app.morphe.android.apps.photos`, official, clone, custom) | Non-root MicroG/GmsCore support, push routing, dynamic links, avatar sync, Story fonts, Play Store update blocker, and AI/ML model auto-downloader (toggle in Morphe Settings). Disable for rooted Play Services installs. |
 | **Storage toolkit** | ON | — | Free up Google storage, Find duplicates, resumable export queue (details below). |
 | **Back up photos only** | ON | — | Adds a switch (off until you turn it on) in Morphe Settings → Backup that makes automatic backup skip videos. |
-| **Share privacy** | ON | — | Adds a switch (off until you turn it on) in Morphe Settings → Sharing that removes location, camera and dates from the JPEG and HEIC photos you share. |
 | **AMOLED dark theme** | ON | — | True `#000000` dark surfaces. |
 | **Timeline folder filter** | OFF | — | Allowlist/hide local folders in the main grid (defaults to stock Photos visibility). |
 | **Custom branding** | OFF | `app-name`, `change-icon` (`true`) | Custom app label and icons. |
@@ -37,31 +36,35 @@ Morphe Settings is pulled in automatically whenever a patch needs it.
 Open it from **Morphe Settings → Storage**.
 
 - **Free up Google storage** — *Photos*: everything that uses storage, one album, or files in a phone folder. *Action*: **Free up storage** (keep a copy on the phone, re-upload it free, then trash the original that used storage) or **Save copies to this phone** (downloads to `Pictures/GooglePhotos_Export`, nothing is deleted).
-- **Filters** — narrow any of the three down by type, size, length, resolution, date taken or uploaded, name, description, favourite, archive, location and albums, and set the order and a limit. **See these items** lists what is left before anything runs.
+- **Wi-Fi only** (on by default) — a run waits while the phone is on mobile data, a metered hotspot or offline, then goes on by itself.
 - **Keep on the copy** — **Favourite**, **Archive** and **Albums** are carried onto the re-uploaded copy so favourites, archived items and album membership survive a free-up.
 - **Find duplicates**, **Backup profile**, **AI models**, **Diagnostics**, **Clear duplicate previews**, **Reset saved creations**, **Reset saved stories**, and the **export queue**.
 
 Real Pixel 8/9 Pro users need to switch *Backup Storage Profile* to **Original device** temporarily for cloud Video Boost. *"Free up space"* percentage shows local `/data` usage, not cloud quota.
 
-## Version 1.6.0: share privacy
+## Version 1.8.0: Wi-Fi only
 
-With **Morphe Settings → Sharing → Share privacy** on, an app you share a photo with gets a copy without its details. The photo in your library is not changed.
+A new switch on the Free up Google storage page, **on by default**: a run downloads and uploads only on Wi-Fi. On mobile data, on a metered Wi-Fi (another phone's hotspot) or offline the queue waits, says "Waiting for Wi-Fi", and goes on by itself. Checked by running the queue, download and connection code against a stand-in for the phone and for Photos (Wi-Fi lost during downloads, during uploads, at the start, many times in a row, across a restart); not yet tested on a device.
 
-- **JPEG**: EXIF (location, camera, dates, thumbnail), XMP, IPTC, comments and maker data are left out, and so is the clip behind a motion photo, which has its own location. The colour profile and the rotation stay.
-- **HEIC, HEIF and AVIF**: the same details are overwritten inside the copy.
-- The picture itself is copied byte for byte, not compressed again. An Ultra HDR photo is shared as its standard version.
-- Videos, PNG, GIF, WebP and RAW files are sent as they are. Links and albums shared through Google are not affected.
-- If a photo's details cannot be removed, it is not sent and a message says so.
-- Copies are made when the other app opens them, stored in the app's cache, and kept to 200 MB in total. The next share deletes any older than a day.
-- Log line: search `Share privacy`.
+- **Downloads**: a download on the way is given up when Wi-Fi is lost and goes on from the same byte later. Losing Wi-Fi uses up none of an item's retries.
+- **Uploads**: Photos uploads what it was asked for on any connection, as far as its code shows, so its open upload requests are withdrawn off Wi-Fi and made again on Wi-Fi. This also holds while the queue is paused, and after Photos restarts. A replaced or cleared queue takes its unfinished uploads with it while the switch is on.
+- A few seconds of data can slip through at the moment Wi-Fi is lost. Checking and trashing go on, as they need next to no data.
+- A VPN counts as what it runs over. While waiting, the phone may sleep.
+- Android 15 limits this kind of background work to about 6 hours a day, waiting included; the queue is then paused until *Resume*. The same goes for a run Android closed half way, as before.
+- Fixed: when the last copies were saved just before the copying ended, the queue file did not say so until the first upload was confirmed. Had Photos been closed in between, they would have been copied a second time. Also in upstream.
+- Fixed: waiting offline no longer uses up the 5 tries for a favourite, archive or album.
+- When a run ends with uploads still going, the notification says how many are left instead of "complete".
+- Log lines: search `Wi-Fi only`.
 
-## Version 1.5.0: filters, and automatic backup without videos
+## Version 1.7.0: back to one job
 
-- **Filters** on the *Free up Google storage* page, for Everything, an album or a phone folder. An item has to pass every filter that is set. They start empty each time the page opens, and the confirmation names the ones in use.
-- Quick picks: big videos (500 MB or more), old screenshots (over 90 days) and WhatsApp files.
-- An item whose size, length, date or resolution Photos does not know never passes a filter on it, and a filter this Photos version cannot answer is not offered.
-- **Back up photos only** (Morphe Settings → Backup). With the switch on, automatic backup leaves videos on the phone. Uploads started by hand and Free up storage use another path. Log line: search `Upload photos only`. If this Photos version's backup query is not found while patching, the switch does not appear.
-- New log line: `Filters available`.
+Built from 1.4.8. The filters of 1.5.0 and *Share privacy* of 1.6.0 are gone; **Back up photos only** stays.
+
+- **Back up photos only** (Morphe Settings → Backup): with the switch on, automatic backup leaves videos on the phone. Uploads started by hand and Free up storage use another path. If this Photos version's backup query is not found while patching, the switch does not appear.
+- Fixed since 1.6.0: the video rule now holds for every folder. Added behind a query of the form "camera folder OR other folders", it would have held for the other folders only.
+- The free-up confirmation no longer promises "zero data loss". It says what a copy does not keep: descriptions, a date or place changed inside Google Photos, and shared albums.
+- When Photos' library cannot be read, the page says so instead of "Nothing here uses storage".
+- Log line: search `Upload photos only`.
 
 ## Version 1.4.8: the local trash is confirmed at once
 
@@ -181,11 +184,9 @@ Based on kasimeka/morphe-patches v1.3.1, licensed GPLv3 with the Morphe section 
 - Google Photos only: the Busuu and CIB Pay patches and their sources were removed.
 - Original dates are kept on re-uploaded copies (above), with unit tests in `extensions/shared/library/src/test`.
 - **Back up photos only** brings back the video part of upstream's *Backup folder control* patch, which upstream removed before its first release. The camera folder part is left out.
-- Filters on **Free up Google storage**.
-- **Share privacy**. The way shares are intercepted follows [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) (GPLv3); the cleaning is new.
-- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.6.0`, new release workflow, CI also runs the extension unit tests.
+- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.8.0`, new release workflow, CI also runs the extension unit tests.
 
-Every option upstream has in the storage toolkit is still there.
+All other behaviour, including every option in the storage toolkit, is unchanged.
 
 ## Building
 
@@ -202,10 +203,10 @@ The patches file is written to `patches/build/libs/patches-<version>.mpp`. `scri
 ## Publishing a release
 
 1. Create `Airstrike200/google-photos-patches` on GitHub and push this repository to its default branch (`main`).
-2. Make sure `version` in `gradle.properties` is the one you want (currently `1.6.0`).
-3. `git tag v1.6.0 && git push origin v1.6.0`.
+2. Make sure `version` in `gradle.properties` is the one you want (currently `1.8.0`).
+3. `git tag v1.8.0 && git push origin v1.8.0`.
 
-The Release workflow builds and tests, attaches `patches-1.6.0.mpp` to a GitHub release, and commits the regenerated `patches-bundle.json` and `patches-list.json` back to the default branch. The committed copies of those two files point at the v1.4.5 release that step creates, so they are only valid once it has run.
+The Release workflow builds and tests, attaches `patches-1.7.0.mpp` to a GitHub release, and commits the regenerated `patches-bundle.json` and `patches-list.json` back to the default branch. The committed copies of those two files point at the v1.4.5 release that step creates, so they are only valid once it has run.
 
 ## Credits & License
 

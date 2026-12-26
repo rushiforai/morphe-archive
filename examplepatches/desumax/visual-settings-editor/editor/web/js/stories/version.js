@@ -2,7 +2,7 @@
 // The YouTube version model (which settings and defaults a version has), and settings' availability rules.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
-import { STOCK, PREF, CAT, selected, setSelected, state, setPref, COMPUTED_DEFAULTS, defaults, V, parentsOk,
+import { STOCK, PREF, mode, CAT, selected, setSelected, state, setPref, COMPUTED_DEFAULTS, defaults, V, parentsOk,
   unitOf } from "../core.js";
 import { baseline } from "../scenes/sections.js";
 
@@ -44,11 +44,11 @@ const DEVICE_ONLY = {
   // RestoreOldVideoActionBarPatch: tablets always use YouTube's default action bar, whatever is picked
   morphe_video_action_bar_layout: "phone",
 };
-const tabletLayout = () => previewIsTablet() || String(V("morphe_change_form_factor")) === "LARGE";
+const tabletLayout = () => previewIsTablet() || String(state.morphe_change_form_factor) === "LARGE";
 const offDevice = k => { const d = DEVICE_ONLY[k]; return d === "tablet" ? !tabletLayout() : d === "phone" ? previewIsTablet() : needsTablet(k); };
 // D("key") in a rule: Morphe's Setting.isSetToDefault() (Change foreground colour needs a theme colour
 // that is not the default one)
-const isDefault = k => !(k in PREF) || JSON.stringify(V(k)) === JSON.stringify(defaults[k]);
+const isDefault = k => !(k in PREF) || JSON.stringify(state[k]) === JSON.stringify(defaults[k]);
 const compiled = new Map();
 function evalRule(expr, getter) {
   if (!expr) return true;
@@ -73,13 +73,13 @@ const ytApp = {};
 const ytAppVal = id => (id in ytApp ? ytApp[id] : YT_APP[id] ? YT_APP[id].def : null);
 function addYtApp(id, info) { YT_APP[id] = info; }
 // a value a rule reads: a Morphe setting's, or one of YouTube's own (YT_APP)
-const ruleVal = x => (x in PREF ? V(x) : x in YT_APP ? ytAppVal(x) : null);
+const ruleVal = x => (x in PREF ? state[x] : x in YT_APP ? ytAppVal(x) : null);
 const availOk = k => { const p = PREF[k]; return !p || !p.availability || evalRule(p.availability, ruleVal); };
 // What a setting does right now: its value while it is available, otherwise nothing (a switch counts as
 // off, anything else as its default). A preview drawn from V() alone let a hidden setting with an "on"
 // default win over a visible one (Glass miniplayer, on by default but only for bar miniplayers, kept
 // the corners round whatever "Disable rounded corners" said).
-const VE = k => (parentsOk(k) ? V(k) : typeof defaults[k] === "boolean" ? false : defaults[k]);
+const VE = k => (mode === "orig" || parentsOk(k) ? V(k) : typeof defaults[k] === "boolean" ? false : defaults[k]);
 // Lists Morphe builds at runtime (caption languages from YouTube's translation list, the user's own
 // custom speeds). The preview uses a representative copy.
 const LANGS = [["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Chinese (Simplified)"], ["ru", "Russian"], ["ar", "Arabic"], ["hi", "Hindi"]];
@@ -154,7 +154,7 @@ function deviceEntry(k, e) {
   if (k !== "morphe_swipe_volume_steps") return [e];
   if (e.value === "DEVICE_DEFAULT") return [/\(\d+\)/.test(e.label) ? e : { ...e, label: `${e.label} (${DEVICE_VOLUME_LEVELS})` }];
   const n = +(/^STEPS_(\d+)$/.exec(e.value) || [])[1];
-  return n && Math.max(1, Math.floor(DEVICE_VOLUME_LEVELS / n)) < 2 && V(k) !== e.value ? [] : [e];
+  return n && Math.max(1, Math.floor(DEVICE_VOLUME_LEVELS / n)) < 2 && state[k] !== e.value ? [] : [e];
 }
 function versionDefault(k) { const d = PREF[k].versionDefault; return d ? (evalRule(d.when, () => null) ? d.then : d.else) : undefined; }
 function applyVersion() {

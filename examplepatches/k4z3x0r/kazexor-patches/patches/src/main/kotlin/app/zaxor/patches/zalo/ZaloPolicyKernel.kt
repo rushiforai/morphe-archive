@@ -13,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -47,6 +48,18 @@ internal val ZALO_COMPATIBILITY = Compatibility(
     appIconColor = 0x0068FF,
     targets = listOf(
         AppTarget(version = "26.12.01", minSdk = 32),
+        AppTarget(
+            version = "26.12.02",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 261202903),
+            isExperimental = true,
+            minSdk = 29,
+        ),
+        AppTarget(
+            version = "26.12.02.r1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 261202911),
+            isExperimental = true,
+            minSdk = 24,
+        ),
     ),
 )
 

@@ -37,17 +37,20 @@ val accuAdsPatch = patch(
         //
         // 21.2.1: Lpn9;->a(Ln32;)Ljava/lang/Object;  (.locals 4)
         // 21.2.2: Ldv9;->a(Lp42;)Ljava/lang/Object;  (.locals 4)
+        // 21.2.3: Lhv9;->a(Lp42;)Ljava/lang/Object;  (.locals 4)
         //
         // The "Enable Premium+" patch also turns this gate off implicitly by forcing a
         // PREMIUM_PLUS set, but that is a side effect of its own hook. This patch stays an
         // unconditional direct guarantee and is the only patch that edits this method.
-        val adsGate = AdsGateFingerprint.matchSingleOrNull("21.2.1 bj4.d + o8b.b")
+        val adsGate = AdsGateV3Fingerprint.matchSingleOrNull("21.2.3 bl4.d + vfb.b")
+            ?: AdsGateFingerprint.matchSingleOrNull("21.2.1 bj4.d + o8b.b")
             ?: AdsGateV2Fingerprint.matchSingleOrNull("21.2.2 zk4.d + lfb.b")
+            ?: AdsGateV3FallbackFingerprint.matchSingleOrNull("Lhv9.a")
             ?: AdsGateFallbackFingerprint.matchSingleOrNull("Lpn9.a")
             ?: AdsGateV2FallbackFingerprint.matchSingleOrNull("Ldv9.a")
             ?: throw PatchException(
                 "Could not find the AccuWeather ad gate " +
-                    "(expected Lpn9.a on 21.2.1 or Ldv9.a on 21.2.2)."
+                    "(expected Lpn9.a on 21.2.1, Ldv9.a on 21.2.2 or Lhv9.a on 21.2.3)."
             )
 
         adsGate.addInstructions(

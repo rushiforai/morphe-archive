@@ -50,21 +50,14 @@ changes. Everything that throws is caught and logged (`MaterialYouTheme: theme n
 
 ### Why the theme hook differs from upstream
 
-Upstream injects *before* the `nativeInstall` call and writes its context into register
-`t0`. Two problems, both fixed here:
+Upstream injects *before* the `nativeInstall` call and writes its context into register `t0`. smali only
+accepts `[vp][0-9]+` registers, so that never assembles. Injecting after the call is also better:
+`install()` runs `migrate()` right before it, which calls `MMKV.initialize`, so MMKV is usable and the
+recolor works on the same launch.
 
-1. smali only accepts `[vp][0-9]+` registers (verified against the MorpheApp smali fork's
-   lexer at both `5a5249e22f` and `a68ae1212f`), so `move-result-object t0` never assembles.
-   Upstream's published patch cannot have applied as written.
-2. Injecting after `nativeInstall` is strictly better anyway: `install()` runs `migrate()`
-   immediately before it, which is what calls `MMKV.initialize`, so MMKV is usable at that
-   point and the recolor works on the same launch instead of depending on a later one.
-
-The scratch register is not a literal: the patch scans the instructions after the injection
-point (wide pairs expanded) and takes the lowest local register they never touch, failing the
-patch when there is none. In 3.4.18 the remaining body is `const/4 v0, 1; return v0` plus the
-not-taken debug-mode branch (`Log.e` uses v0/v1), so the scan resolves v2 — v1 is held by the
-failure branch, v2 by the dead high half of the JSI handle wide pair.
+The scratch register is not a literal: the patch scans the instructions after the injection point (wide
+pairs expanded) and takes the lowest local register they never touch, failing when there is none. In
+3.4.18 that is v2.
 
 ## First-run onboarding
 
@@ -79,42 +72,27 @@ Applies to 3.4.18, recorded 2026-12-08 on a clean install:
    "no sync" dialog.
 3. Lands on the notes screen ("Login to encrypt and sync notes / You are not logged in").
 
-The Unlock Pro hook only bites on a signed-in account, so exercising it on the emulator needs
-a real email for the verification code — not done here. Notesnook's offline mode makes no
-`/users/me` request at all.
+The Unlock Pro hook only bites on a signed-in account, because offline mode makes no `/users/me`
+request at all. Creating an account needs a real email for the verification code. The signed-in result
+is under [Verification](#verification).
 
 ## Telemetry audit (no tracking patch)
 
-Unlike most apps in this bundle, Notesnook 3.4.18 has **no telemetry or tracking to disable**;
-the audit below is why there is no "Disable tracking" patch. Notesnook's privacy posture is
-its product, and the shipped APK matches the open-source code (streetwriters/notesnook,
-master as of 2026-12-07).
+Notesnook 3.4.18 has no telemetry or tracking to disable, which is why there is no "Disable tracking"
+patch:
 
-- **Native DEX:** no analytics, crash or ads SDKs. No Firebase Analytics/Crashlytics (only
-  the bare `com.google.android.datatransport` classes of a transitive dependency, with no
-  Firebase classes to drive them), no Sentry, AppsFlyer, Amplitude, Segment implementation,
-  Countly, PostHog or Datadog; no advertising-ID client (`AdvertisingIdClient` count: 0, the
-  `android_id` matches are Android resource attribute names). RN's `NativeSegmentFetcherSpec`
-  is core's own segmented-JS-loading spec, not Segment.io.
-- **Manifest:** no `AD_ID`, no `ACCESS_ADSERVICES_*`, no install-referrer permission and no
-  analytics meta-data. The one telemetry-shaped entry is
-  `com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY` — an old
-  Samsung survey permission, inert because no Samsung SDK ships in the app.
-- **JS bundle** (Hermes string table disassembled with hermes-dec): every endpoint belongs to
-  a Notesnook service or a platform API — `api/cors/go/app/themes-api.notesnook.com`,
-  `auth/subscriptions/payments.streetwriters.co`, `issues.streetwriters.co` (user-composed
-  GitHub issues; uncaught errors open that sheet rather than reporting automatically),
-  `events.streetwriters.co` (the SSE host the sync client subscribes to for live-change
-  notifications — sync infrastructure, not an event collector), `monogr.ph` (publishing),
-  the Play-publisher/Amazon receipt-verification hosts behind purchases, and the anonymous
-  `clients3.google.com/generate_204` connectivity probe of the background-sync library.
-  Support/marketing links (Discord, docs, `aka.ms`) load only when opened.
-- **Local logging:** `@notesnook/logger` writes to an on-device SQLite database with 7-day
-  rotation, surfaced in Settings → Logs and exported only by the user.
+- **Native DEX:** no analytics, crash, ads or advertising-ID SDKs. The bare
+  `com.google.android.datatransport` classes come from a transitive dependency with nothing driving
+  them, and RN's `NativeSegmentFetcherSpec` is not Segment.io.
+- **Manifest:** no `AD_ID`, `ACCESS_ADSERVICES_*`, install-referrer or analytics entries. The Samsung
+  `WRITE_USE_APP_FEATURE_SURVEY` permission is inert, because no Samsung SDK ships in the app.
+- **JS bundle** (strings read with hermes-dec): every endpoint is a Notesnook service, a purchase
+  verification host or the `clients3.google.com/generate_204` connectivity probe.
+  `events.streetwriters.co` is the sync client's SSE host, not an event collector.
+- **Logs** stay in an on-device SQLite database and leave only when the user exports them.
 
-If a future build grows trackers, the fast check is a class-prefix scan over the DEX string
-tables (the way `tools/verify_fingerprints.py` reads them), the manifest permission list, and
-a hermes-dec pass over `assets/index.android.bundle` — the patch hooks would go into the same
+If a future build grows trackers, check the DEX class prefixes, the manifest permissions and
+`assets/index.android.bundle` again; hooks would go into the RN networking callback Unlock Pro uses.
 RN networking callback Unlock Pro uses.
 
 ## Known issues and limits
@@ -123,7 +101,7 @@ RN networking callback Unlock Pro uses.
   nothing to rewrite in offline mode or logged out.
 - **Client-side only.** Storage limits, attachment size, monographs (publishing) and
   SMS-based 2FA are enforced by the server and stay real — same boundary as every other app
-  here. Upstream's description carries the same warning.
+  here.
 - **`toResponseData` also serves other endpoints.** The rewrite's `"subscription"` guard and
   JSON parse failure handling keep them byte-identical; the 64 KB cap bounds the parse cost.
 - **React Native updates move the callback class.** `NetworkingModule$sendRequestInternal$2`
@@ -136,47 +114,25 @@ RN networking callback Unlock Pro uses.
 
 ## Verification
 
-- **Build:** patches 1.19.1 tree on Morphe Patcher 2.8.2 (smali `a68ae1212f`), bundle applied
-  with Morphe Desktop CLI 2.6.3 (`--validate`, both Notesnook patches exclusive). The
-  fingerprints each matched exactly one method.
-- **Static:** `tools/verify_fingerprints.py` on the stock APKM: all four anchors OK. The
-  patched APK's DEX inspected with `dexdump`: the `rewriteSubscription` wrap sits between
-  `ResponseBody.bytes()` and the `toResponseData` invoke in `sendRequestInternal$2.onResponse`
-  (register v9), and the `recolorDefaultThemes` call sits after `nativeInstall` in
-  `RNMMKVModule.install` (context → v2 via `getReactApplicationContext`). Only the four
-  `dev.hyzor.extension.notesnook` classes (and no chesscom extension classes) are merged.
-- **Device:** emulator `sdk_gphone64_x86_64`, Android 16 (API 36), clean install of the
-  patched APK. Cold start without a fatal exception; onboarding walked via *Use offline*;
-  after an app restart the accent changed from stock green to the system accent on the notes
-  screen (screenshot `05-theme-restart.png`) — Material You verified end to end.
-- **Signed-in check (2026-12-08):** signing in with a real Notesnook account through the
-  patched build shows **Believer plan** and the 25 GB storage quota in Settings (a free
-  account would show the upgrade prompt), with sync working (`06-signed-in-pro.png`) — the
-  subscription rewrite is confirmed against the live `/users/me` response. The same screen
-  has dark mode on and the dark theme shows the system accent, so the `darkTheme` →
-  `system_accent1_500` recolor is verified too.
-- **Not exercised:** app lock and the individual premium limit screens (notebook/tag/colour/
-  reminder counts) — the Believer plan label and storage quota those limits feed from are
-  verified instead. Wallpaper-driven accent changes were not exercised; the extension code is
-  upstream's, unchanged apart from the package rename.
+Patches 1.19.1 tree, Morphe Desktop CLI 2.6.3, both patches applied with `--validate` (2026-12-08). The
+patched DEX has both calls in place and merges only the Notesnook extension classes. On an emulator
+(Android 16, x86_64), clean install:
+
+- Cold start without a fatal exception. After an app restart the notes-screen accent changed from
+  stock green to the system accent.
+- Signed in with a real account: Settings shows **Believer plan** and the 25 GB quota, with sync
+  working, so the rewrite works on the live `/users/me` response. The dark theme shows the system
+  accent too.
+- **Not exercised:** app lock, the individual premium limit screens (notebook/tag/colour/reminder
+  counts) and wallpaper-driven accent changes.
 
 ## Port notes
 
-- Upstream: hxreborn/morphe-patches' `notesnook` package (`misc/premium`, `theme`) and the
-  `extensions/notesnook` module, all GPLv3 with the Section 7(b) credit term kept in the
-  extension headers.
-- Renamed: package `app.hxreborn.extension.notesnook` → `dev.hyzor.extension.notesnook`
-  (descriptors in `Constants.kt` updated in the same change); compatibility is this repo's
-  own `NOTESNOOK` (one target, 3.4.18; upstream listed 3.4.12–3.4.17 and typed the artifact
-  APKS, this repo pins the tested APKM).
-- Re-resolved for 3.4.18: `ResponseHandlerFingerprint` — upstream matched
-  `NetworkingModule$ResponseHandler.onResponse` directly, which does not exist in the RN
-  build 3.4.18 ships (the Kotlin rewrite moved the callback into the anonymous
-  `sendRequestInternal$2`); the fingerprint now anchors on the `onResponse` signature plus
-  the `toResponseData` call. `MmkvInstallFingerprint` is unchanged and still matches.
-- Rewritten: the theme hook (see "Why the theme hook differs from upstream"); the premium
-  hook keeps upstream's `registerD` read but tolerates a 3rc invoke and asserts exactly one
+- Upstream is hxreborn/morphe-patches' `notesnook` package and `extensions/notesnook` module, GPLv3
+  with the Section 7(b) credit term kept in the extension headers. The extension package was renamed to
+  `dev.hyzor.extension.notesnook`; the logic is otherwise unchanged.
+- `ResponseHandlerFingerprint` was re-resolved for 3.4.18: upstream matched
+  `NetworkingModule$ResponseHandler.onResponse`, but this RN build has the callback in the anonymous
+  `sendRequestInternal$2`. The premium hook also tolerates a 3rc invoke and asserts exactly one
   `toResponseData` call site.
-- Upstream's extension unit tests (`ProUnlockTest`, `MaterialYouThemeTest`) were not ported —
-  this repo's extension modules carry no test infrastructure; the logic is otherwise
-  unchanged.
+- Upstream's extension unit tests (`ProUnlockTest`, `MaterialYouThemeTest`) were not ported.

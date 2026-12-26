@@ -214,8 +214,9 @@ private val TRIGGERS: List<Pair<String, List<Triple<String, String, String>>>> =
             "A tick for each picture turned to in an album, firmer going back",
         ),
         Triple(
-            "sync_up_haptics_bar", "Bottom bar and rail",
-            "A tick when you tap a button on the bottom bar or the side rail",
+            "sync_up_haptics_bar", "Bars and buttons",
+            "The same tick for every button on the bottom bar, the side bar, the floating " +
+                "button and its actions, and the comment navigation bar",
         ),
         Triple(
             "sync_up_haptics_pill", "Navigation pill",
@@ -398,6 +399,7 @@ val hapticsPatch = bytecodePatch(
             "$HAPTICS->commentExpanded()V",
             "$HAPTICS->pageTurned(I)V",
             "$HAPTICS->navigated()V",
+            "$HAPTICS->button(Landroid/view/View;)V",
             "$HAPTICS->postOpened(Ljava/lang/Object;Landroid/view/View;)V",
             "$HAPTICS->sheetShown(Landroid/view/View;)V",
             "$HAPTICS->said(Ljava/lang/String;)V",
@@ -632,6 +634,18 @@ val hapticsPatch = bytecodePatch(
         navigationTapFingerprint.method.addInstruction(
             0,
             "invoke-static { }, $HAPTICS->navigated()V",
+        )
+
+        // Sync's floating button, felt as every other button on the bars is (issue #87). At the
+        // top of its tap, which every press of it reaches, whatever it is set to do.
+        Fingerprint(
+            definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/posts/PostsFab;",
+            name = "onClick",
+            parameters = listOf("Landroid/view/View;"),
+            returnType = "V",
+        ).method.addInstruction(
+            0,
+            "invoke-static { p1 }, $HAPTICS->button(Landroid/view/View;)V",
         )
     }
 }

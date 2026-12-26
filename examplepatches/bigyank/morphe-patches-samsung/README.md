@@ -43,9 +43,9 @@ https://github.com/bigyank/morphe-patches-samsung
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.6.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.7.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
 <details open>
-<summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -53,17 +53,23 @@ https://github.com/bigyank/morphe-patches-samsung
 | 7.1.4.003 | 7.00.6.011 | 7.00.0.107 | 6.32.0.001 | 6.31.3.013 |
 | :---: | :---: | :---: | :---: | :---: |
 
+🧪 **Any other build** (experimental): Unconfirmed build — not verified to work. Try it and please report back.
+
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Bypass Samsung Account provider checks](#bypass-samsung-account-provider-checks) | Replaces com.osp.app.signin with com.notsamsung.dummy in dex and disables Samsung Account's signature-checked provider lookups, so login works on a re-signed build. |  |
 | [Disable Knox integrity checks](#disable-knox-integrity-checks) | Bypass Knox, root, warranty bit, and SAK checks so Samsung Health runs on Knox-tripped devices (0x1) without root. |  |
+| [Disable Samsung diagnostics](#disable-samsung-diagnostics) | Stops Samsung analytics and diagnostic telemetry from leaving the device: null-routes the Samsung Analytics (di.atlas.samsung.com) collector and no-ops the DiagMonAgent report writers. Events are no longer uploaded. No-ops on builds without these telemetry anchors. |  |
+| [Health data sharing on non-Samsung phones](#health-data-sharing-on-non-samsung-phones) | Lets Health data sharing open on non-Samsung phones: the sharing screens' device-maker checks read as Samsung while every other maker check is untouched, and Samsung's country check stays. No-op on Samsung phones and on builds where the sharing checks are absent or shaped differently. |  |
 | [Hide home promotion panel](#hide-home-promotion-panel) | Removes the Discover+ advertising card from the home screen by replicating the app's own offline early-exit in the promotion load path. No-ops on builds without the promotion package. |  |
 
 </details>
 
 <!-- PATCHES_END -->
 
-All patches default **on**. Target a [supported Health version](#patches); latest is **7.00.6.011** (also 7.00.0.107, 6.32.0.001).
+All patches default **on**. Target a [supported Health version](#patches); latest is **7.1.4.003** (also 7.00.6.011, 7.00.0.107, 6.32.0.001, 6.31.3.013).
+
+Any other build can be patched through the 🧪 **experimental** target. Every patch is anchored on stable SDK names or string constants: a scan that finds nothing skips itself, and a Knox or login fingerprint that no longer matches fails that patch loudly rather than patching blindly — so an unlisted version either patches cleanly or tells you it could not. It is still unverified, so please report how it goes.
 
 ---
 
@@ -73,7 +79,7 @@ All patches default **on**. Target a [supported Health version](#patches); lates
 2. [Add this patch source](#add-to-morphe).
 3. Morphe Manager → **Settings** → **Advanced** → **Process runtime** → enable, set **1280 MB**.
 4. Get a Samsung Health APK ([APKMirror](https://www.apkmirror.com/apk/samsung-electronics-co-ltd/s-health/) or extract from your phone).
-5. Enable all three patches and run patch.
+5. Enable all patches and run patch.
 6. Uninstall stock Samsung Health (signature mismatch), then install the patched APK.
 
 Morphe's default keystore is enough; no custom JKS. Login and sync work on Knox 0x1 with that key.
@@ -84,7 +90,7 @@ Galaxy Store builds may differ from APKMirror:
 adb shell dumpsys package com.sec.android.app.shealth | grep versionName
 ```
 
-If your version is missing from the patch table, open an issue with the version string.
+If your version is missing from the patch table, Morphe offers it as an 🧪 experimental target (unverified — see above). Open an issue with the version string so it can be verified and listed.
 
 ---
 
@@ -119,6 +125,33 @@ Samsung Health calls Samsung Account's `AccountManagerProvider`, which checks th
 | **String replacement** | Every `com.osp.app.signin` const-string and static field default → `com.notsamsung.dummy` |
 
 Sync-adapter XML may still reference `com.osp.app.signin`; runtime provider calls are what block login.
+
+</details>
+
+<details>
+<summary><b>Disable Samsung diagnostics</b>: null-routed analytics, silenced DiagMon writers</summary>
+
+<br>
+
+Samsung Health bundles Samsung's analytics SDK (the `di.atlas.samsung.com` collector) and the DiagMonAgent diagnostic reporter. Both are anchored on stable strings, not on obfuscated names, and skip builds that no longer carry them.
+
+| Layer | What it does |
+| :--- | :--- |
+| **Samsung Analytics** | Appends `.invalid` (a reserved TLD that never resolves) to every collector host const-string, so uploads fail DNS and go nowhere; the SDK already tolerates a dead network |
+| **DiagMonAgent** | Prepends `return-void` to the void methods that write to the `com.sec.android.log.diagmonagent` provider (property/setting registration, send-result reports). Constructors are left alone |
+
+Desktop-verified on 7.1.4.003; on-device confirmation is pending — please report if anything behaves oddly. Adapted from [smortthings](https://github.com/neoKushan/smortthings).
+
+</details>
+
+<details>
+<summary><b>Health data sharing on non-Samsung phones</b>: per-screen maker checks read Samsung</summary>
+
+<br>
+
+Each Health data-sharing screen (the sharing tile, the deep link, the set-up flow) first asks the app-wide "is this a Samsung device" check and hides itself otherwise. The patch finds those screens by their log line (`isHealthSharingAvailable: Not Samsung Device`) and rewrites only the results of that check inside them — the app-wide check itself is untouched, so nothing else changes and nothing tells Samsung's servers the phone is a Samsung. Samsung's account-country check stays, so server-side rules still apply.
+
+On a Samsung phone this changes nothing (the check already passes), which is why it ships default-on. A screen whose shape differs on a new build is skipped rather than failing the patch run. Desktop-verified on 7.1.4.003 (5 maker checks in 3 sharing screens); real-account sharing on a non-Samsung phone is untested here — please report. Adapted from [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches).
 
 </details>
 

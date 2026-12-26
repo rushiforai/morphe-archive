@@ -1,0 +1,18 @@
+{
+  "patch": "Disable Trailer & Episode Autoplay",
+  "package": "com.netflix.mediaclient",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "DEX of Netflix 9.96.1 build 16 74920."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Finds the getters the profile serializer writes, then binds every implementation of the declaring interface and fails per missing flag.",
+    "third_party_source_viewed": true
+  },
+  "upstream": []
+}

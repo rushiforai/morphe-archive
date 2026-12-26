@@ -64,18 +64,16 @@ private val PREMIUM_STRING_FILES = listOf(
     "res/values-zh-rTW/strings.xml"
 )
 
-/** Blanks every premium string defined in [document]; returns how many were blanked. */
-private fun blankPremiumStrings(document: Document): Int {
+/**
+ * Finds every premium string defined in [document], without mutating
+ * anything: the caller validates the per-key counts first, so a failed
+ * anchor check cannot write a partially blanked file back on close.
+ */
+private fun findPremiumStrings(document: Document): List<Element> {
     val nodes = document.getElementsByTagName("string")
-    var blanked = 0
-    for (i in 0 until nodes.length) {
-        val element = nodes.item(i) as Element
-        if (element.getAttribute("name") in PREMIUM_STRINGS) {
-            element.textContent = ""
-            blanked++
-        }
-    }
-    return blanked
+    return (0 until nodes.length)
+        .map { nodes.item(it) as Element }
+        .filter { it.getAttribute("name") in PREMIUM_STRINGS }
 }
 
 /**
@@ -126,39 +124,14 @@ val removePremiumReferencesPatch = resourcePatch(
     compatibleWith(COMPATIBILITY_MEDIAINFO)
 
     execute {
-        // Blank the Preferences category's premium title and summary in the
-        // default values file (the anchor: both strings must be there)...
-        val defaultFile = PREMIUM_STRING_FILES.first()
-        document(defaultFile).use { document ->
-            val blanked = blankPremiumStrings(document)
-            if (blanked != PREMIUM_STRINGS.size) {
-                throw PatchException(
-                    "MediaInfo anchor failed: blanked $blanked of ${PREMIUM_STRINGS.size} " +
-                        "premium strings in $defaultFile."
-                )
-            }
-        }
-        // ...and in every locale override that defines its own text.
-        for (path in PREMIUM_STRING_FILES.drop(1)) {
-            // Locale not present in this build's decoded resources: nothing
-            // to blank. A present file that fails to parse still throws.
-            if (get(path).exists()) {
-                document(path).use { document -> blankPremiumStrings(document) }
-            }
-        }
-
+        // Validate every anchor (settings category, menu item, premium
+        // strings) before mutating any file, so a failed check cannot
+        // leave earlier files already rewritten.
         // Unwrap the Premium category in the Preferences screen: promote its
         // child preferences into the screen, then delete the category, so no
         // empty section header (or its spacing) remains above them.
         val settingsPath = "res/xml/fragment_settings.xml"
         val settingsFile = get(settingsPath)
-        val settingsText = settingsFile.readText()
-        if ("PreferenceCategory" !in settingsText || "premium_title" !in settingsText) {
-            throw PatchException(
-                "MediaInfo anchor failed: staged $settingsPath does not contain the " +
-                    "premium PreferenceCategory; refusing to edit an unexpected file."
-            )
-        }
         val settingsDoc = DocumentBuilderFactory.newInstance()
             .apply { isNamespaceAware = true }
             .newDocumentBuilder()
@@ -171,6 +144,19 @@ val removePremiumReferencesPatch = resourcePatch(
             )
         }
         val category = categories.item(0) as Element
+        // The category must be the premium one, identified by its title
+        // attribute on the parsed element, not by text anywhere in the
+        // file. Queried by namespace URI, not the literal android: prefix.
+        val categoryTitle = category.getAttributeNS(
+            "http://schemas.android.com/apk/res/android", "title"
+        )
+        if (categoryTitle != "@string/premium_title") {
+            throw PatchException(
+                "MediaInfo anchor failed: PreferenceCategory in $settingsPath " +
+                    "has title \"$categoryTitle\" " +
+                    "(expected @string/premium_title)."
+            )
+        }
         val screen = category.parentNode
             ?: throw PatchException("MediaInfo anchor failed: premium category has no parent.")
         val promoted = mutableListOf<Node>()
@@ -184,13 +170,6 @@ val removePremiumReferencesPatch = resourcePatch(
                     "category, found ${promoted.size}."
             )
         }
-        // insertBefore moves each node out of the category, keeping order.
-        for (child in promoted) screen.insertBefore(child, category)
-        screen.removeChild(category)
-        val transformer = TransformerFactory.newInstance().newTransformer()
-        transformer.setOutputProperty(OutputKeys.ENCODING, "utf-8")
-        settingsFile.outputStream().use { transformer.transform(DOMSource(settingsDoc), StreamResult(it)) }
-
         // Delete the subscription entry from the main menu, leaving every
         // other item and attribute as parsed.
         val menuPath = "res/menu/menu_main.xml"
@@ -203,7 +182,10 @@ val removePremiumReferencesPatch = resourcePatch(
         val subscribeItems = mutableListOf<Node>()
         for (i in 0 until menuItems.length) {
             val element = menuItems.item(i) as Element
-            if (element.getAttribute("android:id") == "@id/action_subscribe") {
+            val itemId = element.getAttributeNS(
+                "http://schemas.android.com/apk/res/android", "id"
+            )
+            if (itemId == "@id/action_subscribe") {
                 subscribeItems += element
             }
         }
@@ -213,6 +195,64 @@ val removePremiumReferencesPatch = resourcePatch(
                     "item in $menuPath, found ${subscribeItems.size}."
             )
         }
+        // Blank the Preferences category's premium title and summary in the
+        // default values file (the anchor: both strings must be there) and
+        // in every locale override that defines its own text. Open and
+        // validate every file first, holding the documents open, so a
+        // locale that fails to parse cannot leave earlier files already
+        // blanked and written back on close.
+        val defaultFile = PREMIUM_STRING_FILES.first()
+        val stringDocuments = mutableListOf<Document>()
+        try {
+            val blankTargets = mutableListOf<Element>()
+            val defaultDocument = document(defaultFile)
+            stringDocuments += defaultDocument
+            val premiumStrings = findPremiumStrings(defaultDocument)
+            // Per-key counts, so a duplicate of one key cannot mask a
+            // missing other key. Validated before any mutation.
+            val counts = PREMIUM_STRINGS.associateWith { key ->
+                premiumStrings.count { it.getAttribute("name") == key }
+            }
+            if (!PREMIUM_STRINGS.all { counts[it] == 1 }) {
+                throw PatchException(
+                    "MediaInfo anchor failed: expected each premium string " +
+                        "exactly once in $defaultFile, found $counts."
+                )
+            }
+            blankTargets += premiumStrings
+            for (path in PREMIUM_STRING_FILES.drop(1)) {
+                // Locale not present in this build's decoded resources:
+                // nothing to blank. A present file that fails to parse
+                // still throws, before anything is mutated.
+                if (get(path).exists()) {
+                    val localeDocument = document(path)
+                    stringDocuments += localeDocument
+                    blankTargets += findPremiumStrings(localeDocument)
+                }
+            }
+            blankTargets.forEach { it.textContent = "" }
+        } finally {
+            // Close every document even if one close fails, so no
+            // handle is left open and no blanked file is skipped.
+            var firstFailure: Throwable? = null
+            for (doc in stringDocuments) {
+                try {
+                    doc.close()
+                } catch (t: Throwable) {
+                    if (firstFailure == null) firstFailure = t
+                    else firstFailure.addSuppressed(t)
+                }
+            }
+            firstFailure?.let { throw it }
+        }
+
+        // insertBefore moves each node out of the category, keeping order.
+        for (child in promoted) screen.insertBefore(child, category)
+        screen.removeChild(category)
+        val transformer = TransformerFactory.newInstance().newTransformer()
+        transformer.setOutputProperty(OutputKeys.ENCODING, "utf-8")
+        settingsFile.outputStream().use { transformer.transform(DOMSource(settingsDoc), StreamResult(it)) }
+
         subscribeItems.forEach { it.parentNode?.removeChild(it) }
         val menuTransformer = TransformerFactory.newInstance().newTransformer()
         menuTransformer.setOutputProperty(OutputKeys.ENCODING, "utf-8")

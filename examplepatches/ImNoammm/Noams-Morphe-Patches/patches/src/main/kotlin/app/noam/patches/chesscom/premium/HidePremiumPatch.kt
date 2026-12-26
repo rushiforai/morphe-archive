@@ -162,15 +162,17 @@ val hidePremiumPatch = bytecodePatch(
             }
         }
 
-        // Home: no diamond in its toolbar and no sale banner in its content.
+        // Home: no diamond in its toolbar and no premium banner in its content (the offers' one, and
+        // since 4.10.40 a New Year sale with a field of its own).
         mutableClassDefBy(HomeToolbarStateToStringFingerprint.originalClassDef).apply {
             filterStores(fieldForLabel(", shouldShowPaywallIcon=", "Z"), "$PREMIUM->showDiamond(Z)Z")
         }
         mutableClassDefBy(HomeContentToStringFingerprint.originalClassDef).methods.filter { constructor ->
             constructor.name == "<init>" && constructor.parameterTypes.any { it.toString() == offerBannerType }
         }.single().apply {
-            val offer = parameterTypes.indexOfFirst { it.toString() == offerBannerType }
-            nullOffer(0, "p${offer + 1}", offerBannerType)
+            parameterTypes.map { it.toString() }.forEachIndexed { index, type ->
+                if (classDefByOrNull(type)?.interfaces?.contains(bannerType) == true) nullOffer(0, "p${index + 1}", type)
+            }
         }
 
         // More: no Membership row.

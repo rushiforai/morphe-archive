@@ -81,7 +81,7 @@ public class StreamCacheManifestTest {
         assertFalse(lossless.equals(hiRes));
         assertFalse(hiRes.equals(picked));
         // "Upgrade quality" drops by the row's prefix: it still reaches every quality's copy
-        String prefix = StreamCache.key("addon.example", "row1_");
+        String prefix = StreamCache.key("addon.example", "row1") + "_";
         assertTrue(lossless.startsWith(prefix) && hiRes.startsWith(prefix) && picked.startsWith(prefix));
     }
 }

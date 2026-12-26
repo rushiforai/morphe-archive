@@ -144,6 +144,7 @@ internal val ramblerBanglaLocalizedDigitsResourcePatch = resourcePatch(
         var numRowSymCount = 0
         var phoneSymTopRowCount = 0
         var digitHintCount = 0
+        var currencyHintCount = 0
         var switchKeyCount = 0
         val currencyCandidatePaths = mutableListOf<String>()
         for (path in symGraphPaths) {
@@ -157,6 +158,7 @@ internal val ramblerBanglaLocalizedDigitsResourcePatch = resourcePatch(
                 if (nr > 0) numRowSymCount++
                 val dh = appendLanguagesToMatchingElements(doc, setOf("ctg-BD"), BN_LOCALIZED_DIGIT_LANGS, ancestorAttr = "show_secondary_digits" to "true", childTagRequired = "merge")
                 if (dh > 0) digitHintCount++
+                if ("enable_secondary_symbols" in txt && fixBengaliCurrencyHints(doc)) currencyHintCount++
                 if ("ctg-BD" in txt && "bn-BD" in txt && "bn-IN" in txt) {
                     val sk = appendLanguagesToMatchingElements(doc, setOf("bn-BD", "bn-IN"), listOf("bn-XU"), childTagRequired = null)
                     if (sk > 0) switchKeyCount++
@@ -189,6 +191,7 @@ internal val ramblerBanglaLocalizedDigitsResourcePatch = resourcePatch(
         if (numRowSymCount < 2) failPatch("FAIL-CLOSED: Expected >=2 number-row/tablet-symbol XMLs updated (ctg-BD+bpy-IN), got $numRowSymCount")
         if (phoneSymTopRowCount < 1) failPatch("FAIL-CLOSED: Expected >=1 phone-symbol top-row XML updated (as-IN+bn-BD+bn-IN+ctg-BD), got $phoneSymTopRowCount")
         if (digitHintCount < 1) failPatch("FAIL-CLOSED: Expected >=1 show_secondary_digits hint XML updated, got $digitHintCount")
+        if (currencyHintCount < 1) failPatch("FAIL-CLOSED: Missing Bengali long-press currency mapping")
         if (switchKeyCount < 2) failPatch("FAIL-CLOSED: Expected >=2 ?123->?১২৩ switch-key XMLs updated, got $switchKeyCount")
         if (secondaryCurrencyCount != 1) failPatch("FAIL-CLOSED: Expected exactly 1 secondary Bengali currency XML (SUB_CATEGORY_1) updated, got $secondaryCurrencyCount")
     }
@@ -427,6 +430,35 @@ internal fun appendLanguagesToMatchingElements(
     }
     visit(doc.documentElement)
     return updated
+}
+
+// Letter-key hints have separate long-press softkeys, not the two Symbols pages' press IDs.
+internal fun fixBengaliCurrencyHints(doc: Document): Boolean {
+    val chain = doc.documentElement.childElements("if").singleOrNull { it.getAttribute("enable_secondary_symbols") == "true" }
+        ?: return false
+    val branches = chain.childElements("else_if")
+    fun Element.languages() = getAttribute("language").split('|').map { it.trim() }
+    fun Element.hint() = childElements("merge_key_mapping").singleOrNull()?.childElements("merge")?.singleOrNull()
+    val taka = branches.singleOrNull { "ctg-BD" in it.languages() && "ccp-BD" in it.languages() }?.hint() ?: return false
+    val latin = branches.singleOrNull { "bn-Latn" in it.languages() && "en-IN" in it.languages() } ?: return false
+    val qwerty = branches.singleOrNull { it.getAttribute("variant") == "qwerty" && "bn-BD" in it.languages() && "bn-IN" in it.languages() } ?: return false
+    val rupeeId = latin.hint()?.getAttribute("key_id") ?: return false
+    val takaId = taka.getAttribute("key_id")
+    if (takaId.isBlank() || rupeeId.isBlank() || takaId == rupeeId || qwerty.hint()?.getAttribute("key_id") != rupeeId) return false
+    if (listOf(latin, qwerty).any { it.hint()?.getAttribute("view_id") != taka.getAttribute("view_id") }) return false
+
+    // Split the shared branches so native Bangla and non-Bengali layouts keep their own hints.
+    fun split(branch: Element, vararg languages: String) {
+        val bengali = branch.cloneNode(true) as Element
+        bengali.setAttribute("language", languages.joinToString("|"))
+        bengali.hint()!!.setAttribute("key_id", takaId)
+        chain.insertBefore(bengali, branch)
+        val remaining = branch.languages().filterNot { it in languages }
+        if (remaining.isEmpty()) chain.removeChild(branch) else branch.setAttribute("language", remaining.joinToString("|"))
+    }
+    split(latin, "bn-Latn", "bn-XU")
+    split(qwerty, "bn-BD", "bn-IN")
+    return true
 }
 
 internal data class BnCurrencyIds(val takaKeyId: String, val rupeeKeyId: String)

@@ -15,7 +15,7 @@ object Constants {
         description = "The ESPN app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xCC0000,
-        targets = listOf(AppTarget("6.13.2")),
+        targets = listOf(AppTarget("6.13.2"), AppTarget("6.14.0", versionCode = 1109834)),
         formFactor = FormFactor.TV,
     )
 }

@@ -414,6 +414,19 @@ const userSettings = new UserSettings({
           ),
       );
     },
+    active: (channelId) =>
+      [...runtimes.values()]
+        .find(
+          (runtime) =>
+            runtime.sourceChannelId === channelId &&
+            !runtime.starting &&
+            runtime.coordinator?.isActive(),
+        )
+        ?.coordinator?.activeView(),
+    end: async (sessionId, userId, reason) =>
+      (await activeCoordinators()
+        .find((coordinator) => coordinator.id === sessionId)
+        ?.endFromChannel(userId, reason)) ?? false,
   },
   channelAccess,
 });
@@ -618,8 +631,7 @@ async function welcomeDm(event: {
     if (now - at >= welcomeIntervalMs) welcomedAt.delete(userId);
   if (welcomedAt.has(event.userId)) return;
   welcomedAt.set(event.userId, now);
-  const text =
-    "Hey, I’m HuddleFM, a music bot. I’m automated, so nobody’s going to read what you send here.";
+  const text = "I’m HuddleFM, a music bot. Nobody reads these DMs.";
   await slackApp
     .dm(event.userId, text, {
       channelId: event.channelId,
@@ -629,14 +641,14 @@ async function welcomeDm(event: {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: "*Want to listen to music?* Invite me to a huddle, or mention me in a huddle’s thread while you’re in it. I’ll join and send a player in the thread where you can control stuff and add songs. If the player gets buried, mention me again and I’ll repost it.",
+            text: "Invite me to your huddle or mention me in the thread. I’ll join and post the player there. If it gets buried, mention me again.",
           },
         },
         {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: "*Your settings* live here too: scrobbling, what goes into the huddle mix, and the data I keep about you.",
+            text: "Manage scrobbling, what goes into the huddle mix and your data.",
           },
           accessory: {
             type: "button",
@@ -1503,7 +1515,7 @@ async function joinHuddle(
         await slackApp
           .dm(
             inviterUserId,
-            `I couldn’t prepare a controls channel, so I didn’t join the huddle: ${safeError(error)}`,
+            `I couldn’t open the controls channel, so I didn’t join. ${safeError(error)}`,
           )
           .catch(() => {});
       log.warn(
@@ -2347,7 +2359,7 @@ async function endedBeforeConfirming(interaction: Interaction) {
   const choice = interaction.state.save_to?.choice?.selected_option?.value;
   const ended =
     choice && choice !== "none"
-      ? "The session had already ended, so it was not saved."
+      ? "Session already ended. Nothing saved."
       : "The session has already ended.";
   // Nor kept out of its huddle, which another session may have by now.
   const block = Boolean(
@@ -2357,9 +2369,7 @@ async function endedBeforeConfirming(interaction: Interaction) {
     .updateModal(
       interaction.previousViewId,
       undefined,
-      settingsMessageView(
-        block ? `${ended} HuddleFM wasn’t kept out of this huddle.` : ended,
-      ),
+      settingsMessageView(block ? `${ended} HuddleFM wasn’t blocked.` : ended),
     )
     .catch((error) =>
       log.warn(
@@ -2380,7 +2390,7 @@ async function endedScrobblingPrompt(interaction: Interaction) {
   await slackApp
     .replaceOriginal(
       interaction.responseUrl,
-      "That HuddleFM session has ended, so there is nothing left to scrobble.",
+      "That session ended. There’s nothing left to scrobble.",
     )
     .catch((error) =>
       log.warn(
@@ -2414,7 +2424,7 @@ async function undoLike(interaction: Interaction) {
       !like
         ? "That undo is no longer valid."
         : removed
-          ? "Undone. That song is back to where it was in your recommendations."
+          ? "Undone. This song is back where it was in your recommendations."
           : "That like is already undone.",
     )
     .catch((error) =>
@@ -2480,7 +2490,7 @@ async function restoreEndedSession(interaction: Interaction) {
         },
         "Manual restore refused because the user is not in the huddle",
       );
-      await notify("Join the huddle first, then I can restore that session.");
+      await notify("Join the huddle to restore this session.");
       return;
     }
     const result = await joinHuddle(
@@ -2653,9 +2663,7 @@ async function joinMentionedHuddle(
       },
       "Huddle join refused because the user is not in the huddle",
     );
-    await notify(
-      "Join the huddle first, then mention me and I’ll bring the music.",
-    );
+    await notify("Join the huddle first, then mention me.");
     return false;
   }
   const result = await joinHuddle(event.channelId, event.userId, {
@@ -3121,7 +3129,7 @@ slackApp.onAction = async (interaction) => {
       return slackApp.ephemeral(
         interaction.channelId,
         interaction.userId,
-        "I'm still joining the huddle. Try again in a moment.",
+        "Still joining. Try again in a moment.",
         interaction.threadTs,
       );
     if (!joined) return;
@@ -3146,7 +3154,7 @@ slackApp.onAction = async (interaction) => {
         .ephemeral(
           interaction.channelId,
           interaction.userId,
-          "HuddleFM Wrapped is currently turned off.",
+          "HuddleFM Wrapped is off.",
           coordinatorFor(interaction)?.room.uiThreadTs ?? interaction.threadTs,
         )
         .catch(() => {});
@@ -3331,7 +3339,7 @@ function handleHuddleEvent(event: HuddleEvent) {
           mentionedInHuddleThread && coordinator.hasParticipant(event.userId);
         // Someone who turned controls channels off may only hear this in a
         // DM, where "here" isn't the thread.
-        const hint = `Player controls are in <#${companionId}>. Mention me ${optedOut ? "in the huddle’s thread" : "here"} with a request to control the session.`;
+        const hint = `The player is in <#${companionId}>. You can also mention me ${optedOut ? "in the huddle thread" : "here"} with a command.`;
         if (mentionedInHuddleThread && companionId) {
           void (
             asked
@@ -3395,7 +3403,7 @@ function handleHuddleEvent(event: HuddleEvent) {
         void mentionEphemeral(
           event.channelId,
           event.userId,
-          "I didn’t recognise that command. Mention me with `help` to see what I can do, or with nothing else to bring the player to the bottom of the thread.",
+          "Unknown command. Mention me with `help` for commands or without a command to repost the player.",
           event.threadTs,
           coordinator.room.companionChannelId,
         ).catch(

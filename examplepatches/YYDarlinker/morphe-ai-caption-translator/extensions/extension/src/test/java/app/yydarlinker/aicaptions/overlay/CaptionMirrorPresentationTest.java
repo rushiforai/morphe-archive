@@ -95,20 +95,19 @@ public class CaptionMirrorPresentationTest {
         assertTrue(Float.isNaN(AiCaptionConfig.savedCaptionPosition(context, true)));
     }
 
-    @Test public void automaticCenterUsesNativeAnchorThenPlayerModeFallback() {
+    @Test public void automaticBottomAnchorsScaledBoxesAndFixedPositionUsesTravel() {
         var adapter = new CaptionMirrorPresentation();
         var viewport = new Rect(0, 40, 480, 340);
         var automatic = mode(Row.BASE, 100, 80, -1);
         var dual = mode(Row.BASE, 100, 80, 100);
         adapter.update(new ResolvedCaptionAppearance(automatic, dual, true, false, 8), ignored -> {});
-        assertEquals(190, adapter.center(viewport, 20, 4, false, false, false, 190), .001f);
-        assertEquals(286, adapter.center(viewport, 20, 4, false, false, false, Float.NaN), .001f);
-        assertEquals(280, adapter.center(viewport, 20, 4, true, false, false, Float.NaN), .001f);
-        assertEquals(256, adapter.center(viewport, 20, 4, false, true, false, Float.NaN), .001f);
-        assertEquals(64, adapter.center(viewport, 40, 4, false, false, true, 190), .001f);
+        assertEquals(294, CaptionMirrorPresentation.automaticCenter(viewport, 20, false), .001f);
+        assertEquals(284, CaptionMirrorPresentation.automaticCenter(viewport, 40, false), .001f);
+        assertEquals(256, CaptionMirrorPresentation.automaticCenter(viewport, 20, true), .001f);
+        assertEquals(64, adapter.fixedCenter(viewport, 40, 4, true), .001f);
         adapter.update(new ResolvedCaptionAppearance(automatic, mode(Row.BASE, 100, 80, 0),
                 true, false, 8), ignored -> {});
-        assertEquals(316, adapter.center(viewport, 40, 4, false, false, true, 190), .001f);
+        assertEquals(316, adapter.fixedCenter(viewport, 40, 4, true), .001f);
     }
 
     @Test public void samePlanRebindsToNewestGuardWithoutRecomputing() throws Exception {

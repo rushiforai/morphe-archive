@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.view.View;
+import android.view.Window;
 import android.widget.FrameLayout;
 
 import org.junit.After;
@@ -40,6 +41,12 @@ public class VoiceModeAccessibilityRobolectricTest {
         }
     }
 
+    public static final class FailingWindowActivity extends Activity {
+        @Override public Window getWindow() {
+            throw new IllegalStateException("Synthetic unavailable window");
+        }
+    }
+
     private ActivityController<Activity> controller;
     private Activity activity;
 
@@ -54,6 +61,27 @@ public class VoiceModeAccessibilityRobolectricTest {
         if (controller != null) {
             controller.pause().stop().destroy();
         }
+    }
+
+    @Test
+    public void resumeHookDoesNotPropagateAnUnavailableWindow() {
+        VoiceModeAccessibility.attachToActivity(null);
+        VoiceModeAccessibility.attachToActivity(new FailingWindowActivity());
+    }
+
+    @Test
+    public void resumeHookEnhancesAnExistingDecorTree() {
+        FakeVoiceBoardView voiceBoard = new FakeVoiceBoardView(activity);
+        View button = new View(activity);
+        button.setClickable(true);
+        voiceBoard.addView(button);
+        activity.setContentView(voiceBoard);
+        voiceBoard.layout(0, 0, 300, 120);
+        button.layout(0, 0, 24, 24);
+
+        VoiceModeAccessibility.attachToActivity(activity);
+
+        assertNotNull(button.getContentDescription());
     }
 
     @Test

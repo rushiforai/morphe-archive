@@ -20,6 +20,12 @@ public class GhostModeTest {
         assertArrayEquals(allOff, GhostMode.decodeSnapshot("0,0,0,0,0,0"));
     }
 
+    /** Rows and runtime hooks read an unset stealth key as off; Ghost Mode must snapshot the same. */
+    @Test
+    public void unsetStealthKeysRestoreToOff() {
+        assertArrayEquals(new boolean[6], GhostMode.STEALTH_DEFAULTS);
+    }
+
     @Test
     public void rejectsNullAndMalformedSnapshots() {
         assertEquals("", GhostMode.encodeSnapshot(null));

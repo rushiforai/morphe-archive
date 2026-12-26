@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -310,8 +310,62 @@
       "options": []
     },
     {
+      "name": "Choose swipe actions in one sheet",
+      "description": "Chooses the three actions a long swipe on a post or a comment steps through in one sheet, in order, in place of Sync's three separate lists.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Choose the post menu's rows",
+      "description": "Lets the rows of a post's menu be put in any order and left out, under Settings > Posts.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Choose what the bottom bar shows",
-      "description": "Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well.",
+      "description": "Lets the bottom bar and the tablet side bar show any of Sync's own tabs and actions, in any order, chosen and dragged into place under Settings > General.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -685,6 +739,33 @@
       "description": "Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Open in browser",
+      "description": "Opens Reddit and Imgur links in a browser when Open in browser, or any other way out of the app, is used, instead of opening them in Sync again.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1275,6 +1356,60 @@
       "options": []
     },
     {
+      "name": "Hidden previews",
+      "description": "Lets a hidden NSFW preview be drawn as a blur of the picture rather than a solid color, and spoiler previews be hidden too, under Settings > Filters.",
+      "default": true,
+      "category": "8. Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide the online count",
+      "description": "Takes the number of people online off a subreddit's header and About page, since Reddit no longer sends it and Sync shows 0.",
+      "default": true,
+      "category": "4. Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Icon sets",
       "description": "Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled.",
       "default": true,
@@ -1599,6 +1734,33 @@
       "options": []
     },
     {
+      "name": "Media badges",
+      "description": "Lets the badge on a picture for a video, a GIF, an album, or NSFW be drawn as a small label in a corner, in words or as an icon, under Settings > Images.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Modify login WebView",
       "description": "Modify the WebView used for logging into reddit to prevent login issues",
       "default": true,
@@ -1627,7 +1789,7 @@
     },
     {
       "name": "More actions on the floating button",
-      "description": "Puts up to four of Sync's own actions beside the feed's floating button.",
+      "description": "Puts up to five more of Sync's own actions beside the feed's floating button, chosen and put in order under Settings > General.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -1924,7 +2086,7 @@
     },
     {
       "name": "Predictive back gesture",
-      "description": "Shows the feed while you swipe back from a post, by sliding the post away or shrinking it, on Android 14 and later.",
+      "description": "Shows what is beneath while you swipe back, on Android 14 and later: a screen slides or shrinks away, a sheet sinks, and a dialog or menu shrinks.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -2139,6 +2301,60 @@
       "options": []
     },
     {
+      "name": "Say why media is missing",
+      "description": "Says when a picture, GIF, video, or album was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Scrub through GIFs",
+      "description": "Opens a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed like any video.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Send a message without a subject",
       "description": "Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue.",
       "default": true,
@@ -2278,6 +2494,33 @@
       "description": "Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show mature content",
+      "description": "Turns on NSFW posts in one tap, from Filters or when a subreddit comes back hidden, by making the account a private community of its own and turning its mature content setting on.",
+      "default": true,
+      "category": "4. Feed",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -2463,6 +2706,33 @@
       "options": []
     },
     {
+      "name": "Slide through a gallery while peeking",
+      "description": "While holding a gallery to peek at it, sliding the finger sideways shows its other pictures, with a small label saying which one is showing.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof client",
       "description": "Restores functionality of the app by using custom client ID.",
       "default": true,
@@ -2585,6 +2855,33 @@
       "description": "Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices.",
       "default": true,
       "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sync Up in Sync's setup",
+      "description": "Adds pages to Sync's own setup for the style, menus, media badges, mature content, and the credits, puts a few Sync Up switches on its Settings page, adds the floating bar to Navigation type, and takes away Restore purchases.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

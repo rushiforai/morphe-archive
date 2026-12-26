@@ -99,7 +99,7 @@ val disableDiscoverPeoplePatch =
             }
 
             FollowListSuggestionsFingerprint.match().filterSuggestionFlag()
-            FollowRequestSuggestionsFingerprint.matchAll(1..2).forEach { it.filterSuggestionFlag() }
+            FollowRequestSuggestionsFingerprint.matchAll(2..2).forEach { it.filterSuggestionFlag() }
 
             FriendingCenterResponseParserFingerprint.let {
                 val index = it.instructionMatches.first().index

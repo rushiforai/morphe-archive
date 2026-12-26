@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "rendered_on": "9f590b9e68ad49da364f60ba7e1672bc0758e634",
+  "rendered_on": "ccb8986ae5882d0349b8ee22cb48e8c28967ea7b",
   "producer": "SettingsScreenshotTest.captureProductionPagesAndDialogsInBothThemes",
-  "controls": 133,
-  "catalog_sha256": "6902170eccfe57fe8223ca07662e1d872ea476f3bc0e971c6f87ac057d04f529",
+  "controls": 161,
+  "catalog_sha256": "7aaf33d46a92478a42be89fbf8388ffddab3c942afd5c033f0ff9a23b75b5013",
   "images": {
-    "assets/settings-dark.png": "47a1b06dc5c85cdf4010c0f5bbfdf51f2caecce6017e0f29b6d2e2978ee928bd",
-    "assets/settings-light.png": "193a3c2122895bbac7183368093eeeac8ae011f3e19a8bd927aa7da747d4ac2a",
-    "assets/settings-app-dark.png": "1dc0aaef948a6615aab1efd5426f235d3bde6d6885ddc2a35300e4c13acdb087",
-    "assets/settings-app-light.png": "144b0731e2e7da5523bee40ebbd4dd42a2987c830eef2144f24322b170451cd0"
+    "assets/settings-dark.png": "7bcecba8d1b240ca0e66e107f0fe31e1bb2e0699f3ac4199c154b61faee6d20a",
+    "assets/settings-light.png": "ad140800b32da888c684caad9055ca413e5477395d22d3f8b9cf91cf43d3c169",
+    "assets/settings-app-dark.png": "638e0dda567254a1e3d1eac0523f0402025f9943ebc1c6afdf689aa073d4d53b",
+    "assets/settings-app-light.png": "b4a5faa73237f686516afad1aad3c45c3ed94ebf4cf438e047bb3e37f00e5250"
   }
 }

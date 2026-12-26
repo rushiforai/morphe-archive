@@ -189,6 +189,23 @@ class TdtuWidgetLogicTest {
         }
     }
 
+    @Test
+    void nothingFoundWithAnUnavailableRequestedFeedSaysNoData() {
+        TdtuM3eModels.TimetableBundle empty =
+                new TdtuM3eModels.TimetableBundle(null, null, new ArrayList<>(), null, -1);
+        ScheduleSnapshot failed = new ScheduleSnapshot(true, empty, null);
+        ScheduleSnapshot missingClasses = new ScheduleSnapshot(true, null, new ArrayList<>());
+        ScheduleSnapshot loaded = new ScheduleSnapshot(true, empty, new ArrayList<>());
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, true));
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(missingClasses, "both", true, true));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(missingClasses, "exams", true, true));
+        // A placeholder row would still say that nothing is left.
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, false));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(failed, "classes", true, true));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(loaded, "both", true, true));
+        assertNull(TdtuWidgetLogic.emptyKey(failed, "both", false, false));
+    }
+
     // ---- events ----
 
     @Test
@@ -553,6 +570,64 @@ class TdtuWidgetLogicTest {
         // A countdown without an event adds nothing; the soonest of several wins.
         assertEquals(600, next(today, 600, (Event) null));
         assertEquals(31, next(today, 600, null, e));
+    }
+
+    // ---- availability and refresh ----
+
+    @Test
+    void missingExamFeedIsNotAnEmptyOne() {
+        TdtuM3eModels.TimetableBundle timetable = snapshot().timetable;
+        ScheduleSnapshot noExams = new ScheduleSnapshot(true, timetable, null);
+        ScheduleSnapshot emptyExams = new ScheduleSnapshot(true, null, Collections.emptyList());
+        ScheduleSnapshot nothing = new ScheduleSnapshot(true, null, null);
+        ScheduleSnapshot signedOut = new ScheduleSnapshot(false, timetable, Collections.emptyList());
+
+        assertFalse(TdtuWidgetLogic.hasData(noExams, "exams"));
+        assertTrue(TdtuWidgetLogic.hasData(noExams, "classes"));
+        assertTrue(TdtuWidgetLogic.hasData(noExams, "both"));
+        assertTrue(TdtuWidgetLogic.hasData(emptyExams, "exams"));
+        assertFalse(TdtuWidgetLogic.hasData(emptyExams, "classes"));
+        assertTrue(TdtuWidgetLogic.hasData(emptyExams, "both"));
+        for (String content : TdtuWidgetOptions.CONTENTS) {
+            assertFalse(TdtuWidgetLogic.hasData(nothing, content), content);
+            assertFalse(TdtuWidgetLogic.hasData(signedOut, content), content);
+        }
+    }
+
+    @Test
+    void manualOnlyAlwaysLeavesARefreshOnPopulatedWidgets() {
+        assertEquals(TdtuWidgetLogic.Refresh.ROW,
+                TdtuWidgetLogic.refreshPlacement(true, true, false, true));
+        assertEquals(TdtuWidgetLogic.Refresh.END,
+                TdtuWidgetLogic.refreshPlacement(true, true, false, false));
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(true, true, true, true));
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(false, true, false, true));
+        // Sign-in and no-data states have their own tap.
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(true, false, false, true));
+    }
+
+    @Test
+    void manualMonthKeepsItsHeaderWhereTheDayNumbersStillFit() {
+        assertFalse(TdtuWidgetLogic.monthHasHeader(false, 200, 6, false));
+        assertTrue(TdtuWidgetLogic.monthHasHeader(true, 200, 6, false));
+        assertFalse(TdtuWidgetLogic.monthHasHeader(true, 199, 6, false));
+        assertTrue(TdtuWidgetLogic.monthHasHeader(false, 100, 6, true));
+    }
+
+    @Test
+    void weekTilesSpreadOutOnlyWhereTheirTextStillFits() {
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(264, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(263, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(250, 1f));
+        // Minimum width beside the Manual only refresh column.
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(180 - 42, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(264, 1.3f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1.3f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(365, 2f));
     }
 
     // ---- sample ----

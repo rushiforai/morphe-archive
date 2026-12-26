@@ -19,10 +19,10 @@
 // A repair is a reroll the player starts from a continuity flag: it is given what a reroll is, with
 // the flagged entries ahead as automatic reminders, even in a chat whose rerolls otherwise get none.
 //
-// Sending reads only what is in memory and waits on nothing. Taking the block out can fail: a
-// reply that never starts, a lost connection, or a refused edit leaves the reminder in the stored
-// message, and the player is told when the edit fails.
-import { PROBLEMS, render, size } from '../compose/preview.ts';
+// Sending reads only what is in memory and waits on nothing. Taking the block out can fail or come
+// late: a refused edit, or a reply written while the player is away, leaves the reminder in the
+// stored message for a while, and the player is told when the edit fails.
+import { PROBLEMS, render } from '../compose/preview.ts';
 import type { Chip, Preview } from '../compose/preview.ts';
 import type { Turn } from '../compose/recall.ts';
 import { reasonOf } from '../store/delivery.ts';
@@ -232,16 +232,14 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
   /** The picks, and as many of the automatic reminders as there is room for. One that does not fit is left out and the ones after it are still tried, as in the preview. */
   const fitOf =
     (chatId: string, included: ReadonlyArray<Chip>) =>
-    (maxCodePoints: number): Block | null => {
+    (maxLength: number): Block | null => {
       const chosen = included.filter((chip) => chip.origin === 'manual');
       for (const chip of included) {
-        if (chip.origin === 'auto' && size(blockText([...chosen, chip])) <= maxCodePoints) {
+        if (chip.origin === 'auto' && blockText([...chosen, chip]).length <= maxLength) {
           chosen.push(chip);
         }
       }
-      return chosen.length && size(blockText(chosen)) <= maxCodePoints
-        ? block(chatId, chosen)
-        : null;
+      return chosen.length && blockText(chosen).length <= maxLength ? block(chatId, chosen) : null;
     };
   const repicks = (chatId: string) =>
     deps.ours(chatId) && deps.consented(chatId) && deps.rerolls(chatId);

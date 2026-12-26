@@ -29,6 +29,14 @@ synchronization should be tested again after patching.
 Realm storage, and collection actions. It is experimental and requires phone
 testing with large IDs. Back up unsynced data before testing synchronization.
 
+`Restore collection value sorting` is optional and enables the existing
+minimum, median, and maximum value display and sort options. It uses the signed-in
+account's authenticated client to fetch converted sales statistics and matches
+them by collection instance ID. It depends on `64-bit collection instance IDs`.
+If value retrieval fails, collection sync continues without those values; a
+later successful sync can restore them. The Morphe-built test app was checked
+on a phone with all six value sort options; the patch remains experimental.
+
 `Install alongside Discogs` uses package `com.discogs_mod.app` and updates its
 provider authorities and receiver permission. It can be disabled when patching.
 The cloned app has separate local data. Login callback routing with both apps
@@ -38,12 +46,16 @@ installed has not been verified and may require selecting the patched app.
 
 Increment the patch version in `gradle.properties` for each new test build.
 
+An Android SDK with platform 29 and build tools 36.1.0 is required.
+
 ```powershell
 .\gradlew.bat buildAndroid
 ```
 
 The generated bundle is written to `patches\build\libs`. The exact verified
 source APK identity is recorded in [TARGET.md](TARGET.md).
+To run the value-mapping tests, use
+`.\gradlew.bat :extensions:collection-values:testDebugUnitTest`.
 
 ## Releases
 

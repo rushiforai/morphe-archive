@@ -27,6 +27,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Hide post prompts: with the switch on, a story the bumper predicate says has a bumper is answered
@@ -191,6 +192,25 @@ public class PostPromptsTest {
         assertFalse("a header kept its Subscribe link", PostPrompts.showFollowLink(true));
         assertFalse(PostPrompts.showFollowLink(false));
         assertTrue("the status line doesn't count the hidden link", statusLine().contains(PostPrompts.SUBSCRIBE_HIDDEN + " 1"));
+    }
+
+    /**
+     * #778: the Follow after a commenter's name in a group post's or a Page's comments goes with the
+     * Follow switch. Off, the picker's answer stands either way; on, a yes becomes no and is counted,
+     * and a no stays no. The Subscribe switch doesn't reach it.
+     */
+    @Test
+    public void aCommentsFollowGoesWithTheFollowSwitch() {
+        assertTrue("a comment lost its Follow with the switch off", PostPrompts.showCommentFollow(true));
+        assertFalse(PostPrompts.showCommentFollow(false));
+        Settings.HIDE_POST_SUBSCRIBE_LINK.save(true);
+        assertTrue("the Subscribe switch hid a comment's Follow", PostPrompts.showCommentFollow(true));
+
+        Settings.HIDE_POST_FOLLOW_LINK.save(true);
+        assertFalse("a comment kept its Follow", PostPrompts.showCommentFollow(true));
+        assertFalse(PostPrompts.showCommentFollow(false));
+        assertTrue("the status line doesn't count the hidden Follow",
+                statusLine().contains(PostPrompts.COMMENT_FOLLOW_HIDDEN + " 1"));
     }
 
     /**
@@ -448,6 +468,76 @@ public class PostPromptsTest {
         assertTrue("resumed, the preview didn't go again", PostPrompts.hideReactionPreview());
     }
 
+    /** Short counts (#721): K, M and B, the decimal cut, never rounded up, and dropped when it's 0. */
+    @Test
+    public void aShortCountCutsToOneDecimalOrNone() {
+        Locale us = Locale.US;
+        assertNull("a count under 1,000 was shortened", PostPrompts.shortCount(999, false, us));
+        assertEquals("1K", PostPrompts.shortCount(1000, false, us));
+        assertEquals("1K", PostPrompts.shortCount(1050, false, us));
+        assertEquals("4.1K", PostPrompts.shortCount(4100, false, us));
+        assertEquals("43.8K", PostPrompts.shortCount(43878, false, us));
+        assertEquals("43K", PostPrompts.shortCount(43878, true, us));
+        assertEquals("999.9K", PostPrompts.shortCount(999_999, false, us));
+        assertEquals("1.2M", PostPrompts.shortCount(1_234_567, false, us));
+        assertEquals("1M", PostPrompts.shortCount(1_234_567, true, us));
+        assertEquals("2.1B", PostPrompts.shortCount(2_100_000_000L, false, us));
+        assertEquals("a German phone's decimal comma", "43,8K", PostPrompts.shortCount(43878, false, Locale.GERMANY));
+        assertEquals("999K", PostPrompts.shortCount(999_000, true, us));
+    }
+
+    /** The count builder's number (#721): Facebook's until the switch is on, and Facebook's again paused. */
+    @Test
+    public void aPostsCountsReadShortOnlyWithTheSwitch() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            assertEquals("43,878", PostPrompts.postCountNumber(43878, "43,878"));
+            Settings.SHORT_POST_COUNTS.save(true);
+            assertEquals("43.8K", PostPrompts.postCountNumber(43878, "43,878"));
+            assertEquals("a count under 1,000 isn't Facebook's", "999", PostPrompts.postCountNumber(999, "999"));
+            assertNull(PostPrompts.postCountNumber(43878, null));
+            Settings.SHORT_POST_COUNTS_WHOLE.save(true);
+            assertEquals("43K", PostPrompts.postCountNumber(43878, "43,878"));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, the count was shortened", "43,878", PostPrompts.postCountNumber(43878, "43,878"));
+            PauseForTests.resume();
+            Settings.SHORT_POST_COUNTS.save(false);
+            assertEquals("the decimal switch alone shortened it", "43,878", PostPrompts.postCountNumber(43878, "43,878"));
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
+    /**
+     * The bling bar paints ten segments, and only the reaction ones go with the switch (#721): the
+     * comment, share and view counts beside them stay. Bits 0 to 2 are 591's token pile, social
+     * sentence and reactors count; 5 and 6 its comments and shares counts.
+     */
+    @Test
+    public void theBlingBarKeepsItsCommentAndShareCountsWithTheReactionsHidden() {
+        int reactions = 0b111;
+        for (int segment = 0; segment < 10; segment++) {
+            assertFalse("segment " + segment + " went with the switch off", PostPrompts.blingBarSegment(reactions, segment));
+        }
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        for (int segment = 0; segment < 3; segment++) {
+            assertTrue("reaction segment " + segment + " stayed with the switch on", PostPrompts.blingBarSegment(reactions, segment));
+        }
+        for (int segment = 3; segment < 10; segment++) {
+            assertFalse("segment " + segment + " (comments 5, shares 6, views 7) went with the reactions",
+                    PostPrompts.blingBarSegment(reactions, segment));
+        }
+        assertFalse("an index past the bits was hidden", PostPrompts.blingBarSegment(reactions, 40));
+        assertFalse("a negative index was hidden", PostPrompts.blingBarSegment(reactions, -1));
+        assertFalse("a bar with no reaction bits hid a segment", PostPrompts.blingBarSegment(0, 0));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, a reaction segment went", PostPrompts.blingBarSegment(reactions, 0));
+        PauseForTests.resume();
+    }
+
     /**
      * The friend bubbles over a post's media (#483): off Facebook draws them, on the row answers
      * null, the other reaction switches leave them alone, and a paused Hushfacebook draws them.
@@ -648,6 +738,37 @@ public class PostPromptsTest {
         SettingsContextRule.withoutContext(() ->
                 assertEquals("before the settings were ready, the count went", "15", PostPrompts.blingBarCount("15")));
         assertEquals("resumed, the count didn't go again", "", PostPrompts.blingBarCount("15"));
+    }
+
+    /**
+     * The count under a post card in search results (#778) answers to the post reactions switch:
+     * on it's null and counted on its own line, so the card leaves the item out; off, with only the
+     * counts or comment switch, paused or before the settings are ready it's Facebook's text, and a
+     * text Facebook left empty, or none, comes back as it was.
+     */
+    @Test
+    public void theSearchResultCountGoesWithThePostReactionsSwitch() {
+        assertEquals("a count went with the switch off", "13", PostPrompts.searchReactionCount("13"));
+        Settings.HIDE_POST_COUNTS.save(true);
+        Settings.HIDE_COMMENT_REACTIONS.save(true);
+        assertEquals("another switch hid a search post's count", "13", PostPrompts.searchReactionCount("13"));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertNull("a count stayed with the switch on", PostPrompts.searchReactionCount("13"));
+        assertNull("a long count stayed with the switch on", PostPrompts.searchReactionCount("1.2K"));
+        assertTrue(String.valueOf(statusLine()), statusLine().contains(PostPrompts.SEARCH_COUNT_HIDDEN + " 2"));
+        assertEquals("an empty text was changed", "", PostPrompts.searchReactionCount(""));
+        assertNull("no text at all was changed", PostPrompts.searchReactionCount(null));
+        assertTrue("an empty text was counted", statusLine().contains(PostPrompts.SEARCH_COUNT_HIDDEN + " 2"));
+        assertFalse("a search post's count was counted as a feed post's",
+                statusLine().contains(PostPrompts.COUNT_HIDDEN + " "));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook hid the count", "13", PostPrompts.searchReactionCount("13"));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("before the settings were ready, the count went", "13", PostPrompts.searchReactionCount("13")));
+        assertNull("resumed, the count didn't go again", PostPrompts.searchReactionCount("13"));
     }
 
     @Test

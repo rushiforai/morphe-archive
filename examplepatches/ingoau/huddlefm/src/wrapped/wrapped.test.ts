@@ -696,7 +696,7 @@ test("WrappedService generates under a random slug, caches for 24h, overwrites a
     await service.action(makeInteraction({ userId: CAROL }));
     expect(uploads).toHaveLength(2);
     expect(ephemerals.at(-1)!.text).toContain(
-      "don’t have enough 2026 huddle listening history",
+      "Not enough music for your 2026 Wrapped",
     );
 
     // Excluded user is ignored.

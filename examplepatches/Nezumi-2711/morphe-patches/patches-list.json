@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0-dev.5",
+  "version": "2.1.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1519,7 +1519,7 @@
     },
     {
       "name": "Replace Google services via microG",
-      "description": "Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
+      "description": "Uses microG for Google Drive photo backup. Requires microG 7 or newer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1682,6 +1682,33 @@
     {
       "name": "Share sheet pinned chats",
       "description": "Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Translate messages with Google",
+      "description": "Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, and a switch in each chat's options to translate its new messages automatically. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default.",
       "default": true,
       "category": null,
       "compatiblePackages": [

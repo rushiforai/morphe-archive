@@ -26,6 +26,7 @@ const load = dir => {
   return { caps, problems, machines };
 };
 const a = load(A), b = load(B);
+if (!Object.keys(a.caps).some(k => k in b.caps)) { console.error(`nothing to compare: ${Object.keys(a.caps).length} captures before, ${Object.keys(b.caps).length} after, none on both sides`); process.exit(2); }
 // pixels are only comparable from the same browser build on the same kind of machine (fonts and rasterizing differ)
 if ([...a.machines].join() !== [...b.machines].join()) console.log(`WARNING: captured on different machines (${[...a.machines].join(", ")} vs ${[...b.machines].join(", ")}): pixel differences may come from the machine, not the code`);
 const diff = { png: [], dom: [], anim: [], onlyBefore: [], onlyAfter: [] };

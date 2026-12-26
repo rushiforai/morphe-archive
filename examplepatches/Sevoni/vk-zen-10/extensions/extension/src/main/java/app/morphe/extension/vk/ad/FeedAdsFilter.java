@@ -269,26 +269,23 @@ public class FeedAdsFilter {
     public static void sanitizeVideoFile(Object vf) {
         if (vf == null) return;
         try {
-            // a0: InstreamAd
-            try {
-                Field fa0 = vf.getClass().getDeclaredField("a0");
-                fa0.setAccessible(true);
-                fa0.set(vf, null);
-            } catch (Throwable ignored) {}
-
-            // c0: VideoAdInfo
-            try {
-                Field fc0 = vf.getClass().getDeclaredField("c0");
-                fc0.setAccessible(true);
-                fc0.set(vf, null);
-            } catch (Throwable ignored) {}
-
-            // d0: OrdAdInfo
-            try {
-                Field fd0 = vf.getClass().getDeclaredField("d0");
-                fd0.setAccessible(true);
-                fd0.set(vf, null);
-            } catch (Throwable ignored) {}
+            // Resolve ad fields by declared type instead of obfuscated names: VK 10.0 stored them
+            // in a0/c0/d0, while VK 10.4 uses c0/e0/f0 and a0/d0 are unrelated fields.
+            Class<?> clazz = vf.getClass();
+            while (clazz != null && clazz != Object.class) {
+                for (Field f : clazz.getDeclaredFields()) {
+                    String typeName = f.getType().getName();
+                    if (typeName.endsWith("InstreamAd")
+                            || typeName.endsWith("VideoAdInfo")
+                            || typeName.endsWith("OrdAdInfo")) {
+                        try {
+                            f.setAccessible(true);
+                            f.set(vf, null);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                clazz = clazz.getSuperclass();
+            }
         } catch (Throwable ignored) {}
     }
 

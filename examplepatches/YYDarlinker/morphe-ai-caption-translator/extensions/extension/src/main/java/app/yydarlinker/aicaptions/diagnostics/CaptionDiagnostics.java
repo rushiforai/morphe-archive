@@ -23,6 +23,75 @@ public final class CaptionDiagnostics {
     // Separate both ingress and export so a burst cannot evict events before redaction.
     private static final ArrayDeque<Entry> lifecyclePending = new ArrayDeque<>();
     private static final ArrayDeque<String> lifecycle = new ArrayDeque<>();
+    // These two rings accept fixed state fields only. Never pass text, IDs from media or URLs.
+    private static final Trace display = new Trace(64);
+    private static final Trace layout = new Trace(384);
+
+    private static final class Trace {
+        final int limit;
+        final ArrayDeque<String> rows = new ArrayDeque<>();
+        String last;
+        int dropped, repeated;
+
+        Trace(int limit) { this.limit = limit; }
+
+        void add(long frame, String state) {
+            if (state.equals(last)) {
+                repeated++;
+                return;
+            }
+            if (rows.size() == limit) {
+                rows.removeFirst();
+                dropped++;
+            }
+            rows.addLast(android.os.SystemClock.uptimeMillis() + " frame=" + frame + ";" + state);
+            last = state;
+        }
+
+        void append(StringBuilder out, String section) {
+            if (!rows.isEmpty()) out.append(section).append("\ndropped=").append(dropped)
+                    .append(";repeated=").append(repeated).append('\n')
+                    .append(String.join("\n", rows)).append('\n');
+        }
+
+        void clear() {
+            last = null;
+            dropped = repeated = 0;
+            rows.clear();
+        }
+    }
+
+    public static void display(long frame, String state) {
+        synchronized (LOCK) { display.add(frame, redact(state, "", MAX_DETAIL)); }
+    }
+
+    // Avoid formatting or credential lookups on stationary pre-draw frames.
+    private static long lastVisit;
+    private static int lastBase, lastBand, lastShift, lastTarget, lastTop, lastHeight;
+    private static String lastSource, lastControls;
+
+    public static void layout(long frame, long visit, String controls, String source,
+                              int base, int band, int shift, int target, int top, int height) {
+        synchronized (LOCK) {
+            if (layout.last != null && visit == lastVisit && controls.equals(lastControls)
+                    && source.equals(lastSource)
+                    && base == lastBase && band == lastBand && shift == lastShift
+                    && target == lastTarget && top == lastTop && height == lastHeight) return;
+            lastVisit = visit;
+            lastControls = controls;
+            lastSource = source;
+            lastBase = base;
+            lastBand = band;
+            lastShift = shift;
+            lastTarget = target;
+            lastTop = top;
+            lastHeight = height;
+            layout.add(frame, "visit=" + visit + ";controls=" + controls + ";source=" + source
+                    + ";base=" + base + ";band=" + band
+                    + ";shift=" + shift + ";target=" + target + ";top=" + top + ";height=" + height);
+        }
+    }
+
     private static final ArrayDeque<Entry> pending = new ArrayDeque<>();
     private static final ArrayDeque<String> lines = new ArrayDeque<>();
     private static final java.util.Map<String, String> active = new java.util.LinkedHashMap<>();
@@ -141,6 +210,8 @@ public final class CaptionDiagnostics {
         synchronized (LOCK) {
             generation++;
             CaptionTranslationText.clearDiagnostics();
+            display.clear();
+            layout.clear();
             lifecyclePending.clear();
             lifecycle.clear();
             pending.clear();
@@ -157,6 +228,8 @@ public final class CaptionDiagnostics {
             }
             if (!lifecycle.isEmpty())
                 export.append("LIFECYCLE\n").append(String.join("\n", lifecycle)).append('\n');
+            display.append(export, "DISPLAY");
+            layout.append(export, "LAYOUT");
             return export.append(CaptionTranslationText.diagnostics()).append(String.join("\n", lines)).toString();
         }
     }

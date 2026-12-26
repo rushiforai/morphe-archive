@@ -1,13 +1,13 @@
-group = "app.template"
+group = "app.lowmist.patches"
 
 patches {
     about {
-        name = "Telegram X No Ads Patches"
-        description = "Personal patches for Telegram X."
-        source = "https://github.com/Shahriar-0/Telegram-X-Morphe"
+        name = "Low Mist Patches"
+        description = "Custom patches for multiple Android applications."
+        source = "https://github.com/Shahriar-0/low-mist-morphe"
         author = "Shahriar-0"
         contact = "na"
-        website = "na"
+        website = "https://github.com/Shahriar-0/low-mist-morphe"
         license = "GPLv3"
     }
 }

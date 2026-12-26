@@ -514,7 +514,10 @@ internal fun findMediaCaptionDirect(classes: Iterable<ClassDef>): List<Method> {
     val sites = methods.mapNotNull { m -> m.mediaCaptionDirectSite()?.let { m to it } }
     val helpers = sites.filter { it.second.flag == null }.map { it.first }.filter { send ->
         val id = send.hookId()
-        val callers = methods.filter { m -> m.implementation?.instructions?.any { it.method()?.id() == id } == true }
+        // The name and class go first, so the walk spells out only the calls that could be this one.
+        val callers = methods.filter { m ->
+            m.implementation?.instructions?.any { val call = it.method(); call != null && call.name == send.name && call.definingClass == send.definingClass && call.id() == id } == true
+        }
         callers.count { it.captionHelperGuard(id) == flag } == 1
     }
     return sites.filter { it.second.flag == flag }.map { it.first } + helpers
@@ -1017,8 +1020,14 @@ internal fun mediaCaptionGalleryHelper(host: String, site: MediaCaptionGallerySi
  * The one send whose words go out after its media. A build whose send no longer reads like that gets no hook, and the
  * switch shows as unavailable instead of moving a message somewhere it doesn't belong.
  */
-internal fun findMediaCaption(classes: Iterable<ClassDef>): List<Method> =
-    classes.flatMap { it.methods }.filter { it.mediaCaptionSite() != null }
+internal fun findMediaCaption(classes: Iterable<ClassDef>): List<Method> = mediaCaptionSends.methods(classes)
+
+/** The sends [findMediaCaption] finds, from findControls' walk; a site always loads SEND_CLICKED, so that index goes first. */
+internal val mediaCaptionSends = MethodCheck {
+    val clicked = StringMatch(SEND_CLICKED)
+    val test: MethodTest = { _, method -> clicked.inCode(method) && method.mediaCaptionSite() != null }
+    test
+}
 
 internal fun MutableMethod.validateMediaCaption(): MediaCaptionSite =
     mediaCaptionSite() ?: mediaCaptionChanged("no plain media send ahead of the text send in ${hookId()}")

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Bypass PairIP protection",
@@ -18,7 +18,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.2",
+              "version": "5.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -125,6 +125,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.2.3-1-rc",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "21.2.2-1-rc",
               "versionCodes": null,
@@ -268,7 +275,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.2",
+              "version": "5.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -376,6 +383,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "21.2.3-1-rc",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "21.2.2-1-rc",
               "versionCodes": null,
               "isExperimental": false,
@@ -410,7 +424,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.2",
+              "version": "5.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -598,6 +612,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "21.2.3-1-rc",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "21.2.2-1-rc",
               "versionCodes": null,

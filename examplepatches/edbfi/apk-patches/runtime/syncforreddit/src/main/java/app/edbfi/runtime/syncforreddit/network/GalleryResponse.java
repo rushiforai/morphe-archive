@@ -2,6 +2,7 @@
 package app.edbfi.runtime.syncforreddit.network;
 
 import android.util.Log;
+import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.behaviour.reddit.media.GalleryListing;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
@@ -20,15 +21,11 @@ import org.json.JSONException;
  * So the cache must hold a repaired listing: reading one needs no network, and it has room for the position.
  */
 public final class GalleryResponse {
-    private final ImageProbe images;
+    private final Http.Transport transport;
 
-    /** Looks images up with Sync's {@code client}. */
-    public GalleryResponse(SyncHttp.Client client) {
-        this(new ImageProbe(new SyncHttp(client), Answers.TIMEOUT_MS, true));
-    }
-
-    GalleryResponse(ImageProbe images) {
-        this.images = images;
+    /** Looks images up over {@code transport}: {@link SyncHttp}, or a fake in tests. */
+    public GalleryResponse(Http.Transport transport) {
+        this.transport = transport;
     }
 
     /** The post's page for Sync's gallery URL, which is also its cache key, or that URL for any other. */
@@ -51,9 +48,9 @@ public final class GalleryResponse {
         String post = PostPage.pagePostId(url);
         if (post == null) return response;
         try {
-            ImageProbe.Lookup lookup = images.lookup();
-            byte[] listing = GalleryListing.read(response.data, post, lookup);
-            if (lookup.failed()) {
+            ImageProbe images = new ImageProbe(transport, Answers.TIMEOUT_MS);
+            byte[] listing = GalleryListing.read(response.data, post, images);
+            if (images.failed()) {
                 request.setShouldCache(false);
                 Log.i(Answers.TAG, "Gallery left uncached after a failed image lookup: " + url);
             }

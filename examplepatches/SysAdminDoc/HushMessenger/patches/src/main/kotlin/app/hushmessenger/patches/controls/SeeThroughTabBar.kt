@@ -13,7 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * #194: the floating tab bar's pill, see-through. Messenger paints the pill from the method that logs
@@ -45,8 +44,6 @@ internal val PILL_PAINTS = listOf(
 
 private fun Method.pillCode() = implementation?.instructions?.toList().orEmpty()
 
-private fun Instruction.pillString() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
 private fun Instruction.paints(paint: String): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val called = ((this as ReferenceInstruction).reference as? MethodReference) ?: return false
@@ -66,7 +63,8 @@ private fun Instruction.writes(register: Int): Boolean {
     return registerA == register || (opcode.setsWideRegister() && registerA + 1 == register)
 }
 
-private fun Method.logsPillRange() = pillCode().any { it.pillString() == FLOATING_PILL_LOG }
+/** The methods that log the pill's range, answered from findControls' walk by string index. */
+internal val floatingPillLogs = MethodCheck(loadsString(FLOATING_PILL_LOG))
 
 private fun MethodReference.pillKey() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -100,7 +98,7 @@ internal fun Method.pillReads(): List<Int>? {
  * paint left on the bar's own view and called from there.
  */
 internal fun findFloatingPill(classes: Iterable<ClassDef>): List<Method> {
-    val logs = classes.flatMap { it.methods }.filter { it.logsPillRange() }
+    val logs = floatingPillLogs.methods(classes)
     val called = logs.flatMap { log ->
         log.pillCode().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.pillKey() }
     }.toSet()

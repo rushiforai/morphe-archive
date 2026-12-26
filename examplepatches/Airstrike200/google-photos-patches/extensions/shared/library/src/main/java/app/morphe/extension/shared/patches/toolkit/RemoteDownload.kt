@@ -65,6 +65,9 @@ internal interface DownloadLink {
 
     fun received(bytes: Int)
 
+    /** Throws once a download may no longer use the connection it is on. */
+    @Throws(IOException::class) fun checkConnection() = Unit
+
     /** A pass moved real data, so earlier stalls no longer count. */
     fun steady()
 
@@ -273,6 +276,7 @@ internal class RemoteDownload(
             pass += read
             entry.progressed(written)
             link.received(read)
+            link.checkConnection()
             read = input.read(buffer)
         }
         return Pass.Copied(pass)

@@ -214,7 +214,7 @@ android {
     namespace = "app.hushtumblr.extension.tumblr"
 
     defaultConfig {
-        // Tumblr 47.6.0.109 declares API 26, and the settings manifest patch holds the patched
+        // Tumblr 47.7.0.108 declares API 26, and the settings manifest patch holds the patched
         // APK to at least this floor.
         minSdk = 26
     }

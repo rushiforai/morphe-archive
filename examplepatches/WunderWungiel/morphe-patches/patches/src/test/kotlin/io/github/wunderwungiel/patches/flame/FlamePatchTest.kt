@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class FlamePatchTest {
     @Test
-    fun `compatibility accepts only analyzed Flame 1_16_3 ARM64 metadata`() {
+    fun `compatibility accepts only analyzed Flame 1_16_3 ARM64 and ARMv7 metadata`() {
         val target = FlameBuild.compatibility.targets.single()
         assertEquals("1.16.3", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 103), target.versionCodes)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 103, SupportedAbi.ARMEABI_V7A to 103), target.versionCodes)
         assertEquals(32, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)

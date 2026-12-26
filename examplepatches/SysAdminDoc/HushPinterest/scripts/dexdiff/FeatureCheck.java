@@ -77,8 +77,9 @@ final class FeatureCheck extends CloseupRules {
     /**
      * GmsCore support renames Play services strings in every method, hooked ones included
      * (Firebase's token request is one Fix push notifications hooks). Installed, its
-     * app.revanced text reads as the com.google text it replaced, so only that exact swap
-     * passes and any other changed string still fails.
+     * app.revanced or app.morphe text, whichever microG-RE the build was patched for, reads as
+     * the com.google text it replaced, so only that exact swap passes and any other changed
+     * string still fails.
      */
     String gmsCoreOriginal(Instruction i, String text) {
         if (!flag("gmsCoreSupport") || !(i instanceof ReferenceInstruction)) return text;
@@ -87,7 +88,8 @@ final class FeatureCheck extends CloseupRules {
         String s = ((StringReference) r).getString();
         String was = null;
         for (String scheme : List.of("", "content://"))
-            if (s.startsWith(scheme + "app.revanced")) was = scheme + "com.google" + s.substring((scheme + "app.revanced").length());
+            for (String vendor : List.of("app.revanced", "app.morphe"))
+                if (s.startsWith(scheme + vendor)) was = scheme + "com.google" + s.substring((scheme + vendor).length());
         return was == null ? text : text.replace(", " + s + " |maxreg=", ", " + was + " |maxreg=");
     }
 
@@ -237,6 +239,7 @@ final class FeatureCheck extends CloseupRules {
                 case "downloadToasts": downloadToasts(c); break;
                 case "blackToasts": blackToasts(c); break;
                 case "homeTabs": homeTabs(c); break;
+                case "dealBoardTab": dealBoardTab(c); break;
                 case "searchLanding": searchLanding(c); break;
                 case "searchSuggestions": searchSuggestions(c); break;
                 case "experimentGroup": experimentGroup(c); break;

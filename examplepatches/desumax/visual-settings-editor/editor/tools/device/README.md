@@ -54,6 +54,11 @@ opening with its keyboard in the installed editor, and names every picture that 
 ## Timing taps, two versions in turn
 
 `python app/build_app_web.py <folder>` writes the page as the app carries it; run it in a checkout of each version. Then
-`node tools/device/open.js <adb serial> <rounds> old=<folder> new=<folder> [film=<folder>] [trace=<folder>] [theme=original]` gives the installed editor each
+`node tools/device/open.js <adb serial> <rounds> old=<folder> new=<folder> [film=<folder>] [trace=<folder>] [theme=morphe|original]` gives the installed editor each
 version's page in turn, over DevTools and without building the app, and times what a tap costs: a card's opening, a tab, a
 switch, Back. The app's own page comes back when the editor is opened again. `flash.js` run right after it films the last version.
+
+What it does not tell (checked Dec 25): "frames" are the page's own frame calls, not what reached the screen (`trace=` knows that); a `film=` run is
+slower than one without, so never compare the two; a switch counts as tapped once the finger event arrived, so read the "now at" line of the
+first round; `first` is "-" where no motion was seen; two folders with the same page are not noticed. In Chromium on the computer,
+`tools/bench/bench.js` checks all of that and is the one to use for old against new.

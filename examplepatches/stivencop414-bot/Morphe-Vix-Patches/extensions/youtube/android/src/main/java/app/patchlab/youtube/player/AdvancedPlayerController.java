@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 import app.patchlab.settings.PatchLabPrefs;
+import app.patchlab.youtube.dubbing.AiDubbingEngine;
 import app.patchlab.youtube.perf.PerformanceEngine;
 import app.patchlab.youtube.ryd.RydEngine;
 
@@ -134,6 +135,9 @@ public final class AdvancedPlayerController {
                 abVideoId = null;
             }
         }
+
+        // Notify AI Voice Dubbing engine on every tick (lock-free no-op when disabled)
+        AiDubbingEngine.onPlaybackTick(videoId, posMs, durMs);
 
         if (!PatchLabPrefs.isPlayerMasterEnabled()) {
             return -1L;

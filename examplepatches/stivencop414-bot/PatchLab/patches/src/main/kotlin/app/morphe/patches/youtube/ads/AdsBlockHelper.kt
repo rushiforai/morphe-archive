@@ -212,6 +212,400 @@ private val ADS_BLOCK_HELPER_SMALI = """
     return v0
 .end method
 
+.method private static maybeMatchesAdPattern(Ljava/lang/String;)Z
+    .locals 2
+
+    const/4 v0, 0x1
+
+    const-string v1, "ad"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_1
+
+    return v0
+
+    :cond_1
+    const-string v1, "pro"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_2
+
+    return v0
+
+    :cond_2
+    const-string v1, "but"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_3
+
+    return v0
+
+    :cond_3
+    const-string v1, "dis"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_4
+
+    return v0
+
+    :cond_4
+    const-string v1, "ful"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_5
+
+    return v0
+
+    :cond_5
+    const-string v1, "sho"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_6
+
+    return v0
+
+    :cond_6
+    const-string v1, "mer"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_7
+
+    return v0
+
+    :cond_7
+    const-string v1, "ban"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_8
+
+    return v0
+
+    :cond_8
+    const-string v1, "pai"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_9
+
+    return v0
+
+    :cond_9
+    const-string v1, "off"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_10
+
+    return v0
+
+    :cond_10
+    const-string v1, "bro"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_11
+
+    return v0
+
+    :cond_11
+    const-string v1, "inf"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_12
+
+    return v0
+
+    :cond_12
+    const-string v1, "bel"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_13
+
+    return v0
+
+    :cond_13
+    const-string v1, "bra"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_14
+
+    return v0
+
+    :cond_14
+    const-string v1, "inl"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_15
+
+    return v0
+
+    :cond_15
+    const-string v1, "pre"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_16
+
+    return v0
+
+    :cond_16
+    const-string v1, "Egl"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_17
+
+    return v0
+
+    :cond_17
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
+.method private static maybeMatchesAdPatternBuilder(Ljava/lang/StringBuilder;)Z
+    .locals 2
+
+    const/4 v0, 0x1
+
+    const-string v1, "ad"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_1
+
+    return v0
+
+    :cond_1
+    const-string v1, "pro"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_2
+
+    return v0
+
+    :cond_2
+    const-string v1, "but"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_3
+
+    return v0
+
+    :cond_3
+    const-string v1, "dis"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_4
+
+    return v0
+
+    :cond_4
+    const-string v1, "ful"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_5
+
+    return v0
+
+    :cond_5
+    const-string v1, "sho"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_6
+
+    return v0
+
+    :cond_6
+    const-string v1, "mer"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_7
+
+    return v0
+
+    :cond_7
+    const-string v1, "ban"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_8
+
+    return v0
+
+    :cond_8
+    const-string v1, "pai"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_9
+
+    return v0
+
+    :cond_9
+    const-string v1, "off"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_10
+
+    return v0
+
+    :cond_10
+    const-string v1, "bro"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_11
+
+    return v0
+
+    :cond_11
+    const-string v1, "inf"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_12
+
+    return v0
+
+    :cond_12
+    const-string v1, "bel"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_13
+
+    return v0
+
+    :cond_13
+    const-string v1, "bra"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_14
+
+    return v0
+
+    :cond_14
+    const-string v1, "inl"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_15
+
+    return v0
+
+    :cond_15
+    const-string v1, "pre"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_16
+
+    return v0
+
+    :cond_16
+    const-string v1, "Egl"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->indexOf(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-ltz v1, :cond_17
+
+    return v0
+
+    :cond_17
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
 .method public static isSponsoredLithoComponent(Ljava/lang/String;Ljava/lang/StringBuilder;Ljava/lang/String;)Z
     .locals 6
 
@@ -239,6 +633,12 @@ private val ADS_BLOCK_HELPER_SMALI = """
     move-result v4
 
     if-lt v4, v1, :cond_1
+
+    invoke-static {p0}, Lapp/patchlab/ads/AdsBlockHelper;->maybeMatchesAdPattern(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_1
 
     move v4, v2
 
@@ -271,6 +671,12 @@ private val ADS_BLOCK_HELPER_SMALI = """
 
     if-lt p0, v1, :cond_3
 
+    invoke-static {p1}, Lapp/patchlab/ads/AdsBlockHelper;->maybeMatchesAdPatternBuilder(Ljava/lang/StringBuilder;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_3
+
     move p0, v2
 
     :goto_1
@@ -301,6 +707,12 @@ private val ADS_BLOCK_HELPER_SMALI = """
     move-result p0
 
     if-lt p0, v1, :cond_5
+
+    invoke-static {p2}, Lapp/patchlab/ads/AdsBlockHelper;->maybeMatchesAdPattern(Ljava/lang/String;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_5
 
     move p0, v2
 

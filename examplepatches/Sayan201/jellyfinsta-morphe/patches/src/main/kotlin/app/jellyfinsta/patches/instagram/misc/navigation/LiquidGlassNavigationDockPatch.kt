@@ -278,6 +278,40 @@ private object TabItemTouchFingerprint : Fingerprint(
     strings = listOf("TOUCH_DOWN", "finger_released_in_view_bounds"),
 )
 
+private object IgGrootPlayerClassFingerprint : Fingerprint(
+    strings = listOf("IgGrootPlayer.createTextureViewSurfaceController"),
+)
+
+private object IgGrootPlayerShouldUseSurfaceViewFingerprint : Fingerprint(
+    classFingerprint = IgGrootPlayerClassFingerprint,
+    parameters = listOf(),
+    returnType = "Z",
+    filters = listOf(
+        methodCall(name = "getEnforceTextureView", returnType = "Z"),
+    ),
+)
+
+private object SimpleVideoLayoutEnforceTextureViewFingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/ui/simplevideolayout/SimpleVideoLayout;",
+    name = "getEnforceTextureView",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+private object MediaFrameLayoutEnforceTextureViewFingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/ui/widget/framelayout/MediaFrameLayout;",
+    name = "getEnforceTextureView",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+private object RoundedCornerFrameLayoutEnforceTextureViewFingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/ui/widget/roundedcornerlayout/RoundedCornerFrameLayout;",
+    name = "getEnforceTextureView",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
 internal fun installReelsBottomDimenHook(
     method: MutableMethod,
     initIndex: Int,
@@ -564,6 +598,21 @@ internal fun installTabItemTouchHook(method: MutableMethod) {
     )
 }
 
+internal fun installForceTextureViewHook(method: MutableMethod, returnWhenEnforced: Boolean) {
+    val retVal = if (returnWhenEnforced) "0x1" else "0x0"
+    method.addInstructions(
+        0,
+        """
+        invoke-static {}, $EXTENSION->shouldEnforceTextureView()Z
+        move-result t0
+        if-eqz t0, :piko_continue
+        const/4 t0, $retVal
+        return t0
+        """.trimIndent(),
+        ExternalLabel("piko_continue", method.getInstruction(0)),
+    )
+}
+
 @Suppress("unused")
 val liquidGlassNavigationDockPatch =
     patch(
@@ -645,6 +694,19 @@ val liquidGlassNavigationDockPatch =
             }
             TabItemTouchFingerprint.matchOrNull()?.let {
                 installTabItemTouchHook(it.method)
+            }
+            IgGrootPlayerShouldUseSurfaceViewFingerprint.matchOrNull()?.let {
+                // IgGrootPlayer.shouldUseSurfaceView(): return false to force TextureView
+                installForceTextureViewHook(it.method, returnWhenEnforced = false)
+            }
+            SimpleVideoLayoutEnforceTextureViewFingerprint.matchOrNull()?.let {
+                installForceTextureViewHook(it.method, returnWhenEnforced = true)
+            }
+            MediaFrameLayoutEnforceTextureViewFingerprint.matchOrNull()?.let {
+                installForceTextureViewHook(it.method, returnWhenEnforced = true)
+            }
+            RoundedCornerFrameLayoutEnforceTextureViewFingerprint.matchOrNull()?.let {
+                installForceTextureViewHook(it.method, returnWhenEnforced = true)
             }
             installVideoScrubberGlowDotHook()
             enableSettings("liquidGlassDock")

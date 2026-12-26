@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import kotlin.test.AfterTest
@@ -152,8 +153,13 @@ class AiSummaryTest {
             val check = hooks.single().hookId()
             // The pill over the chat, the Summarize link on the unread divider and the inbox's summary pill all ask
             // this one check, directly or through the stricter one, so a no from it covers every offer.
+            // The name goes first, so only a call already named like the check is spelled out.
+            val name = hooks.single().name
             val callers = classes.flatMap { cls -> cls.methods.filter { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == check } == true
+                method.implementation?.instructions?.any {
+                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    call != null && call.name == name && call.toString() == check
+                } == true
             } }
             assertTrue(callers.size >= 4, "$code: ${callers.map { it.hookId() }}")
             val method = MutableMethod(hooks.single())

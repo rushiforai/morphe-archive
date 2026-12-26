@@ -61,8 +61,19 @@ public final class SettingsActivity extends Activity {
         },
         {
             {"Chat"},
-            {Features.MY_AI, "Hide My AI", "Removes the row from the Chat list"},
-            {Features.TEAM_SNAPCHAT, "Hide Team Snapchat", "Removes the row from the Chat list"},
+            {Features.MY_AI, "Hide My AI", "Removes it from the Chat list, the shortcuts and the contacts"},
+            {Features.HIDE_GAMES, "Hide Games", "Removes the shortcut at the top of the Chat list"},
+            {Features.TEAM_SNAPCHAT, "Hide Team Snapchat", "Removes it from the Chat list and the contacts"},
+        },
+        {
+            {"Snapchat+"},
+            {Features.PLUS, "Unlock Snapchat+ locally",
+                    "Only unlocks what the app does on the phone. Subscription requests and analytics are blocked"},
+        },
+        {
+            {"Developer"},
+            {Features.DEVELOPER, "Developer mode",
+                    "Logs screens, taps and every request to logcat (tag SnapDev). Nothing is sent anywhere"},
         },
         {
             {"Privacy"},

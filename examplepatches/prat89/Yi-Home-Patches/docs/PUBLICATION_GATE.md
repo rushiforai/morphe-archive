@@ -1,6 +1,6 @@
 # Stable release and publication gate
 
-The public v0.2.0 release was published on 2026-12-14. The maintainer confirmed public Morphe source import. The next candidate is v0.2.1, using the exact Kotlin source of maintainer-tested dev.9 (15 patches). The source is not proof of a successful signed v0.2.1 build or an actual remote update.
+The public v0.2.0 release was published on 2026-12-14. The maintainer confirmed public Morphe source import. The public v0.2.1 release followed on 2026-12-24. The v0.2.2 candidate uses the exact Kotlin source of maintainer-tested dev.10 (16 patches); the maintainer approved stable promotion on 2026-12-25. This is not proof of a successful signed v0.2.2 build or an actual remote update.
 
 ## Historical launch scope and continued review
 
@@ -18,10 +18,10 @@ Pre-publication review on 2026-12-14: inspected the available textual diffs of 3
 
 ## Stable release procedure
 
-1. Prepare and review a branch/PR against current main. Preserve existing release history, assets, workflow, signing public key and generated metadata. A conventional fix or bump commit should yield v0.2.1 from 0.2.0; verify the dry-run outcome.
+1. Prepare and review a branch/PR against current main. Preserve existing release history, assets, workflow, signing public key and generated metadata. A conventional fix or bump commit should yield v0.2.2 from 0.2.1; verify the dry-run outcome.
 2. On main, run the Release workflow with publish_stable unchecked. Verify the proposed version and notes.
 3. Only after approval, rerun the workflow on main with publish_stable checked. Verify the signed MPP, checksum, generated catalog and metadata. The existing workflow attempts a non-forced fast-forward of dev to main; resolve divergence manually if required.
-4. Finalize the GitHub Release description using [the detailed v0.2.1 notes](RELEASE_NOTES_0.2.1.md). Verify remote import/update with pre-release patches disabled and the expected signing key.
+4. Finalize the GitHub Release description using [the detailed v0.2.2 notes](RELEASE_NOTES_0.2.2.md). Verify remote import/update with pre-release patches disabled and the expected signing key.
 5. Keep historical screenshots clearly labeled until refreshed with sanitized images. Publish announcements only after the stable installation link and bundle are verified.
 
 Development releases continue to be generated automatically from eligible conventional commits on dev.

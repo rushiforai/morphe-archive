@@ -206,7 +206,7 @@ val amoledThemePatch = patch(
     default = false,
 ) {
     compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
-    category("04 · Appearance")
+    category("04 · Appearance & Layout")
     dependsOn(amoledThemeResourcePatch)
     extendWith(ZALO_EXTENSION_FILE)
 

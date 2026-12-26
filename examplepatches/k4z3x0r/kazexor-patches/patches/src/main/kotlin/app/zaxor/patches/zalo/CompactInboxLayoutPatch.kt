@@ -19,7 +19,7 @@ private const val COMPACT_COMMON_ITEM_VIEW = "Lcom/zing/zalo/ui/moduleview/messa
 private val PADDING_8_5_DP_BITS = java.lang.Float.floatToRawIntBits(8.5f) // 0x41080000
 
 internal val compactInboxLayoutPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
     dependsOn(inboxRowAnchorPatch)
     extendWith(ZALO_EXTENSION_FILE)

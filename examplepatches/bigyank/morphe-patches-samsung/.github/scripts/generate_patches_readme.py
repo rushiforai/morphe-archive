@@ -98,15 +98,17 @@ def versions_table(targets):
     """Render a markdown table of supported versions.
     Experimental versions get a 🧪 prefix.
     Versions with a description get it shown in a second row below.
+    A catch-all target (version null, e.g. "any unconfirmed build") is not a
+    column; it is rendered as a note under the table.
     """
     if not targets:
         return ""
 
     cells = []
-    for t in targets:
+    columns = [t for t in targets if t["version"] is not None]
+    catch_alls = [t for t in targets if t["version"] is None]
+    for t in columns:
         ver   = t["version"]
-        if ver is None:
-            continue
         label = f"🧪&nbsp;{ver}" if t.get("isExperimental") else ver
         cells.append(label)
 
@@ -117,10 +119,16 @@ def versions_table(targets):
     sep = "| " + " | ".join(":---:" for _ in cells) + " |"
     rows = [header, sep]
 
-    # Optional description row — only rendered if at least one target has one
-    descs = [(t.get("description") or "").replace("\n", "<br>") for t in targets]
+    # Optional description row — only rendered if at least one column has one.
+    # Built from the same columns, so it always lines up with the header.
+    descs = [(t.get("description") or "").replace("\n", "<br>") for t in columns]
     if any(descs):
         rows.append("| " + " | ".join(descs) + " |")
+
+    for t in catch_alls:
+        note = (t.get("description") or "Unconfirmed build — not verified to work.").replace("\n", "<br>")
+        rows.append("")
+        rows.append(f"🧪 **Any other build** (experimental): {note}")
 
     return "\n".join(rows)
 

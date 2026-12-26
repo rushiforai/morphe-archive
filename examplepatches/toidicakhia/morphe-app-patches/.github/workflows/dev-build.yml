@@ -48,10 +48,28 @@ jobs:
       - name: Compute dev version
         id: version
         run: |
-          base=$(sed -n 's/^version *= *//p' gradle.properties | head -n1 | tr -d '[:space:]')
-          if [[ ! "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::gradle.properties has no X.Y.Z version (got '$base')"
+          gradle_base=$(sed -n 's/^version *= *//p' gradle.properties | head -n1 | tr -d '[:space:]')
+          if [[ ! "$gradle_base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::gradle.properties has no X.Y.Z version (got '$gradle_base')"
             exit 1
+          fi
+          # Do not trust gradle.properties alone: semantic-release bumps it
+          # only on main (the "chore: Release vX.Y.Z" commit), and that bump
+          # never lands back on dev, so dev's copy stays at the previous
+          # stable. Deriving the next dev version from it therefore re-issues
+          # prereleases of an already-released version (e.g. v1.16.2-dev.13
+          # after v1.16.2 shipped). The newest stable tag on the remote is
+          # the authoritative last release; take the max of the two so a
+          # manually bumped gradle.properties still wins when it is ahead.
+          stable_tag=$(git ls-remote --tags --refs origin 'refs/tags/v*' \
+            | awk -F/ '{print $NF}' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sort -V | tail -n1)
+          base="$gradle_base"
+          if [[ -n "$stable_tag" ]]; then
+            stable="${stable_tag#v}"
+            base=$(printf '%s\n%s\n' "$gradle_base" "$stable" | sort -V | tail -n1)
+            echo "Last stable release: $stable_tag; gradle.properties: $gradle_base; using base $base"
           fi
           IFS=. read -r major minor patch <<< "$base"
           # Same z=0..9 rule as the release workflow: after 1.15.9 comes 1.16.0.

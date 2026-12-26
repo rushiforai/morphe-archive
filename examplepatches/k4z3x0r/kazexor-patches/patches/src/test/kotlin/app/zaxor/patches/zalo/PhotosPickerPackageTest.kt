@@ -3,7 +3,9 @@ package app.zaxor.patches.zalo
 
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import javax.xml.parsers.DocumentBuilderFactory
 
 class PhotosPickerPackageTest {
     @Test fun acceptsStockAndCustomPackageNames() {
@@ -20,5 +22,26 @@ class PhotosPickerPackageTest {
         )) {
             assertFalse(validPhotosPickerPackage(candidate), "Should reject: $candidate")
         }
+    }
+
+    @Test fun addsOneTargetQueryWithoutEditingAuthoritiesOrPermissions() {
+        val ns = "http://schemas.android.com/apk/res/android"
+        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+            .parse("""
+                <manifest xmlns:android="$ns">
+                    <uses-permission android:name="sample.permission"/>
+                    <queries><package android:name="sample.other"/></queries>
+                    <application><provider android:authorities="sample.authority"/></application>
+                </manifest>
+            """.trimIndent().byteInputStream())
+        val manifest = doc.documentElement
+        repeat(2) { addPhotosPickerQuery(manifest, "sample.photos") }
+        addPhotosPickerQuery(manifest, "com.google.android.apps.photos")
+        val packages = manifest.getElementsByTagName("package")
+        assertEquals(2, packages.length)
+        assertEquals("sample.photos", (packages.item(1) as org.w3c.dom.Element).getAttributeNS(ns, "name"))
+        assertEquals("sample.authority", (manifest.getElementsByTagName("provider").item(0)
+            as org.w3c.dom.Element).getAttributeNS(ns, "authorities"))
+        assertEquals(1, manifest.getElementsByTagName("uses-permission").length)
     }
 }

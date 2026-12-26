@@ -116,11 +116,7 @@ val swipeChatReelsPatch = bytecodePatch(
     dependsOn(settingsPatch, decoderEntity, viewerChatPatch)
 
     execute {
-        val read = runCatching { findChatReels() }.getOrNull() ?: run {
-            // 459+: chat-reels MC flag anchor not found; skip hook, keep setting visible.
-            enableSettings("chatReels")
-            return@execute
-        }
+        val read = findChatReels()
         val end = findChatReelsEnd()
         val blend = findBlendAfterChat(end.chat)
         val more = findMoreReels(end)

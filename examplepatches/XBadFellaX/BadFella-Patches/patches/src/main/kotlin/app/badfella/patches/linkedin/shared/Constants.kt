@@ -20,60 +20,19 @@ object Constants {
         targets = listOf(
             // Morphe recommends the newest supported version, so keep the newest tested one last.
             AppTarget(
-                version = "4.1.1267",
-            ),
-            AppTarget(
-                version = "4.1.1271",
-                versionCode = 217900,
-                description = "Version 4.1.1271, build 217900.",
-            ),
-            AppTarget(
-                version = "4.1.1272",
-                versionCode = 218000,
-                description = "Version 4.1.1272, build 218000.",
-            ),
-            AppTarget(
-                version = "4.1.1275",
-                versionCode = 218300,
-                description = "Version 4.1.1275 beta, build 218300.",
-            ),
-            AppTarget(
-                version = "4.1.1276",
-                versionCode = 218400,
-                description = "Version 4.1.1276 beta, build 218400.",
-            ),
-            AppTarget(
-                version = "4.1.1278",
-                versionCode = 218600,
-                description = "Version 4.1.1278, build 218600.",
-            ),
-            AppTarget(
-                version = "4.1.1280",
-                versionCode = 218800,
-                description = "Version 4.1.1280, build 218800.",
-            ),
-            AppTarget(
-                version = "4.1.1281",
-                versionCode = 218900,
-                description = "Version 4.1.1281 beta, build 218900.",
-            ),
-            AppTarget(
-                version = "4.1.1282.1",
-                versionCode = 219001,
-                description = "Version 4.1.1282.1, build 219001.",
-            ),
-            AppTarget(
                 version = "4.1.1284",
                 versionCode = 219200,
                 description = "Version 4.1.1284 beta, build 219200.",
             ),
-            // Every patch resolves its targets by class, method and instruction shape rather than by
-            // offsets or a version pin, so later LinkedIn builds can be patched without a code change.
-            // Morphe flags this target as experimental and still checks each patch's own anchors.
             AppTarget(
-                version = null,
-                isExperimental = true,
-                description = "Any version (experimental). Every patch verifies its own anchors.",
+                version = "4.1.1287",
+                versionCode = 219500,
+                description = "Version 4.1.1287, build 219500.",
+            ),
+            AppTarget(
+                version = "4.1.1288",
+                versionCode = 219600,
+                description = "Version 4.1.1288, build 219600.",
             ),
         ),
     )

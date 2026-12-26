@@ -16,7 +16,6 @@ import java.io.ByteArrayInputStream
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import org.w3c.dom.Element
 
 private const val DQ_ADAPTER = "Lapp/yihome/extension/QualitySpinnerAdapter;"
 private const val DQ_NS = "http://schemas.android.com/apk/res/android"
@@ -55,25 +54,10 @@ val defaultVideoQualityPatch = patch(
 }
 
 private fun installDefaultQualitySettings() {
-    document("res/layout/activity_app_settings.xml").use { doc ->
-        val group = (0 until doc.documentElement.childNodes.length).mapNotNull { doc.documentElement.childNodes.item(it) as? Element }
-            .singleOrNull { it.tagName == "LinearLayout" && it.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11 }
-            ?: throw PatchException("[YI Default quality] Missing native settings group")
-        val rows = (0 until group.childNodes.length).mapNotNull { group.childNodes.item(it) as? Element }
-        fun row(id: String) = rows.single { it.getAttributeNS(DQ_NS, "id").substringAfterLast('/') == id }
-        val decode = row("llDecode")
-        val anchor = rows.singleOrNull { it.getAttributeNS(DQ_NS, "tag") == "yi_home_patch_sd_autoplay" } ?: decode
-        fun clone(template: Element, title: String, tag: String): Element {
-            val result = template.cloneNode(true) as Element
-            result.removeAttributeNS(DQ_NS, "id")
-            (0 until result.attributes.length).map { result.attributes.item(it) }.single { it.nodeName.substringAfter(':') == "layout_title" }.nodeValue = title
-            result.setAttributeNS(DQ_NS, "android:tag", tag)
-            result.setAttributeNS(DQ_NS, "android:visibility", "gone")
-            return result
-        }
-        group.insertBefore(clone(row("llOptOutSplash"), "Video Quality", DQ_ROW), anchor)
-        group.insertBefore(clone(row("llNetWork"), "Default Video Quality", DQ_DEFAULT), anchor)
-    }
+    addMorpheSettingsRows(
+        MorpheSettingRow(DQ_ROW, "Video Quality"),
+        MorpheSettingRow(DQ_DEFAULT, "Default Video Quality", "llNetWork")
+    )
     val base = mutableClassDefBy(DQ_BASE)
     // Keep previously saved SD/FHD/4K preferences when adding more options.
     // Profile ranks: 1=Auto, 2=SD, 3=HD, 4=FHD, 5=2K, 6=2.5K, 7=3K, 8=4K.
@@ -251,6 +235,7 @@ private fun installDefaultQualitySettings() {
         const/16 v0, 0x8
         :visibility
         invoke-virtual {v2, v0}, Landroid/view/View;->setVisibility(I)V
+        invoke-virtual {p0}, $DQ_SETTINGS->$MORPHE_SETTINGS_SHOW()V
         :done
         nop
     """))
@@ -393,14 +378,14 @@ private fun installDefaultQualitySettings() {
         val r = (i as? ReferenceInstruction)?.reference as? MethodReference
         i.opcode == Opcode.INVOKE_VIRTUAL && r?.definingClass == DQ_SWITCH && r.name == "setChecked" && r.parameterTypes.joinToString("") == "Z" && r.returnType == "V"
     }
-    if (sites.size != 1 || touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..21) throw PatchException("[YI Default quality] Switch changed")
+    if (sites.size != 1 || touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..22) throw PatchException("[YI Default quality] Switch changed")
     touch.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $DQ_SWITCH->yiPatchToggleDefaultQuality()V")
     val create = settings.methods.single { it.name == "onCreate" && it.parameterTypes.joinToString("") == "Landroid/os/Bundle;" && it.returnType == "V" }
     val init = create.implementation!!.instructions.withIndex().filter { (_, i) ->
         val r = (i as? ReferenceInstruction)?.reference as? MethodReference
         i.opcode == Opcode.INVOKE_DIRECT && r?.definingClass == DQ_SETTINGS && r.name == "initView" && r.parameterTypes.isEmpty() && r.returnType == "V"
     }
-    if (init.size != 1 || create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..23) throw PatchException("[YI Default quality] Settings init changed")
+    if (init.size != 1 || create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..24) throw PatchException("[YI Default quality] Settings init changed")
     create.addInstructions(init.single().index + 1, "invoke-virtual {p0}, $DQ_SETTINGS->yiPatchInitDefaultQuality()V")
 }
 

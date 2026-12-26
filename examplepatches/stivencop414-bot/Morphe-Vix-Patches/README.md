@@ -31,7 +31,7 @@ PatchLab is an independent community project. It is not affiliated with Morphe o
 The list below is generated from the current release and will grow as new apps and patches are added.
 
 <!-- PATCHES_START -->
-> **[v0.36.0](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.36.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**137 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.40.2](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.40.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**140 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -39,18 +39,19 @@ The list below is generated from the current release and will grow as new apps a
 | 2 | [**Obsidian**](PATCHES.md#obsidian-mdobsidian) | 56 | `1.16.2`, `1.15.1` | [`md.obsidian`](https://play.google.com/store/apps/details?id=md.obsidian) |
 | 3 | [**TV Colombia Play**](PATCHES.md#tv-colombia-play-colombiatvplus) | 3 | `1016` | [`colombia.tv.plus`](https://play.google.com/store/apps/details?id=colombia.tv.plus) |
 | 4 | [**ViX**](PATCHES.md#vix-comunivisionprendetv) | 13 | `4.54.0_mobile`, `4.53.0_mobile` | [`com.univision.prendetv`](https://play.google.com/store/apps/details?id=com.univision.prendetv) |
-| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 29 | `21.49.128`, `21.49.124`, `21.46.524`, `21.46.523` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
-| 6 | [**YouTube for Android TV**](PATCHES.md#youtube-for-android-tv-comgoogleandroidyoutubetv) | 13 | `experimental 8.05.300` | [`com.google.android.youtube.tv`](https://play.google.com/store/apps/details?id=com.google.android.youtube.tv) |
-| 7 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 16 | `9.50.51`, `9.47.53` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
+| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 31 | `21.51.370`, `21.49.128`, `21.49.124`, `21.46.524`, `21.46.523` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
+| 6 | [**YouTube for Android TV**](PATCHES.md#youtube-for-android-tv-comgoogleandroidyoutubetv) | 14 | `experimental 8.08.300`, `experimental 8.05.300` | [`com.google.android.youtube.tv`](https://play.google.com/store/apps/details?id=com.google.android.youtube.tv) |
+| 7 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 16 | `9.51.51`, `9.50.51`, `9.47.53` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
 <!-- PATCHES_END -->
 
 Each patch is intended for the versions and original signing certificates listed in its compatibility details. Other versions or distributions may not work.
 
 ## Highlights
 
-- **YouTube (`21.49.128`):** Hardened ad/telemetry blocking (`LogSamplerImpl` + manifest-level Firebase deactivation), startup Primes native-crash sidecar bypass, expanded Cronet QUIC ad-host filtering, SponsorBlock, Return YouTube Dislike, and client spoofing.
-- **YouTube Music (`9.50.51`) & AI DJ v3.1:** Ad/telemetry/Cronet hardening plus the upgraded **AI DJ — Signature Experience** featuring 8 moods, free-form custom DJ requests, instant stop-voice control, 1-tap LLM provider presets with fallback & same-origin key sharing (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, Groq, Mistral, Together, Ollama/LAN), multi-tier voice engines (Gemini TTS, ElevenLabs, Deepgram Aura-2, OpenAI TTS, Android Neural), zero-latency prefetch, broadcast vocal DSP with silence trimming, and race-free dual-bus dB music ducking.
-- **YouTube for Android TV (`8.05.300`, Experimental):** New 13-patch Chrobalt/TV suite marked experimental (`isExperimental = true`) with ad removal (JSON/Fetch/XHR/SSR), SponsorBlock (7 categories) + optional DeArrow titles, Return YouTube Dislike, video codec & HDR override (`Auto`, `VP9`, `H.264`, `SDR`), background playback, splash-screen skip, Chrobalt performance tuning, telemetry blocking, phone/tablet leanback unlock, and a native D-Pad settings menu (`MENU` / `INFO` / Long-Press `BACK`). See [docs/YOUTUBE-TV-AND-UPDATES-REPORT.md](docs/YOUTUBE-TV-AND-UPDATES-REPORT.md) for verification details.
+- **YouTube (`21.51.370`) & AI Voice Dubbing:** Updated compatibility with Morphe MicroG `8.0.0`, hardened ad/telemetry blocking (`LogSamplerImpl` + manifest-level Firebase deactivation), startup Primes native-crash bypass, expanded Cronet QUIC ad-host filtering, SponsorBlock, Return YouTube Dislike, client spoofing, and the **AI Voice Dubbing** patch (transcript translation, Gemini-assisted natural voice matching, and Deepgram TTS playback).
+- **YouTube Music (`9.51.51`) & AI DJ v4.0:** Updated compatibility with ad/telemetry/Cronet hardening plus **AI DJ v4.0** — 6 distinct host personas, 13 rotating radio segments (`DjScriptBank`), name-mention cooldown and anti-cliché repetition detection, script regeneration and feedback history, 8 moods, custom DJ requests, multi-provider LLM fallback (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, Groq, Mistral, Together, Ollama/LAN), multi-tier voice engines (Gemini TTS, ElevenLabs, Deepgram Aura-2, OpenAI TTS, Android Neural), zero-latency prefetch, broadcast vocal DSP, and dual-bus dB music ducking.
+- **YouTube for Android TV (`8.08.300`, Experimental):** Updated 13-patch Chrobalt/TV suite (`8.08.300` primary, `8.05.300` legacy; `isExperimental = true`) with v3 stability and low-RAM upgrades: post-Cobalt bridge timing (`CobaltJavaScriptAndroidObject`), tail-deferred `WebContentsObserverProxy` hooks, automatic **Safe Mode** crash-guard (with retry option in Settings), `min-api 24`, verified `cobalt.ENABLE_FEATURES` flags (14 flags + merged `DisableSplashScreen`), adaptive **Low-RAM** tuning (`Auto` / `Forced ON` / `Forced OFF` for 1–1.5 GB TV boxes), fast-path JS ad/promo stripping (`adBreaks`, overlays, upsells) with ad-mute restore, SponsorBlock (7 categories) + optional DeArrow titles, Return YouTube Dislike, video codec & HDR override (`Auto`, `VP9`, `H.264`, `SDR`), background playback, telemetry blocking, phone/tablet leanback unlock, and a native D-Pad settings menu (`MENU` / `INFO` / Long-Press `BACK`). See [docs/YOUTUBE-TV-AND-UPDATES-REPORT.md](docs/YOUTUBE-TV-AND-UPDATES-REPORT.md) for verification details.
+- **Obsidian (`1.16.2`) & ViX (`4.54.0_mobile`):** Expanded support to the latest releases (`Obsidian 1.16.2` alongside `1.15.1`, 56 patches; `ViX 4.54.0_mobile` alongside `4.53.0_mobile`, 13 patches).
 
 ## Get started
 

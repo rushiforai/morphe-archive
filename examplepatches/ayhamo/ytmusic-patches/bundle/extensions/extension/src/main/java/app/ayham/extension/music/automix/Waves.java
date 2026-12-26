@@ -194,7 +194,7 @@ public final class Waves {
 
     /** As bands(pcm), the time spent reading the slices added to readNs[0] (when given). */
     static Seg bands(Analyzer.Pcm pcm, long[] readNs) throws Exception {
-        int sr = pcm.rate, hop = Math.round(sr / (float) FR);
+        int sr = pcm.rate;
         double first = pcm.start();
         // the columns on the song's own grid of 1/40 s
         long firstCol = (long) Math.ceil(first * FR);
@@ -227,7 +227,7 @@ public final class Waves {
                 h1 = x;
                 hy2 = hy1;
                 hy1 = hi;
-                int col = (base + i) / hop;
+                int col = (int) ((base + i) * (long) FR / sr);
                 if (col < 0 || col >= n) continue;
                 float al = (float) Math.abs(lo), ah = (float) Math.abs(hi), am = (float) Math.abs(x - lo - hi);
                 if (al > s.low[col]) s.low[col] = al;

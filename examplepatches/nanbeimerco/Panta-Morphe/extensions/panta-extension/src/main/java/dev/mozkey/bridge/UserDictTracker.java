@@ -41,7 +41,8 @@ final class UserDictTracker {
 
     private UserDictTracker() {}
 
-    static void syncToMeltype(Context ctx) {
+    /** What is registered now, for Meltype and for the bar with Gboard's candidates. */
+    static void sync(Context ctx) {
         if (ctx != null) loadEntries(ctx);
     }
 
@@ -102,7 +103,19 @@ final class UserDictTracker {
             if (e.pos != POS_SUPPRESSION && !e.key.isEmpty()) keys.add(e.key);
         }
         MeltypeBridge.updateUserDictKeys(keys);
+        MozkeyBridge.rowWords(rowWords(parsed));
         return parsed;
+    }
+
+    /** For {@link MozkeyBridge#rowWords}: the entries {@link #matches} goes by. */
+    private static String rowWords(List<Entry> entries) {
+        StringBuilder b = new StringBuilder();
+        for (Entry e : entries) {
+            if (e.pos == POS_SUPPRESSION || (e.key + e.value).matches("(?s).*[\\t\\n].*")) continue;
+            boolean isShortcut = e.pos == POS_ABBREVIATION || e.pos == POS_SUGGESTION_ONLY;
+            b.append(e.key).append('\t').append(e.value).append('\t').append(isShortcut ? '1' : '0').append('\n');
+        }
+        return b.toString();
     }
 
     private static List<Entry> parseStorageFile(File file, long len) {

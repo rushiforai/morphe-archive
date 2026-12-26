@@ -63,7 +63,7 @@ public class LateEntryTest {
 
     private static Planner.Plan go(String window) {
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 200, 0.9);
-        return Planner.plan(new Planner.Settings(), "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1," + LANES + ",\"window\":" + window + "}"), 1, 1, false);
+        return Planner.plan(new Planner.Settings(), "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1," + LANES + ",\"window\":" + window + "}"), 1, 1);
     }
 
     @Test
@@ -111,11 +111,10 @@ public class LateEntryTest {
     public void aDoesntDipWhileBIsHeld() {
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 200, 0.9);
         Planner.Settings s = new Planner.Settings();
-        s.version = 2;
-        Planner.Plan base = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0}}}"), 1, 1, false);
-        Planner.Plan p = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0,\"delaySec\":3.2}}}"), 1, 1, false);
+        Planner.Plan base = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0}}}"), 1, 1);
+        Planner.Plan p = Planner.plan(s, "a", "b", a, b, 200, 20, 24.5, null, ov("{\"v\":1,\"window\":{\"out\":{\"sec\":150},\"in\":{\"sec\":0,\"delaySec\":3.2}}}"), 1, 1);
         // the kind of mix this rule is about: Automix's own blend, no preset curves, no ladder shape
-        assertTrue(p.toString(), p.v2 && "blend".equals(p.style) && p.shape == null && p.preset == null);
+        assertTrue(p.toString(), "blend".equals(p.style) && p.shape == null && p.preset == null);
         assertEquals(3.2, p.inDelaySec, 0);
         Mix now = Mix.blend(base, "a", "b", 200), late = Mix.blend(p, "a", "b", 200);
         double entry = late.inStart - late.t0;

@@ -1,13 +1,14 @@
 "use strict";
 // The first-run tutorial.
 import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { INAPP, expose } from "./env.js";
 import { $, paint } from "./dom.js";
-import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, design, setDesign, clock } from "./core.js";
+import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, NEW_TAG, PREF, CAT, LS, store, design, setDesign,
+  clock } from "./core.js";
 import { fingerShow } from "./stories/kit.js";
-import { inVersion } from "./stories/version.js";
+import { offDevice, inYtVersion } from "./stories/version.js";
 import { sectionOf, placeLabel } from "./stories/members.js";
-import { renderBar } from "./list.js";
+import { renderBar, groupToggle, groupTogglePut } from "./list.js";
 import { renderList } from "./list-render.js";
 import { glideStop, toggleGlide, pickSnap, pickGlide } from "./list-glide.js";
 import { LIST_DESIGNS } from "./list-popups.js";
@@ -21,15 +22,16 @@ import { theme, UI_DESIGNS, uiOff, uiPick } from "./layout.js";
 // and tabs. There is no double-tap anywhere: hold, or the toggle on the card, changes a setting.
 const TUT_PAGES = {
   groups: { cap: "Pick a screen, then a tab", sub: "Six screens in the menu. Tabs under the preview switch it to that part of the app" },
-  tap: { ms: 4800, cap: "Tap the preview or a card", sub: "Tapping something in the preview opens its card. Tapping a card shows its part of the preview. Greyed-out parts, like this seekbar, are changed on another tab" },
+  tap: { ms: 4800, cap: "Tap the preview or a card", sub: "Tapping something in the preview opens its card. Tapping a card shows its part of the preview. Greyed-out parts, like this seekbar, are changed on another " },
   change: { cap: "Hold it to change the setting", sub: "The toggle on its card works too. Here the button gets hidden" },
   find: { ms: 5200, cap: "Tap a hidden setting to find it", sub: "An outline shows where it was. Hold it, or use the toggle, to show it or hide it again" },
-  tools: { ms: 10400, cap: "Search, reset and compare", sub: "Search finds any setting. Reset undoes your changes. Original shows stock YouTube, Morphe shows yours" },
-  custom: { ms: 10350, cap: "Make it yours", sub: "At the end of the screen menu: group screens into tabs, and pick how the editor and its list look" },
+  tools: { ms: 10400, cap: "Search, reset and compare", sub: "Search finds any setting. Reset undoes your changes. Original and Morphe switch the preview between stock YouTube and yours" },
+  new: { ms: 6000, cap: "See what Morphe added", sub: " lists new settings for a week, under the page each belongs to. They are on that page too, with the same New tag" },
+  custom: { ms: 10350, cap: "Make it yours", sub: "At the end of the screen menu: change the design, or group screens into tabs" },
   // the last page: pick a look right here; the whole editor, this tutorial included, changes as you tap
   style: { ms: 600000, cap: "Pick your style", sub: "Tap to try each one. The editor changes as you tap, and you can change it again at the end of the screen menu" },
 };
-const tutPages = () => [...(grouped ? ["groups"] : []), "tap", "change", "find", "tools", "custom", "style"];
+const tutPages = () => [...(grouped ? ["groups"] : []), "tap", "change", "find", "tools", "new", "custom", "style"];
 const TUT_STEP_MS = 4200;
 const TUT_QUERY = "cast button";
 // the Cast setting's card as each list design draws it
@@ -42,29 +44,35 @@ function tutRowHTML(d) {
 // small stand-ins for what the preview shows on a few screens, so picking a screen or tab visibly changes it
 const TUT_VIEWS = `<div class="tview" data-v="watch"><div class="tv-vid" style="background:${ART[0]}"></div><div class="tv-l w80"></div><div class="tv-l w50"></div><div class="tv-chips"><i></i><i></i><i></i><i></i></div></div>
   <div class="tview" data-v="comments"><div class="tv-vid short" style="background:${ART[0]}"></div><div class="tv-h">Comments</div>${[0, 1, 2].map(i => `<div class="tv-c"><b style="background:${AV[i + 1]}"></b><span><i class="w40"></i><i class="w80"></i></span></div>`).join("")}</div>`;
+// the New tab's list (stories/misc.js): the settings under the page each belongs to. Lines stand for their names, which change with every release
+const tutNewHTML = d => [["player", 38, 26], ["feed", 32]].map(([sec, ...rows]) => `<div class="tn-h">${esc(placeLabel(sec))}</div>${rows.map((w, i) => `<div class="tn-r"><i style="width:${w}%"></i>${NEW_TAG}<span class="tsp"></span>${d === "clean" ? groupToggle(!!i) : `<span class="sw" role="presentation" aria-checked="${!!i}"></span>`}</div>`).join("")}`).join("");
 function runTutorial(startAt) {
   const t = $("tut"), pages = tutPages();
   const playerTabs = GROUPS[0].tabs.map(([, n]) => n), watchTabs = GROUPS.find(g => g.id === "g_watch").tabs.map(([, n]) => n);
+  const appTabs = [...GROUPS.find(g => g.id === "g_app").tabs.map(([, n]) => n).filter(n => n !== "New"), "New"]; // (the real tab is there only while something is new)
+  const tabCount = Math.max(playerTabs.length, watchTabs.length, appTabs.length);
   const pickGroups = GROUPS.map(g => `<span data-g="${g.id}">${I(g.icon)}${esc(g.title)}</span>`).join("");
-  const pickScreens = SECTIONS.filter(x => x.id !== "misc").slice(0, 12).map(s => `<span class="sm">${esc(s.title)}</span>`).join("");
-  const total = CAT.preferences.filter(p => inVersion(p.key)).length;
+  const pickScreens = SECTIONS.filter(x => x.id !== "misc").slice(0, 12).map(s => `<span class="sm" data-s="${s.id}">${esc(s.title)}</span>`).join("");
+  const total = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key))).length; // as search counts them (renderSearch)
   const castWhere = esc(placeLabel(sectionOf("morphe_hide_cast_button")) || "Player");
   paint(t, `<h2>Visual settings</h2><p class="tsub">See what each Morphe setting changes</p>
     <div class="tcap" id="tcap"></div>
     <div class="tdemo">
-      <div class="tbar7" id="tBar"><span class="tpill" id="tPill"></span><span class="tsp"></span><span class="tic" id="tSearch">${I("search")}</span><span class="tic" id="tReset">${I("reset")}</span><span class="tseg"><b id="tOrig">Original</b><b id="tMorphe" class="on">Morphe</b></span><div class="tq" id="tQ"><span id="tQt"></span></div></div>
+      <div class="tbar7" id="tBar"><span class="tic" id="tBack">${I("back")}</span><span class="tpill" id="tPill"></span><span class="tsp"></span><span class="tic" id="tSearch">${I("search")}</span><span class="tic" id="tReset">${I("reset")}</span><span class="tseg"><b id="tOrig">Original</b><b id="tMorphe" class="on">Morphe</b></span><div class="tq" id="tQ"><span id="tQt"></span></div></div>
       <div class="tstage" id="tStage" style="background:${ART[0]}"><div class="tbtns"><div class="tb" id="tbCC">${I("cc")}</div><div class="tb" id="tbCast">${I("cast")}<div class="tring" id="tring"></div></div><div class="tb">${I("gear")}</div></div>
         <div class="tseek"><div></div></div>${TUT_VIEWS}
         <div class="tpick" id="tPick"><div class="tpg" id="tPg">${pickGroups}</div>
-          <div class="tpfoot"><div class="tprow">Group screens into tabs<span class="sw" id="tGsw" aria-checked="${grouped}"></span></div>
-            <div class="tprow">List design<span class="tseg3">${LIST_DESIGNS.map(([d, n]) => `<b data-d="${d}" class="${d === design ? "on" : ""}">${n}</b>`).join("")}</span></div></div></div></div>
-      <div class="ttabs" id="tTabs">${playerTabs.map((n, i) => `<span class="${i ? "" : "on"}">${esc(n)}</span>`).join("")}</div>
-      <div class="tstyle" id="tStyle"><div class="tsrow"><span>UI design</span>${seg3("UI design", "tui", UI_DESIGNS, theme, uiOff())}</div><div class="tsrow"><span>List design</span>${seg3("List design", "tld", LIST_DESIGNS, design)}</div></div>
+          <div class="tpfoot"><div class="tprow">UI design<span class="tseg3" id="tUi">${UI_DESIGNS.map(([d, n]) => `<b data-d="${d}">${n}</b>`).join("")}</span></div>
+            <div class="tprow">Settings design<span class="tseg3" id="tDes">${LIST_DESIGNS.map(([d, n]) => `<b data-d="${d}" class="${d === design ? "on" : ""}">${n}</b>`).join("")}</span></div>
+            <div class="tprow" id="tGrow">Group screens into tabs${groupToggle(grouped)}</div></div></div></div>
+      <div class="ttabs" id="tTabs">${Array.from({ length: tabCount }, (_, i) => `<span class="${i ? "" : "on"}">${esc(playerTabs[i] || "")}</span>`).join("")}</div>
+      <div class="tstyle" id="tStyle"><div class="tsrow"><span>UI design</span>${seg3("UI design", "tui", UI_DESIGNS, theme, uiOff())}</div><div class="tsrow"><span>Settings design</span>${seg3("Settings design", "tld", LIST_DESIGNS, design)}</div></div>
       <div class="tlist" id="tlist">${tutRowHTML(design)}</div>
       <div class="tres" id="tRes"><div class="tres-hint" id="tHint">Type to search all ${total} settings</div>
-        <div class="tres-n">1 result</div><div class="tsres" id="tSres"><div class="ttl" id="tSttl"></div><div class="where">${castWhere}</div></div></div>
+        <div class="tsres" id="tSres"><div class="ttl" id="tSttl"></div><div class="where">${castWhere}</div></div></div>
+      <div class="tres tnew" id="tNew"></div>
       <div class="tmenu" id="tMenu"><div class="tdlg"><b>Reset settings?</b><p>Put settings back to Morphe's defaults.</p>
-        <div class="tch"><span id="tChScreen">Only Player<small>1 change</small></span><span>Everything<small>1 change</small></span></div>
+        <div class="tch"><span id="tChScreen">Only ${esc(SECTIONS.find(x => x.id === "player").title)}<small>1 change</small></span><span>Everything<small>1 change</small></span></div>
         <div class="tacts"><span id="tCancel">Cancel</span></div></div></div>
     </div>
     <div class="finger tfinger" id="tFinger">${I("gesture")}</div>
@@ -76,9 +84,9 @@ function runTutorial(startAt) {
   let step = Math.max(0, pages.indexOf(startAt)); const seen = new Set();
   const cast = $("tbCast"), f = $("tFinger"), ring = $("tring"), row = $("tlist"), stage = $("tStage"), demo = t.querySelector(".tdemo");
   let rowDesign = design, sw = $("tlSw");
-  const setRowDesign = d => { if (d === rowDesign) return; const h = sw.getAttribute("aria-checked") === "true"; rowDesign = d; row.innerHTML = tutRowHTML(d); sw = $("tlSw"); setHidden(h, true); row.classList.remove("morph"); void row.offsetWidth; row.classList.add("morph"); const ts3 = t.querySelector(".tseg3"), f3 = pickSnap(ts3, "b.on"); t.querySelectorAll(".tseg3 b").forEach(b => b.classList.toggle("on", b.dataset.d === d)); pickGlide(ts3, f3, "b.on"); };
+  const setRowDesign = d => { if (d === rowDesign) return; const h = sw.getAttribute("aria-checked") === "true"; rowDesign = d; row.innerHTML = tutRowHTML(d); sw = $("tlSw"); setHidden(h, true); row.classList.remove("morph"); void row.offsetWidth; row.classList.add("morph"); const ts3 = $("tDes"), f3 = pickSnap(ts3, "b.on"); ts3.querySelectorAll("b").forEach(b => b.classList.toggle("on", b.dataset.d === d)); pickGlide(ts3, f3, "b.on"); };
   const box = t.getBoundingClientRect.bind(t);
-  // pages 1 and 5 play 30% slower (they were rushed); every step and move on them stretches evenly
+  // the screens page and the search page play 30% slower (they were rushed); every step and move on them stretches evenly
   let tk = 1;
   const at2 = (ms, fn) => clock.after("tutPage", ms * tk, fn);
   const centerOf = el => { const r = el.getBoundingClientRect(), b = box(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };
@@ -104,29 +112,32 @@ function runTutorial(startAt) {
   // where a finger taps to show or hide the setting from its card
   const showTarget = () => rowDesign === "clean" ? sw.lastElementChild : sw;
   const hideTarget = () => rowDesign === "clean" ? sw.children[1] : sw;
-  // the top bar has no screen title: the menu button shows the screen's icon and an arrow
-  const setPill = g => { $("tPill").innerHTML = I(g.icon) + I("expand"); };
+  // the top bar has no screen title: in the app its icon only says where you are and the back arrow opens the menu;
+  // on the web the icon is the menu's button, with an arrow
+  const setPill = g => { $("tPill").innerHTML = I(g.icon) + (INAPP ? "" : I("expand")); };
+  const menuBtn = $(INAPP ? "tBack" : "tPill");
   const setView = v => { stage.dataset.view = v || ""; };
   const setTabs = (names, on) => {
     const tb = $("tTabs"), same = [...tb.children].map(s => s.textContent).join("|") === [...tb.children].map((s, i) => names[i] || "").join("|"), f = same && pickSnap(tb, "span.on");
     tb.querySelectorAll("span").forEach((s, i) => { s.textContent = names[i] || ""; s.style.display = names[i] ? "" : "none"; s.classList.toggle("on", i === on); });
+    if (!on) tb.scrollLeft = 0;
     if (f) pickGlide(tb, f, "span.on", 0); // the same tabs: the fill glides to the new one, like the editor's tabs (over the other tabs' own fill)
   };
-  const demoGrouped = g => { const gs = $("tGsw"); toggleGlide(gs, gs.getAttribute("aria-checked") === "true", g, v => gs.setAttribute("aria-checked", String(v))); demo.classList.toggle("grouped", g); $("tPg").innerHTML = g ? pickGroups : pickScreens; $("tPg").classList.toggle("many", !g); };
+  const demoGrouped = g => { const gs = $("tGrow").querySelector(".lt7"); toggleGlide(gs, gs.dataset.at === "r", g, v => groupTogglePut(gs, v)); demo.classList.toggle("grouped", g); $("tPg").innerHTML = g ? pickGroups : pickScreens; $("tPg").classList.toggle("many", !g); };
   const setMode = orig => { toggleGlide($("tOrig").parentElement, $("tOrig").classList.contains("on"), orig, o => { $("tOrig").classList.toggle("on", o); $("tMorphe").classList.toggle("on", !o); }); stage.classList.toggle("stock", orig); };
-  const pageSub = id => TUT_PAGES[id].sub;
+  const pageSub = id => (id === "new" ? (grouped ? "The New tab, last in App," : "The New settings screen") : "") + TUT_PAGES[id].sub + (id === "tap" ? (grouped ? "tab" : "screen") : "");
   // the caption area keeps the height of the tallest page, so the demo below never jumps
   { const cap = $("tcap"); let hMax = 0; pages.forEach((id, n) => { cap.innerHTML = `<b>${n + 1}</b>${TUT_PAGES[id].cap}<small>${pageSub(id)}</small>`; hMax = Math.max(hMax, cap.offsetHeight); }); cap.style.minHeight = hMax + "px"; }
   // the demo keeps its height while search folds the preview and the card away
   demo.style.minHeight = demo.offsetHeight + "px";
   // the style page shows its choices where the preview and the tabs were, in the same height
   $("tStyle").style.minHeight = stage.offsetHeight + (grouped ? $("tTabs").offsetHeight + 8 : 0) + "px";
-  const pageMs = () => TUT_PAGES[pages[step]].ms || TUT_STEP_MS; // at2 stretches it on pages 1 and 5
+  const pageMs = () => TUT_PAGES[pages[step]].ms || TUT_STEP_MS; // at2 stretches it on the slower pages
   const show = () => {
     clock.start("tutPage");
-    tk = step === 0 || step === 4 ? 1.3 : 1;
     seen.add(step);
     const id = pages[step];
+    tk = id === "groups" || id === "tools" ? 1.3 : 1;
     t.querySelectorAll(".steps button").forEach((b, n) => { b.classList.toggle("on", n === step); b.setAttribute("aria-selected", String(n === step)); b.classList.toggle("done", seen.has(n)); });
     $("tcap").innerHTML = `<b>${step + 1}</b>${TUT_PAGES[id].cap}<small>${pageSub(id)}</small>`;
     $("tutOk").textContent = single || step === pages.length - 1 ? "Done" : "Next";
@@ -134,22 +145,29 @@ function runTutorial(startAt) {
     demo.dataset.page = id;
     f.classList.remove("tap", "hold"); ring.classList.remove("go"); row.classList.remove("sel", "morph"); cast.classList.remove("charging");
     ["tPick", "tMenu", "tQ"].forEach(x => $(x).classList.remove("show")); $("tQt").textContent = "";
-    demo.classList.remove("searching", "found"); $("tSres").classList.remove("hit"); demoMorphReset(demo);
+    demo.classList.remove("searching", "found", "newlist"); $("tSres").classList.remove("hit"); demoMorphReset(demo);
     setMode(false);
     setTabs(playerTabs, 0); setPill(GROUPS[0]); setView("");
     demoGrouped(grouped); setRowDesign(design);
+    $("tUi").querySelectorAll("b").forEach(b => b.classList.toggle("on", b.dataset.d === theme)); // (the style page may have changed it)
     t.querySelectorAll("#tPick span, .tseg3 b, .tprow, .tch span, #tCancel").forEach(s => s.classList.remove("hit"));
     // the card only exists once something was tapped (page 2 makes it appear)
     row.classList.toggle("pre", id === "groups" || id === "tap");
+    // a tab past the bar's edge slides into view, then the finger taps it
+    const tapTab = (ms, names, i, fn) => {
+      const el = $("tTabs").children[i];
+      at2(ms, () => $("tTabs").scrollTo({ left: el.offsetLeft + el.offsetWidth - $("tTabs").clientWidth, behavior: "smooth" }));
+      at2(ms + 500, () => move(el, 450));
+      at2(ms + 1050, () => { tap(); setTabs(names, i); fn(); });
+    };
     if (id === "groups") { // open the screen menu, pick Watch page, then a tab: the preview follows each choice
-      cast.className = "tb"; setHidden(false, true); move($("tPill"), 0, 0, 60);
-      at2(60, () => move($("tPill"), 500));
+      cast.className = "tb"; setHidden(false, true); move(menuBtn, 0, 0, 60);
+      at2(60, () => move(menuBtn, 500));
       at2(650, () => { tap(); $("tPick").classList.add("show"); });
       at2(1250, () => move(t.querySelector('#tPick [data-g="g_watch"]'), 450));
       at2(1800, () => { tap(); t.querySelector('#tPick [data-g="g_watch"]').classList.add("hit"); });
       at2(2100, () => { $("tPick").classList.remove("show"); setPill(GROUPS.find(g => g.id === "g_watch")); setTabs(watchTabs, 0); setView("watch"); });
-      at2(2600, () => move(t.querySelectorAll("#tTabs span")[2], 450));
-      at2(3150, () => { tap(); setTabs(watchTabs, 2); setView("comments"); });
+      tapTab(2200, watchTabs, watchTabs.indexOf("Comments"), () => setView("comments"));
       at2(3900, () => f.classList.remove("show"));
     }
     if (id === "tap") { // tap the button: it lights up and its card appears. Then the other way: tap the card, the button lights up
@@ -197,11 +215,23 @@ function runTutorial(startAt) {
       at2(6000, () => { tap(); $("tCancel").classList.add("hit"); });
       at2(6200, () => $("tMenu").classList.remove("show"));
       at2(6500, () => move($("tOrig"), 450));
-      // stock YouTube has the Cast button, so its toggle goes to Show; with your settings it goes back to Hide
-      at2(7000, () => { tap(); setMode(true); setHidden(false); cast.className = "tb reveal"; });
+      // stock YouTube has the Cast button; only the preview changes, its card keeps your setting
+      at2(7000, () => { tap(); setMode(true); cast.className = "tb reveal"; });
       at2(8000, () => move($("tMorphe"), 300));
-      at2(8350, () => { tap(); setMode(false); setHidden(true); cast.className = "tb ghost"; });
+      at2(8350, () => { tap(); setMode(false); cast.className = "tb ghost"; });
       at2(9300, () => f.classList.remove("show"));
+    }
+    if (id === "new") { // the App group's last tab (its own screen while screens are not grouped): no preview there, only the list
+      const pick = t.querySelector(grouped ? '#tPick [data-g="g_app"]' : '#tPick [data-s="new"]'), open = () => demoMorph(demo, () => demo.classList.add("newlist"));
+      $("tNew").innerHTML = tutNewHTML(design);
+      cast.className = "tb"; setHidden(false, true); move(menuBtn, 0, 0, 60);
+      at2(60, () => move(menuBtn, 500));
+      at2(650, () => { tap(); $("tPick").classList.add("show"); });
+      at2(1250, () => move(pick, 450));
+      at2(1800, () => { tap(); pick.classList.add("hit"); });
+      at2(2100, () => { $("tPick").classList.remove("show"); setPill(grouped ? GROUPS.find(g => g.id === "g_app") : SECTIONS.find(x => x.id === "new")); if (grouped) setTabs(appTabs, 0); else open(); });
+      if (grouped) tapTab(2200, appTabs, appTabs.length - 1, open);
+      at2(4000, () => f.classList.remove("show"));
     }
     if (id === "style") { // no finger: the choices are real and change the editor as they are tapped
       cast.className = "tb"; setHidden(false, true); f.classList.remove("show"); row.classList.remove("pre");
@@ -210,15 +240,15 @@ function runTutorial(startAt) {
       requestAnimationFrame(() => placeSeg3($("tStyle"))); // the same sliding thumb as the screen menu's toggles
     }
     if (id === "custom") { // the screen menu's own settings: tabs off and on again, then each list design
-      cast.className = "tb"; setHidden(false, true); move($("tPill"), 0, 0, 60);
-      at2(90, () => move($("tPill"), 600));
+      cast.className = "tb"; setHidden(false, true); move(menuBtn, 0, 0, 60);
+      at2(90, () => move(menuBtn, 600));
       at2(840, () => { tap(); $("tPick").classList.add("show"); });
-      at2(1650, () => move($("tGsw"), 600));
+      at2(1650, () => move($("tGrow").querySelector(".lt7"), 600));
       at2(2475, () => { tap(); demoGrouped(!grouped); });
       at2(3825, () => { tap(); demoGrouped(grouped); });
       const others = LIST_DESIGNS.map(([d]) => d).filter(d => d !== design);
       [...others, design].forEach((d, i) => {
-        at2(4950 + i * 1950, () => move(t.querySelector(`.tseg3 [data-d="${d}"]`), 420));
+        at2(4950 + i * 1950, () => move(t.querySelector(`#tDes [data-d="${d}"]`), 420));
         at2(5700 + i * 1950, () => { tap(); setRowDesign(d); });
       });
       at2(9300, () => { $("tPick").classList.remove("show"); f.classList.remove("show"); });
@@ -279,8 +309,8 @@ function demoMorphReset(demo) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { runTutorial, tutOnce, tick };
 expose({ TUT_PAGES: () => TUT_PAGES, tutPages: () => tutPages, TUT_STEP_MS: () => TUT_STEP_MS,
-  TUT_QUERY: () => TUT_QUERY, tutRowHTML: () => tutRowHTML, TUT_VIEWS: () => TUT_VIEWS, runTutorial: () => runTutorial,
-  tutOnce: () => tutOnce, tick: () => tick, MORPH_SEL: () => MORPH_SEL, demoMorph: () => demoMorph,
-  demoMorphReset: () => demoMorphReset },
+  TUT_QUERY: () => TUT_QUERY, tutRowHTML: () => tutRowHTML, TUT_VIEWS: () => TUT_VIEWS, tutNewHTML: () => tutNewHTML,
+  runTutorial: () => runTutorial, tutOnce: () => tutOnce, tick: () => tick, MORPH_SEL: () => MORPH_SEL,
+  demoMorph: () => demoMorph, demoMorphReset: () => demoMorphReset },
   { tutRowHTML: v => (tutRowHTML = v), runTutorial: v => (runTutorial = v), tutOnce: v => (tutOnce = v),
   tick: v => (tick = v), demoMorph: v => (demoMorph = v), demoMorphReset: v => (demoMorphReset = v) });

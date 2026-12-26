@@ -82,7 +82,7 @@ final class M3eScheduleDaySwipe {
                     return false;
                 }
                 self.selectedExamDateIso = nextIso;
-                self.pendingExamDateIso = null;
+                self.widgetExamDateIso = null;
                 String nextMon = M3eScheduleUi.mondayOfIso(nextIso);
                 if (nextMon != null && !nextMon.isEmpty()) {
                     self.examWeekMondayIso = nextMon;

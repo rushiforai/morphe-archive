@@ -9,9 +9,9 @@ object Constants {
         Compatibility(
             packageName = "com.gotipath.deeptotv",
             name = "DeeptoPlay",
-            apkFileType = ApkFileType.XAPK,
+            apkFileType = ApkFileType.APKS,
             appIconColor = 0x235FD9,
             signatures = setOf("538383c8eef7771c7f76cf89e14aa9dab54c548ef62554fc0bbbcec526bd63fc"),
-            targets = listOf(AppTarget(version = "2.2.10", versionCode = 2230, minSdk = 24)),
+            targets = listOf(AppTarget(version = "2.3.0", versionCode = 2235, minSdk = 29)),
         )
 }

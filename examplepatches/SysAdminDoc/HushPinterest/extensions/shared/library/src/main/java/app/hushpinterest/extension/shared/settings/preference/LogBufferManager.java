@@ -1,6 +1,7 @@
 /*
  * Forked from https://github.com/SysAdminDoc/HushTelegram at 8c54a1d (GPL-3.0),
- * modified for HushPinterest (Pinterest), 2026.
+ * modified for HushPinterest (Pinterest), 2026. The last exits and their traces come from
+ * https://github.com/SysAdminDoc/HushGram at bd552484f (GPL-3.0).
  *
  * Forked from https://github.com/SysAdminDoc/HushThreads at b141524 (GPL-3.0),
  * modified for HushTelegram (Telegram), 2026.
@@ -34,6 +35,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +59,7 @@ import app.hushpinterest.extension.shared.Logger;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.DiagnosticEvent;
 import app.hushpinterest.extension.shared.diagnostics.DiagnosticRedactor;
+import app.hushpinterest.extension.shared.diagnostics.ExitTraces;
 import app.hushpinterest.extension.shared.settings.BaseSettings;
 import app.hushpinterest.extension.shared.settings.HushPinterestPause;
 
@@ -92,6 +95,10 @@ public final class LogBufferManager {
     private static final int BUFFER_MAX_SIZE = 10_000;
     private static final int CLIPBOARD_MAX_CHARS = 60_000;
     private static final int CRASH_MAX_BYTES = 64_000;
+    /** Characters of exit traces in one report: one full trace and most of a second. */
+    static final int EXIT_TRACE_MAX_CHARS = 12_000;
+    /** The line that ends the traces when they reach {@link #EXIT_TRACE_MAX_CHARS}. */
+    private static final String TRACE_CUT = "\n  trace: cut here, the section is at its size cap";
     private static final String CRASH_FILE = "morphe_java_crash_report_v1.txt";
     private static final String NPTH_CRASH_FILE = "morphe_npth_crash_report_v1.txt";
 
@@ -503,9 +510,9 @@ public final class LogBufferManager {
                 }
             }
         }
-        String lastExit = lastExitLine(includeAll, selected);
-        if (!lastExit.isEmpty()) {
-            report.append("\n[LAST EXIT]\n").append(lastExit).append('\n');
+        String lastExits = lastExitLines(includeAll, selected);
+        if (!lastExits.isEmpty()) {
+            report.append("\n[LAST EXITS]\n").append(lastExits).append('\n');
         }
         return new Export(report.toString(), events);
     }
@@ -557,15 +564,21 @@ public final class LogBufferManager {
      * a description like "MemoryLimiter:AnonSwap", and an ANR or a low-memory kill leaves nothing
      * behind either. One line turns an unexplained restart into something a maintainer can act on.
      *
-     * <p>It follows the same filter as the hook table, because it is the same kind of evidence.
+     * <p>The last five, newest first, one line each: a single exit can't show a pattern, such as
+     * a memory kill every time a video plays. An ANR, or a native crash from Android 12 on, also
+     * gets the stack Android kept with it ({@link ExitTraces}), within
+     * {@link #EXIT_TRACE_MAX_CHARS} for the whole section.
+     *
+     * <p>Read only from API 30, where the history exists at all. It follows the same filter as
+     * the hook table, because it is the same kind of evidence.
      */
-    private static String lastExitLine(boolean includeAll, Set<String> selected) {
+    private static String lastExitLines(boolean includeAll, Set<String> selected) {
+        // Android 10 keeps no exit reasons.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
         if (!includeAll && !selected.contains(
                 app.hushpinterest.extension.shared.diagnostics.DiagnosticCategory.PATCH_ERRORS.value)) {
             return "";
         }
-        // Android 10 keeps no exit reasons.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
         try {
             Context context = Utils.getContext();
             if (context == null) return "";
@@ -576,27 +589,75 @@ public final class LogBufferManager {
             // routinely a background helper the system reaped, which says nothing about why the
             // app went away, so the main process is picked out by name.
             String packageName = context.getPackageName();
+            // 0 asks for every record: helpers can fill a short list before five of the main
+            // process's own exits are in it.
             List<ApplicationExitInfo> history =
-                    manager.getHistoricalProcessExitReasons(packageName, 0, 16);
+                    manager.getHistoricalProcessExitReasons(packageName, 0, 0);
             if (history == null || history.isEmpty()) return "";
-            ApplicationExitInfo exit = null;
+            List<ApplicationExitInfo> exits = new ArrayList<>();
             for (ApplicationExitInfo candidate : history) {
-                if (packageName.equals(candidate.getProcessName())) {
-                    exit = candidate;
-                    break;
+                if (packageName.equals(candidate.getProcessName())) exits.add(candidate);
+            }
+            // Newest first, sorted here and not by a comparator: a lambda's body is a method of its
+            // own, outside the SDK check above, and the device build refuses its getTimestamp() on
+            // minSdk 29.
+            for (int index = 1; index < exits.size(); index++) {
+                ApplicationExitInfo moved = exits.get(index);
+                int slot = index;
+                while (slot > 0 && exits.get(slot - 1).getTimestamp() < moved.getTimestamp()) {
+                    exits.set(slot, exits.get(slot - 1));
+                    slot--;
+                }
+                exits.set(slot, moved);
+            }
+            StringBuilder lines = new StringBuilder();
+            int traceChars = 0;
+            boolean traceCapped = false;
+            for (ApplicationExitInfo exit : exits.subList(0, Math.min(5, exits.size()))) {
+                if (lines.length() > 0) lines.append('\n');
+                StringBuilder header = new StringBuilder("at: ").append(utcOf(exit.getTimestamp()))
+                        .append(", reason: ").append(exitReasonName(exit.getReason()))
+                        .append(", status: ").append(exit.getStatus())
+                        .append(", importance: ").append(exit.getImportance());
+                String description = exit.getDescription();
+                if (description != null && !description.isEmpty()) {
+                    header.append(", description: ").append(description.replace('\n', ' '));
+                }
+                // Each line is redacted as it goes in, so the trace budget counts what's shown:
+                // redaction can lengthen a line (a profile link becomes "[url omitted]").
+                lines.append(DiagnosticRedactor.redact(header.toString()));
+                // A freeze or a native crash leaves no Java exception, so the stack Android kept
+                // with the record is the only one there is. Indented under its exit, within one
+                // budget for the whole section.
+                boolean anr = exit.getReason() == ApplicationExitInfo.REASON_ANR;
+                boolean nativeCrash = exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        && Build.VERSION.SDK_INT >= 31;
+                if (traceCapped || !(anr || nativeCrash)) continue;
+                List<String> trace;
+                try (InputStream stream = exit.getTraceInputStream()) {
+                    if (stream == null) {
+                        trace = Collections.singletonList("trace: none kept");
+                    } else {
+                        trace = anr ? ExitTraces.anr(stream, exit.getPid()) : ExitTraces.nativeCrash(stream);
+                    }
+                } catch (Throwable unreadable) {
+                    trace = Collections.singletonList(
+                            "trace: unreadable (" + unreadable.getClass().getSimpleName() + ")");
+                }
+                for (String traceLine : trace) {
+                    String shown = "\n  " + DiagnosticRedactor.redact(traceLine);
+                    // Room is kept for the cut line, so the section never passes the cap.
+                    if (traceChars + shown.length() + TRACE_CUT.length() > EXIT_TRACE_MAX_CHARS) {
+                        lines.append(TRACE_CUT);
+                        traceChars += TRACE_CUT.length();
+                        traceCapped = true;
+                        break;
+                    }
+                    lines.append(shown);
+                    traceChars += shown.length();
                 }
             }
-            if (exit == null) return "";
-            StringBuilder line = new StringBuilder();
-            line.append("reason: ").append(exitReasonName(exit.getReason()))
-                    .append("\nstatus: ").append(exit.getStatus())
-                    .append("\nimportance: ").append(exit.getImportance())
-                    .append("\nat: ").append(utcOf(exit.getTimestamp()));
-            String description = exit.getDescription();
-            if (description != null && !description.isEmpty()) {
-                line.append("\ndescription: ").append(description);
-            }
-            return DiagnosticRedactor.redact(line.toString());
+            return lines.toString();
         } catch (Throwable unavailable) {
             // A build that cannot answer this is not a build that should fail to export.
             return "";
@@ -621,6 +682,9 @@ public final class LogBufferManager {
             case 14: return "FREEZER";
             case 15: return "PACKAGE_STATE_CHANGE";
             case 16: return "PACKAGE_UPDATED";
+            // Android 17: the memory limiter's kill, and an exit the system flagged as abnormal.
+            case 17: return "MEMORY_LIMITER";
+            case 18: return "ANOMALY";
             case 0: return "UNKNOWN";
             default: return "REASON " + reason;
         }

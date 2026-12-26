@@ -38,6 +38,9 @@ private const val LYRIC_TIMING = "Lapp/ayham/extension/music/features/LyricTimin
 private const val MORPHE_CROSSFADE = "Lapp/morphe/extension/music/patches/CrossfadePatch;"
 private const val MORPHE_QUEUE_LIKES = "Lapp/morphe/extension/music/patches/QueueLikeFilterPatch;"
 private const val MORPHE_JAM_BRIDGE = "Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge;"
+private const val BACKUP = "Lapp/ayham/extension/music/features/SettingsBackup;"
+private const val MORPHE_SETTING = "Lapp/morphe/extension/shared/settings/Setting;"
+private const val MORPHE_SETTINGS_SCREEN = "Lapp/morphe/extension/shared/settings/preference/AbstractPreferenceFragment;"
 private const val MORPHE_EXO_ACCESS = "Lapp/morphe/extension/music/patches/CrossfadePatch\$ExoPlayerAccess;"
 
 internal object MusicActivityOnCreateFingerprint : Fingerprint(
@@ -124,6 +127,32 @@ val playerFeaturesPatch = patch(
             }
         }
         log.info("PlayerScreen: $padded setPadding calls routed")
+
+        // Automix: a pause from the notification, a headset or the car, as the system hands it to YT's session.
+        // While a song loads YT shows it nowhere else.
+        val sessionCallbacks = mutableSetOf<String>()
+        classDefForEach { c ->
+            if (!c.type.startsWith("Lapp/") && c.superclass == "Landroid/media/session/MediaSession\$Callback;") sessionCallbacks += c.type
+        }
+        var pauses = 0
+        sessionCallbacks.forEach { type ->
+            mutableClassDefBy(type).methods.forEach { m ->
+                val hook = when {
+                    m.implementation == null -> null
+                    m.name == "onPause" || m.name == "onStop" ->
+                        "invoke-static {}, Lapp/ayham/extension/music/automix/Automix;->onSessionPause()V"
+                    m.name == "onMediaButtonEvent" ->
+                        "invoke-static/range { p1 .. p1 }, Lapp/ayham/extension/music/automix/Automix;->onSessionKey(Landroid/content/Intent;)V"
+                    else -> null
+                }
+                if (hook != null) {
+                    m.addInstruction(0, hook)
+                    pauses++
+                }
+            }
+        }
+        if (pauses > 0) log.info("Features: hooked YT's session pause ($pauses methods)")
+        else log.warning("Features: YT's session callback not found")
     }
 
     finalize {
@@ -614,6 +643,65 @@ val playerFeaturesPatch = patch(
             """,
         )?.also { log.info("Features: hooked Morphe LyricsManager.computeExpectedPositionMs") }
             ?: log.warning("Features: Morphe LyricsManager.computeExpectedPositionMs not found, the lyrics follow YT's player during mixes")
+
+        // Morphe's Import / Export (and its automatic export, the same text) carries our settings too.
+        mutableClassDefByOrNull(MORPHE_SETTING)?.methods?.let { methods ->
+            fun static(name: String, vararg parameters: String) = methods.firstOrNull {
+                it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == parameters.toList()
+            }
+            val export = static("exportToJson", "Landroid/app/Activity;")
+            val importing = static("importFromJSON", "Landroid/app/Activity;", "Ljava/lang/String;")?.takeIf { (it.implementation?.registerCount ?: 0) > 2 }
+            if (export == null || importing == null) {
+                log.warning("Features: Morphe's settings export or import not found, ours are not in it")
+                return@let
+            }
+            fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.onReturns(opcode: Opcode, hook: (Int) -> String) = instructions.withIndex()
+                .filter { it.value.opcode == opcode }
+                .map { it.index to (it.value as OneRegisterInstruction).registerA }
+                .reversed()
+                .forEach { (index, register) -> addInstructionsAtControlFlowLabel(index, hook(register)) }
+            export.onReturns(Opcode.RETURN_OBJECT) {
+                """
+                    invoke-static/range { v$it .. v$it }, $BACKUP->exported(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$it
+                """
+            }
+            importing.onReturns(Opcode.RETURN) {
+                """
+                    invoke-static/range { v$it .. v$it }, $BACKUP->imported(Z)Z
+                    move-result v$it
+                """
+            }
+            importing.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p1 .. p1 }, $BACKUP->refuses(Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :import
+                    const/4 v0, 0x0
+                    return v0
+                    :import
+                    nop
+                """,
+            )
+            static("exportIncludesSensitiveSettings")?.takeIf { (it.implementation?.registerCount ?: 0) > 0 }?.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $BACKUP->holdsPrivateData()Z
+                    move-result v0
+                    if-eqz v0, :own
+                    return v0
+                    :own
+                    nop
+                """,
+            ) ?: log.warning("Features: Morphe exportIncludesSensitiveSettings not found, no warning about add-on links")
+            log.info("Features: hooked Morphe's settings export and import")
+        } ?: log.warning("Features: Morphe Setting not found, our settings are not in its export")
+
+        mutableClassDefByOrNull(MORPHE_SETTINGS_SCREEN)?.methods?.firstOrNull {
+            it.name == "showImportExportTextDialog" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }?.addInstruction(0, "invoke-static/range { p0 .. p0 }, $BACKUP->onExportDialog(Ljava/lang/Object;)V")
+            ?: log.warning("Features: Morphe's export screen not found, no note on it")
     }
 }
 

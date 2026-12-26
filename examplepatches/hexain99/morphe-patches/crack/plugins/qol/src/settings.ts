@@ -17,7 +17,6 @@ export type Feature =
   | 'thumbnailPreview'
   | 'oldStoryPage'
   | 'newWorksTab'
-  | 'crackerShop'
   | 'dailyAttendance'
   | 'modelStatus'
   | 'svgParams'

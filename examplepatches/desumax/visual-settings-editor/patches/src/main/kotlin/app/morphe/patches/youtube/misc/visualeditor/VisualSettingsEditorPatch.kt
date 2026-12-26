@@ -24,17 +24,21 @@ private fun warn(message: String) = logger.warning(message)
 private const val SETTINGS_FRAGMENT =
     "Lapp/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment;"
 
+// Morphe's shared code, which is told of YouTube's activity as it starts.
+private const val UTILS = "Lapp/morphe/extension/shared/Utils;"
+
 /**
  * Optional visual front end for the Morphe settings screen, shipped as a bundle of its own that is
  * applied on top of the official Morphe Patches.
  *
  * It is a front end only. It reads the settings list from the same morphe_prefs.xml the regular
  * Morphe screens use, and reads and writes values through the same Setting API. It depends on no
- * patch object of another bundle, adds no resources and edits no other patch: its only change to
- * Morphe's code is one call at the start of the settings fragment's initialize(); the editor's
- * two rows are added above About right after initialize() has built the list.
+ * patch object of another bundle, adds no resources and edits no other patch: its only changes to
+ * Morphe's code are one call at the start of the settings fragment's initialize() (the editor's
+ * two rows are added above About right after it has built the list) and one in Utils.setActivity()
+ * (what the first opening needs is made ready once YouTube rests).
  *
- * That call is made in finalize, after every patch of every bundle has run, so the official
+ * The calls are added in finalize, after every patch of every bundle has run, so the official
  * settings extension is already merged no matter in which order the bundles' patches run.
  */
 @Suppress("unused")
@@ -81,6 +85,12 @@ val visualSettingsEditorPatch = bytecodePatch(
                 0,
                 "invoke-static { p0 }, $ENTRY->onSettingsInitializing(Landroid/preference/PreferenceFragment;)V",
             )
+
+            // Only makes the first opening smoother (EngineWarmup): without it the editor works all the same.
+            mutableClassDefBy(UTILS).methods.firstOrNull { method ->
+                method.name == "setActivity" && method.parameterTypes == listOf("Landroid/app/Activity;")
+            }?.addInstruction(0, "invoke-static/range { p0 .. p0 }, $ENTRY->onActivity(Landroid/app/Activity;)V")
+                ?: warn("Morphe changed (setActivity() not found): the editor's first opening is not prepared ahead.")
         } catch (ex: Throwable) {
             warn("The visual editor could not be added (${ex.javaClass.simpleName}: ${ex.message}). The app is patched without it.")
         }

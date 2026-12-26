@@ -177,6 +177,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_plain_pin_links", FALSE);
     public static final BooleanSetting HIDE_ADVERTISING_ID =
             new BooleanSetting("hushpinterest_hide_ad_id", TRUE);
+    /**
+     * Android's recent apps screen gets no picture of Pinterest, from Android 13 on. Screenshots
+     * still work. Off to start.
+     */
+    public static final BooleanSetting HIDE_RECENTS_PREVIEW =
+            new BooleanSetting("hushpinterest_hide_recents_preview", FALSE);
     /** #48: a list on the phone of the pins you like and the comments you post. */
     public static final BooleanSetting LIKE_COMMENT_HISTORY =
             new BooleanSetting("hushpinterest_like_comment_history", FALSE);
@@ -211,6 +217,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_download_saved_pins", FALSE);
     public static final BooleanSetting DOWNLOAD_BOARD =
             new BooleanSetting("hushpinterest_download_board", FALSE);
+    /** Download board's second switch: each board's pins go into a folder with the board's name. Starts off. */
+    public static final BooleanSetting BOARD_FOLDERS =
+            new BooleanSetting("hushpinterest_board_folders", FALSE);
+    /** Download board's third switch: Shuffle in a board's menu reorders the pins loaded so far. Starts off. */
+    public static final BooleanSetting SHUFFLE_BOARDS =
+            new BooleanSetting("hushpinterest_shuffle_boards", FALSE);
     public static final BooleanSetting LONG_PRESS_DOWNLOAD =
             new BooleanSetting("hushpinterest_long_press_download", FALSE);
     /** View in the long-press menu (#37): the pin's picture full screen, without opening the pin. */
@@ -241,9 +253,6 @@ public class Settings extends BaseSettings {
     /** Pinterest's See more and See less buttons in the long-press menu, one experiment for both (#69). */
     public static final BooleanSetting LONG_PRESS_HIDE_SEE_MORE =
             new BooleanSetting("hushpinterest_long_press_hide_see_more", FALSE);
-    /** The long-press menu as Pinterest's list of buttons instead of the round menu (#69). */
-    public static final BooleanSetting LONG_PRESS_LIST =
-            new BooleanSetting("hushpinterest_long_press_list", FALSE);
     public static final BooleanSetting EXTERNAL_BROWSER =
             new BooleanSetting("hushpinterest_external_browser", FALSE);
     public static final BooleanSetting SYSTEM_SHARE =
@@ -273,6 +282,13 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SEARCH_TAB_KEYBOARD =
             new BooleanSetting("hushpinterest_search_tab_keyboard", FALSE);
     /**
+     * The search bar goes back to the top for accounts where Pinterest moved it to the bottom. Hide
+     * navigation buttons' patch, its own switch. Pinterest settles the layout once per start, so it
+     * needs a restart. Off to start.
+     */
+    public static final BooleanSetting SEARCH_BAR_TOP =
+            new BooleanSetting("hushpinterest_search_bar_top", FALSE, true);
+    /**
      * The red dot on Notifications, in the bottom bar and at the top of Home, isn't drawn (#48).
      * Hide navigation buttons' patch, its own switch. Your notifications still come in. Off to start.
      */
@@ -286,6 +302,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_messages_tab", FALSE);
     public static final BooleanSetting HIDE_ASSISTANT =
             new BooleanSetting("hushpinterest_hide_assistant", FALSE);
+    /**
+     * The box Pinterest's AI writes about a pin you open, marked "AI tip" and shown only to some
+     * accounts. Hide Assistant's patch, its own switch. Off to start.
+     */
+    public static final BooleanSetting HIDE_AI_TIPS =
+            new BooleanSetting("hushpinterest_hide_ai_tips", FALSE);
     public static final BooleanSetting BLACK_BOTTOM_BAR =
             new BooleanSetting("hushpinterest_black_bottom_bar", FALSE);
     public static final BooleanSetting BLACK_GESTURE_STRIP =
@@ -447,6 +469,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting CUSTOM_SPLASH_LOGO =
             new BooleanSetting("hushpinterest_custom_splash_logo", FALSE, true);
     /**
+     * Pinterest's seasonal animation over the launch screen is skipped, and its own logo stays
+     * ({@link app.hushpinterest.extension.pinterest.ui.SplashLogo#holidayLaunch}, #75). Pinterest
+     * asks as it opens, so a change shows from the next start and nothing on screen needs one. Off
+     * to start.
+     */
+    public static final BooleanSetting HIDE_HOLIDAY_ANIMATION =
+            new BooleanSetting("hushpinterest_hide_holiday_animation", FALSE);
+    /**
      * Pinterest's text is shown in a font file the person picks
      * ({@link app.hushpinterest.extension.pinterest.ui.CustomFont}). Pinterest keeps the fonts it
      * loaded, so a change waits for a restart. Off to start.
@@ -474,6 +504,9 @@ public class Settings extends BaseSettings {
     /** #48: a board tapped on the Save to sheet gets the pin without Pinterest's short pause first. */
     public static final BooleanSetting SAVE_RIGHT_AWAY =
             new BooleanSetting("hushpinterest_save_right_away", FALSE);
+    /** The list Save to sheet shows Pinterest's own search field over your boards. */
+    public static final BooleanSetting BOARD_SEARCH =
+            new BooleanSetting("hushpinterest_board_search", FALSE);
     /** #48: the Save to sheet lists your boards in your profile's order instead of A to Z. */
     public static final BooleanSetting BOARD_ORDER_WHEN_SAVING =
             new BooleanSetting("hushpinterest_board_order_when_saving", FALSE);
@@ -511,4 +544,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting CHECK_FOR_RELEASES =
             new BooleanSetting("hushpinterest_check_releases", FALSE);
+
+    /**
+     * Save the settings to a picked file again whenever one changes ({@link BackupFile}). The
+     * settings entry's own switch too, off until a file is picked, and never in a settings file:
+     * another phone has no such file.
+     */
+    public static final BooleanSetting KEEP_BACKUP =
+            new BooleanSetting("hushpinterest_keep_backup", FALSE);
 }

@@ -175,26 +175,31 @@ internal class Hermes98Bundle private constructor(
         check(roles.map { it.name }.distinct().size == roles.size) { "Duplicate Hermes role name" }
         val wantedSizes = roles.flatMap { role -> role.variants.map { it.size } }.toSet()
         val matches = HashMap<String, Pair<Hermes98Function, Hermes98Variant>>()
-        val usedOffsets = HashMap<Int, String>()
+        val usedOffsets = HashMap<Int, List<Hermes98Edit>>()
         for (function in functions) {
             if (function.size !in wantedSizes) continue
+            val fnName = string(function.nameId)
+            val matchingRoles = roles.filter { it.functionName == fnName }
+            if (matchingRoles.isEmpty()) continue
             val hash = functionHash(function)
-            for (role in roles) {
+            for (role in matchingRoles) {
                 val variant = role.variants.firstOrNull { it.size == function.size && it.hash == hash } ?: continue
-                check(string(function.nameId) == role.functionName) {
-                    "Hermes function role changed: ${role.name}; this app needs review"
-                }
                 check(matches.put(role.name, function to variant) == null) {
                     "Hermes target function is ambiguous: ${role.name}"
                 }
-                check(usedOffsets.put(function.offset, role.name) == null) {
-                    "Hermes target function matches multiple roles: ${role.name}"
+                val previousEdits = usedOffsets.put(function.offset, variant.edits)
+                if (previousEdits != null) {
+                    check(previousEdits.size == variant.edits.size && previousEdits.zip(variant.edits).all { (a, b) ->
+                        a.offset == b.offset && a.before.contentEquals(b.before) && a.after.contentEquals(b.after)
+                    }) {
+                        "Hermes target function matches multiple roles: ${role.name}"
+                    }
                 }
             }
         }
         roles.forEach { role -> check(role.name in matches) { "Hermes target code changed: ${role.name}; this app needs review" } }
         val result = stock.copyOf()
-        matches.values.forEach { (function, variant) ->
+        matches.values.distinctBy { it.first.offset }.forEach { (function, variant) ->
             val ranges = ArrayList<IntRange>()
             variant.edits.forEach { edit ->
                 check(edit.offset >= 0 && edit.before.isNotEmpty() && edit.before.size == edit.after.size &&

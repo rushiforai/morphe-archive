@@ -21,7 +21,7 @@ const SETTLE_MS = 3000;
 export type Problem = Readonly<
   { pluginId: string } & (
     | { kind: 'picks'; problem: string; picks: ReadonlyArray<Chip> }
-    /** The text and the picks are `over` code points too long together. */
+    /** The text and the picks are `over` UTF-16 units too long together. */
     | { kind: 'over'; over: number }
     /** The plugin could not say what the player picked. */
     | { kind: 'failed' }

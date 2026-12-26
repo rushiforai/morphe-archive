@@ -10,7 +10,7 @@ import app.noam.extension.chesscom.Utils;
 
 /**
  * Limits show as toasts instead of Premium offers. The app decides a limit before asking for the
- * offer, so swallowing it grants nothing. Directions are recognised by what their data classes
+ * offer, so swallowing it grants nothing. Directions are recognized by what their data classes
  * print, which keeps the original names.
  */
 public final class Upsells {
@@ -41,8 +41,7 @@ public final class Upsells {
                 case "AccountUpgrade":
                     return upgradeType(value(description, "type"), description, fragmentManager);
                 case "PeriodicUpgradeV6":
-                case "SpringSale":
-                case "SpringSalePicnic":
+                case "Sale":
                 case "AccountUpgradePrepaidPlan":
                     return true; // Promotions nobody asked for.
                 default:

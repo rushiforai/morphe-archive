@@ -4,6 +4,7 @@ import dev.mozkey.panta.patches.branding.rebrandLabelText
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ENTRY_KEY
 import dev.mozkey.panta.patches.settings.MOZKEY_TUTORIAL_ACTIVITY_CLASS
+import dev.mozkey.panta.patches.settings.applyFitSettings
 import dev.mozkey.panta.patches.settings.applyMozkeySettings
 import dev.mozkey.panta.patches.theme.registerScienceThemeInArrays
 import java.io.StringReader
@@ -98,6 +99,44 @@ class PantaPatchesTest {
             val intent = second.getElementsByTagName("intent").item(0) as org.w3c.dom.Element
             assertEquals("dev.mozkey.panta.gboard", intent.getAttributeNS("http://schemas.android.com/apk/res/android", "targetPackage"))
             assertEquals(MOZKEY_SETTINGS_ACTIVITY_CLASS, intent.getAttributeNS("http://schemas.android.com/apk/res/android", "targetClass"))
+        }
+    }
+
+    @Test
+    fun `applyFitSettings registers its screen and inserts the entry after theme`() {
+        val android = "http://schemas.android.com/apk/res/android"
+        val manifest = parseXml(
+            """
+            <manifest xmlns:android="$android" package="dev.mozkey.panta.gboard">
+                <application android:label="Panta" />
+            </manifest>
+            """.trimIndent(),
+        )
+        val tag = "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
+        val keys = listOf("languages", "preferences", "theme", "correction")
+        val docs = List(2) {
+            parseXml(
+                """<PreferenceScreen xmlns:android="$android"><androidx.preference.PreferenceCategory>""" +
+                    keys.joinToString("") { "<$tag android:key=\"$it\" />" } +
+                    "</androidx.preference.PreferenceCategory></PreferenceScreen>",
+            )
+        }
+
+        applyFitSettings(manifest, docs)
+
+        val activities = manifest.getElementsByTagName("activity")
+        assertEquals(1, activities.length)
+        val activity = activities.item(0) as org.w3c.dom.Element
+        assertEquals("dev.mozkey.bridge.FitActivity", activity.getAttributeNS(android, "name"))
+        assertEquals("false", activity.getAttributeNS(android, "exported"))
+        docs.forEach { doc ->
+            val entries = doc.getElementsByTagName(tag)
+            val found = (0 until entries.length).map { (entries.item(it) as org.w3c.dom.Element).getAttributeNS(android, "key") }
+            assertEquals(listOf("languages", "preferences", "theme", "panta_fit", "correction"), found)
+            assertEquals(
+                "dev.mozkey.bridge.FitSettingsFragment",
+                (entries.item(3) as org.w3c.dom.Element).getAttributeNS(android, "fragment"),
+            )
         }
     }
 

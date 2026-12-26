@@ -334,48 +334,10 @@ public final class TrackMatcher {
         return score(candidate, t) != null;
     }
 
-    /** TrackMatcher.hasConflictingAlbums. */
-    public static boolean hasConflictingAlbums(List<? extends Candidate> candidates, Target target) {
-        if (!Js.blank(target.album)) return false;
-        List<Candidate> comparable = new ArrayList<>();
-        for (Candidate c : candidates) if (target.durationSec == null || withinSeconds(c, target, DURATION_LIMIT_SEC)) comparable.add(c);
-        if (target.durationSec != null && comparable.isEmpty()) return false;
-        Set<String> keys = new HashSet<>();
-        for (Candidate c : comparable) {
-            String k = albumKey(c.album);
-            if (k != null) keys.add(k);
-        }
-        return keys.size() > 1;
-    }
-
-    /** TrackMatcher.uniquelyMostCreditedCloseMatch. */
-    public static <T extends Candidate> T uniquelyMostCreditedCloseMatch(List<T> candidates, Target target) {
-        List<T> close = new ArrayList<>();
-        for (T c : candidates) if (withinSeconds(c, target, DURATION_LIMIT_SEC)) close.add(c);
-        if (close.size() < 2) return null;
-        int top = Integer.MIN_VALUE;
-        for (T c : close) top = Math.max(top, artistNames(c.artist).size());
-        if (top < 2) return null;
-        T winner = null;
-        int n = 0;
-        for (T c : close) {
-            if (artistNames(c.artist).size() == top) {
-                winner = c;
-                n++;
-            }
-        }
-        return n == 1 ? winner : null;
-    }
-
     public static boolean withinSeconds(Candidate candidate, Target target, double seconds) {
         Double wanted = target.durationSec, got = positive(candidate.durationSec);
         if (wanted == null || got == null) return false;
         return Math.abs(wanted - got) <= seconds;
-    }
-
-    public static boolean isSevereMismatch(Double expectedSec, Double actualSec) {
-        if (expectedSec == null || actualSec == null) return false;
-        return Math.abs(actualSec - expectedSec) > DURATION_LIMIT_SEC;
     }
 
     /** An unstated runtime is null, not zero; a stated one is rounded to whole seconds. */

@@ -44,7 +44,7 @@ The experimental QoL patches target Hogwarts Mystery 7.4.2 (7040200) on ARM64 an
 
 ### Not verified
 
-- The repository owner reports having tested every patch of v1.14.0 in the game on 7.4.2, except "Change character gender" (24 December 2026). No detailed results were recorded.
+- The repository owner reports having tested every patch of v1.14.0 in the game on 7.4.2, except the gender change, now part of "Change character" (24 December 2026). No detailed results were recorded.
 - The two starter campaign IDs come from the server. They may no longer be served in 7.4.2.
 - The Gradle build was not run in the porting environment, because the Morphe plugin repositories were unreachable. The Kotlin changes only replace offsets and hex literals in the existing structure.
 
@@ -225,7 +225,9 @@ The v1.5.0 code, which kept gems at their original amount, was emulated with Uni
 
 The v1.6.0 code, which also multiplies gems, was later emulated the same way: 360 cases per architecture before patching and for each of the multipliers 1, 10, 1000, 100000 and 5000000. All matched. With 2147483647 the overflow described above appears.
 
-## Friendship experience multiplier
+## Friendship and romance experience multiplier
+
+### Friendship
 
 Every reward goes through `HPPlayer::applyRewardWithTracking`, which passes the friendship experience of each character to `CompanionState::addRelationshipXp`. The patch multiplies the amount just before the game's own charisma bonus. The screens that announce the gain read the same reward themselves, so they are changed the same way: `SocialEncounterCompleteVC`, `DateEncounterCompleteVC`, `CompanionXPRewardVC` and the progress bars of study sessions. Lists that show a reward before it is earned keep the original amount.
 
@@ -233,11 +235,23 @@ One gain is limited, for two reasons. The result screens build an animation for 
 
 The reward given after the maximum level is picked on the result screen before the experience is granted. When none was picked, the game applies an empty reward. In that case the multiplied gain stops just before the threshold.
 
-The `multiplier` option accepts a whole number from 1 (default 10) to 2147483647, which "No limit" stands for, and is written as the last four bytes of the added code. "Star rewards multiplier" also multiplies any friendship experience in the star rewards; with both patches the two factors apply. The amounts sent to the game's analytics are the original ones.
+### Romance
 
-The added code is `native/friendship_xp.c`. It replaces the start of `btGjkEpaSolver2::SignedDistance` (sphere version), which has no reference in either library.
+The same function passes romance experience to `CompanionState::addRomanceXp`. It is announced by the date result screen and by `RomanceXPRewardVC`, the popup of quests that give romance experience. That popup is made in two places and applies the charisma bonus itself, so its constructor calls are redirected.
 
-Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before patching and with the multipliers 1, 2, 10, 1000 and 2147483647: about 2,780 checks each, with the game's own bonus arithmetic and `addRelationshipXp`. All matched, and each screen gave the same amount as the grant. The levels, thresholds, bonus and views were stand-ins. It has not been run in the game, and the server's reaction is unknown.
+Romance levels have conditions, which `canEarnRomXp` checks. `addRomanceXp` stops at a level that is still locked and drops the rest. The patch asks `canEarnRomXp` about each level in turn and stops the gain at the first locked one, so no quest is skipped. The other limits are those of friendship, with the reward picked for romance (`CompanionState` + 0x190).
+
+A date can give a romance bonus, which the game grants separately after the rest. The bar shows the sum of the two multiplied gains. The bonus keeps its original label, and the romance label shows everything else. After the maximum level, a date with a bonus can cross two thresholds, one per grant.
+
+### Common
+
+The `friendship` and `romance` options accept a whole number from 1 (default 10) to 2147483647, which "No limit" stands for, and are written as the last eight bytes of the added code. "Star rewards multiplier" also multiplies any friendship experience in the star rewards; with both patches the two factors apply. The amounts sent to the game's analytics by these screens are the original ones.
+
+The added code is `native/companion_xp.c`. It replaces the start of `btGjkEpaSolver2::SignedDistance` (sphere version), which has no reference in either library.
+
+Up to v1.18.0, the x86-64 version multiplied the wrong label of the date result screen (romance instead of friendship). The experience granted was right.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before patching and with the multipliers 1, 2, 10, 1000 and 2147483647: about 2,380 friendship checks and 1,490 romance checks each, with the game's own bonus arithmetic, `addRelationshipXp` and `addRomanceXp`. All matched, and each screen gave the same amount as the grant. The levels, thresholds, conditions, bonus and views were stand-ins. It has not been run in the game, and the server's reaction is unknown.
 
 ## Unlimited timer toffees
 
@@ -259,15 +273,46 @@ The option accepts a whole number from 1 (default 100). "No limit" is 2147483647
 
 Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 200 random cases each for the maximums 1, 50, 500, 1000000 and 2147483647, checking the full state, percentage, time until full, energy gains and refills. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
 
-## Change character gender
+## Change character
+
+One patch with three settings. By default it changes nothing.
+
+### Gender
 
 The gender is not stored on its own: it comes from the character model saved in `HPAvatar`, `c_avatar_female_base` or `c_avatar_male_base`. Dialogue, outfits and cutscenes read it from there.
 
-When the save has finished loading, `HPAvatar::onPlayerLoaded` runs `native/change_gender.c`. If the saved gender differs from the `gender` option, it does what the game's own `AvatarGenderPickerVC` does for a new player: `HPAvatar::setActor`, then `HPAvatar::setCustomization` with a random starter look. The game then saves the new character as usual, so later launches change nothing. A new player who has not chosen yet is left alone.
+When the save has finished loading, `HPAvatar::onPlayerLoaded` runs `native/change_character.c`. If the saved gender differs from the `gender` option, it does what the game's own `AvatarGenderPickerVC` does for a new player: `HPAvatar::setActor`, then `HPAvatar::setCustomization` with a random starter look. The game then saves the new character as usual, so later launches change nothing. A new player who has not chosen yet is left alone.
 
-The previous look is not kept, and switching back gives another random look. The lists of owned clothes and the name are not modified, but the game filters items by gender. The added code replaces the start of `duDebugDrawTileCacheContours`, which has no reference in either library.
+The previous look is not kept, and switching back gives another random look. The lists of owned clothes and the name are not modified, but the game filters items by gender.
 
-Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 80 cases each for both targets, covering the same gender, the other gender, no character yet, and a missing model. The order of calls, arguments, registers and memory were as expected. The game's configuration is downloaded, not bundled, so the random look, the model loading and the notification handlers were replaced by stand-ins. It has not been run in the game, and the server's reaction is unknown.
+### House
+
+The house is one field of `HPAvatar`, saved with the game. Robes, common room, dialogue variants, house points and Quidditch team read it when needed. The risk is in quests: some exist in four versions, each with a Lua condition on the house, and later quests can require the version of the player's own house.
+
+`HPPlayer::onPlayerLoaded` runs `native/change_house.c` just before `HousePointsManager::onPlayerLoaded`. If the character is sorted and is not yet in the chosen house, the code:
+
+1. does nothing for this launch if an activity (`ProjectStates`) is in progress, if a quest whose condition names the house is in progress, if the game was left in the old common room, or if a Quidditch quest is in progress against the chosen house. It tries again at the next launch, and a message in the game gives the reason;
+2. looks for quests that only exist for the new house, in chain steps already done with the old house's version, and records them as completed. No reward is given. Without this, later quests requiring them would stay locked;
+3. calls the game's own `HPAvatar::setHouse`;
+4. calls `QuidditchManager::clearTeamCompositions`. The saved teams have the player in the old house's one, and the game makes new teams when a match needs them.
+
+Once the character is in the chosen house, nothing more is done. The house is part of the save, so removing the patch does not bring the old one back. Choosing the old house does.
+
+The game contains an unused `cheatHandleHouseChange` with similar bookkeeping. It is not called: it only covers finished chains, and it raises an error when a finished chain no longer exists in the configuration, which would happen at every launch.
+
+Not known: quests come from the server and are not in the APK, so the real ones were not checked. A quest that depends on the house without naming it in its condition is not detected. Rewards specific to the new house's skipped quests are not given. House points already earned stay with the old house. Clothes already equipped are kept. Events that group players by house may show the old one until the next event.
+
+### Animagus form
+
+The form cannot be changed yet. The library has no Animagus code: the form is one of the dialogue choices the game records in `PredicateDataCache` (or a story counter in the second one), and scenes test it with the Lua condition `madeChoice`. The identifiers of the choices are in the quest's configuration, which the server sends only while that quest is running, so they are neither in the APK nor in memory later.
+
+With `copyAnimagusChoices`, `native/change_character.c` copies the recorded identifiers that contain "nimag" to the clipboard at each launch, one per line, and shows a message. If there are none, it copies every recorded choice, up to 98,000 characters. They are needed to write the change itself.
+
+### Checks
+
+`native/change_house.c` takes the end of `duDebugDrawTileCachePolyMesh` (the star rewards code takes its start) and `native/change_character.c` the place of `FT_Bitmap_Embolden`. Neither function has a reference in either library.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64. House: random synthetic stories (common, house-specific and class quests), 250 cases per house and per architecture. In every case where the house changed, each chain could still be continued; when a waiting condition applied, or with the setting off, nothing was modified. Gender, messages and copied choices: 60 cases for each of five combinations of settings, and the original code, per architecture, with the game's own `HPGenericModalConfig`. The order of calls, arguments, registers and memory were as expected. The game's configuration, the random look, the model loading and the notification handlers were stand-ins. None of it has been run in the game, and the server's reaction is unknown.
 
 ## No page consumption
 

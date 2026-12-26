@@ -38,9 +38,11 @@ public interface M3eScreen {
         void showToast(String msg);
 
         /**
-         * Opens the Schedule tab focused on a sub-view: 0 = Day, 1 = Week, 2 = Exams.
+         * Opens Schedule: -1 = timetable with the saved layout, 0 = Agenda, 1 = Grid, 2 = Exams.
          */
         void scheduleSubView(int subMode);
+
+        void openExamDate(String dateIso);
 
         /**
          * Opens the Notices tab focused on a filter: 0 = Important, 1 = All, 2 = Personal, 3 = News.

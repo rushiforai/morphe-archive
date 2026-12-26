@@ -57,7 +57,7 @@ val locketGhostModePatch = patch(
             val body = method.instructions.toList()
             val insertions = body.indices.filter { index ->
                 body[index].opcode == Opcode.NEW_INSTANCE &&
-                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lpa;"
+                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lfa;"
             }
             if (insertions.isEmpty()) {
                 throw PatchException("Could not locate markAsRead command sites.")
@@ -70,7 +70,7 @@ val locketGhostModePatch = patch(
                         invoke-static {}, $LOCKET_PRIVACY->shouldBlockGroupRead()Z
                         move-result v$scratch
                         if-eqz v$scratch, :send_read
-                        sget-object v$scratch, Lfz6;->a:Lfz6;
+                        sget-object v$scratch, Lkotlin/Unit;->a:Lkotlin/Unit;
                         return-object v$scratch
                         :send_read
                         nop

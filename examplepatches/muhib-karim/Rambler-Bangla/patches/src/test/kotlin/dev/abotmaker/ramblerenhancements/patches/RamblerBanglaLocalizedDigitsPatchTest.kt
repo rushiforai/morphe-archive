@@ -92,6 +92,38 @@ class RamblerBanglaLocalizedDigitsPatchTest {
     }
 
     @Test
+    fun `long press currency uses Taka on mixed layouts without changing other languages or native variants`() {
+        for (view in listOf("C03", "D03")) {
+            val doc = parseTestXml(
+                """
+                <framework><if enable_secondary_symbols="true">
+                  <if language="other" />
+                  <else_if language="bn-Latn|en-IN|hi"><merge_key_mapping exclude_state="ALT,CTRL"><merge view_id="@id/$view" key_id="@id/rupeeHint"/></merge_key_mapping></else_if>
+                  <else_if language="as-IN|bn-BD|bn-IN" variant="qwerty"><merge_key_mapping exclude_state="ALT,CTRL"><merge view_id="@id/$view" key_id="@id/rupeeHint"/></merge_key_mapping></else_if>
+                  <else_if language="ccp-BD|ctg-BD"><merge_key_mapping><merge view_id="@id/$view" key_id="@id/takaHint"/></merge_key_mapping></else_if>
+                  <else />
+                </if></framework>
+                """, namespaceAware = false,
+            )
+            assertTrue(fixBengaliCurrencyHints(doc))
+            assertFalse(fixBengaliCurrencyHints(doc))
+            val rules = doc.documentElement.childElements("if").single().childElements("else_if")
+            fun hint(lang: String, variant: String = "qwerty"): String? {
+                val rule = rules.singleOrNull { lang in it.getAttribute("language").split('|') &&
+                    (!it.hasAttribute("variant") || it.getAttribute("variant") == variant) } ?: return null
+                val mapping = rule.childElements("merge_key_mapping").single()
+                assertEquals("ALT,CTRL", mapping.getAttribute("exclude_state"))
+                val merge = mapping.childElements("merge").single()
+                assertEquals("@id/$view", merge.getAttribute("view_id"))
+                return merge.getAttribute("key_id")
+            }
+            for (lang in listOf("bn-BD", "bn-IN", "bn-Latn", "bn-XU")) assertEquals("@id/takaHint", hint(lang))
+            for (lang in listOf("en-IN", "hi", "as-IN")) assertEquals("@id/rupeeHint", hint(lang))
+            assertEquals(null, hint("bn-BD", "bengali_bangladesh"))
+        }
+    }
+
+    @Test
     fun `fixBengaliPrimaryCurrencyMappings switches Bengali layouts to Taka inside chain and preserves en-IN`() {
         val doc = parseTestXml(
             """

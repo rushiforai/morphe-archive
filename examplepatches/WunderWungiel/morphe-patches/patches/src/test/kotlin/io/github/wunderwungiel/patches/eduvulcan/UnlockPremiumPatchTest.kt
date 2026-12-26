@@ -15,9 +15,9 @@ class UnlockPremiumPatchTest {
         val compatibility = unlockPremiumPatch.compatibility!!.single()
         assertEquals("pl.edu.vulcan.hebe.ce", compatibility.packageName)
         val target = compatibility.targets.single()
-        assertEquals("26.09.01 (G)", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1037), target.versionCodes)
-        assertEquals(32, target.minSdk)
+        assertEquals("26.09.02 (G)", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1042), target.versionCodes)
+        assertEquals(29, target.minSdk)
         assertFalse(target.isExperimental)
     }
 
@@ -35,23 +35,23 @@ class UnlockPremiumPatchTest {
         assertEquals(original.size, patched.size)
         assertEquals(EduVulcanBuild.premiumSha256, NativePatcher.sha256(patched))
         // EvPremiumCapabilityCheck true, override and billing locks false.
-        assertContentEquals(hex("c0820091c0035fd6"), patched.copyOfRange(0xfb1f04, 0xfb1f0c))
-        assertContentEquals(hex("c0c20091c0035fd6"), patched.copyOfRange(0xfb1f8c, 0xfb1f94))
-        assertContentEquals(hex("c0c20091c0035fd6"), patched.copyOfRange(0xfb1d5c, 0xfb1d64))
+        assertContentEquals(hex("c0820091c0035fd6"), patched.copyOfRange(0xfa8c04, 0xfa8c0c))
+        assertContentEquals(hex("c0c20091c0035fd6"), patched.copyOfRange(0xfa8c88, 0xfa8c90))
+        assertContentEquals(hex("c0c20091c0035fd6"), patched.copyOfRange(0xfa8a60, 0xfa8a68))
         // Set.remove -> Set.add.
-        assertContentEquals(hex("44ff0694"), patched.copyOfRange(0xf3caf8, 0xf3cafc))
+        assertContentEquals(hex("67d30094"), patched.copyOfRange(0x10c8e8c, 0x10c8e90))
         // BillingVisibilityCapabilityCheck branches to its existing false epilogue.
-        assertContentEquals(hex("5e000014"), patched.copyOfRange(0xfd6f20, 0xfd6f24))
+        assertContentEquals(hex("5e000014"), patched.copyOfRange(0xfcd214, 0xfcd218))
         val allowed = listOf(
-            0xfb1f04 until 0xfb1f0c,
-            0xfb1f8c until 0xfb1f94,
-            0xfb1d5c until 0xfb1d64,
-            0xf3caf8 until 0xf3cafc,
-            0xfd6f20 until 0xfd6f24,
+            0xfa8c04 until 0xfa8c0c,
+            0xfa8c88 until 0xfa8c90,
+            0xfa8a60 until 0xfa8a68,
+            0x10c8e8c until 0x10c8e90,
+            0xfcd214 until 0xfcd218,
         )
         assertTrue(original.indices.filter { original[it] != patched[it] }.all { at -> allowed.any { at in it } })
         // The widget pupil list's PaymentRequiredWidget still calls BillingLockVisibilityCheck (now false).
-        assertContentEquals(original.copyOfRange(0xe90048, 0xe9004c), patched.copyOfRange(0xe90048, 0xe9004c))
+        assertContentEquals(original.copyOfRange(0xe91e00, 0xe91e04), patched.copyOfRange(0xe91e00, 0xe91e04))
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
     }
 }

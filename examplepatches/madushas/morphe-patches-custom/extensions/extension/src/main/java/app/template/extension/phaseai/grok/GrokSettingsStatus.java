@@ -9,6 +9,7 @@ public final class GrokSettingsStatus {
     private static boolean trackers;
     private static boolean sessionReplay;
     private static boolean paywall;
+    private static boolean premiumReminders;
 
     private GrokSettingsStatus() {
     }
@@ -41,6 +42,10 @@ public final class GrokSettingsStatus {
         return paywall;
     }
 
+    public static boolean premiumReminders() {
+        return premiumReminders;
+    }
+
     /** JVM-only patch-presence control; patched APKs rewrite the public methods instead. */
     static void setInstalledForTests(String name, boolean installed) {
         if ("settings".equals(name)) settings = installed;
@@ -50,6 +55,7 @@ public final class GrokSettingsStatus {
         else if ("trackers".equals(name)) trackers = installed;
         else if ("sessionReplay".equals(name)) sessionReplay = installed;
         else if ("paywall".equals(name)) paywall = installed;
+        else if ("premiumReminders".equals(name)) premiumReminders = installed;
         else throw new IllegalArgumentException("Unknown status: " + name);
     }
 }

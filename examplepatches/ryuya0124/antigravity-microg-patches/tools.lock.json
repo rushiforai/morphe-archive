@@ -1,0 +1,26 @@
+{
+  "morphe": {
+    "version": "2.8.0",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar",
+    "sha256": "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0",
+    "file": "morphe-desktop.jar"
+  },
+  "morpheApi": {
+    "version": "2.3.0",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.3.0/morphe-desktop-2.3.0-all.jar",
+    "sha256": "e0e49525e1fbe1108d6cfd7398d39e0cd489c58a753e63653c1e8f11a0099757",
+    "file": "morphe-desktop-api.jar"
+  },
+  "kotlin": {
+    "version": "2.5.0",
+    "url": "https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip",
+    "sha256": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+    "file": "kotlin-compiler.zip"
+  },
+  "r8": {
+    "version": "9.5.34",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.34/r8-9.5.34.jar",
+    "sha256": "4707833a0187bc2715a0f7da0193954a27e411bfdf2f4ebdd320d35fdb630a35",
+    "file": "r8.jar"
+  }
+}

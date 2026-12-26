@@ -33,11 +33,11 @@ The latest release is [v0.29.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
-3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
+3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft. For a phone older than Android 11, see [Older phones and 32-bit phones](#older-phones-and-32-bit-phones).
 4. In Morphe Manager, tap **Select other apps**, then **Open APK file**, and pick that file. Android may ask for file access the first time.
 5. Patch with the default selection and install. If Meta's own Facebook is on the phone, Android makes you uninstall it first, as [Package conflict](docs/help.md#package-conflict) explains.
 
-The default selection is every patch but five, so you don't need Expert mode. To add `AMOLED black theme`, `Material You theme`, `Disable Play Store updates`, `GmsCore support` (only for phones with microG-RE) or `Clone install under another package name` (a second Facebook), turn on **Settings → Advanced → Expert mode** in Manager before you open the file, then pick them on the **Hushfacebook** tab. If you saved an Expert mode selection before, Manager keeps using it, so tap **Enable recommended patches** once to pick up the patches that joined the default selection since. That unticks the five above, so pick the ones you want again before you patch. Without `AMOLED black theme` dark mode stays Facebook's dark gray, and Hushfacebook's Appearance page says the theme isn't in your build. If you also use another Facebook patch source, check that the two don't patch the same thing ([Patching stops on one patch](docs/help.md#patching-stops-on-one-patch)).
+The default selection is every patch but five, so you don't need Expert mode. To add `AMOLED black theme`, `Material You theme`, `Disable Play Store updates`, `GmsCore support` (only for phones with MicroG: it now talks to Morphe MicroG 8 unless you pick microG-RE 7 under its MicroG option, so if your phone has MicroG 7 and you patch again with the default, install Morphe MicroG first or pick MicroG 7 there, or push notifications stop) or `Clone install under another package name` (a second Facebook), turn on **Settings → Advanced → Expert mode** in Manager before you open the file, then pick them on the **Hushfacebook** tab. If you saved an Expert mode selection before, Manager keeps using it, so tap **Enable recommended patches** once to pick up the patches that joined the default selection since. That unticks the five above, so pick the ones you want again before you patch. Without `AMOLED black theme` dark mode stays Facebook's dark gray, and Hushfacebook's Appearance page says the theme isn't in your build. If you also use another Facebook patch source, check that the two don't patch the same thing ([Patching stops on one patch](docs/help.md#patching-stops-on-one-patch)).
 
 There are Hush patch sources for other apps too: [HushGram](https://github.com/SysAdminDoc/HushGram) for Instagram, [HushMessenger](https://github.com/SysAdminDoc/HushMessenger) for Messenger, [HushPine](https://github.com/SysAdminDoc/HushPine) for PineDrama, [HushPinterest](https://github.com/SysAdminDoc/HushPinterest) for Pinterest, [HushTelegram](https://github.com/SysAdminDoc/HushTelegram) for Telegram, [HushThreads](https://github.com/SysAdminDoc/HushThreads) for Threads, [Hushfeed](https://github.com/SysAdminDoc/HushFeed) for TikTok and [HushTumblr](https://github.com/SysAdminDoc/HushTumblr) for Tumblr. Each one is a separate source in Manager, so add only the ones for apps you patch.
 
@@ -46,6 +46,35 @@ There are Hush patch sources for other apps too: [HushGram](https://github.com/S
 Morphe Manager signs the patched Facebook with a key it makes on your phone, and every update has to carry that same key. Back it up right after your first patch, under **Settings → Backup → Signing key** in Manager, then tap **Export**. The button only shows up once you've patched something. Manager 2.4.0 and newer save it as `Morphe.p12` (older versions saved `Morphe.keystore`). Keep that file somewhere private, because anyone who has it can sign an APK your phone will take as an update. The file opens with the key's own password. A key Manager made itself uses Manager's usual password, which it tries on its own when you import. If you once imported a key with a password of your own, keep that password with the file.
 
 On a new phone, import the key in the same place before you patch anything. Reinstalling Manager or clearing its storage makes a new key, and Morphe's settings backup doesn't include it. With a different key, the only way forward is to uninstall the patched Facebook, which deletes its data. A Root Mount install sits over Meta's own Facebook and doesn't have this problem. Morphe's own guide is [Backup and keystore](https://github.com/MorpheApp/morphe-manager/blob/main/docs/backup-and-keystore.md).
+
+### Coming from another Facebook patch bundle
+
+If Morphe Manager on this phone patched your Facebook with another bundle, patch Facebook 591 with Hushfacebook in that same Manager and install it over the old one. Manager signs with the same key whichever bundle it patches with, so Android updates Facebook in place and keeps your sign-in and data. Untick the other bundle's Facebook patches on its tab in Manager, or remove that source, because two bundles patching the same place stop the patching ([Patching stops on one patch](docs/help.md#patching-stops-on-one-patch)). If your Facebook came prebuilt, or from Manager on another phone or an earlier install, it carries a different key, and you have to uninstall it first, which signs you out and deletes what Facebook keeps on the phone ([Package conflict](docs/help.md#package-conflict)). Facebook Lite works the same way.
+
+The other bundle's switches don't carry over, since Hushfacebook keeps settings of its own. [andrewliang25/morphe-patches](https://github.com/andrewliang25/morphe-patches) took its Facebook patches out after v4.5.0. Here's where each of that release's Facebook patches is in Hushfacebook:
+
+| v4.5.0 patch | In Hushfacebook |
+|---|---|
+| Block ad telemetry | `Block ad telemetry`, with no switch |
+| Block background ad prefetch | `Block background ad prefetch`, with no switch |
+| Disable Audience Network | `Disable Audience Network`, with no switch |
+| Block feed auto refresh | `Block background-return feed refresh`, under News feed, off at first |
+| Hide page suggestions and promo cards | **Hide page suggestions and Facebook's own promos**, under News feed, on |
+| Hide post prompts | `Hide post prompts`, under News feed, on |
+| Hide sponsored posts | `Hide sponsored posts`, under News feed, on |
+| Restore screens on re-signed builds | `Restore screens on re-signed builds`, with no switch |
+| AMOLED black theme | `AMOLED black theme`, picked in Expert mode, with its switch under Appearance |
+| Andrew's Patch Setting | Hushfacebook settings, [three ways in](#settings) |
+| Hide affiliate product links | `Hide affiliate product links`, under News feed, on |
+| Open links in external browser | `Open links in external browser`, under Links and sharing, on |
+| Download any reel | `Download any reel`, under Reels and Watch, on |
+| Hide interest prompts (Reels) | `Hide reel interest prompts`, under Reels and Watch, on |
+| Hide sponsored reels | `Hide sponsored reels`, under Reels and Watch, on |
+| Picture-in-picture | `Picture-in-picture`, under Video and audio, off at first |
+| Disable auto advance (Stories) | `Stop Story auto-advance`, under Stories, off at first |
+| Download any story | `Download any story`, under Stories, on |
+| Hide sponsored stories | `Hide sponsored stories`, under Stories, on |
+| View stories anonymously | `View stories anonymously`, under Stories, off at first |
 
 ## Settings
 
@@ -63,7 +92,7 @@ Changing one of those brings up the green **Tap to apply changes** button. A tap
 
 Morphe Manager can back up your patch choices but not these switches. **Export settings** saves them to a JSON file, word lists included, and **Import settings** reads one back on this phone or a new one. Both sit at the end of the main settings page. It shows what the file would change before anything does. **Reset settings** puts them all back to how a new install has them, and **Undo the reset** brings yours back. **Check for new Hushfacebook releases** under Updates is off until you turn it on. Then it asks GitHub once a day and tells you when there's a newer release, and you update through Morphe Manager as usual.
 
-The settings follow the language Facebook shows, or the one you pick under `Settings language` in Appearance. German, Spanish, French, Indonesian, Italian, Korean, Brazilian Portuguese, Turkish, Vietnamese, Russian, Bulgarian, Thai, Arabic, Simplified Chinese and Traditional Chinese (Taiwan) are translated. Other languages get English. [Translating](CONTRIBUTING.md#translating) explains how to fix a string or add a language.
+The settings follow the language Facebook shows, or the one you pick under `Settings language` in Appearance. German, Spanish, French, Indonesian, Italian, Korean, Brazilian Portuguese, Turkish, Vietnamese, Russian, Bulgarian, Thai, Arabic, Polish, Simplified Chinese and Traditional Chinese (Taiwan) are translated. Other languages get English. [Translating](CONTRIBUTING.md#translating) explains how to fix a string or add a language.
 
 Under **News feed**, turn on **Local profile badge** for a blue check beside your name the next time you open your profile. It starts off and works with **Local profile counts** off too. Only you see the check on this phone. It doesn't verify your account.
 
@@ -77,7 +106,7 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 
 **Not interested button on reels** saves you the long press. Tap it and Facebook marks the reel the way its own Not interested does, with the same Undo. It starts off.
 
-For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. Leave **Pinch to zoom reels** and **Fill the screen with reels** off too, since both take priority.
+For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. With **Pinch to zoom reels** on, spreading zooms the reel instead, so pinch two fingers together to hide the buttons and caption, and again to bring them back. Leave **Fill the screen with reels** off, since it takes priority.
 
 **Hide WhatsApp on reels**, also under **Reels and Watch**, removes the direct WhatsApp button beside a reel or video. It starts off. WhatsApp stays available in the Share menu.
 
@@ -189,12 +218,26 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
 
-For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `544.0.0.11.106`. Pick build `518002410` for a 64-bit phone or `518002426` for a 32-bit phone. Its other 64-bit builds, `518002418` and `518002427`, take the Lite patches too, though Manager calls them [another build](docs/help.md#unsupported-version). Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
 
-Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
+Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick any of these.
 
+* **Open links in external browser in Lite** opens links to other websites in your own browser. Facebook's own pages stay in Lite.
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+
+Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 6.0 and 7.0 have no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
+
+### Older phones and 32-bit phones
+
+Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook itself still works: take build `708120118` and run it through Hush Unpacker, as above. On Android 8 and older, and on a 32-bit phone below Android 11, there's no Facebook build Hushfacebook can patch, so use Facebook Lite 544.0.0.11.106:
+
+| Phone | Lite build |
+|---|---|
+| 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
+| 32-bit, or Android 6.0 and 7 | `518002426` |
+
+Lite 544 doesn't run on Android 5 or older. Lite gets the four Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 
 ## Verify a download
 
@@ -206,11 +249,9 @@ Hush Unpacker's APK has its own line there too. It's signed with a key whose cer
 
 ## Building from source
 
-You need JDK 17 or newer, the Android SDK and a GitHub token with `read:packages`, because the Morphe patcher comes from GitHub Packages. On Windows, run the tests on JDK 25 or newer, such as the JBR that comes with Android Studio.
+You need JDK 17 or newer and the Android SDK. No GitHub token is needed: the Morphe patcher comes from Maven Central (`io.github.morpheapp:morphe-patcher`), the same jar MorpheApp publishes on GitHub Packages. On Windows, run the tests on the JetBrains Runtime, such as the JBR that comes with Android Studio: other JDKs can't rename or delete a file that is still open, and about 40 tests fail on them.
 
 ```bash
-export GITHUB_ACTOR=<your GitHub user>
-export GITHUB_TOKEN=<a token with read:packages>
 ./gradlew :patches:generatePatchesList
 ./gradlew :patches:buildAndroid
 ```

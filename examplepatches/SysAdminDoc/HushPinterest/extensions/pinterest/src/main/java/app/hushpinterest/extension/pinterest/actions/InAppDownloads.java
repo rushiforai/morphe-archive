@@ -264,7 +264,10 @@ public final class InAppDownloads {
                 }, PLAYLIST_BYTES, HlsPlaylist::type, connection, clock, left(deadline));
         if (got.status != 200 || got.written == 0) return null;
         String text = new String(body.toByteArray(), StandardCharsets.UTF_8);
-        return HlsPlaylist.playlist(text) ? text : null;
+        if (!HlsPlaylist.playlist(text)) return null;
+        // No Pinterest pin is known to do this. The diagnostic report says when one does.
+        if (HlsPlaylist.restarts(text)) HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "stream playlist with a clock restart");
+        return text;
     }
 
     /** Fetches each of [parts] whole onto the end of [into], at most [most] bytes in all. Returns the bytes written. */

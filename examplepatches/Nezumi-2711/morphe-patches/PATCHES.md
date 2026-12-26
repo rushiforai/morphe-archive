@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.1.0-dev.5** (`dev`) · **63 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.1.0** (`main`) · **64 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -63,13 +63,14 @@
 | **Open links in external browser** | Applies Zalo's "Open in web browser" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected. |
 | **Passcode relock grace** | Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off. |
 | **Remove photo metadata** | Removes location, device, time and motion photo video from photos before Zalo sends them. The image itself is not changed. Photos sent as files are left alone. |
-| **Replace Google services via microG** | Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms). |
+| **Replace Google services via microG** | Uses microG for Google Drive photo backup. Requires microG 7 or newer. |
 | **Rich text formatting** | Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web. |
 | **Save media** | Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos. |
 | **Send long text as file** | Sends a long text typed in a 1-1 or group chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters. |
 | **Send photos in original quality** | Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker. |
 | **Send videos in high quality** | Adds a setting to send chat videos at up to 1080p, 8 Mbps and 60 fps. Longer videos get a lower bitrate to stay within Zalo's size limit. Off by default. |
 | **Share sheet pinned chats** | Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info. |
+| **Translate messages with Google** | Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, and a switch in each chat's options to translate its new messages automatically. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default. |
 | **Unlimited quick messages** | Removes the client-side limit on the number of quick messages. |
 | **View online status privately** | Hides your activity status and shows the other person's confirmed online status in the chat header when available. |
 | **View stories anonymously** | Stops telling Zalo which Stories you have seen, so you do not appear in the viewer list. They still show as seen on this phone. Reacting or replying to a Story still reveals you. |

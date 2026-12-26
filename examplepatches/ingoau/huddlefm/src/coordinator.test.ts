@@ -410,7 +410,7 @@ test("the player says it auto joined until a song is added", async () => {
   result.coordinator.autoJoined = true;
   await result.coordinator.start();
   expect(JSON.stringify(result.posted[0])).toContain(
-    "I joined by myself, as auto join is on for this channel.",
+    "Auto join is on for this channel.",
   );
   Reflect.set(result.coordinator, "queue", [
     {
@@ -995,7 +995,7 @@ test("agentShuffle shuffles under the manage-queue permission", async () => {
   Reflect.set(result.coordinator, "queue", [queued("a")]);
   expect(await result.coordinator.agentShuffle("host")).toEqual({
     ok: false,
-    error: "There are not enough queued songs to shuffle.",
+    error: "Queue at least two songs to shuffle.",
   });
   await result.coordinator.endFromSlack();
 });
@@ -1407,7 +1407,7 @@ test("rejects stale player actions", async () => {
     metadata: "",
     state: {},
   });
-  expect(test.ephemeral).toEqual(["That player is stale; use the newest one."]);
+  expect(test.ephemeral).toEqual(["Use the latest player."]);
   expect(test.media).toEqual([]);
   await test.coordinator.endFromSlack();
 });
@@ -1699,7 +1699,7 @@ test("truncates bulk links to remaining queue capacity before resolution", async
   expect(resolved).toEqual(links.slice(0, 49));
   expect(Reflect.get(result.coordinator, "queue")).toHaveLength(49);
   expect(result.ephemeral.at(-1)).toBe(
-    "Added 49 of 50 songs; the rest did not fit.",
+    "Added 49 of 50 songs. The rest didn’t fit.",
   );
   await result.coordinator.endFromSlack();
 });
@@ -1814,7 +1814,7 @@ test("truncates album adds to remaining queue capacity", async () => {
     "Song 0",
   ]);
   expect(test.ephemeral.at(-1)).toBe(
-    "Added 1 of 5 songs; the rest did not fit.",
+    "Added 1 of 5 songs. The rest didn’t fit.",
   );
   await test.coordinator.endFromSlack();
 });
@@ -1997,7 +1997,7 @@ test("first current participant claims a vacant host role", async () => {
     metadata: "",
     state: {},
   });
-  expect(test.ephemeral).toContain("That takeover request is stale.");
+  expect(test.ephemeral).toContain("That takeover request is no longer valid.");
   await test.coordinator.action({
     type: "block_actions",
     userId: "guest",
@@ -2086,7 +2086,7 @@ test("communism mode lets everyone do everything but take over as host", async (
 });
 
 const openControlsText =
-  "Heads up: everyone in the huddle can now skip, pause and change the volume by default, not just the host. You can change this under Settings › Host › Permissions.";
+  "Everyone can now skip, pause and adjust the volume by default. Change this in Settings › Host › Permissions.";
 
 test("tells a host once that everyone can skip, pause and change the volume", async () => {
   const store = new Store(":memory:");
@@ -2777,7 +2777,7 @@ test("the configured manager can save and clear the channel's defaults", async (
   // Clear appears only once there is something saved.
   const channel = await settingsTab(result, "manager", "channel");
   expect(channelButtons(channel)).toEqual(["save_channel_defaults"]);
-  expect(JSON.stringify(channel)).toContain("None saved.");
+  expect(JSON.stringify(channel)).toContain("No channel defaults.");
 
   // An edit on the Session tab, kept while the Channel tab is shown, counts.
   await pressInSettings(
@@ -2792,7 +2792,7 @@ test("the configured manager can save and clear the channel's defaults", async (
     },
   );
   expect(result.ephemeral).toContain(
-    "Saved. New sessions in this channel will start with these settings.",
+    "Saved as the defaults for new sessions in this channel.",
   );
   // What the form showed was saved; the session waits for Settings to save.
   expect(store.channelDefaults("channel")).toEqual({
@@ -2826,7 +2826,7 @@ test("the configured manager can save and clear the channel's defaults", async (
   );
   expect(store.channelDefaults("channel")).toBeUndefined();
   expect(result.ephemeral).toContain(
-    "Cleared. New sessions in this channel will start with the usual settings.",
+    "Restored the default settings for new sessions in this channel.",
   );
   expect(channelButtons(result.updatedModals.at(-1)![2])).toEqual([
     "save_channel_defaults",
@@ -2851,7 +2851,7 @@ test("saving the channel's defaults from stale Settings is refused", async () =>
     {},
     "guest",
   );
-  expect(result.ephemeral).toContain("Settings are stale; reopen them.");
+  expect(result.ephemeral).toContain("Settings out of date. Reopen them.");
   expect(store.channelDefaults("channel")).toBeUndefined();
   await result.coordinator.endFromSlack();
 });
@@ -3006,6 +3006,36 @@ test("turning HuddleFM off in the channel ends the session for good", async () =
   ];
   expect(text).toBe("Session ended: HuddleFM was turned off in this channel");
   expect(JSON.stringify(blocks)).not.toContain("restore_session");
+});
+
+test("a session ended from its channel's settings can still be restored", async () => {
+  const result = channelManagerSetup(
+    ["guest"],
+    new Set(),
+    "end",
+    workspaceAdmins("end", []),
+    new Store(":memory:"),
+  );
+  await result.coordinator.start();
+  expect(result.coordinator.activeView()).toMatchObject({
+    sessionId: result.coordinator.id,
+    hostId: "host",
+    communism: false,
+  });
+  // Whoever asks was checked before, so they needn't be in the huddle.
+  const end = () =>
+    result.coordinator.endFromChannel("outsider", "ended by a channel manager");
+  expect(await end()).toBe(true);
+  expect(result.coordinator.isActive()).toBe(false);
+  const [, , text, blocks] = result.posted.at(-1) as [
+    string,
+    string,
+    string,
+    unknown[],
+  ];
+  expect(text).toBe("Session ended: ended by a channel manager");
+  expect(JSON.stringify(blocks)).toContain("restore_session");
+  expect(await end()).toBe(false);
 });
 
 test("workspace admins granted ending may turn HuddleFM off in the channel", async () => {
@@ -3170,7 +3200,7 @@ test("others delete only the channel saves they made", async () => {
     hosts,
   );
   expect(result.ephemeral.at(-1)).toBe(
-    "Only whoever saved it or a channel manager can delete that saved session.",
+    "Only the person who saved this session or a channel manager can delete it.",
   );
   await pressInSettings(
     result,
@@ -3597,14 +3627,12 @@ test("posts a collapsed recap after songs played", async () => {
   );
   expect(JSON.stringify(blocks[1])).toContain("*Listening time:* 42s");
   expect(JSON.stringify(blocks[1])).toContain("*Songs played:* 1");
-  expect(JSON.stringify(blocks[1])).toContain("*Autoplay percentage:* 0%");
+  expect(JSON.stringify(blocks[1])).toContain("*Autoplay:* 0%");
   expect(JSON.stringify(blocks[1])).toContain("*Unique artists:* 1");
   expect(JSON.stringify(blocks[1])).toContain(
-    "*Most frequent requester:* <@host> (1 song)",
+    "*Top requester:* <@host> (1 song)",
   );
-  expect(JSON.stringify(blocks[1])).toContain(
-    "*Most repeated artist:* Artist (1 song)",
-  );
+  expect(JSON.stringify(blocks[1])).toContain("*Top artist:* Artist (1 song)");
   expect(JSON.stringify(blocks[1])).toContain("*Longest song:* Track · 3m 0s");
   expect(JSON.stringify(blocks[1])).toContain("*Average song length:* 3m 0s");
   expect(JSON.stringify(blocks[1])).toContain("*Session host:* <@host>");
@@ -3625,7 +3653,7 @@ test("announces and leaves two minutes after becoming the only huddle participan
   expect(result.posted[1]).toEqual([
     "channel",
     "1.0",
-    "I’m alone in the huddle, so I’ll leave in 2 minutes.",
+    "I’m alone here. I’ll leave in 2 minutes.",
   ]);
   await until(() =>
     result.media.some((value) => (value as { type?: string }).type === "leave"),
@@ -3647,7 +3675,7 @@ test("reconciling participants removes a user whose leave event was missed", asy
   expect(result.posted[1]).toEqual([
     "channel",
     "1.0",
-    "I’m alone in the huddle, so I’ll leave in 2 minutes.",
+    "I’m alone here. I’ll leave in 2 minutes.",
   ]);
   await until(() =>
     result.media.some((value) => (value as { type?: string }).type === "leave"),
@@ -3736,8 +3764,7 @@ test("a participant joining from a second device is not greeted again", async ()
   await Bun.sleep(10);
   const prompts = test.ephemeralCalls.filter(
     ([, userId, text]) =>
-      userId === "newbie" &&
-      text === "Do you want to scrobble your listening in this huddle?",
+      userId === "newbie" && text === "Scrobble songs from this huddle?",
   );
   expect(prompts).toHaveLength(1);
   await test.coordinator.endFromSlack();
@@ -3840,7 +3867,7 @@ test("warns two minutes before leaving after ten minutes with nothing playing", 
   expect(result.posted[1]).toEqual([
     "channel",
     "1.0",
-    "Nothing is playing, so I’ll leave in 2 minutes.",
+    "Nothing’s playing. I’ll leave in 2 minutes.",
   ]);
   expect(result.recordedMessages).toHaveLength(result.posted.length);
   expect(result.media).not.toContainEqual({ type: "leave" });
@@ -3890,7 +3917,7 @@ test("warns before leaving after ten paused minutes and cancels the timer when r
   expect(result.posted[1]).toEqual([
     "channel",
     "1.0",
-    "Playback is paused, so I’ll leave in 2 minutes.",
+    "Playback paused. I’ll leave in 2 minutes.",
   ]);
   await until(() =>
     result.media.some((value) => (value as { type?: string }).type === "leave"),
@@ -4549,7 +4576,7 @@ test("ask mode prompts configured users and the shared session toggle overrides 
   expect(test.ephemeralCalls).toContainEqual([
     "channel",
     "host",
-    "Do you want to scrobble your listening in this huddle?",
+    "Scrobble songs from this huddle?",
     "1.0",
     expect.arrayContaining([
       expect.objectContaining({ block_id: "session_scrobbling_prompt" }),
@@ -5364,9 +5391,7 @@ test("player shows autoplay search while the next song is being chosen", async (
   await result.coordinator.action(enable);
   await Bun.sleep(150);
   expect(JSON.stringify(result.updates)).toContain("Finding next song");
-  expect(JSON.stringify(result.updates)).toContain(
-    "Autoplay is picking a recommendation",
-  );
+  expect(JSON.stringify(result.updates)).toContain("Autoplay is choosing…");
   release();
   await until(() =>
     JSON.stringify(result.updates).includes("Autoplay recommendation"),
@@ -5720,7 +5745,7 @@ test("agent controls enforce the same permissions as the Slack UI", async () => 
   );
   expect(scrobblingDenied).toEqual({
     ok: false,
-    error: "Scrobbling is not available on this bot.",
+    error: "Scrobbling is unavailable.",
   });
 
   await result.coordinator.endFromSlack();
@@ -5830,9 +5855,7 @@ test("asks listeners about each track in ask-for-every-track mode", async () => 
     ...confirm,
     value: `${test.coordinator.id}:gone`,
   });
-  expect(test.ephemeral).toContain(
-    "That track finished a while ago, so it can't be scrobbled now.",
-  );
+  expect(test.ephemeral).toContain("It’s too late to scrobble that track.");
 
   // "Scrobble everything" only ever turns scrobbling on, however often an
   // old prompt is pressed.
@@ -9073,7 +9096,7 @@ test("Play something tells the user when nothing at all can be played", async ()
   );
   await until(() => test.ephemeral.length > 0);
   expect(test.ephemeral).toEqual([
-    "Could not find anything to play; add a song to get started.",
+    "Autoplay couldn’t find a song. Add one to get started.",
   ]);
   expect(Reflect.get(test.coordinator, "current")).toBeUndefined();
   await until(() => playSomethingButton(test.updates.at(-1)));
@@ -9355,7 +9378,7 @@ test("liking a song records it, answers only the listener, and leaves the card a
   // Only the person who pressed it hears back, and the undo comes with it.
   const posted = test.ephemeralCalls.at(-1)!;
   expect(posted[1]).toBe("host");
-  expect(posted[2]).toBe("This will be recommended to you more");
+  expect(posted[2]).toBe("I’ll recommend this song more often.");
   expect(JSON.stringify(posted[4])).toContain('"action_id":"unlike_track"');
   await test.coordinator.endFromSlack();
 });
@@ -9483,7 +9506,7 @@ test("a save that cannot be sent tells the listener", async () => {
   );
   await Bun.sleep(0);
   expect(test.ephemeral.at(-1)).toBe(
-    "Couldn't send you that song. Try again in a moment.",
+    "Couldn’t send the song. Try again shortly.",
   );
   expect(test.audit).toHaveLength(audited);
   await test.coordinator.endFromSlack();
@@ -9772,7 +9795,7 @@ test("a session saved to an account is offered only to its owner", async () => {
   await second.coordinator.action(
     interaction(second.coordinator, "open_load_session"),
   );
-  expect(second.ephemeral.at(-1)).toBe("There are no saved sessions to load.");
+  expect(second.ephemeral.at(-1)).toBe("No saved sessions.");
   await second.coordinator.action({
     ...interaction(second.coordinator, "open_load_session"),
     userId: "guest",
@@ -9786,9 +9809,7 @@ test("a session saved to an account is offered only to its owner", async () => {
       save: { selection: { selected_option: { value: save!.id } } },
     }),
   );
-  expect(second.ephemeral.at(-1)).toBe(
-    "That saved session is no longer available.",
-  );
+  expect(second.ephemeral.at(-1)).toBe("That save is unavailable.");
   expect(Reflect.get(second.coordinator, "queue")).toEqual([]);
   await second.coordinator.endFromSlack();
   store.close();
@@ -9892,7 +9913,7 @@ test("only whoever saved a channel save, or can end the session, deletes it", as
     loadSave(result.coordinator, "guest", hosts, true),
   );
   expect(result.ephemeral.at(-1)).toContain(
-    "It was kept: only whoever saved it, a channel manager, or someone who can end the session can delete it.",
+    "Save kept. Only its creator, channel managers and anyone who can end the session can delete it.",
   );
   await result.coordinator.action(
     loadSave(result.coordinator, "guest", guests, true),
@@ -9944,7 +9965,7 @@ test("a save that does not all fit in the queue loads what fits and is kept", as
     loadSave(result.coordinator, "host", id, true),
   );
   expect(result.ephemeral.at(-1)).toBe(
-    "Loaded “Rock &amp; &lt;Roll&gt;”, but 1 song did not fit in the queue. It was kept, since not all of its songs fit.",
+    "Loaded “Rock &amp; &lt;Roll&gt;”, but 1 song did not fit in the queue. Kept the save because some songs didn’t fit.",
   );
   expect(store.sessionSaves([channelSave])).toHaveLength(1);
   await result.coordinator.endFromSlack();
@@ -10036,7 +10057,7 @@ test("an end dialog confirmed after the session ended saves nothing", async () =
   );
   expect(store.sessionSaves([channelSave])).toEqual([]);
   expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
-    "The session had already ended, so it was not saved.",
+    "The session had already ended. Nothing saved.",
   );
   store.close();
 });
@@ -10098,7 +10119,7 @@ test("ending still finishes when keeping HuddleFM out fails", async () => {
     expect.anything(),
   ]);
   expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
-    "HuddleFM couldn’t be kept out of this huddle.",
+    "Couldn’t block HuddleFM from this huddle.",
   );
   store.close();
 });
@@ -10135,7 +10156,7 @@ test("an end dialog confirmed after the session ended keeps nobody out", async (
   );
   expect(store.huddleBlock("call")).toBeUndefined();
   expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
-    "The session had already ended, so HuddleFM wasn’t kept out of this huddle.",
+    "The session had already ended. HuddleFM wasn’t blocked.",
   );
   store.close();
 });
@@ -10172,7 +10193,7 @@ test("a session that cannot be saved still ends", async () => {
   );
   expect(Reflect.get(result.coordinator, "state")).toBe("ended");
   expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
-    "The session has ended, but it could not be saved.",
+    "The session ended, but the save failed.",
   );
   store.close();
 });
@@ -10273,7 +10294,7 @@ test("Your data shows what is kept about a user and deletes only theirs", async 
   // Someone else's save cannot be deleted by naming it.
   await press("delete_own_save", theirs);
   expect(JSON.stringify(result.updatedModals.at(-2))).toContain(
-    "That saved session is no longer there.",
+    "That save is unavailable.",
   );
   expect(store.sessionSaves([{ type: "user", id: "guest" }])).toHaveLength(1);
   await press("delete_own_save", mine);
@@ -10369,7 +10390,7 @@ test("Settings opened with no host is stale once someone becomes host", async ()
     userId: "guest",
     metadata,
   });
-  expect(test.ephemeral.at(-1)).toBe("Settings are stale; reopen them.");
+  expect(test.ephemeral.at(-1)).toBe("Settings out of date. Reopen them.");
   await test.coordinator.endFromSlack();
 });
 
@@ -10398,7 +10419,7 @@ test("songs whose adder took their name off them name nobody", async () => {
     ),
   );
   expect(recap).not.toContain("<@>");
-  expect(recap).toContain("*Most frequent requester:* <@guest>");
+  expect(recap).toContain("*Top requester:* <@guest>");
   await result.coordinator.endFromSlack();
 });
 
@@ -11095,7 +11116,7 @@ test("client mods load a saved session as Load saved session does", async () => 
   });
   expect(resultFor(result.media, "l2")).toMatchObject({
     ok: false,
-    message: "That saved session is no longer available.",
+    message: "That save is unavailable.",
   });
   await result.coordinator.endFromSlack();
   store.close();
@@ -11253,7 +11274,7 @@ test("client mods hear that Jellyfin isn't there to search", async () => {
   });
   expect(resultFor(result.media, "j1")).toMatchObject({
     ok: false,
-    message: "This HuddleFM doesn't play from Jellyfin.",
+    message: "Jellyfin is disabled on this server.",
   });
   expect(resultFor(result.media, "j1")).not.toHaveProperty("linkNeeded");
   await result.send("host", {
@@ -11266,7 +11287,7 @@ test("client mods hear that Jellyfin isn't there to search", async () => {
   });
   expect(resultFor(result.media, "j2")).toMatchObject({
     ok: false,
-    message: "This HuddleFM doesn't play from Jellyfin.",
+    message: "Jellyfin is disabled on this server.",
   });
   await result.coordinator.endFromSlack();
 });
@@ -11507,10 +11528,10 @@ test("pressing Skip without skip permission votes, and more than half the huddle
   const result = await votingSetup(["a", "b", "c", "d"]);
 
   await pressNext(result, "a");
-  expect(result.ephemeral.at(-1)).toBe("Voted to skip. 1 of 3 votes so far.");
+  expect(result.ephemeral.at(-1)).toBe("Voted to skip. 1 of 3 votes.");
   await pressNext(result, "a");
   expect(result.ephemeral.at(-1)).toBe(
-    "You’ve already voted to skip this song. 1 of 3 votes so far.",
+    "You’ve already voted to skip. 1 of 3 votes.",
   );
   await pressNext(result, "b");
   expect(skipped(result)).toEqual([]);
@@ -11601,7 +11622,7 @@ test("a track played again starts a new vote", async () => {
     ),
   ).toEqual([]);
   await pressNext(result, "a");
-  expect(result.ephemeral.at(-1)).toBe("Voted to skip. 1 of 3 votes so far.");
+  expect(result.ephemeral.at(-1)).toBe("Voted to skip. 1 of 3 votes.");
   await result.coordinator.endFromSlack();
 });
 
@@ -11699,7 +11720,7 @@ test("rejoins the huddle when the media drops out of it", async () => {
   expect(result.posted).toContainEqual([
     "channel",
     "1.0",
-    "Lost the huddle connection, rejoining…",
+    "Lost connection. Rejoining…",
     undefined,
   ]);
   // Saved for the new coordinator the rejoin restores it into.
@@ -11892,7 +11913,7 @@ test("makes way quietly for a session that took over the huddle meanwhile", asyn
   expect(result.updates.at(-1)).toEqual([
     "channel",
     playerTs,
-    "Session ended: a new HuddleFM session is playing in this huddle",
+    "Session ended. A new session is playing in this huddle.",
     [expect.objectContaining({ type: "section" })],
   ]);
   // It stays over.
@@ -11927,8 +11948,7 @@ test("a session waiting to rejoin refuses playback changes and still gives up pr
   await result.coordinator.resume();
   await result.coordinator.mediaEvent("ended", { code: 5 });
   await until(() => rejoin.attempts.length > 0);
-  const notice =
-    "HuddleFM lost the huddle connection and is rejoining. Playback should resume shortly.";
+  const notice = "Rejoining the huddle. Playback should resume shortly.";
   await result.coordinator.action({
     ...interaction(result.coordinator, "toggle_playback"),
     messageTs: "player",
@@ -12745,7 +12765,7 @@ test("taking your name off the songs you added takes it off the session's recap"
     ),
   );
   expect(recap).not.toContain("<@guest>");
-  expect(recap).toContain("*Most frequent requester:* <@host> (1 song)");
+  expect(recap).toContain("*Top requester:* <@host> (1 song)");
   expect(
     (Reflect.get(result.coordinator, "queue") as { requesterId: string }[])[0]
       ?.requesterId,

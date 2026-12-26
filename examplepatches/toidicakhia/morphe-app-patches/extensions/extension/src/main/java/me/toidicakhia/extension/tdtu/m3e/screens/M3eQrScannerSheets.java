@@ -53,15 +53,12 @@ final class M3eQrScannerSheets {
                 TdtuM3eStrings.get("confirm"),
                 TdtuM3eStrings.get("cancel"),
                 value -> {
-                    String trimmed = value != null ? value.trim() : "";
-                    if (!trimmed.isEmpty()) {
-                        handedOff.set(true);
-                        self.mainHandler.post(() -> {
-                            if (!self.destroyed && self.open && !self.uiHelpers.isActivityDead()) {
-                                handleDecodedRawValue(trimmed);
-                            }
-                        });
-                    }
+                    handedOff.set(true);
+                    self.mainHandler.post(() -> {
+                        if (!self.destroyed && self.open && !self.uiHelpers.isActivityDead()) {
+                            handleDecodedRawValue(value);
+                        }
+                    });
                 }
         );
         if (dialog == null) {

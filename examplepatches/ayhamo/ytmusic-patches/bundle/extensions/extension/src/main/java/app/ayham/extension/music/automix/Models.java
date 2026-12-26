@@ -4,14 +4,11 @@ import android.content.Context;
 import android.util.Log;
 
 import app.ayham.extension.music.natives.MelSpectrogram;
-import app.ayham.extension.music.natives.VocalSpectrogram;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.Collections;
 
@@ -20,18 +17,16 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
 
 /**
- * The two models upstream's analysis runs (the extension's too): Beat This! (beats and downbeats)
- * and open-unmix's vocal mask. They ship in the APK's assets (automix/) and are copied to the
+ * The analysis' two models (the extension's too): Beat This! (beats and downbeats) and FireRedVAD
+ * (where a voice speaks or sings, SingingModel). They ship in the APK's assets (automix/) and are copied to the
  * app's files on first use, where ONNX Runtime opens them.
  */
 public final class Models {
     private static final String TAG = Automix.TAG;
     static final String BEAT = "beat_this_final0_q8.onnx";
-    static final String VOCALS = "vocals_umxhq_int8.onnx";
+    static final String VOCALS = "fireredvad_aed.onnx";
 
     private static OrtSession beat, vocals;
-    /** The vocal model's input, kept between windows: a fresh ~16 MB native buffer each time piles up before GC frees it. */
-    private static ByteBuffer vocalInput;
     private static boolean nativeLoaded;
 
     private Models() {
@@ -43,8 +38,27 @@ public final class Models {
         return app.ayham.extension.music.natives.MelSpectrogram.nativeResample(x, from, to);
     }
 
+    /**
+     * ONNX Runtime's official builds report their use to Microsoft unless this is set before the
+     * library loads. When it can't be set, the engine isn't loaded.
+     */
+    private static void reportingOff() {
+        try {
+            android.system.Os.setenv("ORT_DISABLE_TELEMETRY", "1", true);
+        } catch (android.system.ErrnoException e) {
+            throw new IllegalStateException("ONNX Runtime's usage reporting could not be switched off", e);
+        }
+    }
+
+    /** ONNX Runtime, with its usage reporting off. */
+    static OrtEnvironment ort() {
+        reportingOff();
+        return OrtEnvironment.getEnvironment();
+    }
+
     static synchronized void loadNative() {
         if (nativeLoaded) return;
+        reportingOff();
         System.loadLibrary("automix_analysis");
         System.loadLibrary("automix_loopmix");
         nativeLoaded = true;
@@ -57,6 +71,10 @@ public final class Models {
         if (f.length() > 0) return f;
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
+        // a model an older version of the app used
+        File[] had = dir.listFiles();
+        if (had != null) for (File old : had) if (!old.getName().equals(BEAT) && !old.getName().equals(VOCALS)) //noinspection ResultOfMethodCallIgnored
+            old.delete();
         File tmp = new File(dir, name + ".part");
         try (InputStream in = ctx.getAssets().open("automix/" + name); OutputStream out = new FileOutputStream(tmp)) {
             byte[] buf = new byte[1 << 16];
@@ -71,7 +89,7 @@ public final class Models {
     private static OrtSession open(Context ctx, String name) throws Exception {
         // (the session keeps its own copy of the options: the native struct is freed here)
         try (OrtSession.SessionOptions o = new OrtSession.SessionOptions()) {
-            return OrtEnvironment.getEnvironment().createSession(file(ctx, name).getPath(), o);
+            return ort().createSession(file(ctx, name).getPath(), o);
         }
     }
 
@@ -82,7 +100,7 @@ public final class Models {
         float[] spec = MelSpectrogram.nativeCompute(MelSpectrogram.nativeResample(pcm, rate, melRate), melRate);
         int frames = spec.length / mels;
         if (frames <= 0) return null;
-        OrtEnvironment env = OrtEnvironment.getEnvironment();
+        OrtEnvironment env = ort();
         if (beat == null) beat = open(ctx, BEAT);
         float[] beatLogits = new float[frames], downLogits = new float[frames];
         final int chunk = 1500, border = 6, stride = chunk - 2 * border;
@@ -108,60 +126,21 @@ public final class Models {
         return BeatGrid.trackBeats(beatLogits, downLogits, offsetSec);
     }
 
-    /** The vocal mask (0-1 per STFT frame, 200 Hz-4 kHz) of a stereo window, or null. */
+    /** The vocal curve (0-1, sung from 0.25) of a stereo window VOCAL_WINDOW_SEC long, or null. */
     static synchronized Analysis.VocalWindow vocals(Context ctx, float[] left, float[] right, int rate, double startSec) {
         try {
-            double vr = VocalSpectrogram.nativeSampleRate();
-            int bins = VocalSpectrogram.nativeBins(), hop = VocalSpectrogram.nativeHop(), fft = VocalSpectrogram.nativeFftSize();
-            float[] l = rate == vr ? left : MelSpectrogram.nativeResample(left, rate, vr);
-            float[] r = rate == vr ? right : MelSpectrogram.nativeResample(right, rate, vr);
-            float[] spec = VocalSpectrogram.nativeCompute(l, r, vr);
-            int frames = spec.length / (2 * bins);
-            final int fixed = 960;
-            if (frames <= 0 || frames > fixed) return null;
-            OrtEnvironment env = OrtEnvironment.getEnvironment();
+            float[] mono = new float[Math.min(left.length, right.length)];
+            for (int i = 0; i < mono.length; i++) mono[i] = (left[i] + right[i]) / 2;
+            float[] features = SingingModel.features(rate == SingingModel.RATE ? mono : MelSpectrogram.nativeResample(mono, rate, SingingModel.RATE));
+            if (features.length == 0) return null;
             if (vocals == null) vocals = open(ctx, VOCALS);
-            int bytes = 2 * bins * fixed * 4;
-            if (vocalInput == null || vocalInput.capacity() != bytes) vocalInput = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
-            // (every float is written below, the padding too: nothing of the last window stays)
-            ByteBuffer backing = vocalInput;
-            FloatBuffer into = backing.asFloatBuffer();
-            float[] pad = new float[fixed - frames];
-            for (int c = 0; c < 2; c++) {
-                for (int bin = 0; bin < bins; bin++) {
-                    into.put(spec, (c * bins + bin) * frames, frames);
-                    into.put(pad);
-                }
-            }
-            FloatBuffer mix = backing.asFloatBuffer();
-            try (OnnxTensor tensor = OnnxTensor.createTensor(env, backing.asFloatBuffer(), new long[]{1, 2, bins, fixed});
-                 OrtSession.Result out = vocals.run(Collections.singletonMap(vocals.getInputNames().iterator().next(), tensor))) {
-                FloatBuffer target = ((OnnxTensor) out.get(0)).getFloatBuffer();
-                int lo = Math.max(0, (int) Math.floor(200.0 * fft / vr)), hi = Math.min(bins - 1, (int) Math.ceil(4000.0 * fft / vr));
-                float[] curve = new float[frames];
-                for (int f = 0; f < frames; f++) {
-                    double sum = 0;
-                    int count = 0;
-                    for (int c = 0; c < 2; c++) {
-                        for (int bin = lo; bin <= hi; bin++) {
-                            int idx = (c * bins + bin) * fixed + f;
-                            float m = mix.get(idx), t = target.get(idx);
-                            // a NaN from the model would make the whole frame NaN (Math.max/min keep NaN)
-                            if (!(m > 1e-6f) || Float.isNaN(t)) continue;
-                            sum += Math.max(0f, Math.min(1f, t / m));
-                            count++;
-                        }
-                    }
-                    curve[f] = count > 0 ? (float) (sum / count) : 0f;
-                }
-                Analysis.VocalWindow w = new Analysis.VocalWindow();
-                w.startSec = startSec;
-                w.fps = vr / hop;
-                w.curve = curve;
-                return w;
-            }
+            Analysis.VocalWindow w = new Analysis.VocalWindow();
+            w.startSec = startSec;
+            w.fps = SingingModel.FPS;
+            w.curve = SingingModel.curve(SingingModel.run(ort(), vocals, features));
+            return w;
         } catch (Throwable t) {
-            Log.w(TAG, "vocal mask failed", t);
+            Log.w(TAG, "vocal model failed", t);
             return null;
         }
     }

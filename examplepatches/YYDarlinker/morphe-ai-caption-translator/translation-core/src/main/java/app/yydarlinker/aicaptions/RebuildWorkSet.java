@@ -15,6 +15,17 @@ final class RebuildWorkSet {
         int state, attempts, slowRetries, pageRepairCount;
         long retryAt, uncoveredSince;
         String reason = "";
+        private int reportedModes;
+        int projectionCount;
+
+        boolean firstProjection(boolean authored, boolean partial) {
+            projectionCount++;
+            int bit = 1 << ((authored ? 2 : 0) + (partial ? 1 : 0));
+            if ((reportedModes & bit) != 0) return false;
+            reportedModes |= bit;
+            return true;
+        }
+
         boolean cacheChecked, cacheReading;
         Attempt attempt;
 

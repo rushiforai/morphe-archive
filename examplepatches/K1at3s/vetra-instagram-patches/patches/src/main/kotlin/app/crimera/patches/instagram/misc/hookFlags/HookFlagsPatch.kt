@@ -83,8 +83,6 @@ private fun hookBackingReader(
     handler: String,
     onOverride: String,
 ) {
-    // Lenient: the reader classes are renamed between IG versions; a version that moved them
-    // skips this extra hook instead of failing the whole patch.
     val reader = Fingerprint(
         definingClass = "LX/02ih;",
         name = name,
@@ -93,7 +91,7 @@ private fun hookBackingReader(
         filters = listOf(
             methodCall(name = "A00", parameters = listOf("J"), returnType = "I", opcode = Opcode.INVOKE_DIRECT),
         ),
-    ).matchAll(0..1).firstOrNull() ?: return
+    ).matchAll(1..1).single()
     insertFlagOverride(reader.method, 2, handler, onOverride)
 }
 
@@ -105,62 +103,52 @@ val hookFlagsPatch =
         compatibleWith(COMPATIBILITY_INSTAGRAM)
 
         execute {
-            // Lenient per group: IG 459 moved several of these internal reader classes, and one
-            // missing group must not abort patching the whole app.
-            runCatching {
-                hookFlagChecks(
-                    overrideCheck = "hasBoolOverrideForParam",
-                    parameters = listOf("L", "J", "Z"),
-                    returnType = "Z",
-                    specifier = 2,
-                    handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
-                    onOverride = """
-                        invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-                        move-result v0
-                        return v0
-                    """.trimIndent(),
-                )
-            }
-            runCatching {
-                hookFlagChecks(
-                    overrideCheck = "hasIntOverrideForParam",
-                    parameters = listOf("L", "J", "J"),
-                    returnType = "J",
-                    specifier = 2,
-                    handler = "handleLongFlags(J)Ljava/lang/Long;",
-                    onOverride = """
-                        invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
-                        move-result-wide v0
-                        return-wide v0
-                    """.trimIndent(),
-                )
-            }
-            runCatching {
-                hookBackingReader(
-                    name = "BDd",
-                    parameters = listOf("L", "J", "Z"),
-                    returnType = "Z",
-                    handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
-                    onOverride = """
-                        invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-                        move-result v0
-                        return v0
-                    """.trimIndent(),
-                )
-            }
-            runCatching {
-                hookBackingReader(
-                    name = "CTG",
-                    parameters = listOf("L", "J", "J"),
-                    returnType = "J",
-                    handler = "handleLongFlags(J)Ljava/lang/Long;",
-                    onOverride = """
-                        invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
-                        move-result-wide v0
-                        return-wide v0
-                    """.trimIndent(),
-                )
-            }
+            hookFlagChecks(
+                overrideCheck = "hasBoolOverrideForParam",
+                parameters = listOf("L", "J", "Z"),
+                returnType = "Z",
+                specifier = 2,
+                handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                    move-result v0
+                    return v0
+                """.trimIndent(),
+            )
+            hookFlagChecks(
+                overrideCheck = "hasIntOverrideForParam",
+                parameters = listOf("L", "J", "J"),
+                returnType = "J",
+                specifier = 2,
+                handler = "handleLongFlags(J)Ljava/lang/Long;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+                    move-result-wide v0
+                    return-wide v0
+                """.trimIndent(),
+            )
+            hookBackingReader(
+                name = "BDd",
+                parameters = listOf("L", "J", "Z"),
+                returnType = "Z",
+                handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                    move-result v0
+                    return v0
+                """.trimIndent(),
+            )
+            hookBackingReader(
+                name = "CTG",
+                parameters = listOf("L", "J", "J"),
+                returnType = "J",
+                handler = "handleLongFlags(J)Ljava/lang/Long;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+                    move-result-wide v0
+                    return-wide v0
+                """.trimIndent(),
+            )
             forceEntrypointGate()
         }
     }

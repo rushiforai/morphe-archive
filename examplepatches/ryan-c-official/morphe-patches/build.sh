@@ -23,6 +23,7 @@ JAR="$JAVA_HOME/bin/jar"
 D8="$APKMOD/lib/r8.jar"
 PATCHER_JAR="$APKMOD/lib/morphe-desktop-all.jar"
 SRC="$REPO_DIR/patches/src/main/kotlin"
+EXT_SRC="$REPO_DIR/extensions/extension/src/main/java"
 BUILD="$REPO_DIR/build"
 STAGE="$BUILD/stage"
 KEYFILE="${MORPHE_SIGNING_KEY:-$APKMOD/keystore/morphe-patches.pem}"
@@ -51,6 +52,24 @@ echo "==> staging bundle"
 cp -r "$BUILD/kt/." "$STAGE/"
 cp "$BUILD/dex/classes.dex" "$STAGE/classes.dex"
 
+# Extension dex, loaded by extendWith("extensions/extension.mpe") in patches that
+# need code the target app does not already have (e.g. Wispr Flow's
+# RecognitionService). It is a plain dex stored at that path inside the .mpp - the
+# patcher resolves it as a classpath resource through the bundle classloader.
+echo "==> compiling extension"
+mapfile -t EXT_SOURCES < <(find "$EXT_SRC" -name '*.java' -print)
+rm -rf "$BUILD/ext-classes" "$BUILD/ext-dex"
+mkdir -p "$BUILD/ext-classes" "$BUILD/ext-dex" "$STAGE/extensions"
+# Prefer the newest installed platform; the extension only uses stable framework APIs.
+ANDROID_JAR="$(ls -d "$APKMOD"/android-sdk/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
+[[ -n "$ANDROID_JAR" ]] || { echo "no android.jar under $APKMOD/android-sdk/platforms" >&2; exit 1; }
+"$JAVA_HOME/bin/javac" -source 17 -target 17 -cp "$ANDROID_JAR" \
+    -d "$BUILD/ext-classes" "${EXT_SOURCES[@]}"
+"$JAVA" -cp "$D8" com.android.tools.r8.D8 --release --min-api 26 --classpath "$ANDROID_JAR" \
+    --output "$BUILD/ext-dex" \
+    $(find "$BUILD/ext-classes" -name '*.class' -print)
+cp "$BUILD/ext-dex/classes.dex" "$STAGE/extensions/extension.mpe"
+
 # One FQCN per line, after the two header lines. Generated, so a new patch file
 # can never be forgotten here.
 {
@@ -76,7 +95,7 @@ EOF
 
 echo "==> packaging (unsigned)"
 UNSIGNED="$BUILD/unsigned.mpp"
-( cd "$STAGE" && "$JAR" cfm "$UNSIGNED" META-INF/MANIFEST.MF classes.dex app META-INF/morphe )
+( cd "$STAGE" && "$JAR" cfm "$UNSIGNED" META-INF/MANIFEST.MF classes.dex app META-INF/morphe extensions )
 
 if [[ -f "$KEYFILE" ]]; then
     echo "==> signing (Ed25519)"

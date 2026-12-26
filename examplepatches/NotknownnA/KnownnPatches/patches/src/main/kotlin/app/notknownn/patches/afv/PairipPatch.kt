@@ -16,8 +16,8 @@ private const val STARTUP_LAUNCHER_CLASS = "Lcom/pairip/StartupLauncher;"
 private const val STRING_FIELD_TYPE = "Ljava/lang/String;"
 private const val METHOD_FIELD_TYPE = "Ljava/lang/reflect/Method;"
 private const val EXPECTED_STRING_HOLDERS = 32
-private const val EXPECTED_STRING_FIELDS = 1443
-private const val EXPECTED_METHOD_HOLDERS = 4
+private const val EXPECTED_STRING_FIELDS = 1440
+private const val EXPECTED_METHOD_HOLDERS = 3
 private const val EXPECTED_METHOD_FIELDS = 8
 private const val EXPECTED_VM_CALLERS = 20
 private const val EXPECTED_VOID_VM_CALLERS = 12
@@ -27,7 +27,7 @@ private const val EXPECTED_OBJECT_VM_CALLERS = 8
  * Neutralizes the PairIP protection so a re-signed build starts and runs:
  *
  * 1. Re-adds the 8 recovered `$c20200603xx` lifecycle classes as a bundled extension DEX and seeds
- *    the 32 string-holder classes (1,443 VM-only String fields) and 4 Method-holder classes
+ *    the 32 string-holder classes (1,440 VM-only String fields) and 3 Method-holder classes
  *    (8 java.lang.reflect.Method fields) with per-holder `<clinit>`s. They replace the data and
  *    lift code the PairIP VM used to install at startup.
  * 2. Stubs `SignatureCheck.verifyIntegrity` (the only Java signature check),

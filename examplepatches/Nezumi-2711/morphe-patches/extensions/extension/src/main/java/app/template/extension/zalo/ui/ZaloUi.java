@@ -513,7 +513,7 @@ public final class ZaloUi {
     }
 
     /** Prefer Zalo's own design-system switch; fall back to a look-alike when it is unavailable. */
-    private static CompoundButton zaloSwitch(Context context, boolean darkMode) {
+    public static CompoundButton zaloSwitch(Context context, boolean darkMode) {
         try {
             CompoundButton native_ = (CompoundButton) Class.forName("com.zing.zalo.zdesign.component.Switch")
                 .getConstructor(Context.class).newInstance(context);

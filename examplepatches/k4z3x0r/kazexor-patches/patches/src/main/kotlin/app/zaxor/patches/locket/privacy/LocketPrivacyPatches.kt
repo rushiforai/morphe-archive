@@ -7,6 +7,8 @@
 
 package app.zaxor.patches.locket.privacy
 
+import app.zaxor.patches.locket.shared.installReadReceiptHooks
+import app.zaxor.patches.locket.shared.installViewReceiptHook
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
@@ -149,5 +151,22 @@ val locketContactMaskPatch = bytecodePatch(
     execute {
         installLocketContactMask()
         markLocketFeatureApplied(LocketFeatureId.CONTACT_MASK)
+    }
+}
+
+@Suppress("unused")
+val locketReadReceiptPatch = bytecodePatch(
+    // Unpublished until both requests are checked on a device with a second account.
+    name = null,
+    description = "Do not report opened moments and do not send chat read receipts.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_PRIVACY)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.GHOST_MODE)
+        installViewReceiptHook()
+        installReadReceiptHooks()
     }
 }

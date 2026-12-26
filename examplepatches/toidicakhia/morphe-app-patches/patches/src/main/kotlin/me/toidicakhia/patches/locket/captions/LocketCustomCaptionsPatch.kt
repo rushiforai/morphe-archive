@@ -32,8 +32,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketSendCaptionSectionsCollectorFingerprint
 import me.toidicakhia.patches.locket.LocketSendViewModelInitFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
@@ -97,6 +100,26 @@ val locketCustomCaptionsPatch = patch(
             }
             addInstruction(returnIndex,
                 "invoke-static/range {p0 .. p0}, $CAPTION_PRESETS->captureSendViewModel(Ljava/lang/Object;)V")
+        }
+
+        // Locket re-emits sections from its startup config every 20s and for each new draft, which
+        // would drop cards saved since launch.
+        LocketSendCaptionSectionsCollectorFingerprint.matchSingle().method.apply {
+            val castIndex = instructions.indexOfFirst {
+                it.opcode == Opcode.CHECK_CAST &&
+                    (it as ReferenceInstruction).reference.toString() == "Ljava/util/List;"
+            }
+            if (castIndex < 0) {
+                throw PatchException("Caption sections collector has no List branch.")
+            }
+            val sections = (instructions[castIndex] as OneRegisterInstruction).registerA
+            addInstructions(
+                castIndex + 1,
+                """
+                    invoke-static/range {v$sections .. v$sections}, $CAPTION_PRESETS->mergeCustomSection(Ljava/util/List;)Ljava/util/List;
+                    move-result-object v$sections
+                """.trimIndent(),
+            )
         }
     }
 }

@@ -6,8 +6,8 @@ import app.morphe.patcher.patch.Compatibility
 internal object Constants {
     const val GEOCACHING_PACKAGE = "com.groundspeak.geocaching.intro"
 
-    // The only version the fingerprints are verified against (versionCode 1537).
-    const val GEOCACHING_VERSION = "10.21.0"
+    // The only version the fingerprints are verified against (versionCode 1543).
+    const val GEOCACHING_VERSION = "10.26.0"
 
     val COMPATIBILITY = Compatibility(
         packageName = GEOCACHING_PACKAGE,

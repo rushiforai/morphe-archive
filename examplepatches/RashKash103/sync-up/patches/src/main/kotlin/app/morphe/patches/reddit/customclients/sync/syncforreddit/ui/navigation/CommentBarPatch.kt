@@ -32,7 +32,7 @@ private const val COMMENTS_FRAGMENT =
 /** The prefix of every setting of the bar's. */
 private const val KEY = "sync_up_comment_bar"
 
-private const val CATEGORY_TITLE = "Navigation bar style"
+private const val CATEGORY_TITLE = "Comment navigation bar"
 
 private const val CATEGORY_HEADER =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
@@ -68,18 +68,6 @@ private val COLORS = listOf(
     "auto" to "Follow the style",
     "button" to "The floating button's",
     "theme" to "Sync's theme",
-)
-
-/** Each button's switch: its name, its words, and whether it starts on. */
-private val BUTTONS = listOf(
-    Triple("top", "Top" to "Goes to the top of the thread", "false"),
-    Triple("collapse", "Collapse" to "Collapses the comment at the top of the screen", "true"),
-    Triple("previous", "Previous" to "The previous comment in the navigation mode", "true"),
-    Triple("mode", "Navigation mode" to "Chooses which comments the arrows move between", "true"),
-    Triple("next", "Next" to "The next comment in the navigation mode", "true"),
-    Triple("sort", "Sort" to "Chooses how the comments are sorted", "false"),
-    Triple("refresh", "Refresh" to "Loads the thread again", "false"),
-    Triple("reply", "Reply" to "Replies to the post", "true"),
 )
 
 /**
@@ -127,6 +115,17 @@ private val commentBarSettingsPatch = resourcePatch(
             }
 
             val style = category(CATEGORY_TITLE)
+            // One row, opening the editor, where each button used to have a switch of its own
+            // beside a separate row for the order, in a category of their own. The switches'
+            // settings are kept and written by the editor, so backups from either side of the
+            // change read the same.
+            document.createElement(ROW).let { row ->
+                row.setAttribute("android:key", "${KEY}_order")
+                row.setAttribute("android:title", "Comment bar buttons")
+                row.setAttribute("android:summary",
+                    "Which buttons the bar shows, and the order they stand in")
+                style.appendChild(row)
+            }
             list(style, "${KEY}_shape", "Shape", "pieces")
             list(style, "${KEY}_direction", "Direction", "horizontal")
             list(style, "${KEY}_size", "Size", "regular")
@@ -141,24 +140,6 @@ private val commentBarSettingsPatch = resourcePatch(
             }
             navigation.parentNode.insertBefore(style, navigation.nextSibling)
 
-            val buttons = category("Navigation bar buttons")
-            document.createElement(ROW).let { row ->
-                row.setAttribute("android:key", "${KEY}_order")
-                row.setAttribute("android:title", "Button order")
-                row.setAttribute("android:summary",
-                    "Drag the buttons into the order they stand in, left to right or top to " +
-                        "bottom as the bar runs")
-                buttons.appendChild(row)
-            }
-            BUTTONS.forEach { (name, words, default) ->
-                val row = document.createElement(CHECK_BOX)
-                row.setAttribute("android:key", "${KEY}_show_$name")
-                row.setAttribute("android:title", words.first)
-                row.setAttribute("android:summary", words.second)
-                row.setAttribute("android:defaultValue", default)
-                buttons.appendChild(row)
-            }
-            style.parentNode.insertBefore(buttons, style.nextSibling)
         }
 
         document("res/values/arrays.xml").use { document ->

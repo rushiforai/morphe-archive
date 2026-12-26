@@ -38,6 +38,8 @@ export interface Changelog {
   items: Array<LogItem>;
   /** Whether older items are left out. */
   more: boolean;
+  /** The room's head, whose step is how the room is now, or null for a room without one. */
+  head: number | null;
   /** The nodes the room shows now, whose entries the memory page can open. */
   present: ReadonlySet<string>;
 }
@@ -212,14 +214,15 @@ export async function readChangelog(
 ): Promise<Changelog> {
   const history = await openHistory(deps, chatId, limit);
   if (!history) {
-    return { items: [], more: false, present: new Set() };
+    return { items: [], more: false, head: null, present: new Set() };
   }
   const { steps, viewAt, itemAt } = history;
   const present = new Set((await viewAt(0)).keys());
+  const head = steps[0].id;
   if (only !== undefined) {
     const index = steps.findIndex((step) => step.id === only);
     const item = index < 0 ? null : await itemAt(index);
-    return { items: item ? [item] : [], more: false, present };
+    return { items: item ? [item] : [], more: false, head, present };
   }
   const items: Array<LogItem> = [];
   let read = 0;
@@ -229,7 +232,7 @@ export async function readChangelog(
       items.push(item);
     }
   }
-  return { items, more: steps.slice(read).some((step) => step.cause !== null), present };
+  return { items, more: steps.slice(read).some((step) => step.cause !== null), head, present };
 }
 
 /** The steps a room's chat was already read for, by checkpoint, null for one the history leaves out. */

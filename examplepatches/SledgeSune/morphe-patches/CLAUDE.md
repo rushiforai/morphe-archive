@@ -8,7 +8,7 @@ gets its own folder here, not a new repo. All code is written by Claude — keep
 
 **Read [HANDOFF.md](HANDOFF.md) at the start of a session** (state, how each patch hooks in, what is untested,
 open issues) and update it at the end. Workflows live in `.claude/skills/`:
-`morphe-handoff` (start/end a session), `new-morphe-patch`, `update-app-version`, `release-morphe-patches`.
+`morphe-handoff` (start/end a session), `new-morphe-patch`, `update-app-version`.
 
 ## Build
 
@@ -22,14 +22,20 @@ export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 git checkout -- patches-list.json                               # generated; only releases commit it
 ```
 
-There is no test suite and no device. "Verified" means: the build passes, every patch is listed in
-`patches-list.json`, and each fingerprint matches exactly one method in the decompiled target. Only the owner can
+There is no device. "Verified" means: the build passes, every patch is listed in `patches-list.json`, and every patch
+applies to the real APK. This applies them without running the app, and prints OK/FAIL per patch:
+
+```bash
+./gradlew tryPatches -Papk=C:/path/to/app.apk -Ppkg=jp.pxv.android -Pout=C:/scratch/out --console=plain -q
+PATH="${PATH//\"/}" ./gradlew --no-daemon :extensions:extension:testDebugUnitTest :extensions:pixiv:testDebugUnitTest   # a quote in this PC's PATH breaks the test process
+```
+Only the owner can
 test on a phone — say "untested" until they report back. `python3` is a Store stub; use
 `$LOCALAPPDATA/Programs/Python/Python3*/python.exe`.
 
 ## Architecture
 
-Two Gradle modules bundled into one `.mpp` by the `app.morphe.patches` plugin:
+Three Gradle modules bundled into one `.mpp` by the `app.morphe.patches` plugin:
 
 - **`patches/`** (Kotlin), `app/sledgesune/patches/<app>/<feature>/` — `Fingerprints.kt` (objects extending
   `app.morphe.patcher.Fingerprint`) and a `*Patch.kt` with a top-level
@@ -39,6 +45,9 @@ Two Gradle modules bundled into one `.mpp` by the `app.morphe.patches` plugin:
   injected smali calls with `invoke-static Lapp/sledgesune/extension/...;`. Patches using them call
   `extendWith("extensions/extension.mpe")`. App classes aren't on the compile classpath, so extensions use `Object`
   and reflection, wrap every hook in try/catch and fall back to the original behaviour.
+- **`extensions/pixiv/`** (Kotlin and Java → `extensions/pixiv.mpe`) — everything pixiv. Mostly copied from
+  Piracola/Pixiv-Patched (GPL-3.0): keep the origin header on those files and the README credits. Never read pixiv's
+  model fields by their one-letter names; parse `toString()` instead (see `aiflag/WorkInfo.kt`).
 - **`shared/Constants.kt`** — one `COMPATIBILITY_<APP>`: package, `ApkFileType.APKM`, the exact tested version, plus
   `AppTarget(version = null, isExperimental = true)`.
 
@@ -53,8 +62,8 @@ version in the KDoc. Prefer one gate method (e.g. Sync.ME `PremiumAccess.isAdFre
   `chore: ...` → no release.
 - Release only when the owner asks (it's public and reaches Morphe Manager users). `release.yml` runs
   semantic-release (`.releaserc`), which writes `CHANGELOG.md`, `patches-bundle.json`, `patches-list.json` and the
-  README table between `PATCHES_START`/`PATCHES_END`. GitHub Actions is blocked on this account, so the
-  `release-morphe-patches` skill does the same by hand.
+  README table between `PATCHES_START`/`PATCHES_END`. Never release by hand:
+  every `feat`/`fix` pushed to `dev` becomes a pre-release, and fast-forwarding `main` to `dev` a full release.
 
 ## Rules
 

@@ -75,7 +75,9 @@ public final class LocalPins {
                 Set<String> saved = saved();
                 boolean on = (!saved.isEmpty() || sortWanted(target)) && Settings.enabled(KEY);
                 Set<String> showing = on && !saved.isEmpty() ? saved : Collections.<String>emptySet();
-                boolean sorting = on && sortWanted(target);
+                // #422: the sort also answers to its own switch alone, so it works with Pin more chats off and the pin
+                // limit stock. Only Pin more chats being on counts as the control running.
+                boolean sorting = sortWanted(target) && (on || Settings.installed.contains(KEY) && Settings.running());
                 settle(target, supplier, showing);
                 if ((!showing.isEmpty() || sorting) && reorder(target, supplier, showing, sorting) && remember(reloaded, supplier)) {
                     new Handler(Looper.getMainLooper()).postDelayed(() -> subscribe(target, supplier), RELOAD_MILLIS);

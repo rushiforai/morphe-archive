@@ -30,22 +30,22 @@ class MessageEditsTest {
         val patched = MessageEdits.apply(original)
         assertEquals(original.size, patched.size)
         val code = listOf(
-            0xa08d60 until 0xa08d64, // Messages tab lock
-            0xc2e608 until 0xc2e60c, // mailbox filter
-            0x8b838c until 0x8b8394, // message sync worker
-            0x86d354 until 0x86d358, // Messages widget refresh
-            0x85dfd4 until 0x85dfd8, // Messages widget action
-            0x120c574 until 0x120c578, // Messages data sync
-            0xe0b2cc until 0xe0b2d0, // Messages dashboard lock
-            0xe491dc until 0xe491e0, // Message notification details
-            0xeeb050 until 0xeeb054, // Messages widget selector tap
-            0x129e3a0 until 0x129e3c4, // Widget selector code in executable segment padding
+            0xaa4bcc until 0xaa4bd0, // Messages tab lock
+            0xce8908 until 0xce890c, // mailbox filter
+            0x8b4dc0 until 0x8b4dc8, // message sync worker
+            0x869cb4 until 0x869cb8, // Messages widget refresh
+            0x85a934 until 0x85a938, // Messages widget action
+            0x120b978 until 0x120b97c, // Messages data sync
+            0xe0d110 until 0xe0d114, // Messages dashboard lock
+            0xe4b074 until 0xe4b078, // Message notification details
+            0xeed238 until 0xeed23c, // Messages widget selector tap
+            0x129e930 until 0x129e954, // Widget selector code in executable segment padding
             0xd0 until 0xe0, // Extend executable segment for added native code
             0x12a02f8 until 0x12a0300, // Extend text section for added native code
-            0x126cb1c until 0x126cb20, // Message push deep link
-            0xe40164 until 0xe4016c, // name in the Deleted list
+            0x126ac80 until 0x126ac84, // Message push deep link
+            0xe41ff4 until 0xe41ffc, // name in the Deleted list
         )
-        val paths = listOf(0x7907e, 0x82347, 0x8dc9d, 0xba3d2, 0x111015, 0x124856, 0x12fe8b, 0x1315e8, 0x13c8c8)
+        val paths = listOf(0x790d6, 0x823e0, 0x8dd26, 0xba73b, 0x11145b, 0x124cd2, 0x130345, 0x131abb, 0x13ccb1)
         for (at in paths) {
             assertEquals("mobile/", String(original, at, 7, Charsets.US_ASCII))
             assertEquals("webmsg/", String(patched, at, 7, Charsets.US_ASCII))
@@ -55,11 +55,11 @@ class MessageEditsTest {
         val text = String(patched, Charsets.ISO_8859_1)
         for (path in listOf("mobile/message", "mobile/addressbook")) assertFalse(text.contains(path))
         // Registration, logout, Add access and external resources still clear the WebView cookies.
-        for (at in listOf(0xe7f284, 0x8d8080, 0xc40244, 0xe189a8)) {
+        for (at in listOf(0xe81044, 0x8d4a78, 0xcf9c70, 0xe1a7ec)) {
             assertContentEquals(original.copyOfRange(at, at + 4), patched.copyOfRange(at, at + 4))
         }
         // The subscription predicates themselves keep their original code.
-        assertContentEquals(original.copyOfRange(0xfb1ae0, 0xfb2200), patched.copyOfRange(0xfb1ae0, 0xfb2200))
+        assertContentEquals(original.copyOfRange(0xfa87e8, 0xfa8e20), patched.copyOfRange(0xfa87e8, 0xfa8e20))
         assertFailsWith<PatchException> { MessageEdits.apply(patched) }
     }
 

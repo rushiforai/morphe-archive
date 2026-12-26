@@ -60,6 +60,8 @@ import dev.abotmaker.ramblerenhancements.patches.ramblerProductivityToolsResourc
 import dev.abotmaker.ramblerenhancements.patches.ramblerWritingToolsResourcePatch
 import dev.abotmaker.ramblerenhancements.patches.gboardClipboardReorderPatch
 import dev.abotmaker.ramblerenhancements.patches.gboardHiddenFlagsOverridePatch
+import dev.abotmaker.ramblerenhancements.patches.fullTranscriptChipPatch
+import dev.abotmaker.ramblerenhancements.patches.verbatimModePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardAdapterTrimPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardColumnCountPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardItemBindPatch
@@ -87,6 +89,7 @@ import dev.jason.gboardpatches.patches.gboard.gboardKeyShapeSelectionPatch
 import dev.jason.gboardpatches.patches.gboard.gboardOcrScanTextPatch
 import dev.jason.gboardpatches.patches.gboard.gboardAiWritingToolsPatch
 import dev.jason.gboardpatches.patches.gboard.features.smartpair.gboardSmartPairPatch
+import dev.jason.gboardpatches.patches.gboard.features.smartspace.gboardSmartSpaceBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.micunblock.gboardMicUnblockPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomKeySoundsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
@@ -1557,6 +1560,8 @@ object GboardPublishedPatchCatalog {
         ramblerProductivityToolsPatch,
         ramblerWritingToolsPatch,
         ramblerToolbarExtrasPatch,
+        fullTranscriptChipPatch,
+        verbatimModePatch,
         ramblerAtMentionSuggestionsPatch,
         gboardClipboardReorderPatch,
         gboardHiddenFlagsOverridePatch,
@@ -1579,6 +1584,7 @@ object GboardPublishedPatchCatalog {
         gboardOcrScanTextPatch,
         gboardAiWritingToolsPatch,
         gboardSmartPairPatch,
+        gboardSmartSpaceBytecodePatch,
         gboardManualIncognitoModePatch,
         gboardMicUnblockPatch,
         gboardSpacebarLogoPatch,

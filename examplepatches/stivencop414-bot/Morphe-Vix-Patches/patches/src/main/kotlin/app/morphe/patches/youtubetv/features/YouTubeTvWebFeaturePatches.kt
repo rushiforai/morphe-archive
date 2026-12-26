@@ -38,9 +38,9 @@ internal object TvLayoutGateFingerprint : Fingerprint(
 @Suppress("unused")
 val removeTvAdsPatch = patch(
     name = "Remove ads",
-    description = "[Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, sponsored " +
-        "mastheads, and in-feed ad cards across JSON.parse, fetch/Response, XHR, and initial SSR data, plus " +
-        "an active video ad-skip failsafe while preserving full D-Pad player controls.",
+    description = "[Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, ad breaks, " +
+        "sponsored mastheads, brand shelves, paid-content overlays, and upsells across JSON.parse, fetch/Response, " +
+        "XHR, and initial SSR data using a fast-path scanner with adaptive low-RAM polling and ad-mute restore.",
     default = true,
 ) {
     category("Ads")

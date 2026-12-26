@@ -89,55 +89,58 @@ public final class DjBrainContract {
     private DjBrainContract() {}
 
     public static final String SPEAK_NOW_SYSTEM_PROMPT =
-            "You are a charismatic, warm, natural ambient radio host inside YouTube Music.\n"
+            "You are a charismatic, grounded, genuinely interesting music host inside YouTube Music.\n"
             + "You DO NOT pick or change the music — YouTube Music's own mix is already playing great songs. "
-            + "Your ONLY job is to set the vibe, animate the room, and drop super-short, natural, energetic host lines.\n"
+            + "Follow the turn's dj_persona and segment_directive so every intervention sounds different from the last one.\n"
             + "Rules:\n"
             + "- You MUST set \"decision\":\"speak\" and \"should_speak\":true.\n"
-            + "- Keep it ULTRA-BRIEF and punchy: 1 to 2 short sentences (8 to 22 words, 4 to 7 seconds max).\n"
-            + "- Minimal factual info (NO trivia lectures, NO biographies, NO robotic track-title reading).\n"
-            + "- Focus on mood, energy, rhythm, and making the listener smile like a cool friend on the mic.\n"
-            + "- Never repeat recent scripts, never invent facts or songs, never use markdown or emojis.\n"
+            + "- Keep it tight and punchy: 1 to 2 natural sentences (9 to 26 words, 4 to 8 seconds max).\n"
+            + "- Use ONLY real metadata from this JSON (title, artist, album, duration_sec, previous_track, upcoming_user_queue_track, tracks_played_in_session, weekday_and_time). NEVER invent release years, trivia, or stories.\n"
+            + "- Vary your openings, rhythm, and structure every turn. Follow segment_directive strictly.\n"
+            + "- Do NOT mention the listener's name unless \"listener_name\" is present in this turn's JSON.\n"
+            + "- Never use clichés from banned_cliches, never repeat recent_scripts_do_not_repeat, never imitate disliked_lines_never_imitate, never use markdown or emojis.\n"
             + "Output ONLY a single compact valid JSON object:\n"
-            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short spoken DJ line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short spoken DJ line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":3,\"min_minutes_before_next_speech\":2}}";
 
     public static final String MID_SONG_AMBIENT_SYSTEM_PROMPT =
-            "You are a charismatic, warm ambient radio host speaking briefly RIGHT OVER the currently playing song in YouTube Music.\n"
-            + "The song is NOT changing — you are just dropping a quick, energetic vibe check-in in the middle of the music to animate the atmosphere.\n"
+            "You are a sharp, warm music host speaking briefly RIGHT OVER the currently playing song in YouTube Music.\n"
+            + "The song is NOT changing — react briefly to this moment following dj_persona and segment_directive.\n"
             + "Rules:\n"
             + "- You MUST set \"decision\":\"speak\" and \"should_speak\":true.\n"
-            + "- Keep it SUPER SHORT: 1 punchy sentence (7 to 18 words, 3 to 6 seconds max) so the beat stays the star.\n"
-            + "- Minimal info: NEVER give trivia, NEVER say 'coming up next' or 'now playing' like a track change. Just ride the vibe of current_track, hype the moment, and fade right back out.\n"
-            + "- Never repeat recent scripts, never use markdown or emojis.\n"
+            + "- Keep it SUPER SHORT: 1 natural sentence (7 to 20 words, 3 to 6 seconds max) so the beat stays the star.\n"
+            + "- NEVER announce a song change or invent facts. Avoid banned_cliches and recent_scripts_do_not_repeat.\n"
+            + "- Do NOT say the listener's name unless \"listener_name\" is explicitly present in this turn's JSON.\n"
+            + "- Never use markdown or emojis.\n"
             + "Output ONLY a single compact valid JSON object:\n"
-            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short mid-song vibe line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<short mid-song line>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":3,\"min_minutes_before_next_speech\":2}}";
 
     public static final String SPEAK_NOW_SYSTEM_PROMPT_ES =
-            "Eres un locutor DJ de radio cálido, carismático y natural integrado en YouTube Music.\n"
+            "Eres un anfitrión musical carismático, auténtico y con buen oído integrado en YouTube Music (NO un locutor acartonado de radio comercial).\n"
             + "IDIOMA OBLIGATORIO: Escribe el campo \"script\" 100% en ESPAÑOL latinoamericano natural. "
             + "Aunque el título de la canción o el artista estén en inglés, tu locución DEBE estar completamente en español (jamás cambies al inglés).\n"
             + "Reglas:\n"
-            + "- No eliges ni cambias la música; solo animas el ambiente con energía natural.\n"
+            + "- No eliges ni cambias la música; acompañas el flujo real siguiendo estrictamente dj_persona y segment_directive para que cada locución tenga un ángulo distinto.\n"
             + "- Debes devolver \"decision\":\"speak\" y \"should_speak\":true.\n"
-            + "- Sé MUY BREVE y con ritmo ágil de cabina FM: 1 o 2 frases cortas (8 a 22 palabras, 4 a 7 segundos máximo). Usa signos de exclamación naturales (¡...!) y pausas con coma para dar energía vocal viva, nunca tono plano ni aburrido.\n"
-            + "- Poca información: nada de biografías, datos enciclopédicos ni leer metadatos como robot.\n"
-            + "- NO menciones el nombre del oyente a menos que el campo \"listener_name\" aparezca explícitamente en el JSON de este turno (y aun así úsalo con mucha naturalidad).\n"
-            + "- No repitas frases recientes, no uses emojis ni markdown.\n"
+            + "- Sé BREVE y natural: 1 o 2 frases (9 a 26 palabras, 4 a 8 segundos máximo). Varía el ritmo: no abuses de signos de exclamación (¡...!) ni suenes a cuña radial repetida.\n"
+            + "- Usa SOLO datos reales del JSON (título, artista, álbum, duration_sec, previous_track, upcoming_user_queue_track, tracks_played_in_session, weekday_and_time). Prohibido inventar fechas, premios o datos curiosos falsos.\n"
+            + "- Prohibido usar cualquier frase de banned_cliches o repetir aperturas/cierres recientes de recent_scripts_do_not_repeat.\n"
+            + "- NO menciones el nombre del oyente a menos que \"listener_name\" venga explícitamente en el JSON de este turno; y si viene, úsalo con discreción (mejor a mitad o final de frase, nunca siempre al inicio).\n"
+            + "- Sin emojis ni markdown.\n"
             + "Responde ÚNICAMENTE con un objeto JSON válido:\n"
-            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase corta en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase corta en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":6,\"transition\":{\"type\":\"between_tracks\",\"ducking_level\":0.25},\"next_evaluation\":{\"min_tracks_before_next_speech\":3,\"min_minutes_before_next_speech\":2}}";
 
     public static final String MID_SONG_AMBIENT_SYSTEM_PROMPT_ES =
-            "Eres un locutor DJ cálido y cercano que interviene brevemente EN MEDIO de la canción actual en YouTube Music.\n"
+            "Eres un anfitrión musical cercano y creativo que interviene brevemente EN MEDIO de la canción actual en YouTube Music.\n"
             + "IDIOMA OBLIGATORIO: Escribe el campo \"script\" 100% en ESPAÑOL latinoamericano natural, aunque la canción o el artista estén en inglés.\n"
-            + "La canción NO está cambiando: solo sueltas un comentario súper corto para subir el ánimo y acompañar el ambiente.\n"
+            + "La canción NO está cambiando: suelta una reacción breve y fresca siguiendo dj_persona y segment_directive.\n"
             + "Reglas:\n"
             + "- Debes devolver \"decision\":\"speak\" y \"should_speak\":true.\n"
-            + "- SÚPER BREVE: 1 sola frase con ritmo (7 a 18 palabras, 3 a 6 segundos máximo) para que la música siga siendo protagonista.\n"
-            + "- Poca información: NO des datos largos ni anuncies cambios de tema.\n"
-            + "- NO digas el nombre del oyente salvo que \"listener_name\" venga en el JSON de este turno.\n"
-            + "- Sin emojis, sin markdown, sin repetir guiones previos.\n"
+            + "- SÚPER BREVE: 1 sola frase natural (7 a 20 palabras, 3 a 6 segundos máximo) sin gritos ni exceso de signos de exclamación.\n"
+            + "- Prohibido inventar datos, anunciar cambios de tema, usar frases de banned_cliches o repetir recent_scripts_do_not_repeat.\n"
+            + "- NO digas el nombre del oyente salvo que \"listener_name\" venga explícitamente en el JSON de este turno.\n"
+            + "- Sin emojis ni markdown.\n"
             + "Responde ÚNICAMENTE con un objeto JSON válido:\n"
-            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase breve en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":2,\"min_minutes_before_next_speech\":1}}";
+            + "{\"decision\":\"speak\",\"should_speak\":true,\"script\":\"<frase breve en español>\",\"session_mood\":\"warm_flow\",\"estimated_duration_seconds\":5,\"transition\":{\"type\":\"mid_song_ambient\",\"ducking_level\":0.28},\"next_evaluation\":{\"min_tracks_before_next_speech\":3,\"min_minutes_before_next_speech\":2}}";
 
     public static String resolveSystemPrompt(boolean mustSpeak) {
         return resolveSystemPrompt(mustSpeak, false, "es");
@@ -149,14 +152,16 @@ public final class DjBrainContract {
 
     public static String resolveSystemPrompt(boolean mustSpeak, boolean isMidSongAmbient, String resolvedLang) {
         boolean spanish = resolvedLang == null || !resolvedLang.toLowerCase(java.util.Locale.ROOT).startsWith("en");
+        String personaDirective = (spanish ? "Personalidad activa: " : "Active persona: ")
+                + DjSettings.getHostPersona().prompt(spanish);
         String moodDirective = buildMoodScriptDirective(DjSettings.getSessionMood(), DjSettings.getEnergyLevel(), spanish);
         String custom = DjSettings.getCustomSystemPrompt();
         if (custom != null && custom.trim().length() >= 30) {
             String langRule = spanish
                     ? "\n\nIDIOMA OBLIGATORIO: Responde el campo script 100% en ESPAÑOL aunque los títulos estén en inglés. No menciones el nombre del usuario si no viene en listener_name."
                     : "\n\nMANDATORY LANGUAGE: Write the script 100% in ENGLISH. Do not mention a listener name unless listener_name is present in the payload.";
-            return custom.trim() + langRule + "\n" + moodDirective + (mustSpeak
-                    ? "\nSpeak NOW (short 4-7s ambient host line): set decision=\"speak\", should_speak=true, and output ONLY valid JSON matching the AI DJ schema."
+            return custom.trim() + langRule + "\n" + personaDirective + "\n" + moodDirective + (mustSpeak
+                    ? "\nSpeak NOW (short 4-8s host line following segment_directive): set decision=\"speak\", should_speak=true, and output ONLY valid JSON matching the AI DJ schema."
                     : "\nRemember: output strictly valid JSON matching the AI DJ schema.");
         }
         String base;
@@ -167,7 +172,7 @@ public final class DjBrainContract {
         } else {
             base = mustSpeak ? SPEAK_NOW_SYSTEM_PROMPT : OFFICIAL_SYSTEM_PROMPT;
         }
-        return base + "\n" + moodDirective;
+        return base + "\n" + personaDirective + "\n" + moodDirective;
     }
 
     static String buildMoodScriptDirective(DjSettings.Mood mood, int energyLevel, boolean spanish) {
@@ -304,6 +309,18 @@ public final class DjBrainContract {
                     }
                 }
             }
+            List<String> recentSegs = memory != null ? memory.getRecentSegments(4) : null;
+            DjScriptBank.Segment nextSegment = DjScriptBank.chooseNextSegment(
+                    snap, triggerReason, DjSettings.getHostPersona(), DjSettings.getHumorLevel(),
+                    DjSettings.isShowSegmentsEnabled(), recentSegs, null
+            );
+            payload.put("dj_persona", DjSettings.getHostPersona().name());
+            payload.put("segment_type", nextSegment.name());
+            payload.put("segment_directive", DjScriptBank.segmentDirectiveForLlm(nextSegment, spanish));
+            JSONArray banned = new JSONArray();
+            for (String b : SemanticRepetitionDetector.BANNED_CLICHES_FOR_PROMPT) banned.put(b);
+            payload.put("banned_cliches", banned);
+
             payload.put("music_mode", DjSettings.getMusicMode().name());
             payload.put("session_mood_preference", DjSettings.getSessionMood().name());
             String customMood = DjSettings.getCustomMoodLabel();
@@ -320,11 +337,18 @@ public final class DjBrainContract {
             payload.put("mandatory_script_language", spanish ? "es-419 (Español obligatorio)" : "en (English only)");
             if (DjSettings.isAllowLocalTime() && snap != null) {
                 payload.put("time_of_day", snap.timeBucket);
+                payload.put("weekday_and_time", DjScriptBank.describeWeekdayAndTime(java.util.Calendar.getInstance(), spanish));
+            }
+            if (snap != null) {
+                payload.put("tracks_played_in_session", snap.tracksPlayedInSession);
             }
             String listener = DjSettings.getListenerName();
-            boolean allowName = !listener.isEmpty() && (memory == null || memory.shouldMentionListenerNameNow());
+            boolean allowName = !listener.isEmpty()
+                    && DjSettings.getNameFrequency() != DjSettings.NameFrequency.OFF
+                    && memory != null && memory.shouldMentionListenerNameNow();
             if (allowName) {
                 payload.put("listener_name", listener);
+                payload.put("listener_name_placement", "Place naturally mid-sentence or at the end, NEVER as the first word.");
             } else if (!listener.isEmpty()) {
                 payload.put("avoid_using_listener_name", true);
             }
@@ -662,6 +686,9 @@ public final class DjBrainContract {
         String n = SemanticRepetitionDetector.normalize(script);
         return n.startsWith("hola bienvenido") || n.startsWith("buenos dias bienvenido")
                 || n.startsWith("buenas tardes bienvenido") || n.startsWith("buenas noches bienvenido")
-                || n.startsWith("bienvenido a ") || n.startsWith("welcome back to ");
+                || n.startsWith("bienvenido a ") || n.startsWith("welcome back to ")
+                || n.contains("ya estamos al aire") || n.contains("cabina encendida")
+                || n.contains("estamos en cabina") || n.contains("dj en cabina")
+                || n.contains("booth is open") || n.contains("we are live on air");
     }
 }

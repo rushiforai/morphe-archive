@@ -41,6 +41,42 @@ test("links Last.fm once as a global Slack user setting", async () => {
   store.close();
 });
 
+test.each([
+  [
+    14,
+    "This token has not been authorized",
+    "Authorize HuddleFM on Last.fm first, then press Continue again",
+  ],
+  [4, "Invalid authentication token supplied", "login expired; start again"],
+  [15, "This token has expired", "login expired; start again"],
+  [11, "Service Offline", "Service Offline"],
+])(
+  "explains Last.fm error %i when finishing a login",
+  async (error, message, shown) => {
+    let approved = false;
+    const request = (async (_input, init) => {
+      const method = new URLSearchParams(String(init?.body)).get("method");
+      if (method === "auth.getToken")
+        return Response.json({ token: "request-token" });
+      return approved
+        ? Response.json({ session: { name: "last-user", key: "session-key" } })
+        : Response.json({ error, message }, { status: 403 });
+    }) as typeof fetch;
+    const store = new Store(":memory:");
+    const dispatcher = new ScrobbleDispatcher(
+      store,
+      { lastFmApiKey: "api-key", lastFmSharedSecret: "secret" },
+      request,
+    );
+    await dispatcher.beginLastFm("user");
+    await expect(dispatcher.finishLastFm("user")).rejects.toThrow(shown);
+    // The pending token is kept, so Continue works once it is approved.
+    approved = true;
+    expect(await dispatcher.finishLastFm("user")).toBe("last-user");
+    store.close();
+  },
+);
+
 test("disconnects saved scrobbling credentials", () => {
   const store = new Store(":memory:");
   store.connectLastFm("user", "last-user", "session-key");

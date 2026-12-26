@@ -328,11 +328,33 @@ ENUM_METHODS = {
     "isCustom": '(X == "CUSTOM")',
 }
 
+def _availability_source(text, consts):
+    """Rules written once and reused (Morphe 2.8's miniplayer), spelled out in each class that uses them: a base class
+    given its values (`extends MiniplayerTypeAvailability { super(MODERN_1); }`), another rule asked by name
+    (`MODERN.isAvailable()`) and a constant worked out elsewhere (SpoofAppVersionPatch.HAS_EXPERIMENTAL_ICONS)."""
+    body_of = lambda name: next((_block(text, m.end() - 1) for m in re.finditer(r'class %s\s[^{]*\{' % name, text)), "")
+    says = lambda body, method: (re.search(r'%s\(\)\s*\{\s*(?://[^\n]*\s*)*return ([^;]+);\s*\}' % method, body) or [None, None])[1]
+    for m in list(re.finditer(r'class (\w+Availability) extends (\w+Availability)\s*\{', text)):
+        own, base = _block(text, m.end() - 1), body_of(m.group(2))
+        of, args = re.match(r'\w+\.contains\((.+)\)$', says(base, "isAvailable") or ""), re.search(r'super\(([^)]*)\)', own)
+        if not of or not args: continue
+        is_one = "(%s)" % " || ".join("%s == %s" % (of.group(1), v.strip()) for v in args.group(1).split(","))
+        text += "\nclass %s implements Setting.Availability { boolean isAvailable() { return %s; } List getParentSettings() { return %s; } }" % (
+            m.group(1), (says(own, "isAvailable") or "super.isAvailable()").replace("super.isAvailable()", is_one),
+            says(own, "getParentSettings") or says(base, "getParentSettings"))
+    for m in list(re.finditer(r'Setting\.Availability (\w+) = new (\w+)\(\);', text)):
+        rule, parents = says(body_of(m.group(2)), "isAvailable"), says(body_of(m.group(2)), "getParentSettings")
+        if rule: text = re.sub(r'\b%s\.isAvailable\(\)' % m.group(1), lambda _: "(%s)" % rule, text)
+        if parents: text = re.sub(r'\b%s\.getParentSettings\(\)' % m.group(1), lambda _: parents, text)
+    return re.sub(r'\b[A-Z]\w+\.[A-Z][A-Z0-9_]+\b(?!\s*\()', lambda m: "(%s)" % consts[m.group(0)] if m.group(0) in consts else m.group(0), text)
+
 def load_availability():
-    rules = {}
-    for f in (ROOT / "extensions").rglob("*.java"):
-        text = f.read_text()
+    rules, sources = {}, {f: f.read_text(encoding="utf-8") for f in (ROOT / "extensions").rglob("*.java")}
+    consts = {"%s.%s" % (f.stem, m.group(1)): m.group(2) for f, x in sources.items()
+              for m in re.finditer(r'public static final boolean (HAS_\w+)\s*=\s*([^;]+);', x)}
+    for f, text in sources.items():
         if "Setting.Availability" not in text: continue
+        text = _availability_source(text, consts)
         helpers = {}
         for m in re.finditer(r'(?:private|public)?\s*static boolean (\w+)\(\)\s*\{', text):
             body = _block(text, m.end() - 1)
@@ -576,11 +598,15 @@ def _paren_end(text, open_idx):
             if d == 0: return i
         i += 1
     return n - 1
-def expand_helpers(text):
-    """Kotlin builds some rows through a small function of its own file, `fun custom(key: String, className: String,
-    summary: Boolean = false) = NonInteractivePreference(key = key, tag = "...captions.$className", ...)` (Captions:
-    Caption language order, Translation menu; PiP actions; DeArrow thumbnails). Each call is written out as the row it
-    makes, so its key, tag and keys read as if listed by hand (the rows were missing from the catalogue, Dec 10)."""
+def helper_defs(text):
+    """The small functions of a file that make one row: name -> (widget, its arguments, its parameters)."""
+    # one that picks a name first (iconStylePreference: `val prefix = if (hasCustomIcons) "${key}_custom" else key`, then
+    # `return ListPreference(...)`) is read with the name an ordinary build has, the else
+    def plain(m):
+        body = m.group(3)
+        for v in re.finditer(r'\bval (\w+) = if \([^)]*\) "[^"]*" else (\w+)\n', body): body = body.replace("${%s}" % v.group(1), "${%s}" % v.group(2))
+        return "fun %s(%s) = %s\n}" % (m.group(1), m.group(2), body[body.rindex("return ") + 7:])
+    text = re.sub(r'\bfun (\w+)\(([^()]*)\): \w*Preference \{\n((?:(?!\n\}).)*?\n    return \w*Preference\((?:(?!\n\}).)*)\n\}', plain, text, flags=re.S)
     defs = {}
     for m in re.finditer(r'\bfun\s+(\w+)\s*\(([^()]*)\)\s*=\s*(\w*Preference)\s*\(', text):
         params = []
@@ -590,14 +616,23 @@ def expand_helpers(text):
             params.append((pm.group(1), pm.group(2)))
         else:
             o = m.end() - 1
-            defs[m.group(1)] = (m.group(3), text[o + 1:_paren_end(text, o)], params, m.start())
+            defs[m.group(1)] = (m.group(3), text[o + 1:_paren_end(text, o)], params)
+    return defs
+def expand_helpers(text, shared={}):
+    """Kotlin builds some rows through a small function of its own file, `fun custom(key: String, className: String,
+    summary: Boolean = false) = NonInteractivePreference(key = key, tag = "...captions.$className", ...)` (Captions:
+    Caption language order, Translation menu; PiP actions; DeArrow thumbnails). Each call is written out as the row it
+    makes, so its key, tag and keys read as if listed by hand (the rows were missing from the catalogue, Dec 10).
+    shared: the ones another file declares for all (seekBarPreference, bulletPointPreference, Morphe 2.8: 39 sliders and
+    notes were missing, Dec 25)."""
+    defs = {**shared, **helper_defs(text)}
     if not defs: return text
     out, pos = [], 0
     calls = sorted((cm.start(), cm.end() - 1, name) for name in defs for cm in re.finditer(r'(?<![\w.])%s\s*\(' % name, text)
                    if not re.search(r'\bfun\s+$', text[max(0, cm.start() - 8):cm.start()]))
     for st, o, name in calls:
         if st < pos: continue
-        widget, body, params, _ = defs[name]
+        widget, body, params = defs[name]
         c = _paren_end(text, o)
         vals, i = {}, 0
         for a in split_top(text[o + 1:c]):
@@ -605,7 +640,7 @@ def expand_helpers(text):
             if nm and any(p == nm.group(1) for p, _ in params): vals[nm.group(1)] = nm.group(2).strip()
             elif i < len(params): vals[params[i][0]] = a.strip(); i += 1
         for p, d in params:
-            if p not in vals and d is not None: vals[p] = d.strip()
+            if p not in vals and d is not None: vals[p] = re.sub(r'\$\{(\w+)\}', lambda x: vals[x.group(1)][1:-1] if re.fullmatch(r'"[^"$]*"', vals.get(x.group(1), "")) else x.group(0), d.strip())
         b = body
         lit = {p: v[1:-1] for p, v in vals.items() if re.fullmatch(r'"[^"$]*"', v)}
         for p, v in vals.items():  # inside strings: "${key}_summary", "...$className"
@@ -625,7 +660,9 @@ def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
-    texts = {f: expand_helpers(expand_ranges(f.read_text())) for f in files}
+    raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
+    helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
+    texts = {f: expand_helpers(x, helpers) for f, x in raw.items()}
     # Morphe 2.7 opens a group of switches in a dialog (switchesDialogPreference(key, preferences = ...), a helper in
     # another file) where 2.6 opened a sub-screen: its row and its switches are read as that sub-screen. Unread, the row
     # of Disable fullscreen gestures, Disable haptic feedback, Filter bar and Community posts left the catalogue (Dec 19)
@@ -681,6 +718,9 @@ def load_prefs():
                     outer = colls[-1]
                     vm = re.findall(r'\bval\s+(\w+)\s*=', text[max(0, outer[1] - 300):outer[1]])
                     if vm: var = vm[-1]
+                    # (a set added to a group: `navigationBarGlassPreferences += setOf(...)`, the glass navigation bar in Morphe 2.8)
+                    gm = re.search(r'(\w+)\s*\+=\s*[\w.]+(?:<\w+>)?\s*$', text[max(0, outer[1] - 200):outer[1]])
+                    if gm: var = gm.group(1)
                 if not var:
                     gm = re.search(r'(\w+)\s*(?:\+=|\.add)\s*\(?\s*$', text[max(0, o - 200):o].rsplit(base, 1)[0])
                     if gm: var = gm.group(1)
@@ -817,9 +857,13 @@ def change_messages(occs):
         cls = tag.strip('"').split(".")[-1]
         jf = _JAVA_BY_NAME.get(cls)
         if not jf: continue
-        t = jf.read_text(errors="ignore")
+        t = jf.read_text(encoding="utf-8")
+        # (what it shares with a neighbour sits in their base class, in the same folder: ConsentSwitchPreference, Morphe 2.8)
+        base = re.search(r'\bclass %s extends (\w+)' % cls, t)
+        if base and (jf.parent / (base.group(1) + ".java")).exists() and "/series/" in jf.as_posix(): t += (jf.parent / (base.group(1) + ".java")).read_text(encoding="utf-8")
         keys = re.findall(r'show(?:Toast|Snackbar)\w*\(\s*str\(\s*"([a-z0-9_]+)"', t)
         keys += re.findall(r'return\s+str\(\s*"([a-z0-9_]+_invalid)"', t)  # a message handed back by a getter
+        keys += re.findall(r'importPickedFile\([^;]*?,\s*str\(\s*"([a-z0-9_]+_invalid)"', re.sub(r';(?=[^;]*\n {20})', '', t))  # or to the file picker
         msgs = {k: STRINGS[k] for k in dict.fromkeys(keys) if STRINGS.get(k)}
         if msgs: return {"check": cls, "messages": msgs}
     return None
@@ -1120,6 +1164,38 @@ for key, p in PREFS.items():
         if unk: item["availabilityUnknown"] = unk
     catalogue.append(item)
 
+# Settings that one row of Morphe edits together in a pop-up of its own ("via" that row): the editor shows each as a card,
+# with the pop-up's words (Max, Dec 25: "bypass the official one and use our live previews"). Morphe gives them no row and
+# mostly no rule; `needs` is what the pop-up's note says ("Turn those on in their own settings"). LiveSettings.java
+# (IN_POPUP) sends the same ones from the app.
+LG, NB = "morphe_liquid_glass", "morphe_navigation_bar_glass"
+LG_ROW, SIZE_ROW = LG + "_settings", NB + "_height"
+IN_POPUP = [  # key, the row, title, summary, parents, needs, range
+    (LG, LG_ROW, LG + "_studio_title", LG + "_studio_enabled_summary", [], None, None),
+    (LG + "_tint_opacity", LG_ROW, LG + "_studio_tint_title", LG + "_studio_tint_summary", [LG], None, (0, 60, 1, "%")),
+    (LG + "_navigation_bar", LG_ROW, LG + "_navigation_bar_title", LG + "_navigation_bar_summary", [LG], NB, None),
+    (LG + "_detached_search", LG_ROW, LG + "_studio_detached_search_title", LG + "_studio_detached_search_summary", [LG, LG + "_navigation_bar"], NB, None),
+    (LG + "_hold_drag_tabs", LG_ROW, LG + "_studio_hold_drag_title", LG + "_studio_hold_drag_summary", [LG, LG + "_navigation_bar"], NB, None),
+    (LG + "_miniplayer", LG_ROW, LG + "_miniplayer_title", LG + "_miniplayer_summary", [LG], "morphe_miniplayer_glass", None),
+    (LG + "_menus", LG_ROW, LG + "_menus_title", LG + "_menus_summary", [LG], "morphe_glass_menus", None),
+    (LG + "_badges", LG_ROW, LG + "_badges_title", LG + "_badges_summary", [LG], "morphe_feed_glass_badges", None),
+    (LG + "_player_buttons", LG_ROW, LG + "_player_buttons_title", LG + "_player_buttons_summary", [LG], "morphe_glass_player_control_buttons", None),
+    (NB + "_width", SIZE_ROW, NB + "_size_width", None, None, None, (50, 100, 5, "%")),
+    (NB + "_button_spacing", SIZE_ROW, NB + "_size_button_spacing", None, None, None, (8, 96, 4, "dp")),
+]
+_by = {c["key"]: c for c in catalogue}
+for key, row, tk, sk, parents, needs, rng in IN_POPUP:
+    o, s = _by.get(row), SETTINGS.get(key)
+    if not o or not s or key in _by: continue
+    item = {**o, "key": key, "title": STRINGS.get(tk), "summary": STRINGS.get(sk or ""), "summaryOn": None, "summaryOff": None,
+            "widget": "SwitchPreference" if s.get("type") == "boolean" else "NonInteractivePreference",
+            "type": s.get("type"), "default": s.get("default"), "rebootApp": s.get("rebootApp", False), "via": row}
+    if parents is not None: item["parents"] = [{"key": x, "mode": "all"} for x in parents]
+    if needs: item.update(availability='(S("%s"))' % needs, availabilityParents=[needs])
+    if rng: item["range"] = dict(zip(("min", "max", "step", "unit"), rng))
+    catalogue.append(item)
+    if row == SIZE_ROW: o.update(title=STRINGS.get(NB + "_size_height"), summary=None)  # (the row's own words name all three)
+
 # a category of a screen (PLAYER_AUTOPLAY) is that screen, under that category; titles of the screens Morphe declares
 for name, d in SCREEN_DEFS.items():
     if not d.get("category") and d["title"]: SCREEN_TITLES.setdefault(name, d["title"])
@@ -1187,7 +1263,7 @@ for c in catalogue:
         has = {str(e["value"]) for e in c["entries"] + [e for v in c.get("entryVariants") or [] for e in v["entries"]]}
         c["entries"] = c["entries"] + [dict(e, removedIn=e.get("removedIn") or rev) for e in was if str(e["value"]) not in has]
 catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
-internal = sorted(k for k in SETTINGS if k not in PREFS)
+internal = sorted(k for k in SETTINGS if k not in PREFS and k not in {c["key"] for c in catalogue})
 consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text()
 yt_versions = [{"version": m.group(1), "experimental": "isExperimental = true" in m.group(0)}
                for m in re.finditer(r'AppTarget\(\s*version\s*=\s*"([^"]+)"[^)]*\)', consts)]

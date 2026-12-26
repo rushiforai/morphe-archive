@@ -214,12 +214,13 @@ public final class MorpheCaptionStyleMirror {
             app.yydarlinker.aicaptions.host.AiCaptionHook.failure("android_caption_style", failure);
         }
         SecondaryLanguage language = SecondaryLanguage.read(values);
+        boolean availabilityChanged = (snapshot == null) != (next == null);
         if (!Objects.equals(snapshot, next)) {
             snapshot = next;
             if (observer != null) observer.accept(next);
         }
         if (positionChanged && positionObserver != null) positionObserver.run();
-        if (!secondary.equals(language)) {
+        if (availabilityChanged || !secondary.equals(language)) {
             secondary = language;
             if (languageObserver != null) languageObserver.run();
         }

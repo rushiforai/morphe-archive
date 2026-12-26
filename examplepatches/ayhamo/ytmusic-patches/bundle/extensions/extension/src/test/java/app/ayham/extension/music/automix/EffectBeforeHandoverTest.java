@@ -27,7 +27,6 @@ public class EffectBeforeHandoverTest {
 
     private static Planner.Settings v2() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         return s;
     }
 
@@ -50,7 +49,7 @@ public class EffectBeforeHandoverTest {
 
     @Test
     public void slowerByElevenPercentGlidesToo() {
-        // Classic's -10% no longer applies to v2: the glide slows a song only at its quiet end
+        // the glide slows a song only at its quiet end
         Planner.Plan p = plan(PlannerTest.song("a", 133, 200, 0.9), PlannerTest.song("b", 120, 180, 0.9));
         assertEquals("blend", p.style);
         assertNotNull(p.glide);
@@ -65,21 +64,35 @@ public class EffectBeforeHandoverTest {
         assertEquals("next song has no beat grid: a filter mix (no beat match)", p.reason);
     }
 
+    /** Sub-bass styles apart no longer refuse a blend (versions.md "One search for the blend"). */
     @Test
-    public void subBassClashEchoesOutBeforeTheHandover() {
+    public void subBassClashStillBlends() {
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 180, 0.9);
         a.subBassRatio = 0.2;
         b.subBassRatio = 1.2;
         Planner.Plan p = plan(a, b);
+        assertEquals(p.toString(), "blend", p.style);
+        assertNull(p.toString(), p.shape);
+        assertEquals(4, p.bars);
+    }
+
+    @Test
+    public void anEchoOutBeforeTheHandover() {
+        Planner.Plan p = ladder();
         assertEquals("echo", p.shape);
         // (the last bar whose 8 beats of echo still fit before the song's end)
-        assertEquals("different sub-bass styles (1.00 apart): an echo out (2 bars earlier, off a sung beat)", p.reason);
+        assertEquals("no blend: an echo out (2 bars earlier, off a sung beat)", p.reason);
         // an echo out the last two times: the hand-over, saying why
         Planner.heard("echo");
         Planner.heard("echo");
-        Planner.Plan h = plan(a, b);
+        Planner.Plan h = ladder();
         assertTrue(h.handoff);
-        assertTrue(h.reason, h.reason.startsWith("different sub-bass styles (1.00 apart), and no echo out fits"));
+        assertTrue(h.reason, h.reason.startsWith("no blend, and no echo out fits"));
+    }
+
+    private static Planner.Plan ladder() {
+        Analysis a = Planner.asOutgoing(PlannerTest.song("a", 120, 200, 0.9)), b = PlannerTest.song("b", 120, 180, 0.9);
+        return Planner.echoOrHandoff(new Planner.Settings(), a, b, Planner.gridOf(a), Planner.gridOf(b), 60, 60 + PlannerTest.EARLIEST_LEAD, "no blend", new Planner.Sung(), false);
     }
 
     /** The vocal mask over [from, to) at 10 fps, sung (0.9) over [sungFrom, sungTo). */
@@ -122,5 +135,49 @@ public class EffectBeforeHandoverTest {
         assertTrue(p.clash <= Planner.V2_CLASH_MAX);
         assertTrue(p.reason, p.reason.startsWith("tempos 25% apart (v2 stretches at most 12%): a filter mix (no beat match) ("));
         assertTrue(p.reason, p.reason.endsWith(" bars, off a sung line)") || p.reason.contains(" earlier, off a sung line)"));
+    }
+
+    /** Both songs sung throughout, the next one but for a second around each of its bars [clear] (counted from the mix's start). */
+    private static Planner.Plan sungPair(int... clear) {
+        Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 180, 0.9);
+        a.vocals.add(mask(100, 200, 100, 200));
+        Analysis.VocalWindow w = mask(0, 60, 0, 60);
+        b.vocals.add(w);
+        Planner.Plan p = plan(a, b);
+        if (clear.length == 0) return p;
+        for (int bar : clear) {
+            double at = p.mixInTrackTime + bar / (double) p.bars * p.durationSec;
+            for (int i = (int) Math.max(0, Math.round((at - 0.7) * 10)); i <= Math.round((at + 0.7) * 10); i++) w.curve[i] = 0;
+        }
+        return plan(a, b);
+    }
+
+    @Test
+    public void aMuffleIsTheLastResortWhenBothSingOnEveryBar() {
+        Planner.Plan p = sungPair();
+        assertEquals(p.reason, "muffle", p.shape);
+        assertTrue(p.reason, p.reason.endsWith(": a muffle (the last resort: both sing on every bar)"));
+        assertEquals(0.5, p.swapAt, 1e-9);
+        // the muffle heard the last two times: the straight hand-over as before
+        Planner.heard("muffle");
+        Planner.heard("muffle");
+        assertTrue(sungPair().handoff);
+    }
+
+    @Test
+    public void aMufflesSwapLeavesABarBothSingOn() {
+        int bars = sungPair().bars, mid = bars / 2;
+        assertTrue("" + bars, bars >= 4);
+        Planner.Plan later = sungPair(mid + 1);
+        assertEquals(later.reason, "muffle", later.shape);
+        assertTrue(later.reason, later.reason.endsWith(": a muffle (the playing song closes behind a low-pass)"));
+        assertEquals((mid + 1) / (double) bars, later.swapAt, 1e-9);
+        assertEquals("off a bar both sing on, +1 bar", later.swapMoved);
+        // as near on both sides: the earlier bar
+        Planner.Plan tie = sungPair(mid - 1, mid + 1);
+        assertEquals((mid - 1) / (double) bars, tie.swapAt, 1e-9);
+        assertEquals("off a bar both sing on, -1 bar", tie.swapMoved);
+        // the blend's first and last bars don't count
+        assertTrue(sungPair(0, bars).reason.contains("the last resort"));
     }
 }

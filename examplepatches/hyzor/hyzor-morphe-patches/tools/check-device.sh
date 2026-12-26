@@ -58,8 +58,8 @@ if [[ -z "$ADB" ]]; then
         ADB=adb
     elif [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/platform-tools/adb" ]]; then
         ADB="$ANDROID_HOME/platform-tools/adb"
-    elif [[ -x /opt/android-sdk/platform-tools/adb ]]; then
-        ADB=/opt/android-sdk/platform-tools/adb
+    elif [[ -x "$HOME/Android/Sdk/platform-tools/adb" ]]; then
+        ADB="$HOME/Android/Sdk/platform-tools/adb"
     else
         echo "error: adb was not found." >&2
         echo "Install Android platform-tools or set ANDROID_HOME." >&2
@@ -73,8 +73,8 @@ if [[ -z "$EMULATOR" ]]; then
         EMULATOR=emulator
     elif [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/emulator/emulator" ]]; then
         EMULATOR="$ANDROID_HOME/emulator/emulator"
-    elif [[ -x /opt/android-sdk/emulator/emulator ]]; then
-        EMULATOR=/opt/android-sdk/emulator/emulator
+    elif [[ -x "$HOME/Android/Sdk/emulator/emulator" ]]; then
+        EMULATOR="$HOME/Android/Sdk/emulator/emulator"
     fi
 fi
 

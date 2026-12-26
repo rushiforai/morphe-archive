@@ -43,6 +43,9 @@ object Constants {
     val START_PAGE = Feature("fakh_start_page", "Start page", "Appearance", restart = false, group = "Home")
     val FONT_SIZE = Feature("fakh_font_size", "Font size", "Appearance", group = "Font")
     val FONT_STYLE = Feature("fakh_font_style", "Font style", "Appearance", group = "Font")
+    val MONOSPACE_FONT_STYLE = Feature(
+        "fakh_monospace_font_style", "Monospace font style", "Appearance", group = "Font",
+    )
 
     val NAV_TABS = Feature("fakh_nav_tabs", "Navigation bar tabs", "Navigation bar")
     val HIDE_NAV_BAR_LABELS = Feature(
@@ -247,8 +250,12 @@ object Constants {
         "fakh_html_preview", "Add Preview menu to HTML files", "Files and downloads", restart = false,
         group = "Files",
     )
+    val SVG_IMAGES = Feature(
+        "fakh_svg_images", "Add Preview menu to SVG files", "Files and downloads", restart = false,
+        group = "Files",
+    )
     val ZOOM_IMAGES = Feature(
-        "fakh_zoom_images", "Pinch to zoom images", "Files and downloads", restart = false,
+        "fakh_zoom_images", "Enable zoom on images", "Files and downloads", restart = false,
         description = "Pinch or double tap an image file.",
         group = "Files",
     )

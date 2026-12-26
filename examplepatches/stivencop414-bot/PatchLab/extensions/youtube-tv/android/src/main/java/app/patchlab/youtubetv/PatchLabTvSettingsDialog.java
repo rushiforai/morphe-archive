@@ -81,10 +81,14 @@ public final class PatchLabTvSettingsDialog {
         root.addView(headerRow);
 
         TextView subtitle = new TextView(activity);
+        boolean safeMode = PatchLabTvPrefs.isBridgeAutoDisabled() || PatchLabTvPrefs.isEvalAutoDisabled();
+        String bridgeText = safeMode
+            ? t("Safe Mode", "Modo seguro")
+            : (PatchLabTvJsInterface.jsInjectedCount.get() > 0 ? t("Active", "Activo") : t("Ready", "Listo"));
         subtitle.setText(
             "v" + PatchLabTvPrefs.getHostVersion()
-            + "  ·  " + t("Bridge: ", "Puente: ")
-            + (PatchLabTvJsInterface.jsInjectedCount.get() > 0 ? t("Active", "Activo") : t("Ready", "Listo"))
+            + "  ·  " + t("Bridge: ", "Puente: ") + bridgeText
+            + "  ·  " + (PatchLabTvPrefs.isEffectiveLowRam(activity) ? t("Low-RAM", "Bajo RAM") : t("Std RAM", "RAM std"))
             + "  ·  " + t("Ads: ", "Anuncios: ") + PatchLabTvJsInterface.adsBlockedCount.get()
             + "  ·  SB: " + PatchLabTvJsInterface.sbSkippedCount.get()
             + "  ·  " + t("Tip: MENU or hold BACK", "Tip: MENÚ o mantén ATRÁS")
@@ -195,6 +199,12 @@ public final class PatchLabTvSettingsDialog {
               "Ajusta caché de Chrobalt, liberación de memoria y QUIC (al reiniciar)"),
             PatchLabTvPrefs.KEY_PERF_OPT, PatchLabTvPrefs.isPerfOptimizeEnabled());
 
+        addLowRamRow(activity, list, density);
+
+        if (PatchLabTvPrefs.isBridgeAutoDisabled() || PatchLabTvPrefs.isEvalAutoDisabled()) {
+            addRetryBridgeRow(activity, list, density, dialogHolder);
+        }
+
         addToggleRow(activity, list, density,
             t("Disable analytics & telemetry", "Desactivar analítica y telemetría"),
             t("Block AdvertisingId, crash annotations, and background telemetry",
@@ -260,6 +270,14 @@ public final class PatchLabTvSettingsDialog {
         final AlertDialog dialog = builder.create();
         dialogHolder[0] = dialog;
         currentDialog = dialog;
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface d) {
+                if (currentDialog == dialog) {
+                    currentDialog = null;
+                }
+            }
+        });
 
         resetBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -367,6 +385,121 @@ public final class PatchLabTvSettingsDialog {
                 }
                 updatePill(pill, density, state[0]);
                 PatchLabTvRuntime.pushConfigToJs();
+            }
+        });
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = dp(density, 8);
+        parent.addView(row, lp);
+    }
+
+    private static void addLowRamRow(final Activity activity, LinearLayout parent, final float density) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(density, 14), dp(density, 10), dp(density, 14), dp(density, 10));
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setClickable(true);
+        row.setBackground(makeRowBackground(density, Color.parseColor("#181A24"), Color.parseColor("#2A2E42")));
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        TextView tvLabel = new TextView(activity);
+        tvLabel.setText(t("Low-RAM TV turbo mode", "Modo turbo bajo RAM (TV)"));
+        tvLabel.setTextColor(Color.WHITE);
+        tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(tvLabel);
+
+        TextView tvDesc = new TextView(activity);
+        tvDesc.setText(t("Tighter image/HTTP caches and faster GC for 1–1.5 GB TV boxes (next start)",
+            "Cachés más ligeros y limpieza de memoria rápida para TV de 1–1.5 GB (al reiniciar)"));
+        tvDesc.setTextColor(Color.parseColor("#9DA3B8"));
+        tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        textCol.addView(tvDesc);
+        row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        final TextView pill = new TextView(activity);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setTextColor(Color.WHITE);
+        pill.setPadding(dp(density, 12), dp(density, 5), dp(density, 12), dp(density, 5));
+        pill.setBackground(makePillBg(density, Color.parseColor("#2E344D")));
+        pill.setText(PatchLabTvPrefs.lowRamLabel(activity));
+        row.addView(pill);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PatchLabTvPrefs.cycleLowRamMode();
+                pill.setText(PatchLabTvPrefs.lowRamLabel(activity));
+                PatchLabTvRuntime.pushConfigToJs();
+            }
+        });
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = dp(density, 8);
+        parent.addView(row, lp);
+    }
+
+    private static void addRetryBridgeRow(
+        final Activity activity,
+        LinearLayout parent,
+        final float density,
+        final AlertDialog[] dialogHolder
+    ) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(density, 14), dp(density, 10), dp(density, 14), dp(density, 10));
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setClickable(true);
+        row.setBackground(makeRowBackground(density, Color.parseColor("#2D1A1E"), Color.parseColor("#47262C")));
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        TextView tvLabel = new TextView(activity);
+        tvLabel.setText(t("Retry JS bridge (auto-paused)", "Reintentar puente JS (en pausa segura)"));
+        tvLabel.setTextColor(Color.parseColor("#FFB74D"));
+        tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(tvLabel);
+
+        TextView tvDesc = new TextView(activity);
+        tvDesc.setText(t("A previous launch stopped inside native WebContents. Press OK to retry next start.",
+            "Un inicio previo se detuvo en WebContents nativo. Pulsa OK para reintentar al reiniciar."));
+        tvDesc.setTextColor(Color.parseColor("#E0C3C8"));
+        tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        textCol.addView(tvDesc);
+        row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        final TextView pill = new TextView(activity);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setTextColor(Color.WHITE);
+        pill.setPadding(dp(density, 12), dp(density, 5), dp(density, 12), dp(density, 5));
+        pill.setBackground(makePillBg(density, Color.parseColor("#B71C1C")));
+        pill.setText(t("Reset", "Reintentar"));
+        row.addView(pill);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PatchLabTvPrefs.resetBridgeSafetyGuards();
+                Toast.makeText(activity,
+                    t("Safety guard reset — restart YouTube TV to retry bridge",
+                      "Guardia reiniciada — reinicia YouTube TV para probar el puente"),
+                    Toast.LENGTH_SHORT).show();
+                AlertDialog dlg = dialogHolder[0];
+                if (dlg != null) {
+                    try { dlg.dismiss(); } catch (Throwable ignored) {}
+                }
             }
         });
 

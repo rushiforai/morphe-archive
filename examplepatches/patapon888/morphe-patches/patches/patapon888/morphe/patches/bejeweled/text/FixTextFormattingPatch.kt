@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.text
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -13,7 +13,7 @@ import patapon888.morphe.patches.bejeweled.native.patchGameLibrary
  * It now steps (size + 4) / 8 slots.
  */
 @Suppress("unused")
-val fixTextFormattingPatch = resourcePatch(
+val fixTextFormattingPatch = patch(
     name = "Fix text formatting",
     description = "Fixes texts that skip a word or show \"(null)\", such as the title of a won badge. " +
         "Only the arm64-v8a library is kept."

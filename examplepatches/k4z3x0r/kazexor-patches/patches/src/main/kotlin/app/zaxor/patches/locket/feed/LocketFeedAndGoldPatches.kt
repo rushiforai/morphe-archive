@@ -7,6 +7,7 @@
 
 package app.zaxor.patches.locket.feed
 
+import app.zaxor.patches.locket.shared.installHistoryVideoSoundHook
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.settings.locketConfigReaderPatch
@@ -168,5 +169,21 @@ val locketCaptionPhrasesPatch = bytecodePatch(
     dependsOn(locketAuroraHubPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.CAPTION_PHRASES)
+    }
+}
+
+@Suppress("unused")
+val locketHistoryVideoSoundPatch = bytecodePatch(
+    // Unpublished until playback is checked on a device: several history players may be alive at once.
+    name = null,
+    description = "Play videos in history with sound instead of muted.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_GOLD)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.HISTORY_SOUND)
+        installHistoryVideoSoundHook()
     }
 }

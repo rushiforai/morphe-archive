@@ -6415,11 +6415,6 @@
     "integrations": false,
     "disabled": false
   },
-  "morphe-patches-72": {
-    "patches": "https://github.com/VoidPanther0/Morphe-Patches",
-    "integrations": false,
-    "disabled": false
-  },
   "vector-morphe-patches": {
     "patches": "https://github.com/rahmanjimmy504-code/Vector-Morphe-Patches",
     "integrations": false,
@@ -6427,11 +6422,6 @@
   },
   "morphe-patches-73": {
     "patches": "https://codeberg.org/aaron-revanced/morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "k-nection-patches": {
-    "patches": "https://github.com/KNection/k-nection-patches",
     "integrations": false,
     "disabled": false
   },
@@ -6482,6 +6472,31 @@
   },
   "pure-patches": {
     "patches": "https://github.com/victorshx/pure-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "antigravity-microg-patches": {
+    "patches": "https://github.com/ryuya0124/antigravity-microg-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "showshin-patches": {
+    "patches": "https://github.com/Showshin/Showshin-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "android-tv-patches": {
+    "patches": "https://github.com/thekiefs/android-tv-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "patchcore-patches": {
+    "patches": "https://github.com/ItsArhamRiaz/PatchCore-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "voidpanther-patches": {
+    "patches": "https://github.com/VoidPanther0/voidpanther-patches",
     "integrations": false,
     "disabled": false
   },

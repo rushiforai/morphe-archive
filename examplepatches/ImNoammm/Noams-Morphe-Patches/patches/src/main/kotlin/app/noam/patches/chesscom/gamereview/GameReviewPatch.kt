@@ -10,26 +10,37 @@ package app.noam.patches.chesscom.gamereview
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.noam.patches.chesscom.misc.settings.settingsPatch
 import app.noam.patches.chesscom.shared.Constants
+import app.noam.patches.chesscom.shared.arguments
 import app.noam.patches.chesscom.shared.fieldForLabel
+import app.noam.patches.chesscom.shared.fieldReference
 import app.noam.patches.chesscom.shared.filterStores
+import app.noam.patches.chesscom.shared.instructionList
 import app.noam.patches.chesscom.shared.markFeaturePatched
+import app.noam.patches.chesscom.shared.methodReference
 import app.noam.patches.chesscom.shared.returnString
 import app.noam.patches.chesscom.shared.toBinaryName
 import app.noam.patches.chesscom.upsell.NavigateFingerprint
 import app.noam.patches.chesscom.upsell.ShowDialogDirectionFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS = "${Constants.EXTENSION_PACKAGE}/gamereview/GameReviewExtension;"
@@ -38,6 +49,7 @@ private const val CHOOSER = "${Constants.EXTENSION_PACKAGE}/gamereview/ReviewCho
 
 private const val LICHESS_MARKS = "chesscom/lichessreview"
 private const val STANDARD_POSITION = "Lcom/chess/chessboard/variants/standard/StandardPosition;"
+private const val FUNCTION2 = "Lkotlin/jvm/functions/Function2;"
 
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 private val LICHESS_SCREENS = listOf(
@@ -139,38 +151,94 @@ val gameReviewPatch = bytecodePatch(
         // board's other badges are not drawn. The rows stay in the data, as the overview looks
         // each one up and fails on a missing one.
         val classification = "Lcom/chess/compengine/AnalysisMoveClassification;"
-        fun MutableMethod.skipUnless(loadMoveType: String) = addInstructionsWithLabels(
-            0,
-            """
-                $loadMoveType
-                invoke-static { v0 }, $GAME_REVIEW->shows(Ljava/lang/Object;)Z
-                move-result v0
-                if-nez v0, :morphe_shown
-                return-void
-            """,
-            ExternalLabel("morphe_shown", getInstruction(0)),
-        )
         // A summary row: its tally carries the move type.
         TallyRowFingerprint.method.apply {
             val tally = parameterTypes.first().toString()
             val moveType = classDefBy(tally).fields.singleOrNull { it.type == classification }
                 ?: throw PatchException("The review's summary row has no move type")
-            skipUnless("move-object/from16 v0, p0\niget-object v0, v0, $tally->${moveType.name}:$classification")
+            addInstructionsWithLabels(
+                0,
+                """
+                    move-object/from16 v0, p0
+                    iget-object v0, v0, $tally->${moveType.name}:$classification
+                    invoke-static { v0 }, $GAME_REVIEW->shows(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-nez v0, :morphe_shown
+                    return-void
+                """,
+                ExternalLabel("morphe_shown", getInstruction(0)),
+            )
         }
-        // The board's badge: a view that draws only the badge its getter gives, at a square.
-        val badgeView = "Lcom/chess/gamereview/ui/chessboard/c;"
-        val badgeGetter = mutableClassDefBy(badgeView).methods.singleOrNull { method ->
-            method.parameterTypes.isEmpty() && classDefByOrNull(method.returnType)?.fields?.any { it.type == classification } == true
-        } ?: throw PatchException("The review's board badge was not found")
-        val badgeMoveType = classDefBy(badgeGetter.returnType).fields.single { it.type == classification }
-        mutableClassDefBy(badgeView).methods.single { it.name == "onDraw" && it.parameterTypes.size == 1 }.skipUnless(
-            """
-                invoke-virtual { p0 }, $badgeView->${badgeGetter.name}()${badgeGetter.returnType}
-                move-result-object v0
-                if-eqz v0, :morphe_shown
-                iget-object v0, v0, ${badgeGetter.returnType}->${badgeMoveType.name}:$classification
-            """,
+        // The board's badge: the review's screen makes one for the move type, square and way in, and
+        // draws none when it is null. Ours is made the same way, unless the move type isn't shown,
+        // and colored the Lichess way: its circle's color is a composable the badge's parent class keeps.
+        fun Instruction.makesBadge() = opcode == Opcode.INVOKE_STATIC && methodReference?.let {
+            it.definingClass.startsWith("Lcom/chess/palette/components/chessboard/") &&
+                it.parameterTypes.size == 3 && it.parameterTypes.first().toString() == classification
+        } == true
+        val badges = mutableListOf<Pair<ClassDef, Method>>()
+        classDefForEach { classDef ->
+            if (!classDef.type.startsWith("Lcom/chess/gamereview/v2/")) return@classDefForEach
+            classDef.methods.forEach { method ->
+                method.implementation?.instructions?.filter { it.makesBadge() }?.forEach { _ -> badges += classDef to method }
+            }
+        }
+        val (reviewClass, drawing) = badges.singleOrNull() ?: throw PatchException("Expected one board badge, found ${badges.size}")
+        val reviewScreen = mutableClassDefBy(reviewClass)
+        val made = drawing.instructionList().indexOfFirst { it.makesBadge() }
+        val maker = drawing.instructionList()[made].methodReference!!
+        val marking = mutableClassDefBy(classDefBy(maker.returnType).superclass!!)
+        val making = marking.methods.single { method ->
+            method.name == "<init>" && method.parameterTypes.map { it.toString() } == listOf(FUNCTION2, FUNCTION2)
+        }
+        val circleColor = making.implementation!!.registerCount - 2
+        val circleColors = making.instructionList().filter {
+            it.opcode == Opcode.IPUT_OBJECT && it.fieldReference!!.type == FUNCTION2 &&
+                (it as TwoRegisterInstruction).registerA == circleColor
+        }.map { it.fieldReference!!.name }
+        if (circleColors.isEmpty()) throw PatchException("The board badge's color was not found")
+        circleColors.forEach { name ->
+            marking.fields.single { it.name == name }.apply { accessFlags = accessFlags and AccessFlags.FINAL.value.inv() }
+        }
+        val ownBadge = "morpheBadge"
+        reviewScreen.methods.add(
+            ImmutableMethod(
+                reviewScreen.type, ownBadge, maker.parameterTypes.map { ImmutableMethodParameter(it.toString(), null, null) },
+                maker.returnType, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(5),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        invoke-static { p0 }, $GAME_REVIEW->shows(Ljava/lang/Object;)Z
+                        move-result v0
+                        if-nez v0, :morphe_shown
+                        const/4 v0, 0x0
+                        return-object v0
+                        :morphe_shown
+                        invoke-static { p0, p1, p2 }, $maker
+                        move-result-object v0
+                    """ + circleColors.joinToString("") { name ->
+                        """
+                            iget-object v1, v0, ${marking.type}->$name:$FUNCTION2
+                            invoke-static { v1, p0 }, $GAME_REVIEW->badgeColor(${FUNCTION2}Ljava/lang/Object;)$FUNCTION2
+                            move-result-object v1
+                            iput-object v1, v0, ${marking.type}->$name:$FUNCTION2
+                        """
+                    } + """
+                        return-object v0
+                    """,
+                )
+            },
         )
+        reviewScreen.methods.single {
+            it.name == drawing.name && it.parameterTypes == drawing.parameterTypes && it.returnType == drawing.returnType
+        }.apply {
+            replaceInstruction(
+                made,
+                "invoke-static { ${getInstruction(made).arguments().joinToString { "v$it" }} }, " +
+                    "${reviewScreen.type}->$ownBadge(${maker.parameterTypes.joinToString("")})${maker.returnType}",
+            )
+        }
 
         // Lichess shows all of its marks at once: the summary's rows are always unfolded. The
         // overview's state keeps that flag without a getter, so it changes where it is stored.
@@ -278,6 +346,7 @@ val gameReviewPatch = bytecodePatch(
         // If the app is about to build an item of our own review from data it cannot replay (no
         // played move / unconvertible suggestion), return a neutral "book" item instead of
         // crashing. chess.com's own reviews build theirs as before.
+        val reviewItem = GameReviewV2V0JFingerprint.method.returnType
         GameReviewV2V0JFingerprint.method.addInstructions(
             0,
             """
@@ -286,12 +355,12 @@ val gameReviewPatch = bytecodePatch(
                 invoke-static { v0, v1 }, $EXTENSION_CLASS->shouldUseDummyMove(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :proceed
-                const-class v0, Lcom/chess/gamereview/api/d;
+                const-class v0, $reviewItem
                 move-object/from16 v1, p1
                 invoke-static { v0, v1 }, $EXTENSION_CLASS->buildDummyMoveResult(Ljava/lang/Class;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
                 if-eqz v0, :proceed
-                check-cast v0, Lcom/chess/gamereview/api/d;
+                check-cast v0, $reviewItem
                 return-object v0
                 :proceed
                 nop

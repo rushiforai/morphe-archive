@@ -11,7 +11,6 @@ import android.util.Log;
 import app.ayham.extension.music.natives.MelSpectrogram;
 import app.ayham.extension.music.natives.TrackFeatures;
 
-import app.ayham.extension.music.features.AudioStream;
 
 import org.json.JSONObject;
 
@@ -199,8 +198,24 @@ final class Analyzer {
     private static final Map<String, Long> missed = new HashMap<>();
     private static final long MISS_RETRY_MS = 5000;
 
-    static synchronized String statusOf(String id) {
-        return status.get(id);
+    /** Analyses with the old model's vocals, as load found them; all else in them is still right. */
+    private static final Map<String, Analysis> olds = new LinkedHashMap<String, Analysis>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Analysis> e) {
+            return size() > 12;
+        }
+    };
+
+    /** get(), else the saved analysis whose vocals are still to be redone: for the tempo, key and length only. */
+    static synchronized Analysis getAny(Context c, String id) {
+        Analysis a = get(c, id);
+        return a != null || id == null ? a : olds.get(id);
+    }
+
+    /** saved(), else as getAny: for Best Mix. */
+    static Analysis savedAny(Context c, String id) {
+        Analysis a = saved(c, id);
+        return a != null || id == null ? a : vocalsOld(c, id);
     }
 
     /** Where a song's analysis is: {stage, done 0..1} (the overview's progress), or null when it isn't running. */
@@ -251,7 +266,24 @@ final class Analyzer {
         return "pending".equals(s) || "analyzing".equals(s);
     }
 
+    /** The saved analysis, or null: none, or one of a version that is redone. */
     private static Analysis load(Context c, String id) {
+        Analysis a = read(c, id);
+        synchronized (Analyzer.class) {
+            if (a != null && Analysis.vocalsOld(a)) olds.put(id, a);
+            else olds.remove(id);
+        }
+        // ours, or ours with Apple's analysis in it (apple-analysis.md rule 6)
+        return a != null && !Analysis.vocalsOld(a) && (Analysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.keptApple2(a)) ? a : null;
+    }
+
+    /** The saved analysis when only its vocals are to be redone (Analysis.vocalsOld), else null. */
+    private static Analysis vocalsOld(Context c, String id) {
+        Analysis a = read(c, id);
+        return a != null && Analysis.vocalsOld(a) ? a : null;
+    }
+
+    private static Analysis read(Context c, String id) {
         File f = new File(analysisDir(c), id + ".json");
         if (!f.exists()) return null;
         try {
@@ -260,10 +292,7 @@ final class Analyzer {
                 in.readFully(b);
             }
             @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(new String(b, StandardCharsets.UTF_8));
-            Analysis a = Analysis.fromJson(m);
-            // ours, or ours with Apple's analysis in it (apple-analysis.md rule 6)
-            // (an ayham.4 one with both beat windows too: analysis-cases.md "A beat window kept" rule 3)
-            return Analysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.VERSION.equals(a.analysisVersion) || Analysis.keptOld(a) || AppleAnalysis.keptApple2(a) ? a : null;
+            return Analysis.fromJson(m);
         } catch (Throwable t) {
             Log.w(TAG, "saved analysis of " + id + " unreadable", t);
             return null;
@@ -271,6 +300,10 @@ final class Analyzer {
     }
 
     private static void save(Context c, Analysis a) {
+        if (a.vocalsMissing) {
+            Log.w(TAG, a.fileKey + ": not saved, what our models missed is tried again");
+            return;
+        }
         File dir = analysisDir(c);
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -490,7 +523,8 @@ final class Analyzer {
                 batchFile = b.file;
             }
             Models.loadNative();
-            java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = Automix.appleAnalysis() ? appleLookup(id, b.names) : null;
+            Analysis old = vocalsOld(ctx, id);
+            java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = old == null && Automix.appleAnalysis() ? appleLookup(id, b.names) : null;
             stage(id, "decoding", 0.02f);
             Decoded d;
             try {
@@ -501,7 +535,16 @@ final class Analyzer {
                     b.file.delete();
             }
             long tDec = SystemClock.elapsedRealtime() - t0;
-            Analysis a = analyzeDecoded(ctx, id, d, Pcm.open(headTmp), Pcm.open(tailTmp), 0, tDec, appleSong(id, apple, t0));
+            Pcm head = Pcm.open(headTmp), tail = Pcm.open(tailTmp);
+            Analysis a = old == null ? null : withVocals(ctx, id, old, head, tail);
+            if (a == null) {
+                long from = t0;
+                if (old != null && Automix.appleAnalysis()) {
+                    apple = appleLookup(id, b.names);
+                    from = SystemClock.elapsedRealtime();
+                }
+                a = analyzeDecoded(ctx, id, d, head, tail, 0, tDec, appleSong(id, apple, from));
+            }
             save(ctx, a);
             // the song playing or next: its decoded opening and end put where the decks look
             boolean decks = id.equals(Automix.currentId()) || id.equals(Automix.nextIdNow());
@@ -553,7 +596,6 @@ final class Analyzer {
         long frames;
         short[] mono;
         int monoLength;
-        Pcm head, tail;
 
         double duration() {
             return frames / (double) rate;
@@ -942,8 +984,17 @@ final class Analyzer {
             long ms = Automix.durationMs();
             if (ms > MAX_SONG_SEC * 1000) throw new TooLong(String.format(Locale.US, "%.0f s long, not analysed", ms / 1000.0));
         }
+        // a saved analysis with the old model's vocals: only those are redone, from the decoded audio if it is still here
+        Analysis old = known == null ? vocalsOld(c, id) : null;
+        if (old != null && pcmReady(id)) {
+            Analysis a = withVocals(c, id, old, head(c, id), tail(c, id));
+            if (a != null) {
+                save(c, a);
+                return a;
+            }
+        }
         // Apple's analysis looked for alongside the download (not for a saved analysis: it stays as it is)
-        java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = known == null && Automix.appleAnalysis() ? appleLookup(id) : null;
+        java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = known == null && old == null && Automix.appleAnalysis() ? appleLookup(id) : null;
         stage(id, "downloading", 0f);
         File file = download(c, id);
         long tDl = SystemClock.elapsedRealtime() - t0;
@@ -985,7 +1036,15 @@ final class Analyzer {
             return known;
         }
 
-        Analysis a = analyzeDecoded(c, id, d, head(c, id), tail(c, id), tDl, tDec, appleSong(id, apple, t0));
+        Analysis a = old == null ? null : withVocals(c, id, old, head(c, id), tail(c, id));
+        if (a == null) {
+            long from = t0;
+            if (old != null && Automix.appleAnalysis()) {
+                apple = appleLookup(id);
+                from = SystemClock.elapsedRealtime();
+            }
+            a = analyzeDecoded(c, id, d, head(c, id), tail(c, id), tDl, tDec, appleSong(id, apple, from));
+        }
         save(c, a);
         return a;
     }
@@ -1036,6 +1095,56 @@ final class Analyzer {
         return null;
     }
 
+    /** The vocal windows' starts: two over the opening, up to three over the end. */
+    static java.util.List<Double> vocalStarts(double dur) {
+        double W = VOCAL_WINDOW_SEC;
+        java.util.List<Double> starts = new java.util.ArrayList<>();
+        for (double s : new double[]{0, W}) if (s + W <= dur) starts.add(s);
+        for (int k = 1; k <= 3; k++) if (dur - k * W >= 2 * W) starts.add(dur - k * W);
+        return starts;
+    }
+
+    /** The vocal curves of the windows at [starts], from the song's stereo opening and end; null: the model failed. */
+    private static java.util.List<Analysis.VocalWindow> vocalWindows(Context c, String id, java.util.List<Double> starts, Pcm headPcm, Pcm tailPcm) throws Exception {
+        double W = VOCAL_WINDOW_SEC;
+        stage(id, "finding the vocals", 0.85f);
+        // gone when the settings' Clear ran meanwhile: failed, and asked again (not saved without its vocals)
+        if (headPcm == null || tailPcm == null) throw new IOException("the decoded audio is gone");
+        java.util.List<Analysis.VocalWindow> out = new java.util.ArrayList<>();
+        for (double s : starts) {
+            Pcm p = s + W <= headPcm.end() ? headPcm : tailPcm;
+            if (s < p.start() - 1e-6 || s + W > p.end() + 1e-6) continue;
+            float[][] lr = p.read(s, s + W);
+            int n = (int) Math.floor(W * p.rate);
+            if (lr[0].length > n) lr = new float[][]{Arrays.copyOf(lr[0], n), Arrays.copyOf(lr[1], n)};
+            Analysis.VocalWindow w = Models.vocals(c, lr[0], lr[1], p.rate, s);
+            if (w == null) return null;
+            out.add(w);
+        }
+        return out;
+    }
+
+    /** [old] with its vocals redone and all else as it was; null when the decoded audio is another cut's. */
+    private static Analysis withVocals(Context c, String id, Analysis old, Pcm headPcm, Pcm tailPcm) throws Exception {
+        if (tailPcm != null && !(Math.abs(tailPcm.end() - old.durationSec) <= SAME_CUT_SEC)) return null;
+        long t0 = SystemClock.elapsedRealtime();
+        Analysis a = old.copy();
+        java.util.List<Analysis.VocalWindow> vocals = vocalWindows(c, id, vocalStarts(tailPcm == null ? old.durationSec : tailPcm.end()), headPcm, tailPcm);
+        if (vocals == null) {
+            a.vocalsMissing = true;   // (its old vocals until then)
+            return a;
+        }
+        a.vocals = vocals;
+        a.vocalModel = Analysis.VOCAL_MODEL;
+        // (Apple's analysis stays Apple's)
+        if (!AppleAnalysis.VERSION.equals(a.analysisVersion) && !AppleAnalysis.keptApple2(a)) a.analysisVersion = Analysis.VERSION;
+        Log.i(TAG, id + ": saved analysis kept, " + a.vocals.size() + " vocal windows redone in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        return a;
+    }
+
+    /** Two streams of one song differ in length by their encoders' padding, not by more. */
+    private static final double SAME_CUT_SEC = 0.25;
+
     /** Our models only (no Apple analysis). */
     static Analysis analyzeDecoded(Context c, String id, Decoded d, Pcm headPcm, Pcm tailPcm, long tDl, long tDec) throws Exception {
         return analyzeDecoded(c, id, d, headPcm, tailPcm, tDl, tDec, null);
@@ -1056,11 +1165,8 @@ final class Analyzer {
         BeatGrid.Samples mono = BeatGrid.of(d.mono, d.monoLength);
         a.contentEndSec = BeatGrid.contentEnd(mono, d.monoRate);
 
-        // the vocal windows: two over the opening, up to three over the end
         double W = VOCAL_WINDOW_SEC;
-        java.util.List<Double> starts = new java.util.ArrayList<>();
-        for (double s : new double[]{0, W}) if (s + W <= dur) starts.add(s);
-        for (int k = 1; k <= 3; k++) if (dur - k * W >= 2 * W) starts.add(dur - k * W);
+        java.util.List<Double> starts = vocalStarts(dur);
 
         // Apple's analysis in place of both models when its times sit on our copy (rules 3-5); the
         // models otherwise, and on any failure here (rule 7)
@@ -1135,19 +1241,14 @@ final class Analyzer {
         // analysis when Apple's made it (rule 5.8: merged below where Apple gives no vocal activity)
         long tv = SystemClock.elapsedRealtime();
         if (need[1]) {
-            stage(id, "finding the vocals", 0.85f);
-            // gone when the settings' Clear ran meanwhile: failed, and asked again (not saved without its vocals)
+            // (outside the try, as Clear's: never saved without its vocals)
             if (headPcm == null || tailPcm == null) throw new IOException("the decoded audio is gone");
             try {
-                for (double s : starts) {
-                    Pcm p = s + W <= headPcm.end() ? headPcm : tailPcm;
-                    if (s < p.start() - 1e-6 || s + W > p.end() + 1e-6) continue;
-                    float[][] lr = p.read(s, s + W);
-                    int n = (int) Math.floor(W * p.rate);
-                    if (lr[0].length > n) lr = new float[][]{Arrays.copyOf(lr[0], n), Arrays.copyOf(lr[1], n)};
-                    Analysis.VocalWindow w = Models.vocals(c, lr[0], lr[1], p.rate, s);
-                    if (w != null) m.vocals.add(w);
-                }
+                java.util.List<Analysis.VocalWindow> vocals = vocalWindows(c, id, starts, headPcm, tailPcm);
+                if (vocals != null) {
+                    m.vocals = vocals;
+                    m.vocalModel = Analysis.VOCAL_MODEL;
+                } else a.vocalsMissing = true;
             } catch (Throwable t) {
                 fillFailed = failedQuietly(t, fromApple, fillFailed);
                 m.vocals.clear();
@@ -1157,7 +1258,10 @@ final class Analyzer {
         if (fromApple) {
             // Apple's fields stay; ours fill only what it gives none of (the key's three together)
             AppleAnalysis.merge(m, a, dur);
-            if (fillFailed != null) Log.w(TAG, id + ": our models failed for Apple's gaps (rule 5.8), Apple's fields kept: " + fillFailed);
+            if (fillFailed != null) {
+                a.vocalsMissing = true;   // (used now, the gaps tried again next time)
+                Log.w(TAG, id + ": our models failed for Apple's gaps (rule 5.8), Apple's fields kept: " + fillFailed);
+            }
         }
         Analysis.barPhase(a);
         Log.i(TAG, String.format(Locale.US, "%s: %.1f s, %d Hz | grid %.2f BPM (conf %.2f) from %.2f s, end grid %s | key %s (%.2f) | "

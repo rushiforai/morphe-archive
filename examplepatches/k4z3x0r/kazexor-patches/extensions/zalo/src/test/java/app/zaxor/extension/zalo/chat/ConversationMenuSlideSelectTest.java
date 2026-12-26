@@ -16,8 +16,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 
 /** Regression tests for Issue #102 (popover slide-select) and Issue #117 (stale clicked item replay). */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
 public final class ConversationMenuSlideSelectTest {
 
     public static final class FakeMenuItem {
@@ -57,28 +63,28 @@ public final class ConversationMenuSlideSelectTest {
     }
 
     @Test
-    public void appendAllUpdatesSlideToSelectFlagEvenOnEarlyReturn() {
+    public void interleavedMenusKeepTheirOwnSlidePolicyEvenOnEarlyReturn() {
         List<Object> shortList = new ArrayList<>(Arrays.asList("a", "b", "c", "d"));
-        ConversationMenuRegistry.appendAll(shortList, null, null);
-        assertTrue(ConversationMenuRegistry.shouldEnableSlideToSelect(true));
-        assertFalse("Stock false must never be flipped to true",
-                ConversationMenuRegistry.shouldEnableSlideToSelect(false));
-
         List<Object> longList = new ArrayList<>(Arrays.asList("1", "2", "3", "4", "5", "6", "7"));
-        ConversationMenuRegistry.appendAll(longList, null, null);
-        assertFalse(ConversationMenuRegistry.shouldEnableSlideToSelect(true));
-        assertFalse(ConversationMenuRegistry.shouldEnableSlideToSelect(false));
+        Object expanded = new Object(), compact = new Object();
+        ConversationMenuRegistry.appendAll(longList, expanded, null);
+        ConversationMenuRegistry.appendAll(shortList, compact, null);
+        assertFalse(ConversationMenuRegistry.shouldEnableSlideToSelect(true, expanded));
+        assertTrue(ConversationMenuRegistry.shouldEnableSlideToSelect(true, compact));
 
-        ConversationMenuRegistry.appendAll(null, null, null);
-        assertTrue(ConversationMenuRegistry.shouldEnableSlideToSelect(true));
-        assertFalse(ConversationMenuRegistry.shouldEnableSlideToSelect(false));
+        ConversationMenuRegistry.appendAll(longList, expanded, null);
+        ConversationMenuRegistry.appendAll(null, expanded, null);
+        assertTrue(ConversationMenuRegistry.shouldEnableSlideToSelect(true, expanded));
+        ConversationMenuRegistry.appendAll(shortList, compact, null);
+        assertFalse("Stock false must never be flipped to true",
+                ConversationMenuRegistry.shouldEnableSlideToSelect(false, compact));
     }
 
     @Test
     public void handleClickClearsPendingItemSoSubsequentDismissNeverReopensPopup() {
         final int customId = 0x5A77117;
         AtomicInteger calls = new AtomicInteger(0);
-        ConversationMenuRegistry.register(new ConversationMenuRegistry.Contributor() {
+        ConversationMenuRegistry.Contributor contributor = new ConversationMenuRegistry.Contributor() {
             @Override
             public void appendItems(List<Object> items, Object menuView, Context context, String convId, Object row) { }
 
@@ -88,19 +94,23 @@ public final class ConversationMenuSlideSelectTest {
                 calls.incrementAndGet();
                 // Simulate re-entrant Y6() triggered during dialog presentation: must NOT re-fire!
                 assertFalse("Re-entrant Y6() while dialog opens must be ignored",
-                    ConversationMenuRegistry.handleClick(menuView));
+                    handle((FakeMenuView) menuView, "account"));
                 return true;
             }
-        });
+        };
 
         FakeMenuView menu = new FakeMenuView(new FakeMenuItem(customId), new FakeConversationRow("conv_117"));
-        assertTrue(ConversationMenuRegistry.handleClick(menu));
+        ConversationMenuRegistry.MenuScope scope = new ConversationMenuRegistry.MenuScope(
+            menu, menu.E1, "account", "conv_117");
+        ConversationMenuRegistry.activateMenu(menu, scope);
+        ConversationMenuRegistry.trackItem(menu.I1, scope, contributor, customId);
+        assertTrue(handle(menu, "account"));
         assertNull("Consumed Zaxor click must clear I1 so MessagesView.onPause/k8 never replays it (#117)", menu.I1);
         assertEquals(1, calls.get());
         assertEquals(1, menu.dismissCount);
 
         // Simulate MessagesView.E5() (going to Profile) or MessagesView.k8() (background refresh) calling Y6() later.
-        assertFalse(ConversationMenuRegistry.handleClick(menu));
+        assertFalse(handle(menu, "account"));
         assertEquals(1, calls.get());
         assertEquals(1, menu.dismissCount);
     }
@@ -109,8 +119,39 @@ public final class ConversationMenuSlideSelectTest {
     public void handleClickPreservesPendingItemForNativeZaloMenuRows() {
         FakeMenuItem nativeItem = new FakeMenuItem(999_001);
         FakeMenuView menu = new FakeMenuView(nativeItem, new FakeConversationRow("conv_native"));
-        assertFalse(ConversationMenuRegistry.handleClick(menu));
+        assertFalse(handle(menu, "account"));
         assertNotNull("Unclaimed native Zalo menu item must keep I1 intact for stock dispatch", menu.I1);
         assertEquals(0, menu.dismissCount);
+    }
+
+    @Test
+    public void recycledRowOrAccountSwitchConsumesStaleCustomItemWithoutDispatch() {
+        AtomicInteger calls = new AtomicInteger();
+        ConversationMenuRegistry.Contributor contributor = new ConversationMenuRegistry.Contributor() {
+            @Override
+            public void appendItems(List<Object> items, Object menu, Context c, String id, Object row) { }
+
+            @Override
+            public boolean handleClick(int item, Object menu, Context c, String id, Object row) {
+                calls.incrementAndGet();
+                return true;
+            }
+        };
+        for (boolean accountSwitch : new boolean[] {false, true}) {
+            FakeMenuView menu = new FakeMenuView(new FakeMenuItem(7), new FakeConversationRow("same_id"));
+            ConversationMenuRegistry.MenuScope scope = new ConversationMenuRegistry.MenuScope(
+                menu, menu.E1, "account", "same_id");
+            ConversationMenuRegistry.activateMenu(menu, scope);
+            ConversationMenuRegistry.trackItem(menu.I1, scope, contributor, 7);
+            if (!accountSwitch) menu.E1 = new FakeConversationRow("same_id");
+            assertTrue(handle(menu, accountSwitch ? "replacement" : "account"));
+            assertNull(menu.I1);
+        }
+        assertEquals(0, calls.get());
+    }
+
+    private static boolean handle(FakeMenuView menu, String account) {
+        return ConversationMenuRegistry.handleClick(menu, "I1", "E1",
+            ignored -> RuntimeEnvironment.getApplication(), () -> account);
     }
 }

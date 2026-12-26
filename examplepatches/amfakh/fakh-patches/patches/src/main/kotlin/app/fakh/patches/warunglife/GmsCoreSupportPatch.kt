@@ -5,6 +5,7 @@
 
 package app.fakh.patches.warunglife
 
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
@@ -33,8 +34,8 @@ private const val WARUNGLIFE_SIGNATURE = "86681bee00bf4bfbdc3e9348bbdb6b07220f77
 @Suppress("unused")
 val warungLifeGmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Tautkan akun\" with Google work by signing in through microG RE (GmsCore) instead of " +
-        "Google Play services, so the warung saved to your Google account comes back. Needs microG RE installed " +
+    description = "Makes \"Tautkan akun\" with Google work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of " +
+        "Google Play services, so the warung saved to your Google account comes back. Needs Morphe MicroG (or legacy ReVanced MicroG) installed " +
         "and signed in to a Google account.",
     default = true,
 ) {
@@ -42,10 +43,11 @@ val warungLifeGmsCoreSupportPatch = patch(
     category("Mods")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch("com.neopawstudio.warunglife", WARUNGLIFE_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch("com.neopawstudio.warunglife", WARUNGLIFE_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(WARUNGLIFE_SIGNATURE)
+        redirectToGmsCore(WARUNGLIFE_SIGNATURE, provider)
         warnWithoutGmsCore(
             "Lapp/fakh/extension/warunglife/GmsCore;->require()V",
             "Lcom/neopawstudio/googlelogin/GodotGoogleLogin;" to "signIn",

@@ -78,6 +78,24 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
         assertFalse(GboardCustomThemeDayNightRuntime.isValidUsableSpec(app, "files:nonexistent_theme.zip")); setSystemNightMode(true);
         assertNull(GboardCustomThemeDayNightRuntime.resolveSpecForEditor(app, editor("com.example.bad", null)));
     }
+
+    @Test public void pickerThemeSpecTracksActiveSlotAndFallsBackForStockSentinels() throws Exception {
+        assertNull(GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(app));
+        File dayZip = createUserThemeFile("user_theme_picker_day.zip"); File nightZip = createUserThemeFile("user_theme_picker_night.zip");
+        GboardCustomThemeSettings.writeEnabled(prefs, true); GboardCustomThemeSettings.writeDayNightEnabled(prefs, true);
+        GboardCustomThemeSettings.writeSlotTheme(prefs, false, "files:" + dayZip.getName(), "Day", null);
+        GboardCustomThemeSettings.writeSlotTheme(prefs, true, "files:" + nightZip.getName(), "Night", null);
+        setSystemNightMode(false);
+        assertEquals("files:" + dayZip.getName(), GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(app));
+        assertNull(GboardCustomThemeDayNightRuntime.resolvePickerThemeItem(app));
+        setSystemNightMode(true);
+        assertEquals("files:" + nightZip.getName(), GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(app));
+        GboardCustomThemeSettings.writeSlotTheme(prefs, true, GboardCustomThemeSettings.SPEC_STOCK_DYNAMIC_DARK, "Dyn", null);
+        assertNull(GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(app));
+        GboardCustomThemeSettings.writeDayNightEnabled(prefs, false);
+        assertNull(GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(app));
+        assertNull(GboardCustomThemeDayNightRuntime.resolvePickerThemeSpec(null));
+    }
     @Test @Config(sdk = Build.VERSION_CODES.R) public void dynamicSentinelsFallBackToSystemOnPreAndroid12() {
         GboardCustomThemeSettings.writeEnabled(prefs, true); GboardCustomThemeSettings.writeDayNightEnabled(prefs, true);
         GboardCustomThemeSettings.writeSlotTheme(prefs, false, GboardCustomThemeSettings.SPEC_STOCK_DYNAMIC_LIGHT, "Dyn Light", null);

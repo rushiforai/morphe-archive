@@ -24,7 +24,7 @@ settings	Impostazioni di HushMessenger
 preview_title	Anteprima dell'interfaccia di HushMessenger
 preview_notice	Anteprima dell'interfaccia. Questi controlli non cambiano Messenger.
 mounted_build_mismatch	È stato patchato da Messenger %1$d, ma Android ha installato %2$d. Patcha %2$d per Root Mount, altrimenti le bolle di chat e altre schermate possono andare in crash.
-gmscore_without_microg	Il supporto GmsCore è stato aggiunto con la patch, ma microG-RE non è installato o è disattivato, quindi Messenger non può ricevere notifiche tramite il servizio push di Google. Installa microG-RE, oppure patcha di nuovo senza il supporto GmsCore.
+gmscore_without_microg	Il supporto GmsCore è stato aggiunto con la patch, ma %1$s non è installato o è disattivato, quindi Messenger non può ricevere notifiche tramite il servizio push di Google. Installa %1$s, oppure patcha di nuovo senza il supporto GmsCore.
 open_messenger	Apri Messenger
 back	Indietro
 page_up	Pagina su
@@ -165,6 +165,9 @@ call_recording_notify	Avvisa quando una chiamata viene salvata
 call_recording_notify_help	Una notifica quando la registrazione è scritta, con il nome del file. Toccala per ascoltare la registrazione, Invia in una chat per metterla in una tua chat, o Condividi per mandarla altrove.
 call_recording_hide_buttons	Nascondi Pausa e Ferma durante la registrazione
 call_recording_hide_buttons_help	Pausa e Ferma non compaiono sulla schermata della chiamata mentre viene registrata. Ferma la registrazione dalla sua notifica o riattaccando. Se Messenger non può mostrare notifiche, o scorri via quella notifica, i pulsanti tornano.
+call_recording_video	Registra anche lo schermo
+call_recording_video_help	Quando inizia una registrazione, viene chiesto ad Android anche di registrare lo schermo. Se accetti, la chiamata viene salvata come un unico video con l'audio di entrambe le parti, in Movies/Messenger Calls o nella cartella che hai scelto, al posto del file audio. Android lo chiede ogni volta, e da Android 14 niente può saltare questa domanda. Se rifiuti, o se il video non si può creare, ottieni il file audio come sempre. Viene registrato tutto ciò che è sullo schermo, anche le notifiche. Una chiamata che si registra da sola con Messenger in background salva solo l'audio.
+call_recording_video_on	Registrazione dello schermo in corso
 call_recording_saved_channel	Registrazioni delle chiamate salvate
 call_recording_saved_title	Registrazione della chiamata salvata
 call_recording_share	Condividi
@@ -210,7 +213,7 @@ copy_transcript_failed	Impossibile copiare la trascrizione
 local_pin_kept	Fissata su questo telefono
 local_pin_removed	Non più fissata
 pinned_chats_by_activity	Ordina le chat fissate per ultimo messaggio
-pinned_chats_by_activity_help	Mette le chat fissate in ordine di ultimo messaggio, dalla più recente, sia quelle che tiene Messenger sia quelle fissate su questo telefono. Le altre chat restano dove sono.
+pinned_chats_by_activity_help	Mette le chat fissate in ordine di ultimo messaggio, dalla più recente, sia quelle che tiene Messenger sia quelle fissate su questo telefono. Le altre chat restano dove sono. Funziona anche con Fissa più chat spento, e allora ordina quelle che tiene Messenger.
 hidden_chats_hide	Nascondi dall'elenco delle chat
 hidden_chats_show	Mostra nell'elenco delle chat
 hidden_chats_hidden	Nascosta dall'elenco delle chat
@@ -310,6 +313,81 @@ chat_export_header	Esportata il %1$s dai messaggi che Messenger ha salvato su qu
 chat_export_cut	In questo file entrano solo i %1$d messaggi più recenti.
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	Chat
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Aggiungi a cartella
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Cambia cartelle
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Cartelle di %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Ancora nessuna cartella. Creane una qui, oppure tieni premuta una chat nell'elenco delle chat e tocca Aggiungi a cartella.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Ancora nessuna cartella. Dai un nome a una qui sotto e questa chat ci finisce dentro.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Nome della cartella, come Famiglia o Lavoro
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Nuova cartella
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Cartella creata
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d chat
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d chat
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d chat, ora visibile nell'elenco delle chat
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d chat, ora visibili nell'elenco delle chat
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Mostra
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Mostra tutte le chat
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Chat
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Le chat di questa cartella. Se ne rimuovi una, resta nelle tue altre cartelle.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Ancora nessuna chat in questa cartella. Tieni premuta una chat nell'elenco delle chat e tocca Aggiungi a cartella.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Rimuovi
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Rinomina
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Rinomina cartella
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Elimina
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Cartella %1$s eliminata
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Salva
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Annulla
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Fine
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Mostra nell'elenco delle chat
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Scegli una cartella, oppure Tutte le chat per vedere di nuovo tutto.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Tutte le chat
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (attuale)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Impostazioni di HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Ora vedi %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Ora vedi tutte le chat
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Scrivi un nome per la cartella
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	C'è già una cartella con questo nome
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Hai già il numero massimo di cartelle
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Impossibile salvare. Apri prima l'elenco delle chat.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Cartelle delle chat
+chat_folders.description	Aggiunge Aggiungi a cartella al menu che compare quando tieni premuta una chat, così puoi ordinare le chat in cartelle tue, come Famiglia o Lavoro. Tieni premuto il logo di Messenger in cima all'elenco delle chat per mostrare una sola cartella, e il suo nome prende il posto del logo finché non scegli Tutte le chat. Le cartelle restano su questo telefono, e ricerca e notifiche continuano a includere tutte le chat. Crea, rinomina ed elimina le cartelle qui sotto.
 message_actions_sent	Messaggi che hai inviato
 message_actions_got	Messaggi che hai ricevuto
 message_actions_empty_sent	Tieni premuto un messaggio che hai inviato e le sue azioni compaiono qui.
@@ -775,7 +853,7 @@ message_log_restore_failed	Impossibile ripristinare il registro
 message_log_now	Proprio ora
 message_log_ago	%s fa
 message_log_quiet_chats	Registra le chat che non notificano
-message_log_quiet_chats_help	Registra anche i messaggi delle chat silenziate e di quelle che hai limitato, senza notifica. Le chat crittografate limitate non mandano niente al telefono, quindi compaiono solo quando cerchi la persona.
+message_log_quiet_chats_help	Registra anche i messaggi delle chat silenziate e di quelle che hai limitato, senza notifica. Se le notifiche di Messenger sono disattivate nelle impostazioni di Android, dice a Facebook che sono attive, così i messaggi continuano ad arrivare al telefono per il registro e Android comunque non mostra nulla. Le chat crittografate limitate non mandano niente al telefono, quindi compaiono solo quando cerchi la persona.
 message_log_save_expiring	Salva i messaggi prima che vengano rimossi
 message_log_save_expiring_help	Subito prima che il registro rimuova un messaggio, questo viene aggiunto a un file di testo in Download/Messenger, un file al mese. Quel file non è crittografato, quindi le app che possono leggere i tuoi file possono leggerlo.
 message_log_search	Cerca messaggi e nomi

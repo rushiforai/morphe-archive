@@ -309,13 +309,17 @@ public final class LocketVipStore {
      */
     public static String resolveFriendDisplayName(String uid, String senderDisplayName) {
         String base = senderDisplayName != null ? senderDisplayName.trim() : "";
+        if (uid != null && base.equals(uid.trim())) {
+            // Entries saved before the sender name was known hold the raw uid.
+            base = "";
+        }
         if (base.isEmpty() && uid != null) {
             base = LocketHistoryBridge.resolveKnownFriendName(uid);
         }
         if (base.isEmpty() && uid != null) {
             synchronized (LOCK) {
                 String stored = VIP_MAP.get(uid.trim());
-                if (stored != null && !stored.trim().isEmpty()) {
+                if (stored != null && !stored.trim().isEmpty() && !stored.trim().equals(uid.trim())) {
                     base = stored.trim();
                 }
             }

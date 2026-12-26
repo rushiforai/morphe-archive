@@ -7,7 +7,8 @@
         "@semantic-release/commit-analyzer", {
         "releaseRules": [
             { "type": "fix", "scope": "patches", "release": "patch" },
-            { "type": "fix", "release": false },
+            { "type": "fix", "scope": "!patches", "release": false },
+            { "type": "fix", "scope": null, "release": false },
             { "type": "feat", "release": "minor" },
             { "type": "bump", "release": "patch" },
             { "type": "perf", "release": "patch" },

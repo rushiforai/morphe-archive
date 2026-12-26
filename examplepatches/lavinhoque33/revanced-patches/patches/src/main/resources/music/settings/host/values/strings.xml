@@ -76,7 +76,9 @@ This is required for the app to work"</string>
 Disabling battery optimizations for GmsCore will not negatively affect battery usage
 
 Tap the continue button and allow optimization changes"</string>
+    <string name="gms_core_dialog_not_installed_message">%1$s (%2$s) is not installed. This app cannot run without it.\n\nInstall it, then open this app again.</string>
     <string name="gms_core_dialog_open_website_text">Open website</string>
+    <string name="gms_core_dialog_other_installed_message">%1$s (%2$s) is installed, but this app was patched for a different GmsCore. Install the one named above, or patch the app again and select the installed one in the \"GmsCore vendor group ID\" option.</string>
     <string name="gms_core_dialog_title">Action needed</string>
     <string name="gms_core_settings_summary">To receive notifications in RVX Music, enable Cloud Messaging</string>
     <string name="gms_core_settings_title">Open GmsCore settings</string>

@@ -16,7 +16,8 @@ import org.json.JSONObject;
  */
 public final class ImgurAlbums {
     public static final String API = "https://api.imgur.com/3/";
-    private static final int MAX_REPLY_BYTES = 2 * 1024 * 1024;
+    /** The most of an answer that is read: enough for an album of some two thousand images. */
+    public static final int MAX_REPLY_BYTES = 2 * 1024 * 1024;
 
     /** Imgur's API, {@link #API} and the path, sent the client ID; a fake in tests. */
     public interface Api {
@@ -27,11 +28,11 @@ public final class ImgurAlbums {
     private ImgurAlbums() {}
 
     /**
-     * Imgur's API over {@code transport}, waiting {@code timeoutMs} to connect and for each read. Too large an answer is
-     * Imgur's, so no IOException.
+     * Imgur's API over {@code transport}, waiting {@code timeoutMs} to connect and for each read, and reading at most
+     * {@code maxBytes}. Too large an answer is Imgur's, so no IOException.
      */
-    public static Api over(Http.Transport transport, String clientId, int timeoutMs) {
-        return path -> Http.answer(transport, "GET", API + path, headers(clientId), false, timeoutMs, MAX_REPLY_BYTES);
+    public static Api over(Http.Transport transport, String clientId, int timeoutMs, int maxBytes) {
+        return path -> Http.answer(transport, "GET", API + path, headers(clientId), timeoutMs, maxBytes);
     }
 
     /** What Imgur's API is sent: the client ID and the system's own User-Agent, never the one the apps send Reddit. */
@@ -52,9 +53,15 @@ public final class ImgurAlbums {
         Http.Reply album = api.get("album/" + id);
         if (album.status == 200) return album.body;
         if (album.status != 404) throw new IllegalStateException("Imgur answered " + album.status + " for album " + id);
+        return albumOf(image(id, api));
+    }
+
+    /** The image's response, {@code {"data":{image}}}. Throws IllegalStateException when Imgur refuses or has none. */
+    public static byte[] image(String id, Api api) throws IOException {
+        checkId(id);
         Http.Reply image = api.get("image/" + id);
         if (image.status != 200) throw new IllegalStateException("Imgur answered " + image.status + " for image " + id);
-        return albumOf(image.body);
+        return image.body;
     }
 
     /**
@@ -62,27 +69,17 @@ public final class ImgurAlbums {
      * IllegalStateException when there is none or Imgur refuses, and JSONException for a reply it can't read.
      */
     public static String cover(String id, Api api) throws IOException, JSONException {
-        checkId(id);
-        Http.Reply album = api.get("album/" + id);
-        if (album.status == 200) {
-            JSONObject data = data(album.body);
-            Object cover = data.opt("cover");
-            if (cover instanceof String && ImgurLinks.isId((String) cover)) return (String) cover;
-            JSONArray images = data.optJSONArray("images");
-            for (int i = 0; images != null && i < images.length(); i++) {
-                JSONObject image = images.optJSONObject(i);
-                Object imageId = image == null ? null : image.opt("id");
-                if (imageId instanceof String && ImgurLinks.isId((String) imageId)) return (String) imageId;
-            }
-            throw new IllegalStateException("Imgur album " + id + " has no images");
+        // A single image is looked up too: Imgur answers a missing one's thumbnail with its "removed" picture, not an error.
+        JSONObject album = data(album(id, api));
+        Object cover = album.opt("cover");
+        if (cover instanceof String && ImgurLinks.isId((String) cover)) return (String) cover;
+        JSONArray images = album.optJSONArray("images");
+        for (int i = 0; images != null && i < images.length(); i++) {
+            JSONObject image = images.optJSONObject(i);
+            Object imageId = image == null ? null : image.opt("id");
+            if (imageId instanceof String && ImgurLinks.isId((String) imageId)) return (String) imageId;
         }
-        if (album.status != 404) throw new IllegalStateException("Imgur answered " + album.status + " for album " + id);
-        // Check the image exists: Imgur answers a missing image's thumbnail with its "removed" picture, not an error.
-        Http.Reply image = api.get("image/" + id);
-        if (image.status != 200) throw new IllegalStateException("Imgur answered " + image.status + " for image " + id);
-        Object imageId = data(image.body).opt("id");
-        if (imageId instanceof String && ImgurLinks.isId((String) imageId)) return (String) imageId;
-        throw new IllegalStateException("Imgur image " + id + " has no ID");
+        throw new IllegalStateException("Imgur album " + id + " has no images");
     }
 
     /**
@@ -90,7 +87,7 @@ public final class ImgurAlbums {
      * album by its ID and crashes without one, so it gets the image's. Throws JSONException for an image without a
      * valid ID.
      */
-    public static byte[] albumOf(byte[] imageResponse) throws JSONException {
+    static byte[] albumOf(byte[] imageResponse) throws JSONException {
         JSONObject image = data(imageResponse);
         Object id = image.opt("id");
         if (!(id instanceof String) || !ImgurLinks.isId((String) id)) throw new JSONException("Imgur image without an ID");

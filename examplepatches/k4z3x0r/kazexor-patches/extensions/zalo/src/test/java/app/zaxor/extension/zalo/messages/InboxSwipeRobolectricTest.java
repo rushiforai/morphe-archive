@@ -183,6 +183,8 @@ public class InboxSwipeRobolectricTest {
     }
 
     @Test public void rowBadgesRespectParentSwitchAndPreservePreview() {
+        ChatTags.testPatchAppliedOverride = Boolean.TRUE;
+        ChatTags.testAccountOverride = "test_acct";
         assertFalse(ChatTags.isRowBadgeEnabled(activity));
         ChatTags.setConversationTags(activity, "fixture", Arrays.asList("work"));
         String preview = "hello";
@@ -204,6 +206,8 @@ public class InboxSwipeRobolectricTest {
 
     @After
     public void tearDown() {
+        ChatTags.testPatchAppliedOverride = null;
+        ChatTags.testAccountOverride = null;
         InboxFilter.resetSessionDefault();
         ChatTags.invalidateCache();
         controller.pause().stop().destroy();

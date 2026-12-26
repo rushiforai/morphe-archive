@@ -1,5 +1,5 @@
 {
-  "version": "v0.0.13",
+  "version": "v0.0.14",
   "appNames": {
     "com.tumblr": "Tumblr"
   },
@@ -15,7 +15,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -29,13 +29,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -54,7 +54,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -68,13 +68,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -94,7 +94,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -108,13 +108,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -143,7 +143,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -157,13 +157,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -182,7 +182,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -196,13 +196,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -222,7 +222,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -236,13 +236,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -261,7 +261,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -275,13 +275,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -300,7 +300,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -314,13 +314,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fill in Y/N",
+      "description": "Shows Y/N, y/n and (Y/N) in post text as a name you set, for reader-insert fics. What you copy, reblog or edit keeps Y/N. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Appearance",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -339,7 +378,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -353,13 +392,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -378,7 +417,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -392,13 +431,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -417,7 +456,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -431,13 +470,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -456,7 +495,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -470,13 +509,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -495,7 +534,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -509,13 +548,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -534,7 +573,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -548,13 +587,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -573,7 +612,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -587,13 +626,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -612,7 +651,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -626,13 +665,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -651,7 +690,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -665,13 +704,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -690,7 +729,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -704,13 +743,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -720,7 +759,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Takes ad cards and paid Blaze posts out of your dashboard and other feeds. Sponsored banners go too, along with the one-line app promos (Made with WordPress and its Install button) on tag pages and in search. A sponsored header at the top of Explore stays empty. Tumblr stops asking its ad networks for more and stops showing a full-screen ad when you open a blog, and the ad networks don't start when Tumblr launches. Its Keep Blaze posts option leaves the Blaze posts in. On by default. Turn it off in Tumblr settings > HushTumblr > Feed.",
+      "description": "Takes ad cards and paid Blaze posts out of your dashboard and other feeds. Sponsored banners go too, along with the one-line app promos (Made with WordPress and its Install button) on tag pages and in search. A sponsored header at the top of Explore stays empty. Tumblr stops asking its ad networks for more and stops showing a full-screen ad when you open a blog or a post, and the ad networks don't start when Tumblr launches. Its Keep Blaze posts option leaves the Blaze posts in. On by default. Turn it off in Tumblr settings > HushTumblr > Feed.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -729,7 +768,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -743,13 +782,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -768,7 +807,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -782,13 +821,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide badges beside names",
+      "description": "Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Appearance",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -807,7 +885,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -821,13 +899,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -846,7 +924,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -860,13 +938,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -885,7 +963,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -899,13 +977,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -924,7 +1002,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -938,13 +1016,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -963,7 +1041,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -977,13 +1055,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1002,7 +1080,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1016,13 +1094,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1041,7 +1119,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1055,13 +1133,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1080,7 +1158,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1094,13 +1172,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1119,7 +1197,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1133,13 +1211,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1158,7 +1236,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1172,13 +1250,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1197,7 +1275,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1211,13 +1289,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1236,7 +1314,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1250,13 +1328,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1275,7 +1353,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1289,13 +1367,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1314,7 +1392,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1328,13 +1406,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1353,7 +1431,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1367,13 +1445,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1392,7 +1470,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1406,13 +1484,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1431,7 +1509,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1445,13 +1523,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1470,7 +1548,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1484,13 +1562,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1509,7 +1587,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1523,13 +1601,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1548,7 +1626,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1562,13 +1640,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1587,7 +1665,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1601,13 +1679,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1626,7 +1704,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1640,13 +1718,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1665,7 +1743,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1679,13 +1757,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1704,7 +1782,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1718,13 +1796,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1743,7 +1821,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1757,13 +1835,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1782,7 +1860,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1796,13 +1874,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1821,7 +1899,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1835,13 +1913,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1860,7 +1938,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1874,13 +1952,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1899,7 +1977,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1913,13 +1991,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1938,7 +2016,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1952,13 +2030,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -1977,7 +2055,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -1991,13 +2069,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2016,7 +2094,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2030,13 +2108,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2055,7 +2133,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2069,13 +2147,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2094,7 +2172,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2108,13 +2186,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2133,7 +2211,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2147,13 +2225,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2172,7 +2250,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2186,13 +2264,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mark posts you already reblogged",
+      "description": "Lights the reblog button on any reblog of a post you already reblogged from this phone, and can take those posts off your dashboard. The list stays on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2211,7 +2328,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2225,13 +2342,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2250,7 +2367,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2264,13 +2381,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2289,7 +2406,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2303,13 +2420,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open the exact reblog",
+      "description": "Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2328,7 +2484,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2342,13 +2498,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2367,7 +2523,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2381,13 +2537,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2397,7 +2553,7 @@
     },
     {
       "name": "Quick tags",
-      "description": "Adds a row of your own tag sets to the screen where you tag a post or reblog, so one tap puts a whole set on it. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "description": "Adds a row of your own tag sets to the screen where you tag a post or reblog, so one tap puts a whole set on it. It can also offer the asker's blog name when you answer an ask. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
       "category": "Posts",
       "use": true,
       "dependencies": [
@@ -2406,7 +2562,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2420,13 +2576,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remember the comment sort",
+      "description": "Opens every post's replies sorted the way you picked last, instead of Best first each time. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2446,7 +2641,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2460,13 +2655,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2485,7 +2680,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2499,13 +2694,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restore the dashboard position",
+      "description": "After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. It looks through 3 pages at most, then starts at the top and tells you. Only that post's id is kept, on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2524,7 +2758,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2538,13 +2772,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2563,7 +2797,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2577,13 +2811,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Select post text",
+      "description": "Touch and hold a word in a post to select its text, then copy, share or translate it. Links and taps work as before. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2602,7 +2875,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2616,13 +2889,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2641,7 +2914,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2655,13 +2928,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2680,7 +2953,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2694,13 +2967,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2719,7 +2992,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2733,13 +3006,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show tags on filtered posts",
+      "description": "Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+      "category": "Filtering",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2758,7 +3070,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2772,13 +3084,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2788,7 +3100,7 @@
     },
     {
       "name": "Spoof signature for Google sign-in",
-      "description": "Helps Google sign-in work in the patched app by naming Tumblr's original signature. It only helps with microG-RE or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't selected by default. Works as soon as you patch it in, with no switch.",
+      "description": "Helps Google sign-in work in the patched app by naming Tumblr's original signature. It only helps with Morphe MicroG (formerly microG-RE) or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't selected by default. Works as soon as you patch it in, with no switch.",
       "category": "Privacy",
       "use": false,
       "dependencies": [
@@ -2798,7 +3110,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2812,13 +3124,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2837,7 +3149,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2851,13 +3163,52 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip photo location",
+      "description": "Takes the location, the camera's serial numbers and its maker notes out of the JPEG photos you post, on their way to Tumblr. The photo keeps its rotation, and the file on your phone isn't changed. PNG, GIF and video go up as before. Starts off. Turn it on in Tumblr settings > HushTumblr > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2876,7 +3227,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2890,13 +3241,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2915,7 +3266,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2929,13 +3280,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2954,7 +3305,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -2968,13 +3319,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -2993,7 +3344,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -3007,13 +3358,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -3033,7 +3384,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -3047,13 +3398,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]
@@ -3072,7 +3423,7 @@
       ],
       "compatiblePackages": {
         "com.tumblr": [
-          "47.6.0.109"
+          "47.7.0.108"
         ]
       },
       "compatibility": [
@@ -3086,13 +3437,13 @@
           ],
           "targets": [
             {
-              "version": "47.6.0.109",
+              "version": "47.7.0.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 1470600109,
-                "ARMEABI_V7A": 1470600109,
-                "X86": 1470600109,
-                "X86_64": 1470600109
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
               }
             }
           ]

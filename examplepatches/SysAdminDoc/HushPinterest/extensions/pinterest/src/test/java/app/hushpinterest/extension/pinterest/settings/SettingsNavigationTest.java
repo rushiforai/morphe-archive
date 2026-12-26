@@ -561,6 +561,62 @@ public class SettingsNavigationTest {
         assertFalse(BaseSettings.PAUSED.savedValue());
     }
 
+    /**
+     * Switches Pinterest can see lists every switch with the red !, ticked while it's on. A tick there
+     * is the switch's own row changing, Restart Pinterest shows the moment one needs a restart, and
+     * Turn them all off turns off the ones that are on with the Undo Reset to defaults leaves.
+     */
+    @Test public void switchesPinterestCanSeeTurnsThemAllOffWithUndo() {
+        try {
+            Settings.ORIGINAL_IMAGES.save(true);
+            page.refreshSwitches();
+            page.navigation.navigate("Privacy");
+            org.robolectric.shadows.ShadowAlertDialog.reset();
+            tap(PinterestSeesPreference.KEY);
+            android.app.AlertDialog sheet = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the list didn't open", sheet);
+            android.widget.ListView items = sheet.getListView();
+            Map<String, Integer> at = new java.util.HashMap<>();
+            for (int i = 0; i < items.getCount(); i++) at.put(String.valueOf(items.getItemAtPosition(i)), i);
+            java.util.Set<String> marked = new java.util.HashSet<>();
+            for (String key : PinterestSees.KEYS) marked.add(String.valueOf(page.findPreference(key).getTitle()));
+            assertEquals("the list is the switches with the red !", marked, at.keySet());
+            for (String key : PinterestSees.KEYS) {
+                Preference row = page.findPreference(key);
+                assertEquals(key, ((android.preference.TwoStatePreference) row).isChecked(),
+                        items.isItemChecked(at.get(String.valueOf(row.getTitle()))));
+            }
+            assertEquals("nothing waits for a restart yet", View.GONE,
+                    sheet.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getVisibility());
+
+            int analytics = at.get(String.valueOf(page.findPreference(Settings.DISABLE_ANALYTICS.key).getTitle()));
+            items.performItemClick(items.getAdapter().getView(analytics, null, items), analytics, items.getItemIdAtPosition(analytics));
+            ShadowLooper.idleMainLooper();
+            assertFalse("the tick left Disable analytics on", Settings.DISABLE_ANALYTICS.savedValue());
+            assertEquals("Disable analytics waits for a restart", View.VISIBLE,
+                    sheet.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getVisibility());
+
+            assertTrue(sheet.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick());
+            ShadowLooper.idleMainLooper();
+            assertFalse(Settings.HIDE_ADVERTISING_ID.savedValue());
+            assertFalse(Settings.ORIGINAL_IMAGES.savedValue());
+            assertFalse("the list stayed open", sheet.isShowing());
+            assertTrue(dialog.undoShown());
+            View bar = dialog.getView().findViewWithTag(SettingsDialog.UNDO_BAR);
+            assertTrue(allText(bar).contains("The switches Pinterest can see are off."));
+            assertTrue(bar.findViewWithTag(SettingsDialog.UNDO_ACTION).performClick());
+            ShadowLooper.idleMainLooper();
+            assertTrue("Undo left Hide advertising ID off", Settings.HIDE_ADVERTISING_ID.savedValue());
+            assertTrue(Settings.ORIGINAL_IMAGES.savedValue());
+            assertFalse("Undo turned on a switch that was off already", Settings.DISABLE_ANALYTICS.savedValue());
+        } finally {
+            Settings.DISABLE_ANALYTICS.resetToDefault();
+            Settings.HIDE_ADVERTISING_ID.resetToDefault();
+            Settings.ORIGINAL_IMAGES.resetToDefault();
+            Settings.BEST_VIDEO_QUALITY.resetToDefault();
+        }
+    }
+
     /** A pick goes back to where it started with the switches, and Undo brings the pick back too. */
     @Test public void resetToDefaultsPutsAPickBackToo() {
         app.hushpinterest.extension.shared.settings.StringSetting tab =
@@ -1699,10 +1755,12 @@ public class SettingsNavigationTest {
     @Test public void interfaceRowsNameTheirOwnSurfaceAndRefreshBoundary() {
         summaryContains(Settings.HIDE_SCREENSHOT_SHARE.key, "share a screenshot", "Restart Pinterest", "Screenshots still work");
         summaryContains(Settings.HIDE_ASSISTANT.key, "AI Assistant", "next time the screen updates", "Search works as usual");
+        summaryContains(Settings.HIDE_AI_TIPS.key, "marked AI tip", "some pins you open", "Only some accounts get it", "next pin you open");
         summaryContains(Settings.HIDE_SEARCH_HISTORY.key, "recent searches", "next time the screen updates", "doesn't delete your account's search history");
         summaryContains(Settings.HIDE_NAV_CREATE.key, "Create in the bottom bar", "at the top of Home", "next time they update");
         summaryContains(Settings.HIDE_NAV_NOTIFICATIONS.key, "Notifications in the bottom bar", "Inbox at the top of Home", "next time they update");
         summaryContains(Settings.HIDE_NAV_SEARCH.key, "Search in the bottom bar", "next time the bar updates");
+        summaryContains(Settings.SEARCH_BAR_TOP.key, "Some accounts", "keyboard can cover it", "back at the top", "usual bottom bar", "Restart Pinterest");
         summaryContains(Settings.SEARCH_TAB_KEYBOARD.key, "pressing Search in the bottom bar again", "opens the keyboard");
         summaryContains(Settings.HIDE_NAV_BADGE.key, "red dot on Notifications", "top of Home",
                 "notifications still come in", "next time the dot updates");
@@ -1745,12 +1803,13 @@ public class SettingsNavigationTest {
         summaryContains(Settings.SHARE_IMAGE.key, "full-size picture itself, not a link", "Android's share menu", "Needs Download pins on", "Videos don't get the row");
         summaryContains(Settings.SAVE_DOWNLOADED_PINS.key, "also saves it to your profile", "Grid and board downloads", "Needs Download pins on");
         summaryContains(Settings.DOWNLOAD_SAVED_PINS.key, "also downloads it", "from any screen", "Needs Download pins on");
+        summaryContains(Settings.SHUFFLE_BOARDS.key, "Shuffle to a board's menu", "Original order and puts them back", "Nothing changes on Pinterest");
         summaryContains(Settings.LONG_PRESS_HIDE_SAVE.key, "Pinterest's Save button", "long-press menu", "Saving from the pin itself still works");
         summaryContains(Settings.LONG_PRESS_HIDE_SEND.key, "Pinterest's Send button", "long-press menu", "Sharing from the pin itself still works");
         summaryContains(Settings.LONG_PRESS_HIDE_SEND_APP.key, "straight to WhatsApp or the app you last shared with", "long-press menu", "Send still lists every app");
         summaryContains(Settings.LONG_PRESS_HIDE_SEARCH.key, "Pinterest's Search image button", "long-press menu", "The lens on a pin you open still searches");
         summaryContains(Settings.LONG_PRESS_HIDE_SEE_MORE.key, "the heart and the crossed-out eye", "long-press menu");
-        summaryContains(Settings.LONG_PRESS_LIST.key, "list of named buttons", "instead of the round menu", "works only on the round one");
+        summaryContains("action_long_press_menu", "which menu opens when you long-press a grid pin", "round one or its list of named buttons", "works only on the round one");
         summaryContains(Settings.LONG_PRESS_VIEW.key, "View to a grid pin's long-press menu", "full screen without opening the pin", "Pinch or double-tap to zoom",
                 "Swipe sideways for the next pin");
         summaryContains(Settings.VIEWER_ARROWS.key, "arrow buttons", "pins before and after it in the grid", "Swiping sideways works either way");
@@ -1809,6 +1868,8 @@ public class SettingsNavigationTest {
                 "swipe sideways", "leave on the last pin you saw", "Videos are skipped", "next pin you open");
         summaryContains(Settings.FULL_SIZE_PROFILE_PHOTOS.key, "profile photo", "full size", "next profile you open");
         summaryContains(Settings.BEST_VIDEO_QUALITY.key, "largest size", "more data", "next video you open");
+        summaryContains(Settings.BOARD_SEARCH.key, "search box to the Save to sheet", "more than 10 boards",
+                "next time you save a pin");
         summaryContains(Settings.BOARD_ORDER_WHEN_SAVING.key, "Save to sheet", "custom order", "A to Z");
         summaryContains(Settings.ALWAYS_ASK_FOR_BOARD.key, "straight to your profile", "Save to sheet",
                 "Profile row", "next time you save a pin");
@@ -1829,6 +1890,8 @@ public class SettingsNavigationTest {
                 "Restart Pinterest");
         summaryContains(Settings.CUSTOM_SPLASH_LOGO.key, "logo picked when patching", "Android 13 and newer",
                 "from the next start");
+        summaryContains(Settings.HIDE_HOLIDAY_ANIMATION.key, "seasonal animation", "straight to Home",
+                "Pinterest's own logo stays", "next time Pinterest starts");
         summaryContains(Settings.HIDE_BOARD_TAB_BUTTON.key, "See board button", "board tab on Home", "next time the tab opens");
         summaryContains(Settings.HIDE_BOARD_TAB_SUBTITLE.key, "More ideas for", "only the board name", "next time the tab opens");
         summaryContains(Settings.BOARD_TAB_COVERS.key, "Long-press", "board tab on Home", "go black");

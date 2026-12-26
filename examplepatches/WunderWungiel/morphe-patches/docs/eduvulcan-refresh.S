@@ -1,4 +1,4 @@
-// eduVULCAN 1037, compressed pointers. x15 is Dart SP, x22 null, x27 the object
+// eduVULCAN 1042, compressed pointers. x15 is Dart SP, x22 null, x27 the object
 // pool, x28 the heap base. true is x22+0x20 and false x22+0x30.
 //
 // Allocation may move every object. Padding has no stack maps of its own, so
@@ -43,7 +43,7 @@
 .endif
 .endm
 
-// Cubit class ids relative to TimetableCubit. Cubits end at 4559.
+// Cubit class ids relative to TimetableCubit. Cubits end at 4557.
 .equ timetable, 0
 .equ announcements, 6
 .equ plan, 8
@@ -60,7 +60,7 @@
 .equ cubitEnd, 74
 .macro cubitId object
     classId x17, \object
-    mov w12, #4486
+    mov w12, #4484
     sub w17, w17, w12
 .endm
 
@@ -92,7 +92,7 @@
 
 .macro alwaysScrollable widget, field
     add x9, x27, #0x39000
-    ldr w9, [x9, #0x158]
+    ldr w9, [x9, #0x180]
     stur w9, [\widget, #\field]
 .endm
 
@@ -100,20 +100,20 @@
 .macro initIndicator // x0 = indicator, x1 = child, x3 = callback
     stur w1, [x0, #0xb]
     add x17, x27, #0x13000
-    ldr d0, [x17, #0x7d8]
+    ldr d0, [x17, #0x7e0]
     stur d0, [x0, #0xf]
     stur xzr, [x0, #0x17]
     stur w3, [x0, #0x1f]
-    pool x1, 0x3f, 0x718
+    pool x1, 0x3f, 0x740
     stur w1, [x0, #0x2f]
     fmov d0, #2.5
     stur d0, [x0, #0x3b]
     add x1, x27, #0x44000
-    ldr x2, [x1, #0xf60]
+    ldr x2, [x1, #0xf88]
     stur w2, [x0, #0x47]
     fmov d0, #2.0
     stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
+    ldr x2, [x1, #0xf90]
     stur w2, [x0, #0x43]
 .endm
 
@@ -122,14 +122,14 @@
     stur w1, [x0, #0xb]
     add x1, x22, #0x30
     stur w1, [x0, #0xf]
-    pool x1, 0x39, 0x158
+    pool x1, 0x39, 0x180
     stur w1, [x0, #0x1f]
     stur w3, [x0, #0x23]
     ldr x1, [x27, #0x6238]
     stur w1, [x0, #0x27]
-    pool x1, 0x15, 0xba8
+    pool x1, 0x15, 0xbb0
     stur w1, [x0, #0x2b]
-    pool x1, 0x37, 0x148
+    pool x1, 0x37, 0x170
     stur w1, [x0, #0x2f]
 .endm
 
@@ -175,7 +175,7 @@ wrapper:
     stur w13, [x0, #0xf]
     stur w14, [x0, #0x13]
     mov x3, x0
-    pool x1, 0x44, 0xf58
+    pool x1, 0x44, 0xf80
     mov x2, #64
     b newClosure
 3:  cmp x9, #closureStage
@@ -197,7 +197,7 @@ screenNext:
 scaffoldNext:
     b allocScaffold
 expandedNext:
-    pool x1, 0x37, 0x4d0
+    pool x1, 0x37, 0x4f8
     b allocExpanded
 
 plainScrollReturn:
@@ -260,10 +260,10 @@ messagesStep:
     tbz w9, #0, 1f
     stur x0, [x29, #-0x20]
     b constructList
-1:  step messagesReturn, -0x28, -8, -0x18, 0x3e, 0x248, messagesWrapped
+1:  step messagesReturn, -0x28, -8, -0x18, 0x3e, 0x270, messagesWrapped
 messagesWrapped:
     stur x0, [x29, #-0x20]
-    pool x1, 0x37, 0x4d0
+    pool x1, 0x37, 0x4f8
     b expandList
 
 // Attendance week, portrait: vacation, loaded and loading bodies. The closure
@@ -286,7 +286,7 @@ messagesWrapped:
     b.ne 1f
     ldur x1, [x29, #\root]
     b \name\()Body
-1:  step \name\()Return, -0x28, \root, \capture, 0x40, 0x820, scaffoldNext
+1:  step \name\()Return, -0x28, \root, \capture, 0x40, 0x848, scaffoldNext
 .endm
 .macro captured argument
     ldur x9, [x29, #\argument]
@@ -316,7 +316,7 @@ weekPortrait week3, -8, 0x10
     tbz w9, #0, 1f
     ldur x1, [x29, #-8]
     b \name\()Continue
-1:  step \name\()Return, -0x10, -8, \capture, 0x40, 0x820, finishReturn
+1:  step \name\()Return, -0x10, -8, \capture, 0x40, 0x848, finishReturn
 .endm
 weekLandscape weekLs1, 0x48
 weekLandscape weekLs2, 0x40
@@ -352,11 +352,11 @@ weekLandscape weekLs3, 0x10
     b \name\()Continue
 1:  step \name\()Return, 0x20, 0x10, 0x18, \page, \offset, finishReturn
 .endm
-builder monthE, 0x5c, 0xcb8, move, scrollStage
-builder monthP, 0x5c, 0xcb8, load
-builder yearPortOuter, 0x40, 0x830, load
-builder yearLsE, 0x40, 0x830, move
-builder yearLsM, 0x40, 0x830, axis
+builder monthE, 0x5c, 0xca8, move, scrollStage
+builder monthP, 0x5c, 0xca8, load
+builder yearPortOuter, 0x40, 0x858, load
+builder yearLsE, 0x40, 0x858, move
+builder yearLsM, 0x40, 0x858, axis
 
 .section .yearPortPopPhysics,"ax"
     b yearList
@@ -405,7 +405,7 @@ schoolReturn:
     b schoolChild
 .section .payload,"ax"
 schoolWrap:
-    pool x9, 0x3d, 0xac8
+    pool x9, 0x3d, 0xaf0
     stur x9, [x29, #-0x20]
     begin -0x18, wrapStage
 schoolStep:
@@ -414,7 +414,7 @@ schoolStep:
     b.ne 1f
     stur x0, [x29, #-0x18]
     b screenContinue
-1:  step schoolReturn, -0x18, -0x20, -8, 0x3d, 0xad8, schoolWrapped
+1:  step schoolReturn, -0x18, -0x20, -8, 0x3d, 0xb00, schoolWrapped
 schoolWrapped:
     stur x0, [x29, #-8]
     b allocScreen
@@ -447,12 +447,12 @@ gradesTabsStep:
     sub x6, x29, #0x10
     adr x7, gradesTabsDone
     ldr x9, [x6]
-    pool x13, 0x3b, 0xbe8   // partial, summary, diagnostic
+    pool x13, 0x3b, 0xc10   // partial, summary, diagnostic
     cbz x9, tabsStep
-    pool x13, 0x3b, 0xbf8
+    pool x13, 0x3b, 0xc20
     cmp x9, #2
     b.eq tabsStep
-    pool x13, 0x3e, 0x488
+    pool x13, 0x3e, 0x4b0
     b tabsStep
 gradesTabsDone:
     mov x2, x0
@@ -462,7 +462,7 @@ notesTabsStep:
     sub x5, x29, #0x10
     sub x6, x29, #8
     adr x7, notesTabsDone
-    pool x13, 0x40, 0xd18
+    pool x13, 0x40, 0xd40
     ldur x9, [x29, #0x20]
     cmp x9, #rootStage
     b.ne tabsStep
@@ -557,7 +557,7 @@ gradesListStep:
     b.ne 1f
     stur x0, [x29, #-0x18]
     b gradesListContinue
-1:  step gradesListReturn, 0x20, -0x10, 0x18, 0x3c, 0x1e0, screenNext
+1:  step gradesListReturn, 0x20, -0x10, 0x18, 0x3c, 0x208, screenNext
 
 // Notes tab content: the empty branch gets a scroll view, the populated list
 // always-scrollable physics. The unboxed item count at -0x18 is never -1.
@@ -612,7 +612,7 @@ hwPortStep:
     b.ne 1f
     mov x1, #1
     b hwPortContinue
-1:  step hwPortReturn, 0x20, -8, 0x18, 0x3e, 0x400, expandedNext
+1:  step hwPortReturn, 0x20, -8, 0x18, 0x3e, 0x428, expandedNext
 
 // Homework and Exams screens: wrap the body before Screen. By then the frame
 // no longer tracks the cubit or BuildContext, but a callback deep inside the
@@ -653,7 +653,7 @@ hwLandStep:
     cmp x9, #wrappedStage
     b.ne 1f
     b hwLandContinue
-1:  step hwLandReturn, -0x18, -0x10, -8, 0x3e, 0x400, screenNext
+1:  step hwLandReturn, -0x18, -0x10, -8, 0x3e, 0x428, screenNext
 2:  add x1, x27, #0x3d000
     b hwLandNormal
 
@@ -678,7 +678,7 @@ exPortStep:
     cmp x9, #wrappedStage
     b.ne 1f
     b exPortContinue
-1:  step exPortReturn, -0x10, -8, -0x18, 0x3e, 0x6d0, screenNext
+1:  step exPortReturn, -0x10, -8, -0x18, 0x3e, 0x6f8, screenNext
 2:  mov x3, x9
     b exPortNormal
 
@@ -697,7 +697,7 @@ exLandStep:
     ldur x1, [x29, #-8]
     stur x1, [x29, #-0x10]
     b exLandContinue
-1:  step exLandReturn, -0x20, -8, -0x18, 0x3e, 0x6d0, screenNext
+1:  step exLandReturn, -0x20, -8, -0x18, 0x3e, 0x6f8, screenNext
 2:  mov x2, #4
     b exLandNormal
 
@@ -722,7 +722,7 @@ switcherWrap:
     b newScroll
 switcherStep:
     classId x10, x0
-    mov w9, #8393           // SingleChildScrollView
+    mov w9, #8391           // SingleChildScrollView
     cmp w10, w9
     b.ne 1f
     ldur x3, [x29, #-8]
@@ -755,7 +755,7 @@ screenWrap:
     stp x22, x22, [x29, #-0x20]
     begin -0x30, wrapStage
 screenStep:
-    step columnReturn, -0x30, -8, -0x10, 0x3d, 0x320, finishReturn
+    step columnReturn, -0x30, -8, -0x10, 0x3d, 0x348, finishReturn
 
 // Lesson plan, portrait. BlocBuilder's arguments again hold stage, target and
 // child. The map also tracks -8 and -0x10, which are dead by then.
@@ -785,7 +785,7 @@ screenStep:
 1:  str x9, [x29, #0x20]
     str x0, [x29, #0x10]
     stp x22, x22, [x29, #-0x10]
-2:  step \name\()Return, 0x20, 0x10, 0x18, 0x3d, 0xef8, finishReturn
+2:  step \name\()Return, 0x20, 0x10, 0x18, 0x3d, 0xf20, finishReturn
 .endm
 planList planLessons
 planList planChanges
@@ -830,7 +830,7 @@ planLandStep:
     stur x10, [x29, #-0x18]
     stur w22, [x9, #0x4b]
     b planLandContinue
-1:  step planLandReturn, -0x10, -8, -0x18, 0x3d, 0xef8, screenNext
+1:  step planLandReturn, -0x10, -8, -0x18, 0x3d, 0xf20, screenNext
 
 // Pulling
 //
@@ -867,7 +867,7 @@ callback:
     b.eq 1f
     ldr x0, [x26, #0x78]
     b timeline
-1:  pool x11, 0x3e, 0x248
+1:  pool x11, 0x3e, 0x270
     cmp w10, w11
     b.eq lookup             // Messages
     mov x1, #5
@@ -882,7 +882,7 @@ lookup: // x9 = Context with a BuildContext at 0x13, x11 = type argument
 
 // The argument descriptor tells the calls apart.
 dispatchCallback:
-    pool x9, 0x14, 0x4d8
+    pool x9, 0x14, 0x4e0
     cmp x4, x9
     b.ne 1f
     b throttle
@@ -921,7 +921,7 @@ dropPull:
     b awaitCallback
 
 pulled:
-    pool x11, 0x3e, 0x248
+    pool x11, 0x3e, 0x270
     cmp w10, w11
     b.eq reloadMessages
     mov x11, x10
@@ -936,9 +936,9 @@ gotCubit:
     tbz w9, #3, dropPull
     stur w1, [x9, #0xf]
     cubitId x1
-    pool x11, 0x3d, 0x2e0   // TimetableConfigCubit
+    pool x11, 0x3d, 0x308   // TimetableConfigCubit
     cbz w17, lookup
-    pool x11, 0x3b, 0xbd8   // GradesCubit
+    pool x11, 0x3b, 0xc00   // GradesCubit
     cmp w17, #gradesSummary
     b.eq lookup
     cmp w17, #gradesPartial
@@ -1082,7 +1082,7 @@ queryRange: // x0 = domain. The same queries as in the reloads
     load 3, x4, 7           // selected date
     add x4, x22, #0x20      // setRead: true, like the reload
     str x4, [x15]
-    pool x4, 0x1a, 0x618
+    pool x4, 0x1a, 0x620
     load 1, x1, 0x2b
     cmp w17, #homework
     b.eq 5f
@@ -1179,7 +1179,7 @@ callRefresh:
 classify:
     ldur x2, [x0, #7]
     stur xzr, [x29, #-8]
-    pool x9, 0x44, 0xf58
+    pool x9, 0x44, 0xf80
     ldur w10, [x0, #0x1b]
     cmp w10, w9
     b.ne 1f
@@ -1196,7 +1196,7 @@ returned:
     adr x2, attachHandler
     b callRefresh
 attachHandler:
-    pool x2, 0x21, 0xd98    // FutureExtensions._ignore(Object?, [Object?])
+    pool x2, 0x21, 0xdc0    // FutureExtensions._ignore(Object?, [Object?])
     ldr x4, [x27, #0x208]
     b catchError
 continueCompletion:
@@ -1397,7 +1397,7 @@ refreshBlockingOptions:
     add x16, x22, #0x20
     str x16, [x15]
     mov x1, x0
-    pool x4, 0x3d, 0xaf0
+    pool x4, 0x3d, 0xb18
     returnTo refreshOptionsBuilt
     b newOptions
 // Only the marked options are forced. Data.synchronize queues and returns

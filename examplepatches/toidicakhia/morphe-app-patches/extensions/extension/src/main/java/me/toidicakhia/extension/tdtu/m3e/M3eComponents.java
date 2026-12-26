@@ -652,8 +652,7 @@ public final class M3eComponents {
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 tv.setTypeface(M3eTypography.typeface(800));
                 tv.setLetterSpacing(0f);
-                tv.setMaxLines(1);
-                tv.setSingleLine(true);
+                tv.setMaxLines(2);
                 tv.setIncludeFontPadding(false);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
                 tv.setMaxWidth(dp(ctx, 96));
@@ -1165,6 +1164,7 @@ public final class M3eComponents {
                 return;
             }
             fabMenuOpen = true;
+            capsuleContainer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             fabContainer.setContentDescription(TdtuM3eStrings.get("cd_close_quick_actions"));
             if (onFabMenuStateChanged != null) {
                 onFabMenuStateChanged.onChanged(true);
@@ -1213,6 +1213,7 @@ public final class M3eComponents {
             }
             boolean wasOpen = fabMenuOpen;
             fabMenuOpen = false;
+            capsuleContainer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             fabContainer.setContentDescription(TdtuM3eStrings.get("cd_quick_actions"));
             if (wasOpen && onFabMenuStateChanged != null) {
                 onFabMenuStateChanged.onChanged(false);
@@ -1829,6 +1830,7 @@ public final class M3eComponents {
                 btn.setPadding(hPad, dp(ctx, 10), hPad, dp(ctx, 10));
                 btn.setClickable(true);
                 btn.setFocusable(true);
+                btn.setContentDescription(lbl);
                 btn.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                     @Override
                     public void onInitializeAccessibilityEvent(View host, AccessibilityEvent event) {
@@ -1866,9 +1868,10 @@ public final class M3eComponents {
                 if (compactFourPlus) {
                     tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                 }
-                tv.setSingleLine(true);
-                tv.setMaxLines(1);
+                tv.setGravity(Gravity.CENTER);
+                tv.setMaxLines(2);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 btn.addView(tv, wrapWrap());
 
                 M3eMotion.attachSpringPress(btn, 0.95f);
@@ -2123,9 +2126,10 @@ public final class M3eComponents {
                 leadingBtn.addView(leadingIcon, marginLp(dp(ctx, 18), dp(ctx, 18), 0, 0, dp(ctx, 8), 0));
             }
             labelView = M3eTypography.text(ctx, text, M3eTypography.Role.LABEL_LARGE, scheme.onPrimaryContainer);
-            labelView.setSingleLine(true);
-            labelView.setMaxLines(1);
+            labelView.setMaxLines(2);
             labelView.setEllipsize(TextUtils.TruncateAt.END);
+            leadingBtn.setContentDescription(text);
+            labelView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             leadingBtn.addView(labelView, new LinearLayout.LayoutParams(WRAP, WRAP, 1f));
             M3eMotion.attachSpringPress(leadingBtn, 0.95f);
 
@@ -2169,6 +2173,7 @@ public final class M3eComponents {
 
         public void setText(String text) {
             labelView.setText(text != null ? text : "");
+            leadingBtn.setContentDescription(text);
         }
 
         public void setOnPrimaryClick(OnClickListener listener) {
@@ -3920,11 +3925,10 @@ public final class M3eComponents {
              if (chapter && Build.VERSION.SDK_INT >= 28) {
                  row.setAccessibilityHeading(true);
              }
-             if (opt.level > 0) {
-                 row.setSelected(selected);
-             }
- 
-             if (opt.swatchColor != null) {
+            row.setSelected(selected);
+            row.setContentDescription(opt.subtitle == null || opt.subtitle.isEmpty()
+                    ? opt.title : opt.title + ", " + opt.subtitle);
+            if (opt.swatchColor != null) {
                 View dot = new View(ctx);
                 dot.setBackground(M3eShapes.pillWithStroke(ctx, opt.swatchColor, cs.outline, 1f));
                 row.addView(dot, marginLp(dp(ctx, 22), dp(ctx, 22), 0, 0, dp(ctx, 14), 0));
@@ -3938,10 +3942,12 @@ public final class M3eComponents {
             TextView tvTitle = M3eTypography.text(
                      ctx, opt.title, step ? M3eTypography.Role.BODY_MEDIUM : M3eTypography.Role.TITLE_SMALL,
                      selected || chapter ? cs.primary : cs.onSurface);
+            tvTitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             textCol.addView(tvTitle);
             if (opt.subtitle != null && !opt.subtitle.isEmpty()) {
                 TextView tvSub = M3eTypography.text(
                         ctx, opt.subtitle, M3eTypography.Role.BODY_SMALL, cs.onSurfaceVariant);
+                tvSub.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 textCol.addView(tvSub, marginLp(MATCH, WRAP, 0, dp(ctx, 2), 0, 0));
             }
             row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
@@ -3949,6 +3955,7 @@ public final class M3eComponents {
             if (selected) {
                 ImageView check = new ImageView(ctx);
                 check.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.CHECK, 20f, cs.primary));
+                check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 if (M3eMotion.areAnimationsEnabled()) {
                     check.setScaleX(0.5f);
                     check.setScaleY(0.5f);
@@ -4049,7 +4056,9 @@ public final class M3eComponents {
         if (message != null && !message.isEmpty()) {
             TextView tvMsg = M3eTypography.text(ctx, message, M3eTypography.Role.BODY_MEDIUM, cs.onSurfaceVariant);
             tvMsg.setPadding(0, 0, 0, dp(ctx, 4));
-            root.addView(tvMsg);
+            MaxHeightScrollView scroll = new MaxHeightScrollView(ctx, 0.45f);
+            scroll.addView(tvMsg, matchWrap());
+            root.addView(scroll, matchWrap());
         }
 
         final boolean[] acted = new boolean[1];
@@ -4136,8 +4145,13 @@ public final class M3eComponents {
             if (acted[0]) {
                 return;
             }
+            String value = input.getText().toString().trim();
+            if (value.isEmpty()) {
+                input.setError(TdtuM3eStrings.get("field_required"));
+                input.requestFocus();
+                return;
+            }
             acted[0] = true;
-            String value = input.getText() != null ? input.getText().toString() : "";
             dialog.dismiss();
             if (onSubmit != null) {
                 onSubmit.onSubmitted(value);
@@ -4292,6 +4306,14 @@ public final class M3eComponents {
                     bottom = Api30SheetInsets.bottom(insets);
                     left = Api30SheetInsets.left(insets);
                     right = Api30SheetInsets.right(insets);
+                    if (hostedInFrame) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                        int top = Api30SheetInsets.top(insets);
+                        if (lp.topMargin != top) {
+                            lp.topMargin = top;
+                            v.setLayoutParams(lp);
+                        }
+                    }
                 } else {
                     bottom = insets.getSystemWindowInsetBottom();
                     left = insets.getSystemWindowInsetLeft();
@@ -4394,6 +4416,10 @@ public final class M3eComponents {
 
     @TargetApi(Build.VERSION_CODES.R)
     private static final class Api30SheetInsets {
+        static int top(WindowInsets insets) {
+            return insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).top;
+        }
+
         static int bottom(WindowInsets insets) {
             return insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime()).bottom;
         }

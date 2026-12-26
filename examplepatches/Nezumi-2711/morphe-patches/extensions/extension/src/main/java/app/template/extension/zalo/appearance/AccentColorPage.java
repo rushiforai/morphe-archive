@@ -97,7 +97,7 @@ public final class AccentColorPage {
         Runnable[] update = { null };
         SearchIndex.Entry switchEntry = SearchIndex.of("accent_switch");
         String switchLabel = switchEntry.title(vietnamese);
-        View switchRow = SearchIndex.toggleRow(group, context, switchEntry, "palette", isEnabled(prefs), darkMode,
+        View switchRow = SearchIndex.toggleRow(group, context, switchEntry, isEnabled(prefs), darkMode,
             (button, checked) -> {
                 if (isEnabled(prefs) == checked) return;
                 prefs.edit().putBoolean(NezumiPrefs.ACCENT_ENABLED, checked).apply();

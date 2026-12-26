@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"twitter-bookmarker/internal/config"
+	"twitter-bookmarker/internal/gallery"
 	"twitter-bookmarker/internal/logging"
 	"twitter-bookmarker/internal/model"
 	"twitter-bookmarker/internal/storage"
@@ -56,37 +57,69 @@ type CollectionStore interface {
 	ReorderCollections(slugs []string) ([]model.Collection, error)
 }
 
-type server struct {
-	store  BookmarkStore
-	log    *logging.Logger
-	static *staticHandler
+// GalleryReader is the read-only gallery surface used by /api/gallery/* and
+// collection summary enrichment. It is injected through Options so both a
+// local-file reader and a shared serverless *sql.DB reader work identically.
+type GalleryReader interface {
+	Collections() ([]gallery.Collection, error)
+	Posts(slug string, query gallery.Query) (gallery.Page, error)
 }
 
-// NewServer builds the HTTP handler. One process serves both APIs and the built
-// web app (PRD-2 §11): the API patterns are registered first, so they always
-// take precedence, and the root pattern serves web/dist plus the SPA fallback.
-//
-// Routes are registered without a method and gated by methodGate because a
-// method-less catch-all shadows the ServeMux's automatic 405 (see methodGate).
-//
-// The dist directory is resolved through config.WebDir (TWITTER_BOOKMARKER_WEB_DIR
-// override, then cwd, then executable-relative candidates) and reported once.
-// A missing build never prevents construction: the API keeps working and "/"
-// explains how to build the app (PROD-05).
+// Options configures optional server behaviours that differ between a local/VPS
+// single-process deployment and a serverless deployment.
+type Options struct {
+	Gallery       GalleryReader
+	TrustLoopback *bool
+	ServeStatic   *bool
+}
+
+type server struct {
+	store   BookmarkStore
+	gallery GalleryReader
+	log     *logging.Logger
+	static  *staticHandler
+}
+
+// NewServer builds the HTTP handler with default options derived from config.
+// One process serves both APIs and the built web app (PRD-2 §11): the API
+// patterns are registered first, so they always take precedence, and the root
+// pattern serves web/dist plus the SPA fallback.
 func NewServer(store BookmarkStore, log *logging.Logger) http.Handler {
+	return NewServerWithOptions(store, log, Options{})
+}
+
+// NewServerWithOptions builds the HTTP handler with explicit runtime options
+// (injected GalleryReader, loopback auth bypass toggle, and SPA serving toggle).
+func NewServerWithOptions(store BookmarkStore, log *logging.Logger, opts Options) http.Handler {
 	if log == nil {
 		log = logging.Discard()
 	}
-	webDir, webDirFound := config.WebDir()
-	if webDirFound {
-		log.WebAssets(webDir)
-	} else {
-		log.WebAssetsMissing(webDir)
+
+	serveStatic := config.ServeStatic()
+	if opts.ServeStatic != nil {
+		serveStatic = *opts.ServeStatic
 	}
+	trustLoopback := config.TrustLoopback()
+	if opts.TrustLoopback != nil {
+		trustLoopback = *opts.TrustLoopback
+	}
+
+	var static *staticHandler
+	if serveStatic {
+		webDir, webDirFound := config.WebDir()
+		if webDirFound {
+			log.WebAssets(webDir)
+		} else {
+			log.WebAssetsMissing(webDir)
+		}
+		static = newStaticHandler(webDir)
+	}
+
 	s := &server{
-		store:  store,
-		log:    log,
-		static: newStaticHandler(webDir),
+		store:   store,
+		gallery: opts.Gallery,
+		log:     log,
+		static:  static,
 	}
 
 	mux := http.NewServeMux()
@@ -124,12 +157,28 @@ func NewServer(store BookmarkStore, log *logging.Logger) http.Handler {
 	mux.HandleFunc("/v1", s.handleUnknownAPI)
 	mux.HandleFunc("/v1/", s.handleUnknownAPI)
 
-	// Everything else is the built SPA: a real file from web/dist, or the
-	// index.html fallback for a client route (PROD-01, PROD-03).
-	mux.HandleFunc("/", s.handleStatic)
+	// Everything else is the built SPA when static serving is enabled, or a
+	// JSON 404 when a CDN/platform serves web/dist separately.
+	if s.static != nil {
+		mux.HandleFunc("/", s.handleStatic)
+	} else {
+		mux.HandleFunc("/", s.handleUnknownAPI)
+	}
 
 	user, password, basicAuth := config.BasicAuth()
-	return withExtensionCORS(withBasicAuth(withToken(mux, config.Token()), user, password, basicAuth))
+	return withExtensionCORS(
+		withBasicAuth(
+			withToken(mux, config.Token(), trustLoopback),
+			mux, user, password, basicAuth, trustLoopback,
+		),
+	)
+}
+
+func (s *server) galleryReader() (GalleryReader, error) {
+	if s.gallery != nil {
+		return s.gallery, nil
+	}
+	return gallery.NewFromConfig(s.log)
 }
 
 // protectedPathPrefixes are the API surfaces a token covers when one is
@@ -160,12 +209,12 @@ func isProtectedPath(path string) bool {
 // loopback and is therefore invisible to this rule. That is the gap withBasicAuth
 // fills, and it is the reason to set both when a tunnel is in play: the token
 // covers a reachable interface, the basic credential covers the proxied path.
-func withToken(next http.Handler, token string) http.Handler {
+func withToken(next http.Handler, token string, trustLoopback bool) http.Handler {
 	if token == "" {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !isProtectedPath(r.URL.Path) || config.IsLoopback(r.RemoteAddr) {
+		if !isProtectedPath(r.URL.Path) || (trustLoopback && config.IsLoopback(r.RemoteAddr)) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -224,14 +273,18 @@ func bearerMatches(expected, header string) bool {
 // and any script keep working through the tunnel while browsers get the dialog.
 // enabled comes from config.BasicAuth and is true even for a malformed value: the
 // failure mode of a typo must be a challenge, not an open gallery.
-func withBasicAuth(next http.Handler, user, password string, enabled bool) http.Handler {
+func withBasicAuth(next, authenticated http.Handler, user, password string, enabled, trustLoopback bool) http.Handler {
 	if !enabled {
 		return next
 	}
 	token := config.Token()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == healthPath || isDirectRequest(r) || credentialsAccepted(r, token, user, password) {
+		if r.URL.Path == healthPath || (trustLoopback && isDirectRequest(r)) {
 			next.ServeHTTP(w, r)
+			return
+		}
+		if credentialsAccepted(r, token, user, password) {
+			authenticated.ServeHTTP(w, r)
 			return
 		}
 		w.Header().Set("WWW-Authenticate", `Basic realm="twitter-bookmarker", charset="UTF-8"`)

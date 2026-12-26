@@ -26,6 +26,12 @@ private const val MEDIA_VIEWER_ACTIVITY = "app.ra1nify.f4t.extension.twitter.Med
 private const val MAIN_ACTIVITY = "Lcom/x/android/main/MainActivity;"
 private const val MANIFEST = "AndroidManifest.xml"
 private const val CONTINUATION = "Lkotlin/coroutines/Continuation;"
+private const val CONTINUATION_IMPL = "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"
+
+private fun isContinuationType(desc: CharSequence): Boolean {
+    val value = desc.toString()
+    return value == CONTINUATION || value == CONTINUATION_IMPL
+}
 private const val COMPOSE_REGISTER_METHOD = "f4tRegisterHarpyCompose"
 
 /** Pure Harpy frontend shell backed by Stock X's headless per-user signed OkHttp/XChat core. */
@@ -286,6 +292,9 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
     val removeConversationTtlDesc = findUniqueQueryClass("RemoveConversationTTLMutation", adapterTypes)
     val createXChatInviteLinkDesc = findUniqueQueryClass("CreateXChatInviteLinkMutation", adapterTypes)
     val disableGroupInviteDesc = findUniqueQueryClass("DisableGroupInviteMutation", adapterTypes)
+    val deleteMessageDesc = findUniqueQueryClass("DeleteMessageMutation", adapterTypes)
+    val deleteConversationDesc = findUniqueQueryClass("ConversationDeleteMutation", adapterTypes)
+    val removeFromGroupDesc = findUniqueQueryClass("RemoveFromGroupMutation", adapterTypes)
     val articleEntitiesSliceDesc = findUniqueQueryClass("ArticleEntitiesSlice", adapterTypes)
     val articleCreateDraftDesc = findUniqueQueryClass("ArticleEntityCreateDraft", adapterTypes)
     val articleByIdDesc = findUniqueQueryClass("ArticleEntityResultByRestId", adapterTypes)
@@ -393,6 +402,9 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "removeConversationTtl=${descriptorToClassName(removeConversationTtlDesc)}",
         "createXChatInviteLink=${descriptorToClassName(createXChatInviteLinkDesc)}",
         "disableGroupInvite=${descriptorToClassName(disableGroupInviteDesc)}",
+        "deleteMessage=${descriptorToClassName(deleteMessageDesc)}",
+        "deleteConversation=${descriptorToClassName(deleteConversationDesc)}",
+        "removeFromGroup=${descriptorToClassName(removeFromGroupDesc)}",
         "articleEntitiesSlice=${descriptorToClassName(articleEntitiesSliceDesc)}",
         "articleCreateDraft=${descriptorToClassName(articleCreateDraftDesc)}",
         "articleById=${descriptorToClassName(articleByIdDesc)}",
@@ -435,6 +447,7 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "getMessageReadTimestamps", "muteConversation", "unmuteConversation",
         "getChatThemes", "setChatTheme", "updateConversationTtl", "removeConversationTtl",
         "createXChatInviteLink", "disableGroupInvite",
+        "deleteMessage", "deleteConversation", "removeFromGroup",
         "articleEntitiesSlice", "articleCreateDraft", "articleById",
         "articleUpdateTitle", "articleUpdateContent", "articleUpdateCover",
         "articlePublish", "articleUnpublish", "articleDelete",
@@ -710,7 +723,7 @@ private fun installXChatHooks(): String {
                 method.parameterTypes.size == 5 &&
                     method.parameterTypes[2] == "I" &&
                     method.parameterTypes[3] == "Z" &&
-                    method.parameterTypes[4] == CONTINUATION
+                    isContinuationType(method.parameterTypes[4])
             }
     }
     val unpinMessageHandlerDesc = findUniqueTypeClass("xchatUnpinMessageHandler") { classDef ->
@@ -738,12 +751,26 @@ private fun installXChatHooks(): String {
     )
     val unpinClass = mutableClassDefByOrNull(unpinMessageHandlerDesc)
         ?: throw PatchException("Unpin handler $unpinMessageHandlerDesc vanished during scan")
+    val unpinExecutorNames = unpinClass.methods.filter { it.hasStrings("unpin ") }
+        .map { it.name }.toSet()
+    if (unpinExecutorNames.isEmpty()) {
+        throw PatchException(
+            "no unpin executor method in $unpinMessageHandlerDesc carries the \"unpin \" log anchor"
+        )
+    }
     val unpinMethod = unpinClass.methods.singleOrNull { method ->
         method.parameterTypes.size == 4 &&
+            method.parameterTypes[1].startsWith("Lcom/x/models/dm/") &&
             method.parameterTypes[2] == "I" &&
-            method.parameterTypes[3] == CONTINUATION
+            isContinuationType(method.parameterTypes[3]) &&
+            method.implementation?.instructions?.any { insn ->
+                insn is ReferenceInstruction &&
+                    (insn.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == unpinClass.type && ref.name in unpinExecutorNames
+                    } == true
+            } == true
     } ?: throw PatchException(
-        "expected single 4-arg (convId, seqId, int, Continuation) method on $unpinMessageHandlerDesc"
+        "expected single 4-arg (convId, seqId, int, Continuation) unpin method on $unpinMessageHandlerDesc"
     )
     val seqIdDesc = unpinMethod.parameterTypes[1].toString()
 
@@ -849,7 +876,7 @@ private fun installComposeCapture(graphqlSpec: String, xchatSpec: String, operat
             val params = method.parameterTypes
             params.size == 4 &&
                 params[0] in operationInterfaces &&
-                params[3] == CONTINUATION
+                isContinuationType(params[3])
         }
         if (hasGraphqlConstructor && hasExecuteBridge) repoClassTypes += classDef.type
     }

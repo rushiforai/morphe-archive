@@ -34,14 +34,15 @@ import app.aqua.extension.facebook.shared.FacebookEnv;
 import app.aqua.extension.facebook.shared.FacebookUi;
 
 /**
- * Checks Aqua's patches-bundle.json on GitHub and notifies the user inside Facebook when a newer
- * Aqua Patches release is available.
+ * Checks Aqua's per-app updates manifest on GitHub and notifies the user inside Facebook only
+ * when a newer Aqua Patches release includes changes for Facebook.
  */
 @SuppressWarnings("unused")
 public final class FacebookPatchUpdateChecker {
     private static final String TAG = "AquaFbUpdate";
-    private static final String BUNDLE_URL =
-        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/patches-bundle.json";
+    private static final String APP_KEY = "facebook";
+    private static final String UPDATES_URL =
+        "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/app-updates.json";
     private static final String RELEASES_BASE_URL =
         "https://github.com/anhtuan1402/aqua-patches/releases";
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
@@ -291,7 +292,7 @@ public final class FacebookPatchUpdateChecker {
     private static ReleaseInfo fetchLatestRelease() {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(BUNDLE_URL);
+            URL url = new URL(UPDATES_URL);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(TIMEOUT_MS);
@@ -311,14 +312,16 @@ public final class FacebookPatchUpdateChecker {
                 }
             }
             JSONObject json = new JSONObject(body.toString());
-            String version = json.optString("version", "").trim();
-            String description = json.optString("description", "").trim();
-            String releaseUrl = version.isEmpty()
-                ? RELEASES_BASE_URL + "/latest"
-                : RELEASES_BASE_URL + "/tag/v" + normalizeVersion(version);
+            JSONObject apps = json.optJSONObject("apps");
+            JSONObject app = apps != null ? apps.optJSONObject(APP_KEY) : null;
+            if (app == null) return null;
+            String version = app.optString("version", "").trim();
+            if (version.isEmpty()) return null;
+            String description = app.optString("notes", "").trim();
+            String releaseUrl = RELEASES_BASE_URL + "/tag/v" + normalizeVersion(version);
             return new ReleaseInfo(version, description, releaseUrl);
         } catch (Throwable failure) {
-            Log.d(TAG, "Bundle fetch failed", failure);
+            Log.d(TAG, "app-updates.json fetch failed", failure);
             return null;
         } finally {
             if (conn != null) conn.disconnect();

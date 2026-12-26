@@ -105,8 +105,11 @@ internal fun Method.oldIconsSites(): List<OldIconsSite> {
  * redrawn icons next to old ones, so a build whose reads don't all match gets no hook and the switch stays unapplied.
  * 591 reads it in 14 methods, or 15 on the builds where Redex copied the getter into one more caller.
  */
+/** The methods that load the flag, from findControls' walk, which decodes each method once for every check. */
+internal val oldIconsReaders = methodCheck { _, method -> method.code().loadsOldIconsFlag().isNotEmpty() }
+
 internal fun findOldIcons(classes: Iterable<ClassDef>): List<Method> {
-    val readers = classes.flatMap { it.methods }.filter { it.code().loadsOldIconsFlag().isNotEmpty() }
+    val readers = oldIconsReaders.methods(classes)
     if (readers.isEmpty()) return emptyList()
     if (readers.any { it.oldIconsSites().size != it.code().loadsOldIconsFlag().size }) return emptyList()
     return readers

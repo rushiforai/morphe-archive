@@ -37,6 +37,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Test version tracking offline
+        run: python3 -m unittest discover -s .github/scripts
+
       - name: Check supported app versions
         id: check
         env:
@@ -47,7 +50,7 @@ jobs:
           if [ "${{ inputs.force_retest }}" = "true" ]; then
             EXTRA="--force-retest"
           fi
-          python3 .github/scripts/check_app_updates.py --check-only $EXTRA
+          python3 .github/scripts/check_app_updates.py --check-only --scan-file "$RUNNER_TEMP/aqua-scan.json" $EXTRA
 
       # Only build .mpp and download tooling when there is at least 1 untested new version.
       - name: Setup Java 21
@@ -95,11 +98,11 @@ jobs:
               EXTRA="--force-retest"
             fi
             python3 .github/scripts/check_app_updates.py \
-              --test-updates \
+              --test-updates --scan-file "$RUNNER_TEMP/aqua-scan.json" \
               --apkeep .ci-tools/apkeep \
               --morphe-jar .ci-tools/morphe-desktop.jar \
               --mpp "$MPP_FILE" \
               $EXTRA
           else
-            python3 .github/scripts/check_app_updates.py
+            python3 .github/scripts/check_app_updates.py --scan-file "$RUNNER_TEMP/aqua-scan.json"
           fi

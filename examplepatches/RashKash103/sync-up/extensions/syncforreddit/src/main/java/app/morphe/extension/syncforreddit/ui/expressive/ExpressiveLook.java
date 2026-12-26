@@ -55,13 +55,19 @@ public final class ExpressiveLook {
     @Nullable
     static java.lang.ref.WeakReference<Activity> inFront;
 
+    /** Whether the subreddit banner is drawn rounded and set in from the edges. */
+    public static boolean roundsBanner() {
+        return ExpressiveConfig.on && ExpressiveConfig.roundBanner;
+    }
+
     /** Called as the app starts, before any screen exists. */
     public static synchronized void watch(@Nullable Application app) {
         if (app == null || watching) return;
         watching = true;
-        // Expressive draws in Google Sans, which a reader can let go of on the style's page.
+        // Expressive draws in Google Sans Flex, the font Material 3 Expressive is designed in and
+        // made for text of every size, which a reader can let go of on the style's page (#88).
         StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_font",
-                "google_sans");
+                "googlesansflex");
         // And its floating bar is a floating toolbar, round at both ends.
         StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_bar_shape", "pill");
         // And its icons are Material Symbols, in the rounded style Material 3 Expressive draws.

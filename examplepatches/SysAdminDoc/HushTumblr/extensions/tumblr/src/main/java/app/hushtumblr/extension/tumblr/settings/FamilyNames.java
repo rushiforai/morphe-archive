@@ -41,12 +41,17 @@ public final class FamilyNames {
     public static final String SHARPER_IMAGES = "Sharper images";
     public static final String COLLAPSE_LONG_POSTS = "Collapse long posts";
     public static final String UNFOLD_LONG_TEXT = "Unfold long text";
+    public static final String SELECT_POST_TEXT = "Select post text";
     public static final String NO_REPLY_KEYBOARD = "Open replies without the keyboard";
+    public static final String REMEMBER_COMMENT_SORT = "Remember the comment sort";
+    public static final String OPEN_EXACT_REBLOG = "Open the exact reblog";
+    public static final String RESTORE_DASHBOARD_PLACE = "Restore the dashboard position";
     public static final String SHOW_POST_TIMESTAMPS = "Show post timestamps";
     public static final String HIDE_ADS = "Hide ads";
     public static final String DISABLE_ANALYTICS = "Disable analytics";
     public static final String HIDE_ADVERTISING_ID = "Hide advertising ID";
     public static final String SANITIZE_SHARING_LINKS = "Sanitize sharing links";
+    public static final String STRIP_PHOTO_LOCATION = "Strip photo location";
     public static final String REMOVE_AD_TRACKING_PERMISSIONS = "Remove ad tracking permissions";
     public static final String SPOOF_SIGNATURE = "Spoof signature for Google sign-in";
     public static final String HIDE_AD_FREE_BANNER = "Hide the ad-free banner";
@@ -58,6 +63,7 @@ public final class FamilyNames {
     public static final String HIDE_GIFT_MESSAGE_POPUPS = "Hide gift purchase popups";
     public static final String LINE_BETWEEN_POSTS = "Line between posts";
     public static final String PAUSE_ANIMATED_AVATARS = "Pause animated avatars";
+    public static final String HIDE_NAME_BADGES = "Hide badges beside names";
     public static final String APP_FONT = "App font";
     public static final String TURN_OFF_SCREENSHOT_SHARING = "Turn off screenshot sharing";
     public static final String DISABLE_UPDATE_PROMPTS = "Disable update prompts";
@@ -71,6 +77,7 @@ public final class FamilyNames {
     public static final String MORE_IMAGES_PER_POST = "More images per post";
     public static final String FIX_HARD_TO_READ_TEXT = "Fix hard-to-read text";
     public static final String PLAIN_POST_TEXT = "Plain post text";
+    public static final String FILL_READER_NAME = "Fill in Y/N";
     public static final String DARK_SEARCH_BAR_AND_FOLLOW = "Dark search bar and Follow button";
     public static final String HIDE_FEATURED_POSTS = "Hide Featured posts";
     public static final String HIDE_HASHTAGS = "Hide hashtags";
@@ -89,6 +96,7 @@ public final class FamilyNames {
     public static final String HIDE_REBLOGS_OF_YOURS = "Hide reblogs of your posts";
     public static final String HIDE_REPEATED_REBLOGS = "Hide repeated reblogs";
     public static final String DIM_SEEN_POSTS = "Dim seen posts";
+    public static final String MARK_REBLOGGED_POSTS = "Mark posts you already reblogged";
     public static final String HIDE_LIKED_POSTS = "Hide liked posts";
     public static final String HIDE_FOLLOWED_IN_FOR_YOU = "Hide followed blogs in For you";
     public static final String HIDE_VIDEO_POSTS = "Hide video posts";
@@ -96,6 +104,7 @@ public final class FamilyNames {
     public static final String HIDE_TEXT_POSTS = "Hide text posts";
     public static final String HIDE_POSTS_WITH_WORDS = "Hide posts with these words";
     public static final String HIDE_FILTERED_POSTS = "Hide filtered posts";
+    public static final String SHOW_FILTERED_POST_TAGS = "Show tags on filtered posts";
     public static final String DARK_BACKGROUND = "Dark background color";
     public static final String HIDE_EXPLORE_TAB = "Hide the Explore tab";
     public static final String HIDE_NOTIFICATIONS_TAB = "Hide the Notifications tab";

@@ -1,7 +1,81 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "patches": [
+    {
+      "name": "Change app name",
+      "description": "Changes the app name shown on the home screen and in system settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.hpgames.Nexus",
+          "name": "シノネク",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 1.1.0–1.2.0 (Unity 6000.3.23f1)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Custom name displayed for the app on the home screen and in Android settings.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "シノネク+",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Clone app",
+      "description": "Changes the app package name so the patched game can be installed alongside the original app or another clone.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.hpgames.Nexus",
+          "name": "シノネク",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 1.1.0–1.2.0 (Unity 6000.3.23f1)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Unique Android package name for the cloned app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "jp.hpgames.Nexus.clone",
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Unlock frame rate",
       "description": "Raises the game's fixed 30 FPS limit to the selected frame rate. 120 FPS needs a display that supports 120 Hz.",

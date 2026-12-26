@@ -65,7 +65,7 @@ private fun MutableClass.addSendHook(method: MutableMethod, returnHeld: String) 
 val spaceMicSyncPatch = patch(
     name = "Sync Spaces mic with audio",
     description = "Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard.",
-    default = false
+    default = true
 ) {
     category("Spaces")
     compatibleWith(COMPATIBILITY_X)

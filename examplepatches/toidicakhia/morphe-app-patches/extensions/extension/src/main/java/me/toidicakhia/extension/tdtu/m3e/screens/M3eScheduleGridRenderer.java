@@ -55,8 +55,7 @@ public final class M3eScheduleGridRenderer {
     private static final int FIT_AXIS_WIDTH_DP = 38;
     private static final int HEADER_HEIGHT_DP = 48;
     private static final int HEADER_BODY_GAP_DP = 6;
-    private static final int ROW_HEIGHT_DP = 72;
-    private static final int FULLSCREEN_ROW_HEIGHT_DP = 78;
+    private static final int ROW_HEIGHT_DP = 78;
     private static final int FIT_ROW_HEIGHT_DP = 68;
     private static final int BREAK_GAP_DP = 10;
     private static final int FIT_BREAK_GAP_DP = 8;
@@ -219,8 +218,8 @@ public final class M3eScheduleGridRenderer {
         final int headerGap = dp(ctx, land ? 4 : HEADER_BODY_GAP_DP);
         final int baseRowDp = fit
                 ? (land ? 60 : FIT_ROW_HEIGHT_DP)
-                : (fs ? (land ? 64 : FULLSCREEN_ROW_HEIGHT_DP) : (land ? 64 : ROW_HEIGHT_DP));
-        final int rowH = scaledDp(ctx, baseRowDp, 1.3f);
+                : (land ? 64 : ROW_HEIGHT_DP);
+        final int rowH = scaledDp(ctx, baseRowDp, 2f);
         final int breakH = dp(ctx, fit ? FIT_BREAK_GAP_DP : BREAK_GAP_DP);
         final int dayColGap = dp(ctx, fit ? FIT_DAY_COL_GAP_DP : DAY_COL_GAP_DP);
         final int slotInsetV = dp(ctx, SLOT_INSET_V_DP);
@@ -334,14 +333,11 @@ public final class M3eScheduleGridRenderer {
         final View[][] slotCells = new View[colCount][TdtuScheduleAnalytics.SHIFT_COUNT];
         int slotStroke = M3eColorScheme.withAlpha(
                 activeScheme.outlineVariant, activeScheme.isDark ? 55 : 80);
-        int normalSlotFill = activeScheme.surfaceContainerLowest;
-        int todaySlotFill = M3eColorScheme.withAlpha(
-                activeScheme.surfaceContainerLowest, activeScheme.isDark ? 150 : 175);
         int cellRadius = fit ? COMPACT_HEADER_RADIUS_DP : CELL_RADIUS_DP;
         for (int dayIdx = 0; dayIdx < colCount; dayIdx++) {
             int colLeft = colLeftOffset(colWidths, dayIdx, dayColGap);
             int w = colWidths[dayIdx];
-            int slotFill = (dayIdx == todayIndex) ? todaySlotFill : normalSlotFill;
+            int slotFill = slotFill(activeScheme, dayIdx == todayIndex);
             for (int shift = 1; shift <= TdtuScheduleAnalytics.SHIFT_COUNT; shift++) {
                 int top = rowTop(shift, rowH, breakH) + slotInsetV;
                 int height = rowH - slotInsetV * 2;
@@ -737,6 +733,48 @@ public final class M3eScheduleGridRenderer {
         return header;
     }
 
+    public static int slotFill(M3eColorScheme scheme, boolean today) {
+        int base = scheme.isDark ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest;
+        return today ? M3eColorScheme.blendArgb(base, scheme.primary, scheme.isDark ? .08f : .055f) : base;
+    }
+
+    private static final class BlockCard extends LinearLayout {
+        TextView title;
+        int titleLines;
+        View period;
+
+        BlockCard(Context ctx) {
+            super(ctx);
+            setOrientation(VERTICAL);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            // Restore optional content before measuring: the card may have become wider.
+            if (title.getMaxLines() != titleLines) {
+                title.setMaxLines(titleLines);
+            }
+            if (period != null) {
+                period.setVisibility(VISIBLE);
+            }
+            if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
+                int height = MeasureSpec.getSize(heightSpec);
+                if (period != null && contentHeight(widthSpec) > height) {
+                    period.setVisibility(GONE);
+                }
+                for (int lines = titleLines - 1; lines > 0 && contentHeight(widthSpec) > height; lines--) {
+                    title.setMaxLines(lines);
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+
+        private int contentHeight(int widthSpec) {
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            return getMeasuredHeight();
+        }
+    }
+
     private static View buildClassBlock(
             Context ctx,
             M3eColorScheme scheme,
@@ -772,8 +810,7 @@ public final class M3eScheduleGridRenderer {
             strokeDp = 2f;
         }
 
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
+        BlockCard card = new BlockCard(ctx);
         card.setClickable(true);
         card.setFocusable(true);
         int hPad = dp(ctx, fitCompact ? 3 : (compact ? 5 : 7));
@@ -845,7 +882,8 @@ public final class M3eScheduleGridRenderer {
         } else {
             maxTitleLines = 2;
         }
-        titleTv.setMaxLines(maxTitleLines);
+        card.title = titleTv;
+        card.titleLines = maxTitleLines;
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
         if (absent) {
             titleTv.setPaintFlags(titleTv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
@@ -907,6 +945,7 @@ public final class M3eScheduleGridRenderer {
                 M3eTypography.applyTabular(periodTv);
                 periodTv.setSingleLine(true);
                 periodTv.setEllipsize(TextUtils.TruncateAt.END);
+                card.period = periodTv;
                 card.addView(periodTv, new LinearLayout.LayoutParams(MATCH, WRAP));
             }
         }

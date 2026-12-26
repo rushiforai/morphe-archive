@@ -95,9 +95,16 @@ if [ -z "${JAVA_BIN}" ]; then
     echo "Error: Java is required for the extension dex coverage check." >&2
     exit 1
 fi
-"${JAVA_BIN}" "${REPO_DIR}/tools/bindings/ExtensionDexCoverage.java" \
-    "${EXT_DIR}/extensions/extension/src/main/java" \
-    "${EXT_DIR}/extensions/extension/build/morphe/extensions/gboard-patches.rve"
+COVERAGE_MODULES=(
+    "extension/extensions/extension/src/main/java:extensions/extension/build/morphe/extensions/gboard-patches.rve"
+    "extension/extensions/rambler-enhancements/src/main/java:extensions/rambler-enhancements/build/morphe/extensions/rambler-enhancements.rve"
+    "extension/extensions/gintype/src/main/java:extensions/gintype/build/morphe/extensions/gintype.rve"
+)
+for mapping in "${COVERAGE_MODULES[@]}"; do
+    "${JAVA_BIN}" "${REPO_DIR}/tools/bindings/ExtensionDexCoverage.java" \
+        "${REPO_DIR}/${mapping%%:*}" \
+        "${EXT_DIR}/${mapping##*:}"
+done
 
 # module build output <-> committed dex
 MODULES=(

@@ -63,7 +63,7 @@ public final class ShareLinkOpener {
     private static Http.Reply get(Http.Transport transport, String url, String userAgent) throws IOException {
         Map<String, String> headers = userAgent == null ? Collections.<String, String>emptyMap()
                 : Collections.singletonMap("User-Agent", userAgent);
-        return transport.send("GET", url, headers, null, false, TIMEOUT_MS, 0);
+        return transport.send("GET", url, headers, null, TIMEOUT_MS, 0);
     }
 
     private static void openResolved(Opener opener, Activity caller, Context application, String target) {

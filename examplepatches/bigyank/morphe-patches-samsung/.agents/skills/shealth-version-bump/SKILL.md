@@ -61,6 +61,8 @@ Pre-flight verifies, **without running Morphe**:
 | Obfuscated `isSakSupported` classes (`c6r`, `dc`, `qsv`, …) | `SakSupportedStubber.kt` heuristic |
 | `SamsungAccountDataSourceImpl.invokeSuspend` provider fetch | `AccountProviderStubber.kt` heuristic |
 | Discover+ promotion display path (`SHEALTH#PromotionDiscoverCardViewModel` tag) | `PromotionPanelStubber.kt` heuristic |
+| Samsung Analytics collector host + DiagMon authority strings | `DiagnosticsPatch.kt` scope |
+| Sharing screens (`isHealthSharingAvailable: Not Samsung Device` log line) | `HealthSharingPatch.kt` scope |
 | `com.osp.app.signin` dex string presence | `SigninPackageReplacer.kt` scope |
 
 ### 3. Interpret the report
@@ -82,6 +84,8 @@ stubbers no-op on zero matches — so the report has two classes:
 | Optional fingerprint variants (`*IfPresent` targets) mismatched | Only one variant exists per build (6.3x no-arg vs 7.x `Context` provider gate) |
 | OOBE scans (`oobe_knox_popup_launcher`, `home_app_close_root_check`, `knox_handler_viewmodel_*`, `rooted_file_check`) at 0 hits | OOBE restructured after 6.32; zero hits verified fine on 7.00.0.107 |
 | `promotion_display_path` at 0 hits | Build ships no Discover+ ad package — `hideHomePromotionPanelPatch` no-ops by design |
+| `diagnostics_sa_endpoint_strings` / `diagnostics_diagmon_strings` at 0 hits | Build ships no Samsung Analytics SDK / DiagMon bridge — `disableSamsungDiagnosticsPatch` no-ops by design |
+| `health_sharing_gates` at 0 hits | Build predates Health data sharing — `enableHealthDataSharingPatch` no-ops by design. Non-zero but the patched build fails `health_sharing_forced` in stage 4 means a sharing screen's shape drifted and was skipped |
 | `obfuscated_sak_checker` class names differ between builds | Renamed per build (`qsv` → `gtv` between 7.00.0.107 and 7.00.6.011) — that is why the scan exists |
 
 #### 3a. Inspecting drift (modern decompilation flow)
@@ -150,11 +154,11 @@ loaded APK directly in the GUI/CLI before editing `Fingerprints.kt`.
 
 `scripts/version-loop.sh <version> --patch` adds stage 4 after pre-flight:
 
-0. **Version gate:** the patcher no-ops on versions missing from `Constants.kt` AppTargets — the script aborts with instructions if the version isn't declared. For a new candidate: pre-flight PASS → add AppTarget → rebuild → rerun `--patch`.
+0. **Version gate:** the patcher matches a build against `Constants.kt` AppTargets. A concrete target makes it a supported version; without one the bundle's experimental catch-all target (`version = null`) still allows patching, flagged experimental. The script aborts with instructions only when neither applies. For a new candidate: pre-flight PASS → add a concrete AppTarget → rebuild → rerun `--patch`.
 
 1. Resolves a `.mpp` bundle: `patches/build/libs/patches-*.mpp` if built, else the latest GitHub release artifact. To build the *current* tree: `./gradlew :patches:buildAndroid generatePatchesList` (patcher 2.9 pulls from Maven Central — no GitHub token).
 2. Patches the APK headless with morphe-desktop (jar auto-downloaded to `.cache/tools/`, Java 21 via `/opt/homebrew/opt/openjdk@21` if present): `java -jar morphe-desktop-*-all.jar patch -p bundle.mpp app.apk`.
-3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every fingerprint method starts with the stub early-return (optional ones checked only when present in the build — patcher 2.9 prepends the stub, leaving the original body as dead code), the 7.x provider fetch under `SamsungAccountDataSourceImpl` is a null stub, no const-string still references `com.osp.app.signin`, and the promotion display path is stubbed (or the package is absent). Report: `.cache/apks/verify-<version>.json`.
+3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every fingerprint method starts with the stub early-return (optional ones checked only when present in the build — patcher 2.9 prepends the stub, leaving the original body as dead code), the 7.x provider fetch under `SamsungAccountDataSourceImpl` is a null stub, no const-string still references `com.osp.app.signin`, the promotion display path is stubbed (or the package is absent), every Samsung Analytics collector host carries the `.invalid` suffix and the DiagMon writers start with `return-void` (or the anchors are absent), and every sharing screen's device-maker check reads Samsung (or the sharing log line is absent). Report: `.cache/apks/verify-<version>.json`.
 
 A stage-4 PASS means the dex-level patch is proven. The CI counterpart
 (`patch-verify.yml`, manual dispatch) repeats that check on ubuntu-latest with

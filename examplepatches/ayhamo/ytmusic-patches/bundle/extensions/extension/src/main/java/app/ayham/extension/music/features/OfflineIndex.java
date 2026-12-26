@@ -88,6 +88,7 @@ public final class OfflineIndex {
                 watch(c);
                 reconcile(c, null);
                 app.ayham.extension.music.addons.AddonDownloads.resume(c);
+                OfflineExtras.resume(c);
             } catch (Throwable t) {
                 Log.w(TAG, "offline start failed", t);
             }

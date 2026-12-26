@@ -37,6 +37,9 @@ private const val BASE = "Lcom/xiaoyi/base/ui/BaseActivity;"
 private const val CLASSIC = "Lcom/ants360/yicamera/activity/camera/PlayerActivity;"
 private const val ALT = "Lcom/xiaoyi/yiplayer/ui/PlayerActivity;"
 private const val FRAGMENT = "Lcom/ants360/yicamera/fragment/CameraPlayerFragment;"
+private const val CONTAINER = "Lcom/ants360/yicamera/fragment/PlayerContainerFragment;"
+private const val CLASSIC_V2 = "Lcom/ants360/yicamera/fragment/CameraPlayerV2Fragment;"
+private const val NORMALIZE_OVERLAY = "yiPatchNormalizePipOverlay"
 private const val SNAPSHOT = "yiPatchPipLayout"
 private const val ENTRY_ORIENTATION = "yiPatchPipEntryOrientation"
 private const val ACTIVE = "yiPatchPipEntered"
@@ -72,40 +75,7 @@ val pictureInPicturePatch = patch(
     execute {
         val owner = mutableClassDefBy(SETTINGS)
         if (owner.methods.any { it.name == INIT }) throw PatchException("[YI PiP] Duplicate setting")
-        document("res/layout/activity_app_settings.xml").use { doc ->
-            val groups = doc.documentElement.childNodes.let { nodes ->
-                (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
-            }.filter { it.tagName == "LinearLayout" }
-            val group = groups.singleOrNull { element ->
-                element.getElementsByTagName("com.xiaoyi.base.view.LabelLayout").length in 5..11
-            } ?: throw PatchException("[YI PiP] Normal settings group missing")
-            val rows = group.childNodes.let { nodes ->
-                (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
-            }.filter { it.tagName == "com.xiaoyi.base.view.LabelLayout" }
-            fun id(row: Element) = row.getAttributeNS(NS, "id").substringAfterLast('/')
-            val network = rows.singleOrNull { id(it) == "llNetWork" }
-                ?: throw PatchException("[YI PiP] Network Usage row missing")
-            val decode = rows.singleOrNull { id(it) == "llDecode" }
-                ?: throw PatchException("[YI PiP] Hardware Decode row missing")
-            val template = rows.singleOrNull { id(it) == "llOptOutSplash" }
-                ?: throw PatchException("[YI PiP] Native switch template missing")
-            val dark = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_dark_mode" }
-            val stream = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_stream_info" }
-            val quality = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_video_quality" }
-            val qualityDefault = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_default_quality" }
-            val autoplay = rows.singleOrNull { it.getAttributeNS(NS, "tag") == "yi_home_patch_sd_autoplay" }
-            if (rows.indexOf(decode) != rows.indexOf(network) + 1 + listOfNotNull(dark, stream, quality, qualityDefault, autoplay).size)
-                throw PatchException("[YI PiP] Unexpected settings row order")
-            val row = template.cloneNode(true) as Element
-            row.removeAttributeNS(NS, "id")
-            val title = (0 until row.attributes.length).map { row.attributes.item(it) }
-                .singleOrNull { it.localName == "layout_title" || it.nodeName.substringAfter(':') == "layout_title" }
-                ?: throw PatchException("[YI PiP] Native label title missing")
-            title.nodeValue = "Picture-in-Picture"
-            row.setAttributeNS(NS, "android:tag", TAG)
-            row.setAttributeNS(NS, "android:visibility", "gone")
-            group.insertBefore(row, stream ?: quality ?: autoplay ?: decode)
-        }
+        addMorpheSettingsRows(MorpheSettingRow(TAG, "Picture-in-Picture"))
 
         fun method(definingClass: String, name: String, params: List<String>, registers: Int, body: String): MutableMethod {
             val result = MutableMethod(ImmutableMethod(
@@ -150,6 +120,7 @@ val pictureInPicturePatch = patch(
             invoke-virtual {v3, v1}, $SWITCH->setChecked(Z)V
             const/4 v1, 0x0
             invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+            invoke-virtual {p0}, $SETTINGS->$MORPHE_SETTINGS_SHOW()V
             :done
             nop
         """)
@@ -164,7 +135,7 @@ val pictureInPicturePatch = patch(
             instruction.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == SWITCH &&
                 ref.name == "setChecked" && ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "V"
         }
-        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..21 ||
+        if (touch.implementation!!.registerCount != 3 || touchIns.size !in 17..22 ||
             checkedSites.size != 1 || switchOwner.methods.any { it.name == CLICK })
             throw PatchException("[YI PiP] Unexpected native switch structure")
         val click = method(SWITCH, CLICK, emptyList(), 5, """
@@ -206,7 +177,7 @@ val pictureInPicturePatch = patch(
             instruction.opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == SETTINGS &&
                 ref.name == "initView" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
         }
-        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..23 || sites.size != 1)
+        if (create.implementation!!.registerCount != 2 || createIns.size !in 19..24 || sites.size != 1)
             throw PatchException("[YI PiP] Unexpected onCreate shape")
         create.addInstructions(sites.single().index + 1, "invoke-virtual {p0}, $SETTINGS->$INIT()V")
         // Enable the platform mode only on the two single-camera activities and their
@@ -307,6 +278,114 @@ val pictureInPicturePatch = patch(
         field(BASE, ENTRY_ORIENTATION, "I", 2)
         field(BASE, ACTIVE, "Z", 1)
         field(FRAGMENT, DEFERRED, "Z", 2)
+
+        // PiP's visibility snapshot must not preserve a transient playback shade.
+        // Classic Live and SD playback use the same native CameraPlayerFragment.
+        // Resolve the original toggle and its fields before adding the guarded
+        // close-only path; never invoke its show branch or change playback state.
+        val dismissToggle = resolveUi(FRAGMENT, "M8", 6, 2)
+        val toggleFields = dismissToggle.implementation!!.instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference as? FieldReference
+        }.filter { it.definingClass == FRAGMENT }.map { it.name }.toSet()
+        if (!toggleFields.containsAll(setOf("S0", "l3", "i3")))
+            throw PatchException("[YI PiP] Unexpected classic overlay toggle")
+        val classicOwner = mutableClassDefBy(CLASSIC)
+        val containerOwner = mutableClassDefBy(CONTAINER)
+        for ((cls, name, type) in listOf(
+            Triple(CLASSIC, "q", CONTAINER),
+            Triple(CONTAINER, "W", CLASSIC_V2),
+            Triple(FRAGMENT, "o0", "I"),
+            Triple(FRAGMENT, "S0", "Landroid/widget/ImageButton;"),
+            Triple(FRAGMENT, "l3", "Landroid/view/View;"),
+            Triple(FRAGMENT, "i3", "Landroid/widget/ImageView;"),
+            Triple(FRAGMENT, "m3", "Landroid/widget/ImageView;"),
+            Triple(FRAGMENT, "G", "Z"),
+            Triple(FRAGMENT, "z", "Lcom/ants360/yicamera/bean/DeviceInfo;"),
+        )) {
+            if (mutableClassDefBy(cls).fields.none { it.name == name && it.type == type })
+                throw PatchException("[YI PiP] Classic overlay field missing: $cls->$name")
+        }
+        if (fragment.methods.none {
+                it.name == "B7" && it.parameterTypes.isEmpty() && it.returnType == "Z" && it.accessFlags == 1
+            }) throw PatchException("[YI PiP] Classic recording predicate missing")
+
+        fragment.methods.add(method(FRAGMENT, NORMALIZE_OVERLAY, emptyList(), 4, """
+            invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isAdded()Z
+            move-result v0
+            if-eqz v0, :done
+            invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isHidden()Z
+            move-result v0
+            if-nez v0, :done
+            invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+            move-result-object v0
+            if-eqz v0, :done
+            # Native state 3 is playing, including SD playback. Do not dismiss
+            # a real play/resume prompt, connection/error state, or recording UI.
+            iget v0, p0, $FRAGMENT->o0:I
+            const/4 v1, 0x3
+            if-ne v0, v1, :done
+            invoke-virtual {p0}, $FRAGMENT->B7()Z
+            move-result v0
+            if-nez v0, :done
+            iget-object v0, p0, $FRAGMENT->z:Lcom/ants360/yicamera/bean/DeviceInfo;
+            if-eqz v0, :done
+            iget-object v0, p0, $FRAGMENT->l3:Landroid/view/View;
+            if-eqz v0, :done
+            invoke-virtual {v0}, Landroid/view/View;->getVisibility()I
+            move-result v1
+            if-nez v1, :done
+            iget-object v2, p0, $FRAGMENT->i3:Landroid/widget/ImageView;
+            if-eqz v2, :done
+            invoke-virtual {v2}, Landroid/view/View;->getVisibility()I
+            move-result v1
+            if-nez v1, :done
+            iget-object v1, p0, $FRAGMENT->S0:Landroid/widget/ImageButton;
+            if-eqz v1, :done
+            invoke-virtual {v1}, Landroid/view/View;->getVisibility()I
+            move-result v1
+            if-eqz v1, :stale_shade
+            # The stock toggle hides the overlay when S0 is not visible.
+            invoke-direct {p0}, $FRAGMENT->M8()V
+            goto :done
+            :stale_shade
+            # Native lifecycle already restored the normal toolbar. Calling
+            # M8 now would reopen the overlay; hide only its stale views.
+            const/16 v1, 0x8
+            invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+            invoke-virtual {v2, v1}, Landroid/view/View;->setVisibility(I)V
+            iget-boolean v0, p0, $FRAGMENT->G:Z
+            if-eqz v0, :done
+            iget-object v0, p0, $FRAGMENT->m3:Landroid/widget/ImageView;
+            if-eqz v0, :done
+            invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+            :done
+            nop
+        """))
+        // Access each private field from its declaring class, rather than
+        // reflecting into the activity or selecting arbitrary child fragments.
+        containerOwner.methods.add(method(CONTAINER, NORMALIZE_OVERLAY, emptyList(), 2, """
+            iget-object v0, p0, $CONTAINER->W:$CLASSIC_V2
+            if-eqz v0, :done
+            invoke-virtual {v0}, $FRAGMENT->$NORMALIZE_OVERLAY()V
+            :done
+            nop
+        """))
+        classicOwner.methods.add(method(CLASSIC, "yiPatchNormalizeClassicPipOverlay", emptyList(), 2, """
+            iget-object v0, p0, $CLASSIC->q:$CONTAINER
+            if-eqz v0, :done
+            invoke-virtual {v0}, $CONTAINER->$NORMALIZE_OVERLAY()V
+            :done
+            nop
+        """))
+        baseOwner.methods.add(method(BASE, NORMALIZE_OVERLAY, emptyList(), 2, """
+            instance-of v0, p0, $CLASSIC
+            if-eqz v0, :done
+            move-object v0, p0
+            check-cast v0, $CLASSIC
+            invoke-virtual {v0}, $CLASSIC->yiPatchNormalizeClassicPipOverlay()V
+            :done
+            nop
+        """))
 
         // Copy the actual layout subtype, not a width/height/margin approximation.
         // Unknown subclasses are left unchanged rather than losing custom rules.
@@ -682,6 +761,7 @@ val pictureInPicturePatch = patch(
             move-result v0
             if-eqz v0, :done
             invoke-virtual {p0}, $BASE->$RESTORE()V
+            invoke-virtual {p0}, $BASE->$NORMALIZE_OVERLAY()V
             invoke-virtual {p0}, $BASE->yiPatchPipButton()V
             :done
             nop
@@ -714,6 +794,7 @@ val pictureInPicturePatch = patch(
             # the original layout has been restored and its snapshot cleared.
             invoke-virtual {p0, v1}, Landroid/app/Activity;->onConfigurationChanged(Landroid/content/res/Configuration;)V
             :button
+            invoke-virtual {p0}, $BASE->$NORMALIZE_OVERLAY()V
             invoke-virtual {p0}, $BASE->yiPatchPipButton()V
             :done
             nop
@@ -1029,6 +1110,8 @@ val pictureInPicturePatch = patch(
             move-result-object v2
             iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
             if-nez v0, :done
+            # Save the ordinary playing UI, not the temporary tap overlay.
+            invoke-virtual {p0}, $BASE->$NORMALIZE_OVERLAY()V
             invoke-virtual {p0}, $BASE->$CAPTURE()V
             iget-object v0, p0, $BASE->$SNAPSHOT:Ljava/util/HashMap;
             if-eqz v0, :done

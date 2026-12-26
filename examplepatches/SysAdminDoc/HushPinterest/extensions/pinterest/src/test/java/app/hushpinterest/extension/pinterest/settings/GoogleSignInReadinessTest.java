@@ -42,9 +42,10 @@ import app.hushpinterest.extension.shared.settings.preference.LogBufferManager;
 @Config(sdk = 33)
 public class GoogleSignInReadinessTest {
     private static final String MICRO_G = "app.revanced.android.gms";
+    private static final String MICRO_G_8 = "app.morphe.android.gms";
     private static final String SERVICE = MICRO_G + ".auth.api.identity.service.signin.START";
     private static final String SPOOF = MICRO_G + ".SPOOFED_PACKAGE_SIGNATURE";
-    private static final String MISSING_TOAST = "Install microG-RE to use Google sign-in.";
+    private static final String MISSING_TOAST = "Install MicroG 7 to use Google sign-in.";
     private static final String DISABLED_TOAST = "Turn on microG-RE to use Google sign-in.";
     private static final String SILENT_TOAST = "microG-RE didn't answer. Open it, then try again.";
 
@@ -61,17 +62,22 @@ public class GoogleSignInReadinessTest {
 
     @After public void restore() {
         PushReadiness.gmsCoreForTests = null;
+        MicroGTarget.vendorForTests = null;
         PatchFamily.inBuildForTests = null;
         GoogleSignInReadiness.lastRequest = "none this launch";
         ShadowToast.reset();
     }
 
     private void installMicroG(boolean enabled) {
+        installMicroG(MICRO_G, "7.3.0", enabled);
+    }
+
+    private void installMicroG(String packageName, String version, boolean enabled) {
         PackageInfo info = new PackageInfo();
-        info.packageName = MICRO_G;
-        info.versionName = "7.3.0";
+        info.packageName = packageName;
+        info.versionName = version;
         info.applicationInfo = new ApplicationInfo();
-        info.applicationInfo.packageName = MICRO_G;
+        info.applicationInfo.packageName = packageName;
         info.applicationInfo.enabled = enabled;
         pm.installPackage(info);
     }
@@ -108,6 +114,45 @@ public class GoogleSignInReadinessTest {
         String report = report();
         assertTrue(report, report.contains("microg_re: installed, version 7.3.0, disabled"));
         assertTrue(report, report.contains("last_request: failed service_disabled"));
+    }
+
+    /** The two versions install side by side, so the report and the messages name the one this build talks to. */
+    @Test public void thePickedMicroGInstalledIsTheOneTheReportChecks() {
+        MicroGTarget.vendorForTests = "app.morphe";
+        installMicroG(MICRO_G_8, "8.0.0", true);
+        String report = report();
+        assertTrue(report, report.contains("microg_target: MicroG 8 (app.morphe.android.gms)"));
+        assertTrue(report, report.contains("microg_re: installed, version 8.0.0, enabled"));
+        assertTrue(report, report.contains("microg_other: MicroG 7 missing"));
+        assertNull(MicroGTarget.mismatch(context));
+        assertTrue(GoogleSignInReadiness.signsInThroughMicroG());
+        GoogleSignInReadiness.requestFailed(new Exception("8: refused"));
+        assertEquals(SILENT_TOAST, toast());
+    }
+
+    @Test public void onlyTheOtherMicroGInstalledIsSaidInPlainWords() {
+        installMicroG(MICRO_G_8, "8.0.0", true);
+        assertMismatch("MicroG 7", "MicroG 8", "microg_other: MicroG 8 installed, version 8.0.0, enabled. This build can't use it, only MicroG 7");
+        installMicroG(true);
+        assertNull("both installed", MicroGTarget.mismatch(context));
+        pm.deletePackage(MICRO_G_8);
+        ShadowToast.reset();
+        MicroGTarget.vendorForTests = "app.morphe";
+        assertMismatch("MicroG 8", "MicroG 7", "microg_other: MicroG 7 installed, version 7.3.0, enabled. This build can't use it, only MicroG 8");
+        PushReadiness.gmsCoreForTests = false;
+        assertNull("a stock build has no microG-RE to miss", MicroGTarget.mismatch(context));
+    }
+
+    private void assertMismatch(String picked, String other, String line) {
+        String report = report();
+        assertTrue(report, report.contains("microg_re: missing"));
+        assertTrue(report, report.contains(line));
+        assertEquals("This build uses " + picked + ", but this phone only has " + other + ", so Google sign-in and push "
+                + "notifications don't work. Install " + picked + ", or patch again and pick " + other
+                + " in GmsCore support's options.", MicroGTarget.mismatch(context));
+        assertFalse("the provider answers for itself", GoogleSignInReadiness.signsInThroughMicroG());
+        GoogleSignInReadiness.requestFailed(new Exception("17: nope"));
+        assertEquals("Install " + picked + ". This build can't use " + other + ".", toast());
     }
 
     @Test public void aRefusalWithMicroGOnSaysItDidntAnswer() {

@@ -6,6 +6,7 @@
 package app.fakh.patches.facer
 
 import app.fakh.patches.facer.shared.Constants.COMPATIBILITY_FACER_PHONE
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.offOnMount
@@ -33,14 +34,14 @@ private val getSignInIntentFingerprint = Fingerprint(
 )
 
 /**
- * Keeps Google Sign-In working through microG RE (GmsCore) while leaving the Wear OS Wearable
+ * Keeps Google Sign-In working through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) while leaving the Wear OS Wearable
  * Data Layer bound to real Google Play services so watchface syncing to Wear OS watches still works.
  */
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Sign in with Google\" work by signing in through microG RE (GmsCore) instead of " +
-        "Google Play services, while keeping Wear OS watch sync on Google Play services. Needs microG RE " +
+    description = "Makes \"Sign in with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of " +
+        "Google Play services, while keeping Wear OS watch sync on Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) " +
         "installed and signed in to a Google account.",
     default = true,
 ) {
@@ -48,10 +49,11 @@ val gmsCoreSupportPatch = patch(
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(FACER_PACKAGE, FACER_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(FACER_PACKAGE, FACER_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(FACER_SIGNATURE)
+        redirectToGmsCore(FACER_SIGNATURE, provider)
         getSignInIntentFingerprint.method.addInstructions(
             0,
             "invoke-static { }, Lapp/fakh/extension/facer/GmsCore;->require()V",
@@ -74,9 +76,10 @@ val gmsCoreSupportPatch = patch(
                     if (insn.opcode != Opcode.CONST_STRING && insn.opcode != Opcode.CONST_STRING_JUMBO) return@forEach
                     val value = ((insn as ReferenceInstruction).reference as StringReference).string
                     val fixed = when {
-                        value == "app.revanced.android.gms" -> "com.google.android.gms"
-                        value.startsWith("app.revanced.android.gms.wearable.") ->
-                            value.replaceFirst("app.revanced.", "com.google.")
+                        value == "app.revanced.android.gms" || value == "app.morphe.android.gms" -> "com.google.android.gms"
+                        value.startsWith("app.revanced.android.gms.wearable.") ||
+                            value.startsWith("app.morphe.android.gms.wearable.") ->
+                            "com.google." + value.substringAfter("android.gms.wearable.").let { "android.gms.wearable.$it" }
                         else -> null
                     } ?: return@forEach
                     val reg = (insn as OneRegisterInstruction).registerA

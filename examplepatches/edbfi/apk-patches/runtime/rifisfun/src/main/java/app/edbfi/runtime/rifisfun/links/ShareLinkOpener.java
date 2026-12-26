@@ -170,6 +170,6 @@ public final class ShareLinkOpener {
      * redirect or reading the body.
      */
     private static Http.Reply get(String url, String userAgent) throws IOException {
-        return Http.headersOnly(url, Collections.singletonMap("User-Agent", userAgent), TIMEOUT_MS);
+        return Http.NETWORK.send("GET", url, Collections.singletonMap("User-Agent", userAgent), null, TIMEOUT_MS, 0);
     }
 }

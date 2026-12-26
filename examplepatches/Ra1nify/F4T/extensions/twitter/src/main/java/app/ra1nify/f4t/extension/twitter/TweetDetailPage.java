@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -20,6 +23,8 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 /**
  * Focus tweet page: the detail-mode card plus the host CONVERSATION reply stream
  * when it has been captured; otherwise an honest empty state with a host jump.
+ * Replies are rendered through a recycling ListView; the focal card and parent
+ * chain live in the list header.
  */
 final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
 
@@ -39,6 +44,8 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         void openAuthor(TweetModel model);
     }
 
+    private static final int MAX_PARENT_DEPTH = 50;
+
     private final Activity activity;
     private TweetDetailPage.Host host;
     private TweetModel model;
@@ -48,6 +55,10 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
     private final ExecutorService convertPool = Executors.newSingleThreadExecutor();
 
     private View rootView;
+    private ListView repliesList;
+    private LinearLayout headerView;
+    private LinearLayout footerView;
+    private ReplyAdapter replyAdapter;
     private TweetCardView card;
     private TextView titleView;
     private ImageView backView;
@@ -56,7 +67,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
     private TextView emptyView;
     private TextView noteView;
     private TextView openButton;
-    private LinearLayout repliesBox;
     private LinearLayout parentBox;
     private View focalShimmer;
     private ErrorRetryView focalErrorView;
@@ -64,7 +74,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
     private boolean repliesLoadError;
     private boolean repliesLoading;
     private LinearLayout repliesLoadingBox;
-    private ScrollView rootScroll;
     private String repliesNextCursor = "";
     private boolean loadingMoreReplies;
     private final List<TweetModel> allReplies = new ArrayList<>();
@@ -102,16 +111,26 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
     @Override
     public View onCreateView() {
         if (rootView != null) return rootView;
-        ScrollView scroll = new ScrollView(activity);
-        rootScroll = scroll;
-        LinearLayout column = new LinearLayout(activity);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(16), 0, dp(16), dp(24));
-        scroll.addView(column, new ScrollView.LayoutParams(-1, -2));
+        ListView list = new ListView(activity);
+        repliesList = list;
+        list.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        list.setCacheColorHint(android.graphics.Color.TRANSPARENT);
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        list.setSelector(android.R.color.transparent);
+        list.setClipToPadding(false);
+        list.setPadding(0, 0, 0, dp(24));
+        list.setVerticalScrollBarEnabled(true);
+
+        headerView = new LinearLayout(activity);
+        headerView.setOrientation(LinearLayout.VERTICAL);
+        headerView.setPadding(dp(16), 0, dp(16), 0);
+        headerView.setLayoutParams(new AbsListView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View topSpacer = new View(activity);
         topSpacer.setLayoutParams(new LinearLayout.LayoutParams(-1, topInsetPx));
-        column.addView(topSpacer);
+        headerView.addView(topSpacer);
 
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -137,19 +156,19 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         header.addView(titleView, new LinearLayout.LayoutParams(0, -2, 1f));
         View headerSpacer = new View(activity);
         header.addView(headerSpacer, new LinearLayout.LayoutParams(dp(40), 1));
-        column.addView(header);
+        headerView.addView(header);
 
         parentBox = new LinearLayout(activity);
         parentBox.setOrientation(LinearLayout.VERTICAL);
         parentBox.setVisibility(View.GONE);
-        column.addView(parentBox, new LinearLayout.LayoutParams(-1, -2));
+        headerView.addView(parentBox, new LinearLayout.LayoutParams(-1, -2));
 
         card = new TweetCardView(activity, theme, this);
         card.setDetailMode(true);
         card.bind(model);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         cardParams.topMargin = dp(8);
-        column.addView(card, cardParams);
+        headerView.addView(card, cardParams);
 
         if (model != null && model.articleRestId != null && !model.articleRestId.isEmpty()) {
             final String articleId = model.articleRestId;
@@ -183,14 +202,14 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
             });
             LinearLayout.LayoutParams articleParams = new LinearLayout.LayoutParams(-1, -2);
             articleParams.topMargin = dp(8);
-            column.addView(articleRow, articleParams);
+            headerView.addView(articleRow, articleParams);
         }
 
         focalShimmer = Shimmer.tweetPlaceholder(activity, theme);
         focalShimmer.setVisibility(View.GONE);
         LinearLayout.LayoutParams shimmerParams = new LinearLayout.LayoutParams(-1, -2);
         shimmerParams.topMargin = dp(8);
-        column.addView(focalShimmer, shimmerParams);
+        headerView.addView(focalShimmer, shimmerParams);
 
         focalErrorView = new ErrorRetryView(activity, theme, null, new Runnable() {
             @Override
@@ -201,7 +220,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         focalErrorView.setVisibility(View.GONE);
         LinearLayout.LayoutParams focalErrParams = new LinearLayout.LayoutParams(-1, -2);
         focalErrParams.topMargin = dp(8);
-        column.addView(focalErrorView, focalErrParams);
+        headerView.addView(focalErrorView, focalErrParams);
 
         if (isSeedOnlyModel(model) && HarpyBackend.isReady()) {
             card.setVisibility(View.GONE);
@@ -231,7 +250,13 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         LinearLayout.LayoutParams infoRowParams =
                 new LinearLayout.LayoutParams(-1, -2);
         infoRowParams.topMargin = dp(8);
-        column.addView(infoRow, infoRowParams);
+        headerView.addView(infoRow, infoRowParams);
+
+        footerView = new LinearLayout(activity);
+        footerView.setOrientation(LinearLayout.VERTICAL);
+        footerView.setPadding(dp(16), 0, dp(16), dp(24));
+        footerView.setLayoutParams(new AbsListView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         repliesLoadingBox = new LinearLayout(activity);
         repliesLoadingBox.setOrientation(LinearLayout.VERTICAL);
@@ -241,7 +266,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
             if (i > 0) lp.topMargin = dp(12);
             repliesLoadingBox.addView(Shimmer.tweetPlaceholder(activity, theme), lp);
         }
-        column.addView(repliesLoadingBox, new LinearLayout.LayoutParams(-1, -2));
+        footerView.addView(repliesLoadingBox, new LinearLayout.LayoutParams(-1, -2));
 
         emptyView = new TextView(activity);
         emptyView.setText(HarpyI18n.t("detail.no_replies", "no replies exist"));
@@ -252,7 +277,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         LinearLayout.LayoutParams emptyParams =
                 new LinearLayout.LayoutParams(-1, -2);
         emptyParams.topMargin = dp(32);
-        column.addView(emptyView, emptyParams);
+        footerView.addView(emptyView, emptyParams);
 
         noteView = new TextView(activity);
         noteView.setText(HarpyI18n.t("detail.replies_not_captured",
@@ -264,7 +289,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         LinearLayout.LayoutParams noteParams =
                 new LinearLayout.LayoutParams(-1, -2);
         noteParams.topMargin = dp(8);
-        column.addView(noteView, noteParams);
+        footerView.addView(noteView, noteParams);
 
         repliesErrorView = new ErrorRetryView(activity, theme, null, new Runnable() {
             @Override
@@ -277,14 +302,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         repliesErrorView.setVisibility(View.GONE);
         LinearLayout.LayoutParams errParams = new LinearLayout.LayoutParams(-1, -2);
         errParams.topMargin = dp(12);
-        column.addView(repliesErrorView, errParams);
-
-        repliesBox = new LinearLayout(activity);
-        repliesBox.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams repliesParams =
-                new LinearLayout.LayoutParams(-1, -2);
-        repliesParams.topMargin = dp(16);
-        column.addView(repliesBox, repliesParams);
+        footerView.addView(repliesErrorView, errParams);
 
         openButton = new TextView(activity);
         openButton.setText(HarpyI18n.t("common.open_in_x", "open in X"));
@@ -303,22 +321,28 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                 new LinearLayout.LayoutParams(-2, -2);
         openParams.topMargin = dp(16);
         openParams.gravity = Gravity.CENTER_HORIZONTAL;
-        column.addView(openButton, openParams);
+        footerView.addView(openButton, openParams);
 
-        scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+        replyAdapter = new ReplyAdapter();
+        list.addHeaderView(headerView, null, false);
+        list.addFooterView(footerView, null, false);
+        list.setAdapter(replyAdapter);
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
-            public void onScrollChange(View v, int scrollX, int scrollY,
-                                       int oldScrollX, int oldScrollY) {
-                if (destroyed || loadingMoreReplies) return;
+            public void onScrollStateChanged(AbsListView view, int scrollState) {
+            }
+
+            @Override
+            public void onScroll(AbsListView view, int firstVisibleItem,
+                                 int visibleItemCount, int totalItemCount) {
+                if (destroyed || loadingMoreReplies || repliesLoading) return;
                 if (repliesNextCursor == null || repliesNextCursor.isEmpty()) return;
-                View child = rootScroll != null ? rootScroll.getChildAt(0) : null;
-                if (child == null) return;
-                int remaining = child.getBottom()
-                        - (rootScroll.getHeight() + rootScroll.getScrollY());
-                if (remaining < dp(180)) loadMoreReplies();
+                if (firstVisibleItem + visibleItemCount >= totalItemCount - 3) {
+                    loadMoreReplies();
+                }
             }
         });
-        rootView = scroll;
+        rootView = list;
         loadRepliesViaGraphql();
         return rootView;
     }
@@ -333,11 +357,11 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
             if (focalShimmer != null) focalShimmer.setVisibility(View.VISIBLE);
         }
         repliesLoading = true;
-        repliesLoadError = false;
         final long focalId = model.tweetId;
         repliesNextCursor = "";
         allReplies.clear();
-        if (repliesBox != null) renderReplies(allReplies);
+        if (replyAdapter != null) replyAdapter.setReplies(allReplies);
+        renderReplies(allReplies);
         HarpyBackend.get().timelines().fetchConversation(focalId, null, new BackendTypes.Callback<BackendTypes.PageResult<TweetModel>>() {
                     @Override
                     public void onSuccess(final BackendTypes.PageResult<TweetModel> page) {
@@ -345,13 +369,12 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                if (destroyed || repliesBox == null) return;
+                                if (destroyed || replyAdapter == null) return;
                                 if (focalShimmer != null) focalShimmer.setVisibility(View.GONE);
                                 TweetModel focal = null;
                                 List<TweetModel> replies = new ArrayList<>();
-                                boolean isError = false || false;
-                                if (!isError) {
-                                    repliesNextCursor = page.bottomCursor;
+                                repliesNextCursor = page.bottomCursor != null ? page.bottomCursor : "";
+                                if (page.items != null) {
                                     for (TweetModel item : page.items) {
                                         if (item == null) continue;
                                         if (item.tweetId == focalId) focal = item;
@@ -364,20 +387,10 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                                     model = focal;
                                     card.bind(model);
                                 }
-                                boolean focalMissing = isSeedOnlyModel(model);
-                                if (focalMissing && isError) {
-                                    if (card != null) card.setVisibility(View.GONE);
-                                    if (focalErrorView != null) {
-                                        focalErrorView.setVisibility(View.VISIBLE);
-                                    }
-                                } else {
-                                    if (focalErrorView != null) {
-                                        focalErrorView.setVisibility(View.GONE);
-                                    }
-                                    if (card != null) card.setVisibility(View.VISIBLE);
-                                }
+                                if (focalErrorView != null) focalErrorView.setVisibility(View.GONE);
+                                if (card != null) card.setVisibility(View.VISIBLE);
                                 repliesLoading = false;
-                                repliesLoadError = !focalMissing && isError && replies.isEmpty();
+                                repliesLoadError = false;
                                 allReplies.clear();
                                 allReplies.addAll(replies);
                                 renderReplies(allReplies);
@@ -388,7 +401,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                                 }
                             }
                         });
-                    
                     }
 
                     @Override
@@ -397,27 +409,10 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                if (destroyed || repliesBox == null) return;
+                                if (destroyed || replyAdapter == null) return;
                                 if (focalShimmer != null) focalShimmer.setVisibility(View.GONE);
-                                TweetModel focal = null;
-                                List<TweetModel> replies = new ArrayList<>();
-                                boolean isError = true || true;
-                                if (!isError) {
-                                    repliesNextCursor = "";
-                                    for (TweetModel item : java.util.Collections.<TweetModel>emptyList()) {
-                                        if (item == null) continue;
-                                        if (item.tweetId == focalId) focal = item;
-                                        else replies.add(item);
-                                    }
-                                }
-                                if (focal != null && (isSeedOnlyModel(model)
-                                        || model == null || model.authorHandle == null
-                                        || model.authorHandle.isEmpty())) {
-                                    model = focal;
-                                    card.bind(model);
-                                }
                                 boolean focalMissing = isSeedOnlyModel(model);
-                                if (focalMissing && isError) {
+                                if (focalMissing) {
                                     if (card != null) card.setVisibility(View.GONE);
                                     if (focalErrorView != null) {
                                         focalErrorView.setVisibility(View.VISIBLE);
@@ -429,9 +424,8 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                                     if (card != null) card.setVisibility(View.VISIBLE);
                                 }
                                 repliesLoading = false;
-                                repliesLoadError = !focalMissing && isError && replies.isEmpty();
+                                repliesLoadError = !focalMissing;
                                 allReplies.clear();
-                                allReplies.addAll(replies);
                                 renderReplies(allReplies);
                                 if (noteView != null) noteView.setVisibility(View.GONE);
                                 if (model != null && model.parentTweetId > 0) {
@@ -440,7 +434,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                                 }
                             }
                         });
-                    
                     }
                 });
     }
@@ -460,7 +453,8 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         }
         loadingMoreReplies = true;
         final long focalId = model.tweetId;
-        HarpyBackend.get().timelines().fetchConversation(focalId, repliesNextCursor, new BackendTypes.Callback<BackendTypes.PageResult<TweetModel>>() {
+        final String cursor = repliesNextCursor;
+        HarpyBackend.get().timelines().fetchConversation(focalId, cursor, new BackendTypes.Callback<BackendTypes.PageResult<TweetModel>>() {
                     @Override
                     public void onSuccess(final BackendTypes.PageResult<TweetModel> page) {
                         if (destroyed) return;
@@ -468,32 +462,26 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 loadingMoreReplies = false;
-                                if (destroyed || repliesBox == null) return;
-                                if (false || false) return;
-                                repliesNextCursor = page.bottomCursor;
+                                if (destroyed || replyAdapter == null) return;
+                                repliesNextCursor = page.bottomCursor != null ? page.bottomCursor : "";
                                 boolean added = false;
-                                for (TweetModel item : page.items) {
-                                    if (item == null || item.tweetId == focalId) continue;
-                                    boolean exists = false;
-                                    for (TweetModel existing : allReplies) {
-                                        if (existing != null && item.tweetId > 0
-                                                && existing.tweetId == item.tweetId) {
-                                            exists = true;
-                                            break;
+                                if (page.items != null) {
+                                    for (TweetModel item : page.items) {
+                                        if (item == null || item.tweetId == focalId) continue;
+                                        if (!containsReply(item)) {
+                                            allReplies.add(item);
+                                            added = true;
                                         }
-                                    }
-                                    if (!exists) {
-                                        allReplies.add(item);
-                                        added = true;
                                     }
                                 }
                                 if (added) {
                                     renderReplies(allReplies);
                                     if (noteView != null) noteView.setVisibility(View.GONE);
+                                } else {
+                                    maybeAutoLoadMore();
                                 }
                             }
                         });
-                    
                     }
 
                     @Override
@@ -503,103 +491,99 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 loadingMoreReplies = false;
-                                if (destroyed || repliesBox == null) return;
-                                if (true || true) return;
+                                if (destroyed) return;
                                 repliesNextCursor = "";
-                                boolean added = false;
-                                for (TweetModel item : java.util.Collections.<TweetModel>emptyList()) {
-                                    if (item == null || item.tweetId == focalId) continue;
-                                    boolean exists = false;
-                                    for (TweetModel existing : allReplies) {
-                                        if (existing != null && item.tweetId > 0
-                                                && existing.tweetId == item.tweetId) {
-                                            exists = true;
-                                            break;
-                                        }
-                                    }
-                                    if (!exists) {
-                                        allReplies.add(item);
-                                        added = true;
-                                    }
-                                }
-                                if (added) {
-                                    renderReplies(allReplies);
-                                    if (noteView != null) noteView.setVisibility(View.GONE);
-                                }
                             }
                         });
-                    
                     }
                 });
     }
 
+    private boolean containsReply(TweetModel candidate) {
+        if (candidate == null) return false;
+        for (TweetModel existing : allReplies) {
+            if (existing == null) continue;
+            if (candidate.tweetId > 0 && existing.tweetId == candidate.tweetId) return true;
+            if (candidate.tweetId <= 0 && !candidate.entryId.isEmpty()
+                    && candidate.entryId.equals(existing.entryId)) return true;
+        }
+        return false;
+    }
+
+    private void maybeAutoLoadMore() {
+        if (destroyed || loadingMoreReplies || repliesLoading || repliesList == null) return;
+        if (repliesNextCursor == null || repliesNextCursor.isEmpty()) return;
+        repliesList.post(new Runnable() {
+            @Override
+            public void run() {
+                if (destroyed || loadingMoreReplies || repliesList == null) return;
+                if (repliesNextCursor == null || repliesNextCursor.isEmpty()) return;
+                int count = repliesList.getChildCount();
+                if (count == 0) return;
+                View last = repliesList.getChildAt(count - 1);
+                if (last != null && last.getBottom() <= repliesList.getHeight()) {
+                    loadMoreReplies();
+                }
+            }
+        });
+    }
+
     private void loadParentChain(final long parentId, final int depth,
                                  final List<TweetModel> collected) {
-        if (destroyed || parentId <= 0 || depth >= 3) {
+        if (destroyed || parentId <= 0 || depth >= MAX_PARENT_DEPTH
+                || containsParent(collected, parentId)) {
             renderParentChain(collected);
             return;
         }
         HarpyBackend.get().timelines().fetchConversation(parentId, null, new BackendTypes.Callback<BackendTypes.PageResult<TweetModel>>() {
                     @Override
                     public void onSuccess(final BackendTypes.PageResult<TweetModel> result) {
-                        final java.util.List<TweetModel> items = result.items;
-
                         if (destroyed) return;
-                        TweetModel parent = null;
-                        if (items != null) {
-                            for (TweetModel item : items) {
-                                if (item != null && item.tweetId == parentId) {
-                                    parent = item;
-                                    break;
-                                }
-                            }
-                        }
+                        TweetModel parent = findParent(result != null ? result.items : null, parentId);
                         if (parent != null) collected.add(parent);
                         final long next = parent != null ? parent.parentTweetId : 0L;
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 if (destroyed) return;
-                                if (next > 0 && depth + 1 < 3) {
+                                if (next > 0 && depth + 1 < MAX_PARENT_DEPTH
+                                        && !containsParent(collected, next)) {
                                     loadParentChain(next, depth + 1, collected);
                                 } else {
                                     renderParentChain(collected);
                                 }
                             }
                         });
-                    
                     }
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        final java.util.List<TweetModel> items = java.util.Collections.<TweetModel>emptyList();
-
                         if (destroyed) return;
-                        TweetModel parent = null;
-                        if (items != null) {
-                            for (TweetModel item : items) {
-                                if (item != null && item.tweetId == parentId) {
-                                    parent = item;
-                                    break;
-                                }
-                            }
-                        }
-                        if (parent != null) collected.add(parent);
-                        final long next = parent != null ? parent.parentTweetId : 0L;
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 if (destroyed) return;
-                                if (next > 0 && depth + 1 < 3) {
-                                    loadParentChain(next, depth + 1, collected);
-                                } else {
-                                    renderParentChain(collected);
-                                }
+                                renderParentChain(collected);
                             }
                         });
-                    
                     }
                 });
+    }
+
+    private static TweetModel findParent(List<TweetModel> items, long parentId) {
+        if (items == null) return null;
+        for (TweetModel item : items) {
+            if (item != null && item.tweetId == parentId) return item;
+        }
+        return null;
+    }
+
+    private static boolean containsParent(List<TweetModel> parents, long tweetId) {
+        if (parents == null) return false;
+        for (TweetModel parent : parents) {
+            if (parent != null && parent.tweetId == tweetId) return true;
+        }
+        return false;
     }
 
     private void renderParentChain(List<TweetModel> parents) {
@@ -622,26 +606,9 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
     }
 
     private void renderReplies(List<TweetModel> replies) {
-        if (destroyed || repliesBox == null) return;
-        int existingCount = repliesBox.getChildCount();
-        int startIndex = 0;
-        if (replies.size() < existingCount) {
-            repliesBox.removeAllViews();
-        } else {
-            startIndex = existingCount;
-        }
-        for (int i = startIndex; i < replies.size(); i++) {
-            TweetCardView replyCard = new TweetCardView(
-                    activity, theme, TweetDetailPage.this);
-            replyCard.setNestedDepth(1);
-            replyCard.setDetailMode(false);
-            replyCard.bind(replies.get(i));
-            LinearLayout.LayoutParams params =
-                    new LinearLayout.LayoutParams(-1, -2);
-            params.topMargin = dp(16);
-            repliesBox.addView(replyCard, params);
-        }
-        boolean hasReplies = !replies.isEmpty();
+        if (destroyed || replyAdapter == null) return;
+        if (replies != null) replyAdapter.setReplies(replies);
+        boolean hasReplies = replies != null && !replies.isEmpty();
         boolean loading = repliesLoading && !hasReplies;
         boolean showError = !loading && !hasReplies && repliesLoadError;
         if (repliesLoadingBox != null) {
@@ -659,18 +626,8 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                     ? View.VISIBLE : View.GONE);
         }
         if (!hasReplies && !loading && repliesNextCursor != null
-                && !repliesNextCursor.isEmpty() && rootScroll != null) {
-            rootScroll.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (destroyed || loadingMoreReplies || rootScroll == null) return;
-                    View child = rootScroll.getChildAt(0);
-                    if (child != null && child.getHeight() <= rootScroll.getHeight()
-                            && repliesNextCursor != null && !repliesNextCursor.isEmpty()) {
-                        loadMoreReplies();
-                    }
-                }
-            });
+                && !repliesNextCursor.isEmpty()) {
+            maybeAutoLoadMore();
         }
     }
 
@@ -716,14 +673,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
         if (focalErrorView != null) focalErrorView.applyTheme(theme);
         if (repliesErrorView != null) repliesErrorView.applyTheme(theme);
         if (openButton != null) paintOpenButton(theme);
-        if (repliesBox != null) {
-            for (int i = 0; i < repliesBox.getChildCount(); i++) {
-                View child = repliesBox.getChildAt(i);
-                if (child instanceof TweetCardView) {
-                    ((TweetCardView) child).refreshTheme(theme);
-                }
-            }
-        }
         if (parentBox != null) {
             for (int i = 0; i < parentBox.getChildCount(); i++) {
                 View child = parentBox.getChildAt(i);
@@ -732,6 +681,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                 }
             }
         }
+        if (replyAdapter != null) replyAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -774,14 +724,6 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
 
     private void refreshVisibleCards() {
         if (card != null) card.refreshTheme(theme);
-        if (repliesBox != null) {
-            for (int i = 0; i < repliesBox.getChildCount(); i++) {
-                View child = repliesBox.getChildAt(i);
-                if (child instanceof TweetCardView) {
-                    ((TweetCardView) child).refreshTheme(theme);
-                }
-            }
-        }
         if (parentBox != null) {
             for (int i = 0; i < parentBox.getChildCount(); i++) {
                 View child = parentBox.getChildAt(i);
@@ -790,6 +732,7 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                 }
             }
         }
+        if (replyAdapter != null) replyAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -884,34 +827,72 @@ final class TweetDetailPage implements HarpyPage, TweetCardView.Listener {
                                 }
                             }
                         });
-                    
                     }
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        final BackendTypes.TranslationResult result = null;
-
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 if (destroyed) return;
-                                if (result != null && !result.text.isEmpty()) {
-                                    model.translatedText = result.text;
-                                    model.translatedFromLang = result.sourceLanguage;
-                                    refreshVisibleCards();
-                                } else {
-                                    HarpyToast.show(activity, theme,
-                                            HarpyI18n.t("tweet.translate_failed",
-                                                    "translation unavailable"),
-                                            false);
-                                }
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t("tweet.translate_failed",
+                                                "translation unavailable"),
+                                        false);
                             }
                         });
-                    
                     }
                 });
     }
+
+    private final class ReplyAdapter extends BaseAdapter {
+        private final List<TweetModel> items = new ArrayList<>();
+
+        void setReplies(List<TweetModel> next) {
+            items.clear();
+            if (next != null) items.addAll(next);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getCount() {
+            return items.size();
+        }
+
+        @Override
+        public TweetModel getItem(int position) {
+            return items.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            FrameLayout wrapper;
+            TweetCardView replyCard;
+            if (convertView instanceof FrameLayout
+                    && ((FrameLayout) convertView).getChildCount() == 1
+                    && ((FrameLayout) convertView).getChildAt(0) instanceof TweetCardView) {
+                wrapper = (FrameLayout) convertView;
+                replyCard = (TweetCardView) wrapper.getChildAt(0);
+            } else {
+                wrapper = new FrameLayout(activity);
+                wrapper.setPadding(dp(16), dp(16), dp(16), 0);
+                replyCard = new TweetCardView(activity, theme, TweetDetailPage.this);
+                replyCard.setNestedDepth(1);
+                replyCard.setDetailMode(false);
+                wrapper.addView(replyCard, new FrameLayout.LayoutParams(-1, -2));
+            }
+            replyCard.setTheme(theme);
+            replyCard.bind(items.get(position));
+            return wrapper;
+        }
+    }
+
     private int dp(float value) {
         return HarpySpacing.dp(activity, value);
     }

@@ -63,21 +63,19 @@ class SafeOffloadTextTest {
     }
 
     @Test
+    fun bothWordingsSayWhatTheCopyDoesNotKeep() {
+        val folder = SafeOffloadText.folderConfirmation(13, "9 MB", LocalOriginalsPlan.LEAVE)
+        listOf(text(LocalOriginalsPlan.LEAVE), folder).forEach {
+            assertTrue("Not kept on the copy: descriptions" in it)
+            assertFalse("guarantees" in it)
+        }
+    }
+
+    @Test
     fun theFolderWordingCountsWhatWasLeftOutOnlyWhenThereIsSome() {
         val none = SafeOffloadText.folderConfirmation(13, "9 MB", LocalOriginalsPlan.LEAVE)
         val two = SafeOffloadText.folderConfirmation(13, "9 MB", LocalOriginalsPlan.LEAVE, 2)
         assertFalse("Left out" in none)
         assertTrue("Left out: 2" in two)
-    }
-
-    @Test
-    fun filtersInUseAreNamed() {
-        val filters = "Videos, at least 500 MB"
-        val run = SafeOffloadText.confirmation(3, "2 GB", 3, filters = filters)
-        val folder =
-            SafeOffloadText.folderConfirmation(3, "2 GB", LocalOriginalsPlan.LEAVE, 1, filters)
-        assertTrue("Filters: $filters" in run)
-        assertTrue("Filters: $filters" in folder)
-        assertFalse("Filters" in SafeOffloadText.confirmation(3, "2 GB", 3))
     }
 }

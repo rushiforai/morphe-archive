@@ -72,6 +72,8 @@ internal object LocketFeatureId {
     const val STUDIO_SHARE = "lk_kx_studio_share"
     const val DATE_STAMP = "lk_kx_date_stamp"
     const val DOODLE_STICKER = "lk_kx_doodle_sticker"
+    const val HISTORY_SOUND = "lk_kx_history_sound"
+    const val VOLUME_ZOOM = "lk_kx_volume_zoom"
     const val VIDEO_FX = "lk_kx_video_fx"
     const val DRAFTS_VAULT = "lk_kx_drafts_vault"
 

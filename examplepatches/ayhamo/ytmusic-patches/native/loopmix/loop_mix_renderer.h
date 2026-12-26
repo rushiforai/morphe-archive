@@ -21,34 +21,6 @@
 
 namespace automix::loopmix {
 
-/** A piecewise-linear automation curve over mix time (seconds since t0). */
-struct Envelope {
-  std::vector<double> times;
-  std::vector<float> values;
-  /** Interpolate in the log domain (a frequency sweep). */
-  bool exponential = false;
-
-  bool empty() const { return times.empty(); }
-  float at(double time) const;
-};
-
-/** RBJ biquad, transposed direct form II, two channels. */
-struct Biquad {
-  float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
-  float z1[2] = {0, 0};
-  float z2[2] = {0, 0};
-
-  void lowShelf(double sampleRate, double frequency, double gainDb);
-  void highPass(double sampleRate, double frequency, double q);
-  void bypass() { b0 = 1; b1 = b2 = a1 = a2 = 0; }
-  inline float tick(int channel, float x) {
-    const float y = b0 * x + z1[channel];
-    z1[channel] = b1 * x - a1 * y + z2[channel];
-    z2[channel] = b2 * x - a2 * y;
-    return y;
-  }
-};
-
 struct Deck {
   // The decoded region, planar, at the renderer's rate.
   std::vector<float> left;
@@ -73,14 +45,8 @@ struct Deck {
   /** A plain gain on the deck (loudness matching between the two songs). */
   float level = 1;
 
-  Envelope gain;
-  Envelope lowDb;
-  Envelope highPassHz;
-
   /** Unwrapped region-sample position at which the deck fades out over [fadeSamples]; negative = never. */
   std::atomic<double> fadeOutAt{-1.0};
-  /** Track seconds heard at the end of the last rendered block. */
-  std::atomic<double> heard{0.0};
 
   // Live state, render thread only.
   signalsmith::stretch::SignalsmithStretch<float> stretch;
@@ -88,14 +54,7 @@ struct Deck {
   bool finished = false;
   double readPos = 0;      // unwrapped region samples, the next input sample to feed
   double heardPos = 0;     // unwrapped region samples heard at the end of the last block
-  double lastKnotHeard = 0;
-  Biquad shelf;
-  Biquad highPass;
-  float shelfDb = 0;
-  float highPassFreq = 0;
 
-  /** Track seconds an unwrapped position plays (continuous; the loop and its release applied). */
-  double trackSecondsAt(double unwrapped, double sampleRate) const;
   /** The unwrapped position, after the release, that plays track second [seconds]. */
   double releasedPositionOf(double seconds, double sampleRate) const;
   /** The region sample an unwrapped position reads, or -1 outside the region. */

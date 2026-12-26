@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 import java.net.URI
 
-private const val DEFAULT_SERVER = "https://adblock.muleyo.dev"
+private const val DEFAULT_SERVER = "https://as.luminous.dev"
 
 @Suppress("unused")
 val turboAdBlockPatch = bytecodePatch(
@@ -33,7 +33,7 @@ val turboAdBlockPatch = bytecodePatch(
         key = "serverUrl",
         default = DEFAULT_SERVER,
         title = "Turbo Proxy Server URL",
-        description = "Base URL of a VideoAdBlockForTwitch server (e.g. https://adblock.muleyo.dev or your own server). " +
+        description = "Base URL of a public ad-free proxy (luminous / VideoAdBlockForTwitch compatible, e.g. https://as.luminous.dev) or your own server. " +
             "Can also be changed anytime in Ayufa Settings.",
     ) { it.isNullOrBlank() || validateServerUrl(it.trim()) == null }
 

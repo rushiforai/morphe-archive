@@ -211,7 +211,7 @@ async function frames() {
     }
   }));
   Object.values(sites).forEach(s => s.srv.close());
-  const commit = (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: VE }).toString().trim(); } catch (e) { return ""; } })();
+  const commit = (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: WEB }).toString().trim(); } catch (e) { return ""; } })();
   const file = path.join(OUT, "frames.json");
   fs.writeFileSync(file, JSON.stringify({ commit, chromium: (await (async () => { const b = await chromium.launch(); const v = b.version(); await b.close(); return v; })()), problems, frames: Object.fromEntries(Object.keys(res).sort().map(k => [k, res[k]])) }, null, 1));
   const n = Object.values(res).reduce((a, s) => a + s.length, 0);
@@ -254,6 +254,7 @@ function compare(a, b) {
     }
     if (diff.length) { bad++; console.log(`DIFFERENT ${k}: frames ${diff.slice(0, 8).join(", ")}${diff.length > 8 ? " …" : ""} of ${len}`); } else same++;
   }
+  if (!frames) { console.error("nothing to compare: no scenario is on both sides"); process.exit(2); }
   const c = r => [...new Set(r.map(x => x.j.commit))].join("+");
   console.log(`${same} scenarios identical, ${bad} different: ${frames} frames, ${exact} also identical as whole screenshots, the rest within ${worst} levels in the glass (${c(A)} vs ${c(B)})${skipped ? `; ${skipped} scenarios on one side only, skipped` : ""}`);
   const pr = [...A, ...B].flatMap(r => r.j.problems); if (pr.length) console.log(`problems:\n  ` + [...new Set(pr)].slice(0, 10).join("\n  "));

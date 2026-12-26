@@ -37,8 +37,6 @@ final class PushReadiness implements LogBufferManager.ReportSection {
     static final PushReadiness REPORT = new PushReadiness();
     private static final String MESSAGING = "com.google.firebase.MESSAGING_EVENT";
     private static final String RECEIVE = "com.google.android.c2dm.intent.RECEIVE";
-    static final String GMS_CORE = "app.revanced.android.gms";
-    private static final String GMS_CORE_RECEIVE = "app.revanced.android.c2dm.intent.RECEIVE";
 
     /** Overrides the GmsCore support flag for tests. Null reads the flag injected when patching. */
     @Nullable
@@ -77,7 +75,8 @@ final class PushReadiness implements LogBufferManager.ReportSection {
             try {
                 String name = manager.getNotificationDelegate();
                 delegate = name == null ? "none (delegation is optional)"
-                        : "com.google.android.gms".equals(name) || GMS_CORE.equals(name) ? name : "other package (redacted)";
+                        : "com.google.android.gms".equals(name) || MicroGTarget.packageName().equals(name) ? name
+                        : "other package (redacted)";
             } catch (RuntimeException unavailable) {
                 // Do not include exception messages, which can contain private context.
             }
@@ -85,18 +84,10 @@ final class PushReadiness implements LogBufferManager.ReportSection {
         lines.add("notifications: " + notifications);
         lines.add("notification_delegate: " + delegate);
         if (gmsCore) {
-            String microG = "unknown";
-            try {
-                context.getPackageManager().getPackageInfo(GMS_CORE, 0);
-                microG = "installed";
-            } catch (PackageManager.NameNotFoundException missing) {
-                microG = "missing";
-            } catch (RuntimeException unavailable) {
-                // Keep the other checks when Android cannot answer this query.
-            }
-            lines.add("microg_re: " + microG);
+            lines.add(MicroGTarget.targetLine());
+            Collections.addAll(lines, MicroGTarget.installedLines(context));
         }
-        for (String action : new String[]{MESSAGING, gmsCore ? GMS_CORE_RECEIVE : RECEIVE}) {
+        for (String action : new String[]{MESSAGING, gmsCore ? MicroGTarget.receiveAction() : RECEIVE}) {
             boolean services = MESSAGING.equals(action);
             String status = "unknown";
             try {

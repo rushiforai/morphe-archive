@@ -4,7 +4,7 @@ import android.content.Context;
 import android.widget.LinearLayout;
 
 /** Test-only view container. Real cell interfaces are separately resolved from both APK fixtures. */
-public final class RecyclerView extends LinearLayout {
+public class RecyclerView extends LinearLayout {
     /** The height of all rows a test says the list holds, or -1 for the plain view's own. */
     public int rangeForTests = -1;
 

@@ -2,6 +2,99 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
+- **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the
+  new pop-up of the official patches (override, merge, investigate).
+- **Preview, fixed** (48 combinations drawn on the PC at phone size, compared with Morphe 2.7.0's code):
+  - a glass bar whose width changed came to rest off centre or past the edge (`hugComponents` pinned its margin in px while it still glided);
+  - Narrow navigation buttons with many buttons ran off both ends, and cut "Subscriptions" with five;
+  - Downloads, History, Series, Hide account picture and Show the tab as Library drew nothing; Morphe's own buttons were in the wrong order
+    (now Watch later, Downloads, History, Search, Settings, Series, then You: `btnorder.js BTNS`);
+  - the Miniplayer and Shorts tabs' bars ignored Hide navigation bar, and the glass bar's height, width, spacing, bottom margin and edge; Shorts
+    drew no glass bar. One set of measures now: `scenes/nav.js` `glassShape`, `glassButton`; `navRoom()` in `scenes/miniplayer.js` places what sits above;
+  - in the app, the phone's Maximum width and Button spacing never reached the page (settings without a row: `rowless()` in core.js and
+    `editable` in WebEditorDialog.java).
+- **Max's choice (Dec 25):** "bypass the official one and use our [live] previews, while adapting to the changes the official patches made"; drawing
+  stories for the new settings waits for Max's review on the PC. Then: "Finish this and make new test release" (the release thread makes it).
+- **Liquid glass, built:** Morphe 2.8.0's nine settings behind its `morphe_liquid_glass_settings` pop-up are cards of the editor on the Navigation tab, under
+  "Liquid glass"; Morphe's row is left out (`REDESIGN_OMITS`). The phone sends them, with Morphe's own words, although they have no row
+  (`LiveSettings.IN_POPUP`; also the glass bar's height, Maximum width and Button spacing), and a saved one is loaded back into Morphe's own class
+  (`WebEditorDialog.liquidGlassChanged`). A Morphe without Liquid glass, or a build without a part's glass patch, shows no card for it.
+- **Drawn live:** the navigation bar, the Detached search button and Tint (Navigation), the bar and miniplayer (Miniplayer), the bar (Shorts), the badges (Home), and
+  Move You button to toolbar. Hold and slide tabs, Menus and popups, and Player buttons say "Preview unsupported yet", as do the Miniplayer and
+  Thumbnail badges cards themselves.
+- **Catalogue 2.8.0:** in this branch, 1042 settings, with the reader fixed for 2.8 (sliders, conditional rows, pop-up settings). Pull request 50 is the watcher's own,
+  made by the old reader: 39 rows are lost in it. Do not merge it; this branch replaces it.
+- **Merged in:** `claude/project-thread-msf402` (tonight's four other branches).
+- **Checked, Liquid glass:** two new checks in 28.js (the cards, the live preview) fail on the code before and pass now. On `cb7d040` GitHub ran both suites: all passed.
+  On this PC `dec23-a-tap-paints-each-part-once` still fails, as on 0.1.47. Java compile and `check_morphe_api.py` clean; story check: the same two old findings.
+  Not on a phone, and the saving into Morphe's class not run in a real YouTube.
+- **Context:** this thread was compacted seven times on Dec 25.
+- **Checked, first part (`2a0fe01`):** two new checks in 28.js fail on 0.1.47 and pass now. Whole regression suite: one fails, `dec23-a-tap-paints-each-part-once`, and
+  `round-7-5-pills-read-well-and-hold-still` failed once and passed alone; both failed on 0.1.46 on this PC too. Animation check at both sizes: nothing about these
+  settings. ES module checks, Java compile and `check_morphe_api.py` clean. Story check (`follow.js`, 354 stories): two findings, Downloads and
+  History are missing from the engine's `morphe-facts.json`, which is from before Morphe 2.7.
+- **Not done:** not on a phone; a glass bar with every button hidden still draws a small empty capsule (Morphe's own behaviour not looked up).
+
+## Original / Morphe changes only the live preview (branch `claude/original-morphe-preview-only`, Dec 25, on 0.1.47)
+- **Request (Max):** "Why are things outside the live preview changing when Original vs Morphe are toggles... unintended bug. Must only be inside the live preview..."
+- **Cause:** the cards, dialogs, locks, Reset and the page's colour read the preview's value (`V`, YouTube's own values in Original) instead of the saved one (`state`).
+  Old: 0.1.41 has it too, parts of it since 0.1.13. 0.1.47 did not cause it.
+- **Fix:** everything outside the preview reads `state`. This also ends a loss of data: in Original, removing one entry of a list setting (Hide keyword content) emptied the whole list.
+- **Look inside the preview:** the scenes' HTML is the same in both modes on all screens (four sets of values, Glass and YouTube), except that Shorts keeps
+  its height in Original (464 px instead of 420 while Clear screen or Download is on), so the list below stays where it is.
+- **Checked:** `dec25-original-morphe-changes-only-the-live-preview` (new, fails on 0.1.47 with 7,298 parts changed) and the regression checks that touch the switch, colours, orders, locks and lists.
+- **Not done:** nothing checked on a phone.
+
+## The first opening since YouTube started (branch `claude/first-open-smooth`, Dec 25, on 0.1.47)
+- **Request (Max):** "continue investigating how to smooth out cold start of the redesign when triggered. It works fine after the first but first always stutters...ram prewarm?"
+- **Done:** L-30 in OPTIMIZATION_LEDGER.md. The web engine and Morphe's texts are made ready while YouTube rests (`EngineWarmup`). Emulator, 9 fresh starts each: the first frame
+  after the tap 672 to 260 ms (a second opening: 116). Costs about 36 MB while the redesign is on.
+- **Tried and taken out:** drawing the page unseen before it grows in (L-31): a shorter pause, but the editor came 0.9 s later.
+- **Checked:** `check_morphe_api.py` on Morphe 2.8.0; the build patched and opened on the emulator. No regression check (native, needs a patched YouTube).
+- **Open:** nothing measured on a phone; the growth's own frames can only be judged there.
+
+## Tutorial brought up to date (branch `claude/tutorial-up-to-date`, Dec 25, on 0.1.47; not merged)
+- **Request (Max):** see if the tutorial is up to date, make a pass. Read as: fix what is outdated, no redesign.
+- **Light theme:** with YouTube light, Original and Morphe drew dark text on the tutorial's dark cover, and Glass white tab names on white. It now has its light look (lite.css).
+- **Matches the editor again:** the menu opens from the back arrow in the app (from the icon on the web), its rows are the real ones (UI design, Settings design,
+  Group screens into tabs as Off / On), comments show on the Comments tab, the search bar and its count, "Only Player controls" in Reset, "another screen" when screens are not grouped.
+- **Original / Morphe demo:** only its preview changes, as Max asked for the editor on the same day (that fix is another thread's).
+- **Checked:** every page in the app at 360x632, dark and light; two new regression checks (checks/28.js), both failing on 0.1.47. Not on a phone, full suite not run.
+- **New tab page (Max: "The new tab is important"):** after Search, reset and compare. Opens App, then New (the New settings screen while screens are not grouped); the
+  preview folds away and the list shows under each page's name. It is shown also while nothing is new, when the real tab is absent. Check: `dec25-tutorial-explains-the-new-tab`.
+- **Not added:** folding sections, drag to rearrange.
+- **Thread:** compacted once on Dec 25.
+
+## Settings that jumped now move (branch `claude/animate-layout-toggles`, Dec 25, on 0.1.47)
+- **Request (Max):** "group screens into tabs toggle doesn't have an animation when toggled...needs to be smoothed out. See if any other setting doesn't have an animation."
+- **Found:** 689 toggles and option lists tapped twice in the app view at 395x860 (Clean, Original design, dark); 70 flagged, 23 again from a page at rest. Hidden
+  and locked cards were not tapped, an option list only on its first other option, and changes inside the preview were not measured.
+- **Group screens into tabs, Reset screen order:** the old cards fade out where they stood, the new ones fade in, a row that moved glides (`menuSwap`, list-menu.js).
+- **Preview area** in tabs without one (Discord, Ghost mode) and in New: eases open and shut (`stageEase`, `stageShut`, select.js). `.stageshut` while it closes.
+- **A card that locks again** keeps its height until its lock is shut, also a card of its own (`holdRelocks`; class `closing`; `rowHid`: `.hide` counts only inside a fold).
+- **Toggles in two columns** glide to one column and back (`duoGlide`, list-render.js; DeArrow titles, Action bar buttons). **A group's notice** unfolds and folds.
+- **Checks:** `tools/regress/checks/29.js`, five, each fails on 0.1.47. The 25 cards measured again: none moves in one frame. 128 related regression checks run: one slowdown found and fixed
+  (a group's notice was measured off screen too); `round-7-5-pills-read-well-and-hold-still` fails now and then, on 0.1.47 as well. Whole suite and animation check not run.
+- **Left as it was:** UI design changes the colours at once (nothing moves). **Not done:** nothing seen on a phone.
+- **State:** branch pushed, no pull request, no release asked.
+- **Thread:** compacted twice on Dec 25.
+
+## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
+- **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
+- **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter
+  speed, 46 to 34 and 33 to 26 ms at full speed; the Morphe and YouTube designs are unchanged. Regression suite: the same two checks fail as before. Not on a phone.
+- **Done before:** five fixes, L-21 to L-25 in OPTIMIZATION_LEDGER.md, which holds every figure, the rejected ideas and what was compared. The one that can be
+  noticed: on a display faster than 60 Hz nothing was made ready after opening (`getReady`, app-post.js).
+- **Measured:** first tap 4 s after a start, this PC at 240 Hz, 8 pairs, longest pause: Feed 102 to 25 ms, Player 100 to 17 ms. Ordinary taps: fewer
+  style and layout passes, times without a clear difference.
+- **Tools:** nine cases where a measuring tool could pass or fail without a proper measurement now stop with an error (`equiv`, `glassperf`, `animcheck`, `fuzz`,
+  `run-parallel`, `device/open.js`, `bench`). `bench.js` starts every tap in Morphe, except the Original / Morphe one.
+- **Checked:** 7,680 screens and opened cards, 2,240 story pictures and 48 glass presses against 0.1.46: no real difference. Animation check and 30 random runs clean.
+  Regression suite: two checks fail, on 0.1.46 too on this PC (`dec23-a-tap-paints-each-part-once`, `round-7-5-pills-read-well-and-hold-still`).
+- **Not done:** nothing measured on a phone (parked until Max asks).
+- **Thread:** compacted nine times on Dec 25.
+
 ## First openings after a fresh start, and the glass of quick taps (branch `claude/project-thread-msf402`, Dec 24, for 0.1.46)
 - **Request (Max):** Niconico comments still stutters on its first cold open, as other first openings do, and is smooth afterwards;
   the glass toggles lost their pop and their transitions.

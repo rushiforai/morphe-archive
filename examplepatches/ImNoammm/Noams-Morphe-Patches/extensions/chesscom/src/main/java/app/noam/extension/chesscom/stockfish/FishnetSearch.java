@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import app.noam.extension.chesscom.lichesspuzzle.San;
 
 /**
- * A game's positions searched the way Lichess's servers analyse a game (fishnet): a node budget
+ * A game's positions searched the way Lichess's servers analyze a game (fishnet): a node budget
  * per move with Stockfish's own single thread and 16 MB hash and no depth limit, the game taken
  * backwards in chunks of five positions that each start from a cleared hash with the position
  * after them searched once first, and a finished game's last position scored without a search.
@@ -75,7 +75,7 @@ public final class FishnetSearch {
                             int ply = chunk[k];
                             Engine.Result result = finished(fens[ply]);
                             if (result == null) {
-                                result = engine.analyseGame(startFen, moves != null ? moves.subList(0, ply) : null,
+                                result = engine.analyzeGame(startFen, moves != null ? moves.subList(0, ply) : null,
                                     fens[ply], 0, nodes, 1);
                                 if (!result.valid()) return;
                             }

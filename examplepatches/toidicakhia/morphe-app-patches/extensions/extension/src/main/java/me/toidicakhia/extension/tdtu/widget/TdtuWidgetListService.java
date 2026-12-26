@@ -22,21 +22,27 @@ import me.toidicakhia.extension.tdtu.widget.TdtuWidgets.Kind;
 public class TdtuWidgetListService extends RemoteViewsService {
 
     static final String EXTRA_HEIGHT = "height";
+    static final String EXTRA_WIDTH = "width";
+    static final String EXTRA_LIST_IDENTITY = "list_identity";
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new Factory(getApplicationContext(),
                 intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
-                intent.getIntExtra(EXTRA_HEIGHT, 0));
+                intent.getIntExtra(EXTRA_WIDTH, 0), intent.getIntExtra(EXTRA_HEIGHT, 0),
+                intent.getStringExtra(EXTRA_LIST_IDENTITY));
     }
 
     private static final class Rows {
-        static final Rows NONE = new Rows(null, Collections.<Row>emptyList());
+        static final Rows NONE = new Rows(null, null, Collections.<Row>emptyList());
+
+        final ScheduleSnapshot snapshot;
 
         final TdtuWidgetRenderer renderer;
         final List<Row> list;
 
-        Rows(TdtuWidgetRenderer renderer, List<Row> list) {
+        Rows(ScheduleSnapshot snapshot, TdtuWidgetRenderer renderer, List<Row> list) {
+            this.snapshot = snapshot;
             this.renderer = renderer;
             this.list = list;
         }
@@ -45,14 +51,18 @@ public class TdtuWidgetListService extends RemoteViewsService {
     private static final class Factory implements RemoteViewsFactory {
         private final Context ctx;
         private final int id;
+        private final int width;
         private final int height;
+        private final String listIdentity;
         /** Rows and their renderer, replaced together: callbacks come on several threads. */
         private volatile Rows current = Rows.NONE;
 
-        Factory(Context ctx, int id, int height) {
+        Factory(Context ctx, int id, int width, int height, String listIdentity) {
             this.ctx = ctx;
             this.id = id;
+            this.width = width;
             this.height = height;
+            this.listIdentity = listIdentity;
         }
 
         @Override
@@ -63,17 +73,24 @@ public class TdtuWidgetListService extends RemoteViewsService {
         public void onDataSetChanged() {
             // Old rows must not outlive a failure: they may belong to a signed-out student.
             current = Rows.NONE;
+            if (listIdentity == null) {
+                return;
+            }
             try {
                 Kind kind = TdtuWidgets.kindOf(ctx, id);
                 if (kind == null) {
                     return; // The widget was just removed.
                 }
                 // First, because it also loads the app settings that the options default to.
-                ScheduleSnapshot snapshot = TdtuWidgets.loadCached(ctx);
+                ScheduleSnapshot snapshot = TdtuWidgets.loadCached(ctx, listIdentity);
+                if (!snapshot.signedIn || !snapshot.isCurrent()) {
+                    return;
+                }
                 TdtuWidgetRenderer renderer = new TdtuWidgetRenderer(ctx, kind, id,
                         TdtuWidgetOptions.load(ctx, kind, id),
-                        snapshot, 0, height, false); // Rows do not depend on the width.
-                current = new Rows(renderer, renderer.rows());
+                        snapshot, width, height, false);
+                Rows rows = new Rows(snapshot, renderer, renderer.rows());
+                snapshot.runIfCurrent(() -> current = rows);
             } catch (Throwable t) {
                 Log.w("TdtuWidgets", "Could not load widget rows", t);
             }
@@ -86,14 +103,20 @@ public class TdtuWidgetListService extends RemoteViewsService {
 
         @Override
         public int getCount() {
-            return current.list.size();
+            Rows rows = current;
+            return rows.snapshot != null && rows.snapshot.isCurrent() ? rows.list.size() : 0;
         }
 
         @Override
         public RemoteViews getViewAt(int position) {
             Rows rows = current;
             // The launcher may still ask for a row of the previous, longer list.
-            return position < rows.list.size() ? rows.renderer.row(rows.list.get(position)) : null;
+            if (rows.snapshot == null || position < 0 || position >= rows.list.size()
+                    || !rows.snapshot.isCurrent()) {
+                return null;
+            }
+            RemoteViews view = rows.renderer.row(rows.list.get(position));
+            return rows.snapshot.isCurrent() ? view : null;
         }
 
         @Override

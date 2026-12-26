@@ -186,6 +186,21 @@ public class VideoCallBeautyFilterTest {
     }
 
     @Test
+    public void mirrorRequiresLiveFrontSessionAndIgnoresStaleStop() {
+        float[] matrix = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+        VideoCallBeautyFilter.setConfigForTest(new VideoCallBeautyFilter.Config(false, true, 56, 24, 18, 54, 38, true));
+        assertSame(matrix, VideoCallBeautyFilter.transformOutgoingMatrix(matrix));
+        Object old = new Object();
+        Object current = new Object();
+        VideoCallBeautyFilter.recordCameraFacing(old, true);
+        VideoCallBeautyFilter.recordCameraFacing(current, true);
+        VideoCallBeautyFilter.onCameraStopped(old);
+        assertEquals(-1f, VideoCallBeautyFilter.transformOutgoingMatrix(matrix)[0], 0f);
+        VideoCallBeautyFilter.onCameraStopped(current);
+        assertSame(matrix, VideoCallBeautyFilter.transformOutgoingMatrix(matrix));
+    }
+
+    @Test
     public void isolatesSameProgramIdAcrossSeparateEglContextsAndFallsBackWhenGpuCompileFails() {
         VideoCallBeautyFilter.resetRuntimeStateForTest();
         VideoCallBeautyFilter.setShaderCompilerForTest(src -> true);

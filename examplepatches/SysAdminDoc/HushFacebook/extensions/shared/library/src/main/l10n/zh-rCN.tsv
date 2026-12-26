@@ -350,7 +350,7 @@ Pause, backup and diagnostics	暂停、备份和诊断
 Updates	更新
 Stop update prompts	停止更新提示
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	停止通过 Meta App Manager 反复提醒更新，并隐藏针对旧版本的聊天推广。已修补的 Facebook 本来也无法使用 Meta 的更新。
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	隐藏 Facebook 标记为 AI 制作的 Reels 和 Watch 视频。仅由创作者自行标注的会保留。默认关闭，因为尚未在真实账号上试过。
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	隐藏 Facebook 标记为 AI 制作的 Reels 和 Watch 视频。仅由创作者自行标注的会保留，除非开启了“动态消息”下的“同时隐藏标有 AI 标签的帖子”。默认关闭，因为尚未在真实账号上试过。
 Don't send reel watch history	不发送 Reels 观看记录
 Hold back analytics uploads	限制分析数据上传
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	阻止 Facebook 在后台发送使用统计数据，并阻止它运行手机端的学习任务。重启 Facebook 后可看到更改。
@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	忽略按钮旁边的点按
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	点按帖子下方那一行的空白处（按钮和心情图标之间）不会有任何反应，而不是打开评论或谁发了心情。按钮照常可用。
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	按钮放不下时显示图标
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	帖子下方的按钮放不下图标和文字时，保留图标而不是文字。更改会在之后绘制的帖子上显示。
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	此处无法打开。请长按 Facebook 徽标。
@@ -1068,7 +1072,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	隐藏帖子上的“关注”链接
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	隐藏来自你未关注的公共主页和用户的帖子中，名字旁边的“关注”链接。点按名字仍会打开个人主页。更改会在之后绘制的帖子上显示。
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	隐藏来自你未关注的公共主页和用户的帖子和评论中，名字旁边的“关注”链接。点按名字仍会打开个人主页。更改会在之后绘制的帖子和评论上显示。
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	隐藏帖子上的“订阅”链接
 # context: description of that switch; "Subscribe" is Facebook's own word for the link
@@ -1313,6 +1317,8 @@ Keep the progress bar	保持进度条显示
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	Reels 的进度条保持完整大小，随时可以拖动。全屏视频的控件会保持显示，直到你点按。
 Show a reel's time	显示 Reels 时间
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	开启“保持进度条显示”后，Reels 的已播放时间和总时长会一直显示在进度条上方。关闭后，只有在你拖动时才显示。
+Put the time beside the bar	时间显示在进度条旁边
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	开启“显示 Reels 时间”后，时间显示在进度条末端的同一行，而不是进度条上方，因此不会压在说明上。
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	跳转时保留名称和按钮
 # context: summary of that switch; the caption is the text under a reel
@@ -1953,6 +1959,10 @@ Keeps the Messenger button but drops the unread count on it.	保留 Messenger �
 Hide the Facebook logo	隐藏 Facebook 徽标
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	隐藏顶栏中的 Facebook 徽标。空出的位置大小不变，长按它仍会打开 Hushfacebook 设置。重启 Facebook 后可看到更改。
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	隐藏顶部栏
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	去掉主页的整个顶部栏和它占用的空间，让动态从屏幕最上方开始。栏里的所有内容都会一起消失；标签栏在顶部时会保留。顶部栏里有“菜单”时会保留顶部栏。仍可从 Facebook 应用图标的快捷方式打开 Hushfacebook 设置。重启 Facebook 后生效。
 Hide the Create button	隐藏创建按钮
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	从顶栏移除用于创建帖子、Reels 和快拍的 + 按钮。重启 Facebook 后可看到更改。
 Hide the search button	隐藏搜索按钮
@@ -2000,7 +2010,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	隐藏帖子上的回应预览
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	隐藏帖子下方叠放的回应图标和回应数量。空间仍保留，因此点按它们原来所在的位置仍会打开回应列表。如果也要去掉“赞”按钮上的数字，请打开“隐藏帖子上的数字”。
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	隐藏帖子下方叠放的回应图标和回应数量。空间仍保留，因此点按它们原来所在的位置仍会打开回应列表。搜索结果中的帖子也不再显示回应数量。如果也要去掉“赞”按钮上的数字，请打开“隐藏帖子上的数字”。
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	在“赞”按钮上显示回应
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
@@ -3337,7 +3347,7 @@ Open your chats to pick one.	打开聊天列表选择一个。
 Post date after the caption	发布日期放在说明后
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	开启“在 Reels 上显示发布日期”时，把日期放在说明末尾，而不是名字下方那行（那里挤着歌曲和其他标签）。更改会从下一个 Reels 开始显示。
 Pinch to hide reel buttons	双指隐藏 Reels 按钮
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	双指张开可隐藏当前 Reels 的按钮和说明文字，捏合即可恢复。“双指缩放 Reels”和“让 Reels 填满屏幕”优先。
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	双指张开可隐藏当前 Reels 的按钮和说明文字，捏合即可恢复。开启“双指缩放 Reels”后，张开手指会放大画面，因此捏合即可隐藏，再捏合一次即可恢复。“让 Reels 填满屏幕”优先。
 Fill every reel	让所有 Reels 填满屏幕
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	开启“让 Reels 填满屏幕”时，每个 Reels 都会填满屏幕，即使边缘会被裁掉很多。适用于折叠屏手机和平板，这些设备上大多数 Reels 原本会保留黑边。
 Chat background	聊天背景
@@ -3433,9 +3443,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	隐藏个人主页上的发消息
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	从个人主页和公共主页顶部移除发消息按钮，包括发送消息。下次打开个人主页时生效。
 Hide Add friend on profiles	隐藏个人主页上的加好友
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	从可以向其发送好友请求的人的个人主页顶部移除加好友。好友、已发送请求和回应保留。下次打开个人主页时生效。
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	从可以向其发送好友请求的人的个人主页顶部，以及搜索结果中的这些人旁边，移除加好友。好友、已发送请求和回应保留。下次打开个人主页或搜索时生效。
 Hide Follow on profiles and Pages	隐藏个人主页和公共主页上的关注
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	从个人主页和公共主页顶部移除关注按钮，包括已关注。公共主页的赞保留。下次打开个人主页时生效。
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	从个人主页和公共主页顶部以及搜索结果中的用户旁边移除关注按钮，包括已关注。公共主页的赞保留。下次打开个人主页或搜索时生效。
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	帖子头像大小
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	帖子顶部的头像大小，单位为 dp，范围 %1$s 到 %2$s。Facebook 只按自己的几种尺寸绘制，所以介于中间的大小会取最接近的一种。留空则使用 %3$s.
@@ -3755,7 +3765,7 @@ Your 3-dot menus will keep Facebook's order.	你的三点菜单将保持 Faceboo
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	你的三点菜单将把你选的项目放在顶部。
 Hide photo posts in Reels	隐藏 Reels 中的照片帖子
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过 Facebook 夹在视频之间的静态照片帖子。默认关闭。
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过 Facebook 夹在视频之间的照片帖子和纯文字帖子。默认关闭。
 Upload photos in HD	以高清上传照片
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	你发到动态的照片会通过 Facebook 自己的高清上传发出，长边最多 6144 像素，而不是 2048。从你发的下一张照片开始生效。
 Appear offline	显示为离线
@@ -3785,7 +3795,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	成员最多的小组优先
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	搜索结果会先显示成员最多的小组，已加载的结果按 Facebook 发来的批次逐批排序。不显示成员数的小组保持原位。
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	搜索结果会先显示成员最多的小组。滚动时加载的小组会按顺序排进你还没看到的小组中，已经看过的小组保持原位。不显示成员数的小组保持原位。
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	搜索标签
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -3837,7 +3847,7 @@ Deletes a day	每天删除数
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	每天最多 %1$s 次，间隔 3 秒。失败后每天最多 25 次，间隔 5 秒。
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	每天最多 %1$s 次，间隔 3 到 6 秒。失败后每天最多 25 次，间隔 5 到 9 秒。
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	你的评论
 Review archived stories	查看已归档的快拍
@@ -3891,6 +3901,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	没有文字的帖子
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	没有文字的分享帖子
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	定期删除旧帖子
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	每天打开 Facebook 时一次，从此项开启期间你自己主页显示过的帖子中，删除比下方天数更早的你的帖子和分享的帖子。沿用列表的间隔和每日限额。评论会保留，因为 Facebook 会逐条询问。关闭此项即可停止。
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	删除早于此天数的帖子
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	早于这个天数的帖子和分享的帖子会被删除，可设为 %1$s 到 %2$s 天。留空则为 %3$s。
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	早于 %1$s 天的帖子。
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	旧帖子现在每天删除一次。
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	正在删除你的 %1$d 条旧帖子。
 Saving the %1$d photos Facebook sent with the post.	正在保存随帖子发来的 %1$d 张照片。
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	正在保存 %1$d 张照片…
@@ -3919,7 +3943,7 @@ Cancel selected	取消所选请求
 Daily cancellation limit reached.	已达到每日取消次数上限。
 The list changed. Review sent requests again.	列表已更改。请重新查看已发送的请求。
 Keep story order	保持快拍顺序
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新快拍会排在末尾，直到你下拉刷新首页或重启 Facebook。你设置的快拍优先级仍然有效。
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	新快拍会排在末尾，直到你下拉刷新首页或重启 Facebook，快拍栏也会停在你离开的位置。你设置的快拍优先级仍然有效。
 Local profile badge	本机个人主页徽章
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	下次打开自己的个人主页时，姓名旁边会显示一个蓝色对勾。只有你能在这部手机上看到它。它不会让你的账号获得认证。
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3947,3 +3971,128 @@ Your list of Marketplace sellers to hide will be empty.	你要隐藏的 Marketpl
 Your list of Marketplace sellers to hide will hold %1$d seller.	你要隐藏的 Marketplace 卖家列表将包含 %1$d 位卖家.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	你要隐藏的 Marketplace 卖家列表将包含 %1$d 位卖家.
+Don't save profile visits	不保存个人资料访问记录
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	你打开的个人资料和主页（比如为查看某人的快拍而打开的个人资料）不会加入你的 Facebook 搜索记录。你搜索的内容仍会保存。
+Hide Facebook Plus offers in stories	隐藏快拍中的 Facebook Plus 优惠
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	长按快拍会打开 Facebook 的常规菜单，不再显示解锁快拍预览的 Facebook Plus 优惠。快拍照常使用。
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	点按动态里的视频后打开的界面也会显示它。
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Reels 查看器中的视频都算作 Reels，即使是从动态消息中打开的。
+Facebook links open in your browser	Facebook 链接会在浏览器中打开
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	在选中此应用的网址之前，Android 会把 facebook.com 链接发送到浏览器。点按“打开”，开启“打开支持的链接”，然后添加每个网址。
+Hide this card for good	永久隐藏此卡片
+Keep a backup file	保留备份文件
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	只需选一次文件夹，之后每次更改设置后几秒钟，设置就会保存到该文件夹中的一个文件里。文件名包含当前 Hushfacebook 和 Facebook 的版本，“导入设置”可以打开它。
+That folder can't be kept. Pick another one.	无法保留该文件夹。请另选一个。
+Backup file saved in that folder.	备份文件已保存到该文件夹。
+Backup not saved. Retried on the next change.	无法保存备份文件。下次更改后会再试一次。
+Can't reach the backup folder. Backups are off.	无法访问备份文件夹，已关闭备份。
+Keep the profile tab	保留个人主页标签
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	开启“经典的主页和菜单标签”后，个人主页仍保留在标签栏末尾，菜单仍是顶栏里的按钮，和没有新布局的账户一样。重启 Facebook 后可看到更改。
+Feed column width	动态消息栏宽度
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	居中的动态消息占屏幕宽度的百分比，从 %1$s 到 %2$s。留空则为屏幕的三分之二，且不窄于 %3$s dp。
+The centered feed is %1$s percent of the screen wide.	居中的动态消息宽度为屏幕的百分之 %1$s。
+The centered feed is two thirds of the screen wide.	居中的动态消息宽度为屏幕的三分之二。
+Upload Story photos in HD	以高清上传快拍照片
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	你发布到快拍的照片在上传前会以完整的 JPEG 画质保存，即 100，而不是 Facebook 的 90。Facebook 仍会在其服务器上再次压缩。对你下次发布的快拍生效。
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	每日总时长
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	一天内浏览主页、动态、视频和 Reels 达到你选的时长后，它们会被遮住直到午夜。当天的计时保存在这部手机上，即使 Facebook 或手机重启也不会丢失。
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	每天时长
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	在主页、动态、视频和 Reels 上用满 %1$s 后，当天余下时间都会被遮住。
+# context: a choice in the Time per day list
+2 hours	2 小时
+# context: a choice in the Time per day list
+3 hours	3 小时
+# context: a choice in the Time per day list
+4 hours	4 小时
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	夜间时段
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	在你选的两个时间之间，按手机时钟遮住主页、动态、视频和 Reels。
+# context: title of the list picking the hour Night hours start
+Night hours start	夜间时段开始
+# context: title of the list picking the hour Night hours end
+Night hours end	夜间时段结束
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	今天的时长已用完。主页、动态、视频和 Reels 将在 %1$s 重新开放。
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	现在是夜间时段。主页、动态、视频和 Reels 将在 %1$s 重新开放。
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	开启每日总时长后，用满 %1$s 时主页、动态、视频和 Reels 会在当天余下时间被遮住。
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	夜间时段将于 %1$s 开始。
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	夜间时段将于 %1$s 结束。
+Fix pale AV1 videos	修复 AV1 视频发白
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Facebook 的 AV1 视频有时不告诉屏幕自己的色彩范围，所以显得发白。这个开关会把它补回来，而且不耗电。开着它视频仍然发白的话，再试下面的开关。
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	隐藏你已看过的 Reels
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	你播放过几秒的 Reels 不会出现在之后加载的 Reels 中，包括 Reels 标签页和从主页打开的 Reels 之后。你打开的那条和正在播放的那条会保留。
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	在动态消息中开启“%1$s”，它们就不会再出现在 Reels 中。
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Messenger 徽章颜色
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	首页顶部 Messenger 按钮上未读数的颜色代码（#RRGGBB），例如 #2ECC71。留空则使用标签徽章的颜色。
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Messenger 按钮上的数字使用标签徽章的颜色。输入颜色代码即可更改。
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	首页顶部 Messenger 按钮上的数字为 %1$s。
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	如果你修补的 Facebook 包含“徽章和标志颜色”，Messenger 按钮上的数字将使用徽章颜色。
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	如果你修补的 Facebook 包含“徽章和标志颜色”，Messenger 按钮上的数字将为 %1$s。
+Stay zoomed on reels	Reels 保持放大
+Slide between saved posts	在已保存的帖子之间滑动切换
+Keyboard on a second tap	第二次点按时打开键盘
+Classic search icon	经典搜索图标
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	开启“在连播中显示已保存的帖子”后，在已保存的帖子上向上或向下滑动会直接转到下一个或上一个已保存的内容，即使这篇长帖子还能继续滚动。
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	开启“双指缩放 Reels”后，松开手指时 Reels 会保持放大并继续播放。单指拖动或再次双指缩放。看完后轻点屏幕或按返回键，然后滑到下一个 Reels。
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	开启“搜索标签”后，点按该标签只会打开它。再点按一次即可开始输入。关闭此项时，每次打开该标签都会弹出键盘。
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	开启“搜索标签”后，该标签会显示顶部栏中的普通放大镜，而不是 Facebook 较新的搜索图标。重启 Facebook 后即可看到更改。
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	帖子上的数字缩写
+Leave out the decimal on posts	帖子上的数字不带小数
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	Reels 上的数字缩写
+Leave out the decimal on reels	Reels 上的数字不带小数
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	双击帖子的照片打开评论
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	认证标志使用强调色
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	把帖子下方“赞”、“评论”和“分享”按钮上的大数字写成缩写：43,878 写成 43.8K，1,234,567 写成 1.2M。“隐藏帖子上的数字”优先。更改会在之后绘制的帖子上显示。
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	开启“帖子上的数字缩写”时，去掉小数：43,878 写成 43K。更改会在之后绘制的帖子上显示。
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	把 Reels 的“赞”、“评论”和“分享”图标下方的大数字写成缩写：43,878 写成 43.8K，1,234,567 写成 1.2M。“隐藏 Reels 上的数字”优先。更改会从下一个 Reels 开始显示。
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	开启“Reels 上的数字缩写”时，去掉小数：43,878 写成 43K，Facebook 自己写的 43.8K 也写成 43K。更改会从下一个 Reels 开始显示。
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	双击动态中帖子的照片或视频会打开它的评论。单击仍会打开照片或视频，只是稍晚一点，因为要等等看有没有第二次点按。开启“动态视频双击快进快退”或“点按动态视频显示暂停按钮”时，视频上的点按归它们处理。默认关闭，因为尚未在真实账号上试过。
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	认证名字旁的蓝色勾号也会使用你的强调色，前提是 Facebook 用主题颜色绘制它。重启 Facebook 后可看到更改。
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	帖子文字颜色
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	名字颜色
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	快拍名字颜色
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	按钮颜色
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	计数颜色
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	启动标志颜色
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	动态消息中每条帖子的文字。链接、提及和话题标签保留各自的颜色。
+The name at the top of each post in the feed.	动态消息中每条帖子顶部的名字。
+The names under the stories at the top of the feed.	动态消息顶部快拍下方的名字。
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	每条帖子下方的赞、评论和分享标签。已按下的赞保留自己的颜色。
+The reaction, comment and share counts on each post.	每条帖子的心情、评论和分享计数。
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Facebook 打开时显示的标志。在 Android 12 及更高版本上，手机会先短暂显示 Facebook 的蓝色标志，这一点在这里无法更改。
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Facebook 的颜色
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Facebook 的颜色。点按可选择一种颜色。
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s。重启 Facebook 后可看到更改。

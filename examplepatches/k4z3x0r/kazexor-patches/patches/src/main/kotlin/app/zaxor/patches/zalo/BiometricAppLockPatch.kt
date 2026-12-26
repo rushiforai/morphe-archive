@@ -59,6 +59,7 @@ internal val biometricAppLockPatch = patch {
         // Hook ChatView.onViewCreated right after invoke-super where p0 (ChatView) and p1 (root View) are intact.
         val chatViewCreated = ZaloChatViewAnchor.hookAfterSuper(
             invokeSmali = "invoke-static/range {p0 .. p1}, $BIOMETRIC_LOCK->guardChatView(Ljava/lang/Object;Landroid/view/View;)V",
+            verifyP1Untouched = true,
             matchSameMethodSuper = true,
         )
         registerTouched(PatchId.BIOMETRIC_APP_LOCK, chatViewCreated)

@@ -22,6 +22,13 @@ manual runs. Dev can prepare its own prerelease when Stable fails. If the two
 upstream branches point to an unpublished Stable version, Dev waits for its
 shared Stable bundle.
 
+After Stable publishes an update, the workflow immediately runs the Dev
+channel as well. When upstream Dev is still on the new stable base, this is a
+branch-only update that pulls `dev` up to the stable version without a new
+release. This also happens for a manual `stable` run, so Morphe Manager with
+**Pre-release patches** enabled does not keep showing an older `dev` bundle
+after a stable release.
+
 ## Safety model
 
 Preparation and publication run as separate jobs:
@@ -74,7 +81,8 @@ Users receive `main` by default. Morphe Manager checks `dev` as well when
 Open **Actions → Sync Morphe upstream → Run workflow** and select:
 
 - `all` to check stable and pre-release sequentially;
-- `stable` to check only Morphe `main`;
+- `stable` to check only Morphe `main`, and pull `dev` up when Stable
+  publishes an update;
 - `dev` to check only Morphe `dev`.
 
 Prepare and Report use the repository-scoped `GITHUB_TOKEN`. Publish uses the

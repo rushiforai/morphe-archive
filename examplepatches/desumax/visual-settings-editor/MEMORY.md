@@ -16,6 +16,7 @@ Morphe build; the editor only adds preview hints.
 | [STATUS.md](STATUS.md) | Current work per thread, verified results, blockers, thread lifecycle events |
 | [DECISIONS.md](DECISIONS.md) | Standing decisions and why |
 | [FAILED_APPROACHES.md](FAILED_APPROACHES.md) | What was tried and failed, evidence, cause, back to Nov 24 (backfilled). Check before retrying |
+| [OPTIMIZATION_LEDGER.md](OPTIMIZATION_LEDGER.md) | Every speed bottleneck investigated: baseline, cause, evidence, result, look, decision; current priorities. Read before and update during any speed work |
 | [ROADMAP.md](ROADMAP.md) | Pending tasks, priorities, dependencies |
 | [HANDOFF.md](HANDOFF.md) | Per-thread handoffs: goal, progress, files, tests, next action |
 | [editor/CLAUDE.md](editor/CLAUDE.md) | Working rules for the editor (regression checks, publishing, commit subjects) |

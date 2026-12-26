@@ -7,7 +7,7 @@ local.properties
 *.mpe
 *.log
 
-# Gboard's native libraries and network helper app, built on the phone from gboard/
+# Gboard's native libraries and network helper app, built from gboard/
 /patches/src/main/resources/nogoogle-native/
 /patches/src/main/resources/nogoogle-helper/
 

@@ -331,6 +331,10 @@ final class Viewer {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
+            if (ExpressiveConfig.wavySeek) {
+                drawWave(canvas);
+                return;
+            }
             Rect bounds = getBounds();
             float tall = Math.min(16 * density, bounds.height());
             float top = bounds.exactCenterY() - tall / 2f;
@@ -349,6 +353,48 @@ final class Viewer {
                 rect.set(at + clear, top, bounds.right, top + tall);
                 drawRounded(canvas, rect, inner, round);
             }
+        }
+
+        private final android.graphics.Path wave = new android.graphics.Path();
+
+        /**
+         * Material 3 Expressive's wavy progress: the part played as a wave 4dp thick, moving
+         * along as it plays, and the rest as a flat line of the same thickness, parted by the
+         * handle as the flat track is. Sync moves the slider every 30ms while a video plays, so
+         * the wave moves on its own and stands still while the video is paused (issue #88).
+         */
+        private void drawWave(Canvas canvas) {
+            Rect bounds = getBounds();
+            float stroke = 4 * density;
+            float amplitude = 3 * density;
+            float length = 24 * density;
+            float middle = bounds.exactCenterY();
+            float at = bounds.left + bounds.width() * getLevel() / 10000f;
+            float clear = 2 * density + 6 * density;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            float start = bounds.left + stroke / 2f;
+            float end = at - clear;
+            if (end > start) {
+                float phase = (android.os.SystemClock.uptimeMillis() % 1200) / 1200f * length;
+                wave.reset();
+                // The wave eases in from the start, so it leaves the rounded end flat.
+                for (float x = start; x <= end; x += density) {
+                    float ease = Math.min(1f, (x - start) / length);
+                    float y = middle + (float) Math.sin((x - start + phase) / length
+                            * 2 * Math.PI) * amplitude * ease;
+                    if (x == start) wave.moveTo(x, y);
+                    else wave.lineTo(x, y);
+                }
+                paint.setColor(0xFFFFFFFF);
+                canvas.drawPath(wave, paint);
+            }
+            if (at + clear < bounds.right - stroke / 2f) {
+                paint.setColor(0x4DFFFFFF);
+                canvas.drawLine(at + clear, middle, bounds.right - stroke / 2f, middle, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
         }
 
         private void drawRounded(Canvas canvas, RectF rect, float left, float right) {

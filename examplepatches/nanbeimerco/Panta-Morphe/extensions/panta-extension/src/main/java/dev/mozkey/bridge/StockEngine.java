@@ -11,11 +11,16 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Gboard's own Japanese engine run beside Mozkey for its typing correction
- * on romaji. Experimental and off at first: the switch and the delay are added to Gboard's
+ * Gboard's own Japanese engine run beside Mozkey, for its candidates and for its typing correction
+ * on romaji. Both are off at first; it is loaded once for the two. It reads only what is typed,
+ * learns nothing, and its data are the ones Gboard itself downloads.
+ *
+ * Its candidates ({@link Settings#GBOARD_CANDIDATES}) are asked for in the native code (mozcjni.cc,
+ * ShowStockRow) with each key; without the data the bar stays Mozkey's.
+ *
+ * The typing correction is experimental: the switch and the delay are added to Gboard's
  * auto-correction screen by MozkeySettingsResourcePatch; Backspace takes a correction back as
- * Gboard's own setting there says. It reads only the letters typed, learns nothing, and its model is
- * the one Gboard itself downloads; without it nothing is corrected.
+ * Gboard's own setting there says. Without its model nothing is corrected.
  *
  * Measuring (test build): lines of letters in typo_probe.txt (the app's external files folder) are answered
  * in typo_probe_out.txt when the engine is bound.
@@ -28,7 +33,8 @@ final class StockEngine {
     private static final String PREF_DELAY = "panta_typo_correction_delay";
     private static final String DEFAULT_DELAY = "500";
 
-    private static boolean tried, ready, measuring;
+    private static boolean loaded, measuring;
+    private static boolean candidates, typing;  // what it was started for
     private static int failures;
     private static volatile SharedPreferences gboard;
 
@@ -43,7 +49,7 @@ final class StockEngine {
 
     private static native boolean nativeInit();
 
-    private static native boolean nativeStart(String modelDir);
+    private static native boolean nativeStart(String modelDir, boolean typing);
 
     private static native byte[] nativeCorrect(boolean undo);
 
@@ -54,19 +60,19 @@ final class StockEngine {
      * "\u0018" when a key cancelled it. Worker thread.
      */
     static synchronized String correct(Context context) {
-        if (!start(context)) return "";
+        if (!start(context, true)) return "";
         try {
             byte[] r = nativeCorrect(gboardPref(context, PREF_UNDO, false));
             return r == null ? "" : new String(r, StandardCharsets.UTF_8);
         } catch (Throwable t) {
             MozkeyBridge.trace("typo correction failed: " + t);
-            if (++failures >= 3) ready = false;
+            if (++failures >= 3) typing = false;
             return "";
         }
     }
 
     /** Gboard's settings: the default preferences of device-protected storage. */
-    private static SharedPreferences gboard(Context context) {
+    static SharedPreferences gboard(Context context) {
         if (gboard == null) {  // getSharedPreferences gives every caller the same object
             Context c = context.isDeviceProtectedStorage() ? context : context.createDeviceProtectedStorageContext();
             gboard = c.getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
@@ -74,7 +80,7 @@ final class StockEngine {
         return gboard;
     }
 
-    private static boolean gboardPref(Context context, String key, boolean def) {
+    static boolean gboardPref(Context context, String key, boolean def) {
         Object v = gboard(context).getAll().get(key);
         return v == null ? def : Boolean.parseBoolean(v.toString());
     }
@@ -127,36 +133,53 @@ final class StockEngine {
         return new File[] {data, model};
     }
 
-    /** Starts the engine, once; false when it or its model is not there. */
-    private static boolean start(Context context) {
-        if (tried) return ready;
+    /** With the setting on, the engine is made ready for its candidates. */
+    static void startForCandidates(Context context) {
+        if (!MozkeyBridge.isBound() || !Settings.bool(context, Settings.GBOARD_CANDIDATES, false)) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        new Thread(() -> start(app, false), "stock-engine").start();
+    }
+
+    /**
+     * Starts the engine, once; [forTyping]: also its typing correction. False when it or what it
+     * needs is not there (looked for again next time).
+     */
+    private static synchronized boolean start(Context context, boolean forTyping) {
+        if (forTyping ? typing : candidates) return true;
+        if (failures >= 3) return false;
         File[] found = find(context);
         File data = found[0], model = found[1];
-        if (data == null || model == null) {  // not downloaded yet: looked for again next time
-            MozkeyBridge.trace("typo engine: no model yet, data=" + data + " model=" + model);
+        if (data == null || (forTyping && model == null)) {
+            MozkeyBridge.trace("stock engine: not downloaded yet, data=" + data + " model=" + model);
             return false;
         }
-        tried = true;
         try {
             long t0 = System.nanoTime();
-            System.loadLibrary("integrated_shared_object");
-            File profile = new File(context.getNoBackupFilesDir(), "stock_mozc_profile");
-            profile.mkdirs();
-            measure("library");
-            boolean ok = nativeInit() && onPostLoad(profile.getPath(), data.getPath());
-            measure("dictionary");
-            ready = ok && nativeStart(model.getParent());
+            if (!loaded) {
+                System.loadLibrary("integrated_shared_object");
+                File profile = new File(context.getNoBackupFilesDir(), "stock_mozc_profile");
+                profile.mkdirs();
+                measure("library");
+                loaded = nativeInit() && onPostLoad(profile.getPath(), data.getPath());
+                measure("dictionary");
+            }
+            if (loaded && nativeStart(model == null ? "" : model.getParent(), forTyping)) {
+                candidates = true;
+                typing |= forTyping;
+            }
             measure("model");
-            MozkeyBridge.trace("typo engine ready=" + ready + " ms=" + (System.nanoTime() - t0) / 1000000);
+            MozkeyBridge.trace("stock engine candidates=" + candidates + " typing=" + typing
+                + " ms=" + (System.nanoTime() - t0) / 1000000);
         } catch (Throwable t) {
-            MozkeyBridge.trace("typo engine failed: " + t);
+            MozkeyBridge.trace("stock engine failed: " + t);
         }
-        if (!ready && ++failures < 3) tried = false;  // tried again at the next check
-        return ready;
+        if (forTyping ? typing : candidates) return true;
+        failures++;
+        return false;
     }
 
     private static void measure(String step) {
-        if (measuring) MozkeyBridge.trace("typo memory after " + step + ": pss_kb " + Debug.getPss());
+        if (measuring) MozkeyBridge.trace("stock engine memory after " + step + ": pss_kb " + Debug.getPss());
     }
 
     static void probeIfAsked(Context context) {
@@ -169,15 +192,20 @@ final class StockEngine {
             synchronized (StockEngine.class) {
                 try {
                     Thread.sleep(8000);  // Mozkey's own loading first, not to be counted
-                    long before = Debug.getPss();
+                    byte[] lines = read(ask);
                     measuring = true;
-                    if (start(context)) {
-                        byte[] answer = nativeProbe(read(ask));
-                        if (answer != null) report.append(new String(answer, StandardCharsets.UTF_8));
+                    // The candidates alone, then the typing correction with them.
+                    for (boolean forTyping : new boolean[] {false, true}) {
+                        long before = Debug.getPss();
+                        boolean had = forTyping ? typing : candidates;
+                        if (start(context, forTyping)) {
+                            byte[] answer = nativeProbe(lines);
+                            if (answer != null) report.append(new String(answer, StandardCharsets.UTF_8));
+                        }
+                        report.append("# typing=").append(forTyping).append(had ? " (was on)" : "")
+                            .append(" pss_kb ").append(before).append(" -> ").append(Debug.getPss()).append('\n');
                     }
                     measuring = false;
-                    report.append("# ready=").append(ready).append(" pss_kb ").append(before)
-                        .append(" -> ").append(Debug.getPss()).append('\n');
                 } catch (Throwable t) {
                     report.append("! ").append(t).append('\n');
                 }

@@ -45,15 +45,30 @@ private const val TABS = "$EXT/ExpressionTabs;"
 private const val INCOGNITO = "$EXT/Incognito;"
 private const val PORTED = "$EXT/extras/PortedFeatures;"
 private const val GIF_BRIDGE = "$EXT/gif/GifBridge;"
+private const val MY_PICTURES = "$EXT/gif/MyPictures;"
+private const val EMOJI_KITCHEN = "$EXT/gif/EmojiKitchen;"
+private const val EMOJI_FONT = "$EXT/EmojiFont;"
 private const val KEYBOARD_PICKER = "$EXT/KeyboardPicker;"
 private const val DICTIONARIES = "$EXT/Dictionaries;"
 private const val CLIPBOARD = "$EXT/ClipboardHistory;"
+private const val CLIPBOARD_CLEAR = "$EXT/ClipboardClear;"
 private const val BOTTOM_ROW = "$EXT/BottomRow;"
+private const val WRAP_SELECTION = "$EXT/WrapSelection;"
+private const val TOOLBAR_BUTTON = "$EXT/ToolbarButton;"
+private const val TOOLBAR_SWIPE = "$EXT/ToolbarSwipe;"
+private const val APP_AUTOCORRECT = "$EXT/AppAutocorrect;"
+private const val VOLUME_CURSOR = "$EXT/VolumeCursor;"
+private const val SERVER_VALUES = "$EXT/ServerValues;"
+private const val KEYBOARD_EXTRAS = "$EXT/KeyboardExtras;"
+private const val KEYBOARD_NOTE = "$EXT/KeyboardNote;"
+private const val CALCULATOR = "$EXT/Calculator;"
+private const val PINNED_CLIPBOARD = "$EXT/PinnedClipboard;"
 private const val GIF_EXTENSION_INTERFACE =
     "Lcom/google/android/apps/inputmethod/libs/expression/extension/IGifKeyboardExtension;"
 private const val GIF_SEARCH_KEYBOARD = "Lcom/google/android/apps/inputmethod/libs/search/gif/GifSearchKeyboard;"
 internal const val GIF_HELPER_PACKAGE = "app.nogoogle.gifproxy"
 internal const val MOD_MENU_ACTIVITY = "app.nogoogle.gboard.ModMenuActivity"
+private const val SETTINGS_ACTIVITY = "com.google.android.apps.inputmethod.latin.preference.SettingsActivity"
 
 private fun Method.strings(): List<String> =
     implementation?.instructions?.mapNotNull {
@@ -61,6 +76,10 @@ private fun Method.strings(): List<String> =
     } ?: emptyList()
 
 private fun Method.params() = parameterTypes.map { it.toString() }
+
+private fun Method.calls() = implementation?.instructions?.mapNotNull {
+    (it as? ReferenceInstruction)?.reference as? MethodReference
+} ?: emptyList()
 
 private fun Method.sameAs(other: Method) =
     name == other.name && returnType == other.returnType && params() == other.params()
@@ -140,21 +159,43 @@ internal val extensionPatch = bytecodePatch {
     }
 }
 
+/** Gboard gives the phone's colors only to its own kind of activity: the settings activity gets them too. */
+private val modMenuColorsPatch = bytecodePatch {
+    execute {
+        val colored = mutable(findMethods { _, m ->
+            m.returnType == "Z" && m.params() == listOf("Landroid/app/Activity;") &&
+                m.implementation?.instructions?.map { it.opcode } == listOf(Opcode.INSTANCE_OF, Opcode.RETURN)
+        }.singleOrNull() ?: return@execute)
+        val check = colored.getInstruction<TwoRegisterInstruction>(0)
+        colored.addInstructionsWithLabels(
+            1,
+            """
+                if-nez v${check.registerA}, :colored
+                instance-of v${check.registerA}, v${check.registerB}, L${MOD_MENU_ACTIVITY.replace('.', '/')};
+            """,
+            ExternalLabel("colored", colored.getInstruction(1)),
+        )
+    }
+}
+
 /** Declares the settings activity (No-Google menu and Gboard patches page). */
 internal val modMenuActivityPatch = resourcePatch {
+    dependsOn(modMenuColorsPatch)
+
     finalize {
         document("AndroidManifest.xml").use { doc ->
             val app = doc.getElementsByTagName("application").item(0) as Element
-            val activities = doc.getElementsByTagName("activity")
-            for (i in 0 until activities.length) {
-                val a = activities.item(i) as Element
-                if (MOD_MENU_ACTIVITY == a.getAttributeNS(ANDROID_NS, "name").ifEmpty { a.getAttribute("android:name") }) return@use
-            }
+            fun Element.android(name: String) = getAttributeNS(ANDROID_NS, name).ifEmpty { getAttribute("android:$name") }
+            val nodes = doc.getElementsByTagName("activity")
+            val activities = (0 until nodes.length).map { nodes.item(it) as Element }.associateBy { it.android("name") }
+            if (MOD_MENU_ACTIVITY in activities) return@use
             val activity = doc.createElement("activity")
             activity.setAttributeNS(ANDROID_NS, "android:name", MOD_MENU_ACTIVITY)
             activity.setAttributeNS(ANDROID_NS, "android:exported", "false")
             activity.setAttributeNS(ANDROID_NS, "android:label", "No-Google")
-            activity.setAttributeNS(ANDROID_NS, "android:configChanges", "orientation|screenSize|uiMode")
+            activity.setAttributeNS(ANDROID_NS, "android:configChanges", "orientation|screenSize")
+            // The look of Gboard's own settings
+            activity.setAttributeNS(ANDROID_NS, "android:theme", activities.getValue(SETTINGS_ACTIVITY).android("theme"))
             app.appendChild(activity)
         }
     }
@@ -162,8 +203,19 @@ internal val modMenuActivityPatch = resourcePatch {
 
 private val SETTINGS_ORDER = listOf("nogoogle_mod_menu", "nogoogle_gboard_patches")
 
+/** [path] is that of one of Google's Material Symbols (24 px, outlined, Apache 2.0), unless [size] says otherwise. */
+private fun ResourcePatchContext.addIcon(name: String, path: String, size: Int = 960) = get("res/drawable/$name.xml", false).writeText(
+    """
+        <vector xmlns:android="$ANDROID_NS" android:width="24dp" android:height="24dp"
+            android:viewportWidth="$size" android:viewportHeight="$size" android:tint="?android:attr/textColorSecondary">
+            <path android:fillColor="@android:color/white" android:pathData="$path"/>
+        </vector>
+    """.trimIndent(),
+)
+
 /** Adds an entry at the top of Gboard's settings that opens the settings activity. */
-internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, summary: String, section: String?) {
+internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, summary: String, section: String?, icon: String) {
+    addIcon(key, icon)
     val pkg = document("AndroidManifest.xml").use { it.documentElement.getAttribute("package") }
     var added = 0
     for (path in listOf("res/xml/settings.xml", "res/xml/settings_legacy.xml")) {
@@ -176,16 +228,7 @@ internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, s
             pref.setAttributeNS(ANDROID_NS, "android:title", title)
             pref.setAttributeNS(ANDROID_NS, "android:summary", summary)
             pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
-            // Reuse an existing header's icon so it matches the list.
-            val nodes = root.getElementsByTagName(header)
-            for (i in 0 until nodes.length) {
-                val icon = (nodes.item(i) as Element).getAttributeNS(ANDROID_NS, "icon")
-                    .ifEmpty { (nodes.item(i) as Element).getAttribute("android:icon") }
-                if (icon.isNotEmpty()) {
-                    pref.setAttributeNS(ANDROID_NS, "android:icon", icon)
-                    break
-                }
-            }
+            pref.setAttributeNS(ANDROID_NS, "android:icon", "@drawable/$key")
             val intent = doc.createElement("intent")
             intent.setAttributeNS(ANDROID_NS, "android:action", "android.intent.action.MAIN")
             intent.setAttributeNS(ANDROID_NS, "android:targetPackage", pkg)
@@ -224,7 +267,11 @@ val modMenuPatch = resourcePatch(
     dependsOn(extensionPatch, modMenuActivityPatch)
 
     finalize {
-        addSettingsEntry("nogoogle_mod_menu", "No-Google", "Privacy, offline voice & translation", null)
+        // "shield"
+        addSettingsEntry("nogoogle_mod_menu", "No-Google", "Privacy, offline voice & translation", null,
+            "M480,880Q341,845 250.5,720.5Q160,596 160,444L160,200L480,80L800,200L800,444Q800,596 709.5,720.5" +
+                "Q619,845 480,880ZM480,796Q584,763 652,664Q720,565 720,444L720,255L480,165L240,255L240,444" +
+                "Q240,565 308,664Q376,763 480,796Z")
     }
 }
 
@@ -253,6 +300,20 @@ internal val nativeLibrariesPatch = resourcePatch {
     }
 }
 
+/** KeyboardNote shows its notes over the keyboard: one that came while it was hidden waits for it to show. */
+private val keyboardNotePatch = bytecodePatch {
+    dependsOn(extensionPatch)
+
+    execute {
+        val startInputView = findMethods { cd, m ->
+            cd.superclass == "Landroid/inputmethodservice/InputMethodService;" && m.name == "onStartInputView" &&
+                m.params() == listOf("Landroid/view/inputmethod/EditorInfo;", "Z") && m.implementation != null
+        }.singleOrNull() ?: throw PatchException("onStartInputView not found")
+        mutable(startInputView).addInstructions(0,
+            "invoke-static/range {p0 .. p0}, $KEYBOARD_NOTE->keyboardShown(Landroid/inputmethodservice/InputMethodService;)V")
+    }
+}
+
 @Suppress("unused")
 val offlineVoicePatch = bytecodePatch(
     name = "Offline voice typing",
@@ -266,7 +327,7 @@ val offlineVoicePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(extensionPatch, nativeLibrariesPatch)
+    dependsOn(extensionPatch, nativeLibrariesPatch, keyboardNotePatch)
 
     execute {
         // Capture the InputMethodService so the controller can type through it.
@@ -309,41 +370,72 @@ val offlineVoicePatch = bytecodePatch(
             """,
             ExternalLabel("stock", handler.getInstruction(autoIdx)),
         )
+
+        // Whisper listens for the keyboard's language. Gboard's notice about it has a static method for it, beside one
+        // that gives the phone's language instead of nothing. (Android itself only knows it on newer versions.)
+        val language = classWithString("CurrentInputMethodEntryNotification.notify->NotificationCenter.notify").methods.single { m ->
+            AccessFlags.STATIC.isSet(m.accessFlags) && m.params().isEmpty() && m.returnType == "Ljava/util/Locale;" &&
+                m.calls().none { it.name == "getDefault" }
+        }
+        mutableClassDefBy(VOICE).methods.single { it.name == "keyboardLanguage" }.addInstructions(0, """
+            invoke-static {}, ${ReferenceUtil.getMethodDescriptor(language)}
+            move-result-object v0
+            return-object v0
+        """)
+
+        // The mic key is gray in password, email and incognito fields: a static check with the field and whether it is
+        // incognito, which asks one other check of its class with the same arguments.
+        fun shape(params: List<String>, returns: String) =
+            returns == "Z" && params == listOf("Landroid/content/Context;", "Landroid/view/inputmethod/EditorInfo;", "Z")
+        single("mic key's check") { cd, m ->
+            shape(m.params(), m.returnType) && m.calls().count {
+                it.definingClass == cd.type && shape(it.parameterTypes.map { p -> p.toString() }, it.returnType)
+            } == 1
+        }.addInstructions(0, """
+            invoke-static/range {p2 .. p2}, $VOICE->micOff(Z)Z
+            move-result p2
+        """)
     }
 }
 
 /** Translate panel texts that name Google Translate, by their English text, and what they become. */
 private val TRANSLATE_TEXTS = mapOf(
-    "Using Google Translate" to "Offline translation (Hy-MT, Firefox Translations), not Google",
     "Type here to translate" to "Type here: offline translation, not Google",
     "Connecting to Google Translate server" to "Loading the offline translator…",
     "Cannot connect to Google Translate server" to "Offline translation failed",
 )
 
-/** Says what really translates, in every language Gboard ships (the names are obfuscated). */
-private val translateTextsPatch = resourcePatch {
-    execute {
-        val names = HashMap<String, String>()
-        document("res/values/strings.xml").use { doc ->
+/**
+ * Replaces texts, given by their English one, in every language Gboard ships (the names are obfuscated).
+ * Returns how many it found.
+ */
+internal fun ResourcePatchContext.replaceTexts(texts: Map<String, String>): Int {
+    val names = HashMap<String, String>()
+    document("res/values/strings.xml").use { doc ->
+        val strings = doc.getElementsByTagName("string")
+        for (i in 0 until strings.length) {
+            val e = strings.item(i) as Element
+            texts[e.textContent]?.let { names[e.getAttribute("name")] = it }
+        }
+    }
+    get("res", false).listFiles { f: java.io.File -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
+        if (!java.io.File(dir, "strings.xml").exists()) return@forEach
+        document("res/${dir.name}/strings.xml").use { doc ->
             val strings = doc.getElementsByTagName("string")
             for (i in 0 until strings.length) {
                 val e = strings.item(i) as Element
-                TRANSLATE_TEXTS[e.textContent]?.let { names[e.getAttribute("name")] = it }
+                names[e.getAttribute("name")]?.let { e.textContent = it }
             }
         }
-        if (names.size != TRANSLATE_TEXTS.size) {
-            throw PatchException("translate texts: found ${names.size} of ${TRANSLATE_TEXTS.size}")
-        }
-        get("res", false).listFiles { f: java.io.File -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
-            if (!java.io.File(dir, "strings.xml").exists()) return@forEach
-            document("res/${dir.name}/strings.xml").use { doc ->
-                val strings = doc.getElementsByTagName("string")
-                for (i in 0 until strings.length) {
-                    val e = strings.item(i) as Element
-                    names[e.getAttribute("name")]?.let { e.textContent = it }
-                }
-            }
-        }
+    }
+    return names.size
+}
+
+/** Says what really translates. */
+private val translateTextsPatch = resourcePatch {
+    execute {
+        val found = replaceTexts(TRANSLATE_TEXTS)
+        if (found != TRANSLATE_TEXTS.size) throw PatchException("translate texts: found $found of ${TRANSLATE_TEXTS.size}")
     }
 }
 
@@ -387,6 +479,34 @@ val offlineTranslatePatch = bytecodePatch(
                 return-object v0
             """,
             ExternalLabel("stock", factory.getInstruction(0)),
+        )
+
+        // Its language list starts with "auto", under a name that a method of Gboard gives.
+        val google = factory.calls().first { it.name == "<init>" && it.parameterTypes.isNotEmpty() }.definingClass
+        val name = classDefBy(google).methods.flatMap { it.calls() }.firstOrNull {
+            it.returnType == "Ljava/lang/String;" &&
+                it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Context;", "Ljava/util/Locale;")
+        } ?: throw PatchException("name of Detect language not found")
+        mutableClassDefBy(TRANSLATE).methods.single { it.name == "detectName" }.addInstructions(0, """
+            invoke-static {p0, p1}, ${ReferenceUtil.getMethodDescriptor(name)}
+            move-result-object p0
+            return-object p0
+        """)
+
+        // Before the first translation Gboard asks whether the text may go to Google.
+        val asks = single("question before translating") { _, m ->
+            m.returnType == "Z" && m.params() == listOf("Landroid/content/Context;", "Ljava/lang/Runnable;") &&
+                "PrivacyTerm" in m.strings()
+        }
+        asks.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $TRANSLATE->offline()Z
+                move-result v0
+                if-eqz v0, :ask
+                return v0
+            """,
+            ExternalLabel("ask", asks.getInstruction(0)),
         )
     }
 }
@@ -433,8 +553,8 @@ internal val flagHookPatch = bytecodePatch {
 val runtimeTogglesPatch = bytecodePatch(
     name = "Runtime feature toggles",
     description = "Lets the No-Google settings turn off Gboard features that only work through " +
-        "Google servers (Emoji Kitchen, Tenor, Assistant voice, proofread…), hide the GIF and " +
-        "sticker tabs, and keep Gboard in incognito mode everywhere (with the clipboard still working).",
+        "Google servers (GIF and sticker suggestions, Assistant voice, proofread…), hide the GIF, sticker " +
+        "and emoticon tabs, and keep Gboard in incognito mode everywhere (with the clipboard still working).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -453,23 +573,23 @@ val runtimeTogglesPatch = bytecodePatch(
             mutable(it).addInstructions(0, "invoke-static/range {p1 .. p1}, $INCOGNITO->apply(Landroid/view/inputmethod/EditorInfo;)V")
         }
         // Gboard's clipboard (ClipboardDataHandler.onPrimaryClipChanged) drops copied text while the field is
-        // incognito: its static incognito check, then return-void. Incognito.clipboardBlocked keeps the text
+        // incognito: its static incognito check, which skips the rest. Incognito.clipboardBlocked keeps the text
         // for fields that are incognito only because of "Always use incognito mode". Another bundle's patch
         // (GboardWu's clipboard) may have taken that check out already; the text is kept then anyway.
         val clipChanged = single("clipboard listener") { cd, m ->
             "Landroid/content/ClipboardManager\$OnPrimaryClipChangedListener;" in cd.interfaces &&
-                m.name == "onPrimaryClipChanged" && m.params().isEmpty() && "clipboard_primary_uri" in m.strings()
+                m.name == "onPrimaryClipChanged" && m.params().isEmpty() &&
+                cd.methods.any { "clipboard_primary_uri" in it.strings() }
         }
         val clipIns = clipChanged.implementation!!.instructions.toList()
         val incognitoCheck = clipIns.indices.lastOrNull { i ->
             clipIns[i].opcode == Opcode.INVOKE_STATIC && ((clipIns[i] as ReferenceInstruction).reference as MethodReference).let {
                 it.returnType == "Z" && it.parameterTypes.isEmpty()
-            } && clipIns.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT && clipIns.getOrNull(i + 2)?.opcode == Opcode.IF_EQZ &&
-                clipIns.getOrNull(i + 3)?.opcode == Opcode.RETURN_VOID
+            } && clipIns.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT &&
+                (clipIns.getOrNull(i + 2)?.opcode == Opcode.IF_NEZ ||
+                    clipIns.getOrNull(i + 2)?.opcode == Opcode.IF_EQZ && clipIns.getOrNull(i + 3)?.opcode == Opcode.RETURN_VOID)
         }
-        if (incognitoCheck == null) {
-            println("Runtime feature toggles: the clipboard has no incognito check left, nothing to keep")
-        } else {
+        if (incognitoCheck != null) {
             val incognito = (clipIns[incognitoCheck + 1] as OneRegisterInstruction).registerA
             clipChanged.addInstructions(incognitoCheck + 2, """
                 invoke-static/range {v$incognito .. v$incognito}, $INCOGNITO->clipboardBlocked(Z)Z
@@ -481,22 +601,29 @@ val runtimeTogglesPatch = bytecodePatch(
             const/4 v0, 0x1
             sput-boolean v0, $FLAGS->onlineRules:Z
         """)
-        // The toolbar's items are the ids in one string array, which AccessPointOrderHelper reads when it is
-        // built; the saved and default toolbar orders keep only ids from it. Without the sticker id there,
-        // the toolbar, its saved order and its item count all agree. (Another class logs under its name.)
-        val helper = "com/google/android/libraries/inputmethod/accesspoint/impl/AccessPointOrderHelper"
-        val init = single("AccessPointOrderHelper constructor") { cd, m ->
-            m.name == "<init>" && m.implementation?.instructions?.any { it.isStringArrayRead() } == true &&
-                cd.methods.any { helper in it.strings() }
-        }
-        val read = init.implementation!!.instructions.indexOfFirst { it.isStringArrayRead() }
-        if (read < 0) throw PatchException("toolbar item ids not found")
-        val ids = (init.getInstruction(read + 1) as OneRegisterInstruction).registerA
-        init.addInstructions(read + 2, """
-            invoke-static/range {v$ids .. v$ids}, $TABS->accessPoints([Ljava/lang/String;)[Ljava/lang/String;
-            move-result-object v$ids
-        """)
+        // Without the sticker id there, the toolbar, its saved order and its item count all agree.
+        toolbarIds("$TABS->accessPoints")
     }
+}
+
+/**
+ * The toolbar's items are the ids in one string array, which AccessPointOrderHelper reads when it is built; the saved and
+ * default toolbar orders keep only ids from it. The given method gets that array and returns the one to use. (Another
+ * class logs under the helper's name.)
+ */
+private fun BytecodePatchContext.toolbarIds(change: String) {
+    val helper = "com/google/android/libraries/inputmethod/accesspoint/impl/AccessPointOrderHelper"
+    val init = single("AccessPointOrderHelper constructor") { cd, m ->
+        m.name == "<init>" && m.implementation?.instructions?.any { it.isStringArrayRead() } == true &&
+            cd.methods.any { helper in it.strings() }
+    }
+    val read = init.implementation!!.instructions.indexOfFirst { it.isStringArrayRead() }
+    if (read < 0) throw PatchException("toolbar item ids not found")
+    val ids = (init.getInstruction(read + 1) as OneRegisterInstruction).registerA
+    init.addInstructions(read + 2, """
+        invoke-static/range {v$ids .. v$ids}, $change([Ljava/lang/String;)[Ljava/lang/String;
+        move-result-object v$ids
+    """)
 }
 
 @Suppress("unused")
@@ -512,33 +639,28 @@ val keyboardLtrPatch = bytecodePatch(
 
     execute {
         // KeyboardContextProvider.createKeyboardContext(LanguageTag): a context in the input language
-        // (its strings and direction) when the keyboard's boolean field says so, otherwise the app's
-        // context with just the language's direction, from a static (Context, Z)Context helper.
+        // (its strings and direction) when a boolean (a field, in 18.8 a parameter) says so, otherwise the
+        // app's context with just the language's direction, from a static (Context, Z)Context helper.
         // KeyboardDirection.follow(Z)Z vetoes both booleans.
-        val create = single("keyboard context") { _, m ->
-            m.params() == listOf("Ljava/lang/Object;") && m.returnType == "Ljava/lang/Object;" &&
-                "createKeyboardContext" in m.strings()
-        }
+        val create = single("keyboard context") { _, m -> "createKeyboardContext" in m.strings() }
         val ins = create.implementation!!.instructions
-        val languageAt = ins.indexOfFirst {
-            it.opcode == Opcode.IGET_BOOLEAN &&
-                ((it as ReferenceInstruction).reference as FieldReference).definingClass == create.definingClass
-        }
         val directionAt = ins.indexOfFirst {
             it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as MethodReference).let { r ->
                 r.returnType == "Landroid/content/Context;" &&
                     r.parameterTypes.map { t -> t.toString() } == listOf("Landroid/content/Context;", "Z")
             }
         }
-        if (languageAt < 0 || directionAt < languageAt) throw PatchException("keyboard context: switches not found")
-        val language = (ins[languageAt] as TwoRegisterInstruction).registerA
+        // The two ways part at the last test before the direction is read.
+        val languageAt = (directionAt - 1 downTo 0).firstOrNull { ins[it].opcode == Opcode.IF_EQZ }
+            ?: throw PatchException("keyboard context: switches not found")
+        val language = (ins[languageAt] as OneRegisterInstruction).registerA
         val rtl = (ins[directionAt] as FiveRegisterInstruction).registerD
         // The later one first, so that the earlier index stays valid.
         create.addInstructions(directionAt, """
             invoke-static/range {v$rtl .. v$rtl}, $KEYBOARD_DIRECTION->follow(Z)Z
             move-result v$rtl
         """)
-        create.addInstructions(languageAt + 1, """
+        create.addInstructions(languageAt, """
             invoke-static/range {v$language .. v$language}, $KEYBOARD_DIRECTION->follow(Z)Z
             move-result v$language
         """)
@@ -645,17 +767,24 @@ private fun BytecodePatchContext.classWithString(string: String): ClassDef {
     return found.singleOrNull() ?: throw PatchException("class with \"$string\": ${found.size} matches")
 }
 
+/** Puts a file of the patch bundle into the app, as assets/nogoogle/<its name>. */
+private fun ResourcePatchContext.addAsset(path: String) {
+    val file = object {}.javaClass.getResourceAsStream("/$path")
+        ?.readBytes() ?: throw PatchException("$path missing from the patch bundle")
+    val asset = get("assets/nogoogle/${path.substringAfter('/')}", false)
+    asset.parentFile.mkdirs()
+    asset.writeBytes(file)
+}
+
 /**
  * The GIF helper app: lets the keyboard see it (Android package visibility) and ships it inside the
- * keyboard, which installs it itself (HelperApk) when the GIF tab or the settings ask.
+ * keyboard, which installs it itself (HelperApk) when the GIF tab or the settings ask. Beside it, the list
+ * of Emoji Kitchen's mixes.
  */
 private val gifHelperAppPatch = resourcePatch {
     execute {
-        val apk = object {}.javaClass.getResourceAsStream("/nogoogle-helper/gif-helper.apk")
-            ?.readBytes() ?: throw PatchException("gif-helper.apk missing from the patch bundle")
-        val asset = get("assets/nogoogle/gif-helper.apk", false)
-        asset.parentFile.mkdirs()
-        asset.writeBytes(apk)
+        addAsset("nogoogle-helper/gif-helper.apk")
+        addAsset("nogoogle-kitchen/emoji-kitchen.bin")
         document("AndroidManifest.xml").use { doc ->
             val root = doc.documentElement
             val queries = (0 until root.childNodes.length).map { root.childNodes.item(it) }
@@ -679,11 +808,13 @@ val gifProvidersPatch = bytecodePatch(
         "(Google) requests and GIF downloads are answered from the GIF sources chosen in No-Google " +
         "settings (KLIPY, GIPHY, nekos.best, Wikimedia Commons, Openverse) through the separate " +
         "network helper app (included: the GIF tab offers to install it), which can only reach " +
-        "those sites. Off until a GIF source is chosen.",
+        "those sites. Off until a GIF source is chosen. Your own stickers and GIFs can go in the tab too, " +
+        "without the helper. Emoji Kitchen works the same way, with a list of its mixes inside the keyboard " +
+        "and the pictures from Google. Off until turned on.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(extensionPatch, gifHelperAppPatch, flagHookPatch)
+    dependsOn(extensionPatch, gifHelperAppPatch, flagHookPatch, keyboardNotePatch)
 
     execute {
         // Gboard's network layer: HttpRequest / HttpResponse (AutoValue classes).
@@ -932,6 +1063,47 @@ val gifProvidersPatch = bytecodePatch(
             }
         }
         if (checks == 0) throw PatchException("Tenor cache expiry check not found")
+
+        // Gboard's check of its own Emoji Kitchen setting, which shows the row of stickers above the emojis.
+        val kitchen = classWithString("enable_emoji_kitchen_scaling")
+        val setting = single("Emoji Kitchen setting") { cd, m ->
+            cd.type == kitchen.type && m.returnType == "Z" && m.params() == listOf("Landroid/content/Context;")
+        }
+        setting.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $EMOJI_KITCHEN->off()Z
+                move-result v0
+                if-eqz v0, :stock
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("stock", setting.getInstruction(0)),
+        )
+
+        // Sending a picture: Gboard has its files by type (Map<String, Uri>) and copies that map for the step that
+        // sends the first one the field takes. MyPictures puts what WhatsApp and Telegram take first in it.
+        val share = single("picture to send") { _, m -> "Failed to create webp for %s" in m.strings() }
+        val shareIns = share.implementation!!.instructions
+        val converter = shareIns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Failed to create webp for %s"
+        }
+        val at = (converter until shareIns.size).firstOrNull { i ->
+            shareIns[i].opcode == Opcode.INVOKE_STATIC &&
+                ((shareIns[i] as ReferenceInstruction).reference as MethodReference).parameterTypes.map { it.toString() } == listOf("Ljava/util/Map;")
+        } ?: throw PatchException("files of the picture to send not found")
+        val files = (shareIns[at] as FiveRegisterInstruction).registerC
+        share.addInstructionsAtLabel(at, "invoke-static/range {v$files .. v$files}, $MY_PICTURES->toSend(Ljava/util/Map;)V")
+
+        // Moving WebP pictures (the user's own stickers): Glide can't turn those into a bitmap to transform,
+        // and refuses the picture then unless the transformation is optional. It is now, always.
+        val transform = single("picture transformation") { _, m ->
+            m.strings().containsAll(listOf("Unable to convert ", " to a Bitmap"))
+        }
+        val required = transform.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
+        if (required < 0) throw PatchException("picture transformation: no required flag")
+        transform.replaceInstruction(required,
+            "const/16 v${transform.getInstruction<OneRegisterInstruction>(required).registerA}, 0x0")
     }
 }
 
@@ -948,17 +1120,18 @@ private fun Instruction.isStringArrayRead(): Boolean =
 @Suppress("unused")
 val dictionaryDownloadsPatch = bytecodePatch(
     name = "Dictionary downloads",
-    description = "Adds \"Download dictionaries from Google\" and \"Download handwriting models from " +
-        "Google\" to No-Google settings (both off by default). Only English's dictionary comes with " +
-        "Gboard; with a switch on, Gboard's own downloader gets the other languages' dictionaries (word " +
-        "suggestions, autocorrect), or the handwriting models that writing with a stylus needs, through " +
-        "the network helper app (included), which for this can only reach that Google folder. With it " +
-        "off, the first time a language without a dictionary is used, or stylus writing has no model, a " +
-        "hint says so.",
+    description = "Adds switches for dictionaries, handwriting models and themes from Google to No-Google settings → " +
+        "Downloads (all off by default). Only English's " +
+        "dictionary comes with Gboard; with a switch on, Gboard's own downloader gets the other languages' " +
+        "dictionaries (word suggestions, autocorrect, emoji search, typing in Chinese, Japanese and Korean) and " +
+        "the models of Smart Compose and Grammar check, the handwriting models that writing with a " +
+        "stylus needs, or its landscape and gradient themes, through the network helper app (included), which " +
+        "for this can only reach those Google folders. With it off, a hint says so the first time something " +
+        "has no dictionary or model.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(extensionPatch, gifHelperAppPatch)
+    dependsOn(extensionPatch, gifHelperAppPatch, keyboardNotePatch)
 
     execute {
         // Gboard's file downloader (MDD) opens each connection with b(String id, String url), which first
@@ -1009,14 +1182,6 @@ val dictionaryDownloadsPatch = bytecodePatch(
         if (locale > 15 || version > 15) throw PatchException("bundled dictionary version: registers out of range")
         lookup.addInstructions(log + 1, "invoke-static {v$locale, v$version}, $DICTIONARIES->bundled(Ljava/lang/Object;I)V")
 
-        // The hint shows on the keyboard: one that came while it was hidden waits for it to show.
-        val startInputView = findMethods { cd, m ->
-            cd.superclass == "Landroid/inputmethodservice/InputMethodService;" && m.name == "onStartInputView" &&
-                m.params() == listOf("Landroid/view/inputmethod/EditorInfo;", "Z") && m.implementation != null
-        }.singleOrNull() ?: throw PatchException("onStartInputView not found")
-        mutable(startInputView).addInstructions(0,
-            "invoke-static/range {p0 .. p0}, $DICTIONARIES->keyboardShown(Landroid/inputmethodservice/InputMethodService;)V")
-
         // Stylus writing that can't start logs "failed to start handwriting status = %s" with the status
         // (NOT_DOWNLOADED without the language's handwriting model): Dictionaries.stylusFailed hints at
         // the switch then.
@@ -1039,11 +1204,84 @@ val dictionaryDownloadsPatch = bytecodePatch(
     }
 }
 
+/**
+ * "Clear" next to Recent in the clipboard: ClipboardClear puts the button into that header, and the clipboard gets a run()
+ * that deletes the recent items as if they had been selected.
+ */
+private fun BytecodePatchContext.clearButton() {
+    val clipboard = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
+    val sparseArray = "Landroid/util/SparseArray;"
+    val rows = single("clipboard rows") { _, m ->
+        "onCreateViewHolder" in m.strings() && "ClipboardAdapter.java" in m.strings()
+    }
+    val adapter = mutableClassDefBy(rows.definingClass)
+    rows.addInstructions(0, "invoke-static/range {p2 .. p2}, $CLIPBOARD_CLEAR->making(I)V")
+
+    // A header's holder is made with the adapter and the header's view; an item's gets its view only.
+    fun MethodReference.makesHeader() =
+        name == "<init>" && parameterTypes.map { it.toString() } == listOf(adapter.type, "Landroid/view/View;")
+    val header = adapter.methods.single { m -> m.calls().any { it.makesHeader() } }
+    val made = header.implementation!!.instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.makesHeader() == true
+    }
+    val (holder, view) = header.getInstruction<FiveRegisterInstruction>(made).let { it.registerC to it.registerE }
+    val create = (made downTo 0).first { header.getInstruction(it).opcode == Opcode.NEW_INSTANCE }
+    val shown = adapter.fields.single { it.type == clipboard }
+    header.addInstructions(create, """
+        iget-object v$holder, p0, ${ReferenceUtil.getFieldDescriptor(shown)}
+        invoke-static { v$view, v$holder }, $CLIPBOARD_CLEAR->header(Landroid/view/View;Ljava/lang/Runnable;)Landroid/view/View;
+        move-result-object v$view
+    """)
+
+    val keyboard = mutableClassDefBy(clipboard)
+    val list = keyboard.fields.single { it.type == adapter.type }
+    val items = adapter.fields.single { it.type == "Ljava/util/List;" }
+    // Deleting one item puts it into an array and calls the method that deletes the items of one.
+    val deleteOne = keyboard.methods.single { m -> m.params().let { it.size == 3 && it.drop(1) == listOf("I", "Z") } }
+    val delete = deleteOne.calls().single { it.parameterTypes.map { t -> t.toString() } == listOf(sparseArray, "Z") }
+    // The headers are constants of the item class, in this order: Recent, Pinned, Tips.
+    val headers = classDefBy(deleteOne.params()[0]).methods.single { it.name == "<clinit>" }.implementation!!.instructions
+        .filter { it.opcode == Opcode.SPUT_OBJECT }.map { (it as ReferenceInstruction).reference as FieldReference }
+    if (headers.size != 3) throw PatchException("clipboard headers: expected 3, found ${headers.size}")
+    val (recent, pinned, tips) = headers.map { ReferenceUtil.getFieldDescriptor(it) }
+    // Gboard's own trash button ends with three more calls: the panel and its list leave the select mode, and the list is
+    // drawn anew. Without the last one, wrong rows stay on screen when several items go at once.
+    fun MethodReference.redraws() = definingClass == adapter.superclass && parameterTypes.isEmpty() && returnType == "V"
+    val buttons = keyboard.methods.map { it.calls() }.single { c -> delete in c && c.any { it.redraws() } }
+    val redraw = buttons.indexOfFirst { it.redraws() }
+    val (panelMode, listMode) = buttons.subList(redraw - 2, redraw)
+    if (panelMode.definingClass != clipboard || panelMode.parameterTypes.size != 2 || listMode.definingClass != adapter.type) {
+        throw PatchException("clipboard trash button: unknown steps")
+    }
+    keyboard.interfaces.add("Ljava/lang/Runnable;")
+    keyboard.methods.add(ImmutableMethod(clipboard, "run", emptyList(), "V",
+        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, MutableMethodImplementation(5)).toMutable().apply {
+        addInstructions(0, """
+            iget-object v0, p0, ${ReferenceUtil.getFieldDescriptor(list)}
+            iget-object v0, v0, ${ReferenceUtil.getFieldDescriptor(items)}
+            sget-object v1, $recent
+            sget-object v2, $pinned
+            sget-object v3, $tips
+            invoke-static { v0, v1, v2, v3 }, $CLIPBOARD_CLEAR->recent(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)$sparseArray
+            move-result-object v0
+            const/4 v1, 0x1
+            invoke-direct { p0, v0, v1 }, ${ReferenceUtil.getMethodDescriptor(delete)}
+            const/4 v1, 0x0
+            invoke-virtual { p0, v1, v1 }, ${ReferenceUtil.getMethodDescriptor(panelMode)}
+            iget-object v0, p0, ${ReferenceUtil.getFieldDescriptor(list)}
+            invoke-virtual { v0 }, ${ReferenceUtil.getMethodDescriptor(listMode)}
+            invoke-virtual { v0 }, ${ReferenceUtil.getMethodDescriptor(buttons[redraw])}
+            return-void
+        """)
+    })
+}
+
 @Suppress("unused")
 val clipboardHistoryPatch = bytecodePatch(
     name = "Clipboard history",
     description = "Lets the No-Google settings keep clipboard items longer than Gboard's 1 hour, up to " +
-        "forever, and show more than its 5 latest copies. Set in No-Google settings → Clipboard.",
+        "forever, and show more than its 5 latest copies, and adds a button that clears it. Set in No-Google " +
+        "settings → Clipboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -1052,6 +1290,7 @@ val clipboardHistoryPatch = bytecodePatch(
     execute {
         val clipboard = mutableClassDefBy(CLIPBOARD)
         clipboard.methods.single { it.name == "patched" }.replaceInstruction(0, "const/4 v0, 0x1")
+        clearButton()
 
         // ClipboardContentProviderUtils' time limit for unpinned items (1 hour): the chosen one comes first.
         val limit = single("clipboard time limit") { _, m ->
@@ -1062,7 +1301,7 @@ val clipboardHistoryPatch = bytecodePatch(
         limit.addInstructionsWithLabels(
             0,
             """
-                invoke-static {}, $CLIPBOARD->keepMillis()J
+                invoke-static { p0 }, $CLIPBOARD->keepMillis(Landroid/content/Context;)J
                 move-result-wide v0
                 const-wide/16 v2, 0x0
                 cmp-long v2, v0, v2
@@ -1194,6 +1433,239 @@ val clipboardHistoryPatch = bytecodePatch(
 }
 
 @Suppress("unused")
+val pinnedClipboardFirstPatch = bytecodePatch(
+    name = "Pinned clipboard items first",
+    description = "Lets the No-Google settings show the pinned items at the top of Gboard's clipboard, above the recent " +
+        "ones. Turned on in No-Google settings → Clipboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(extensionPatch)
+
+    execute {
+        mutableClassDefBy(PINNED_CLIPBOARD).methods.single { it.name == "patched" }.replaceInstruction(0, "const/4 v0, 0x1")
+
+        fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+        fun Instruction.method() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        fun Method.code() = implementation?.instructions?.toList() ?: emptyList()
+        fun Instruction.calls(type: String, name: String, vararg params: String) = method()?.let {
+            it.definingClass == type && it.name == name && it.parameterTypes.map { t -> t.toString() } == params.toList()
+        } == true
+        val list = "Ljava/util/List;"
+
+        // ClipboardAdapter's list holds three headers, constants of the item class, each before its items:
+        // Recent, Pinned and a third one. Gboard finds an item's place from its header, so the sections can
+        // trade places in the list; the code patched below is what expects Recent to come first.
+        val name = "com/google/android/apps/inputmethod/libs/clipboard/ClipboardAdapter"
+        val adapter = findMethods { _, m -> m.name == "<clinit>" && name in m.strings() }
+            .singleOrNull()?.first?.type ?: throw PatchException("clipboard adapter not found")
+        val methods = mutableClassDefBy(adapter).methods
+        fun only(what: String, predicate: (Method) -> Boolean) =
+            methods.filter(predicate).singleOrNull() ?: throw PatchException("clipboard adapter: $what not found")
+
+        // It counts each section's items: indexOf(Pinned), indexOf(third), then sets the three counts.
+        val count = only("item counts") { m ->
+            m.returnType == "V" && m.parameterTypes.isEmpty() && m.code().let { ins ->
+                ins.count { it.opcode == Opcode.IPUT && it.field()?.definingClass == adapter } == 3 &&
+                    ins.count { it.calls(list, "indexOf", "Ljava/lang/Object;") } == 4
+            }
+        }
+        val counts = count.code().filter { it.opcode == Opcode.IPUT }.map { it.field()!! }
+        val (recentCount, pinnedCount) = counts
+        val headers = count.code().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field() }
+            .filter { it.type == it.definingClass }
+        if (headers.size != 2) throw PatchException("clipboard adapter: section headers not found")
+        val (pinnedHeader, thirdHeader) = headers
+        val recentHeader = methods.flatMap { it.code() }
+            .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field() }
+            .filter { it.definingClass == pinnedHeader.definingClass && it.type == pinnedHeader.type }
+            .distinctBy { it.name }.singleOrNull { it.name != pinnedHeader.name && it.name != thirdHeader.name }
+            ?: throw PatchException("clipboard adapter: Recent header not found")
+
+        // It cuts the recent items to 100 minus the pinned ones, which tells the two counts apart.
+        val trim = only("list trim") { m ->
+            m.returnType == "V" && m.parameterTypes.isEmpty() && m.code().let { ins ->
+                ins.any { it.opcode == Opcode.RSUB_INT_LIT8 && (it as NarrowLiteralInstruction).narrowLiteral == 100 } &&
+                    ins.any { it.calls(list, "remove", "I") }
+            }
+        }
+        val trimCounts = trim.code().filter { it.opcode == Opcode.IGET }.map { it.field()!!.name }
+        if (trimCounts.firstOrNull() != pinnedCount.name || trimCounts.drop(1).any { it != recentCount.name }) {
+            throw PatchException("clipboard adapter: unexpected item counts")
+        }
+
+        // Which headers show is worked out after every change; the toolbar's title and the Edit button
+        // that moves between the headers follow the first item on screen.
+        fun usesHeaders(m: Method) = m.returnType == "V" && m.code().mapNotNull { it.field() }.let { fields ->
+            fields.any { it.name == pinnedHeader.name && it.definingClass == pinnedHeader.definingClass } &&
+                fields.any { it.name == thirdHeader.name && it.definingClass == thirdHeader.definingClass }
+        }
+        val showHeaders = only("header visibility") { it.params() == listOf("Z") && usesHeaders(it) }
+        val title = only("title") { m ->
+            m.parameterTypes.isEmpty() && usesHeaders(m) && m.code().none { it.opcode == Opcode.IPUT }
+        }
+        val editButton = only("edit button") {
+            it.params() == listOf("Landroid/support/v7/widget/RecyclerView;") && usesHeaders(it)
+        }
+        val shown = showHeaders.code().filter { it.opcode == Opcode.IPUT_BOOLEAN }.map { it.field()!! }
+        if (shown.size != 3) throw PatchException("clipboard adapter: header switches not found")
+        val (recentShown, pinnedShown) = shown
+        val views = editButton.code().filter { it.opcode == Opcode.IGET_OBJECT && it.field()!!.definingClass == adapter }
+            .map { it.field()!! }.groupBy { it.name }.values.filter { it.size == 2 }.map { it.first() }
+        if (views.size != 3 || views.distinctBy { it.type }.size != 1) {
+            throw PatchException("clipboard adapter: header views not found")
+        }
+
+        // All of it treats the two sections alike, so it's right again once Recent and Pinned trade places.
+        val pairs = listOf(recentCount to pinnedCount, recentShown to pinnedShown, views[0] to views[1])
+        fun MutableMethod.tradePlaces() {
+            code().forEachIndexed { i, ins ->
+                val field = ins.field() ?: return@forEachIndexed
+                if (ins.opcode == Opcode.SGET_OBJECT && field.definingClass == pinnedHeader.definingClass &&
+                    field.name == pinnedHeader.name
+                ) {
+                    val register = (ins as OneRegisterInstruction).registerA
+                    replaceInstruction(i, "sget-object v$register, ${ReferenceUtil.getFieldDescriptor(recentHeader)}")
+                }
+                if (field.definingClass != adapter || ins !is TwoRegisterInstruction) return@forEachIndexed
+                val other = pairs.firstNotNullOfOrNull { (a, b) ->
+                    if (field.name == a.name) b else if (field.name == b.name) a else null
+                } ?: return@forEachIndexed
+                replaceInstruction(
+                    i, "${ins.opcode.name} v${ins.registerA}, v${ins.registerB}, ${ReferenceUtil.getFieldDescriptor(other)}",
+                )
+            }
+        }
+
+        // The switch decides the order when Gboard loads the list, so each of these methods keeps its own code and
+        // gets a copy with the changes, which runs while the list has the pinned items on top.
+        fun copyForPinnedFirst(method: MutableMethod, vararg listPath: FieldReference): MutableMethod {
+            val copy = ImmutableMethod(
+                method.definingClass, "${method.name}PinnedFirst", method.parameters, method.returnType, method.accessFlags,
+                null, null, method.implementation,
+            ).toMutable()
+            mutableClassDefBy(method.definingClass).methods.add(copy)
+            val call = if (AccessFlags.PRIVATE.isSet(method.accessFlags)) "invoke-direct" else "invoke-virtual"
+            method.addInstructionsWithLabels(
+                0,
+                "move-object/from16 v0, p0\n" +
+                    listPath.joinToString("") { "iget-object v0, v0, ${ReferenceUtil.getFieldDescriptor(it)}\n" } + """
+                    invoke-static {v0}, $PINNED_CLIPBOARD->pinnedOnTop(Ljava/util/List;)Z
+                    move-result v0
+                    if-eqz v0, :recent_first
+                    $call/range {p0 .. p${method.parameters.size}}, ${ReferenceUtil.getMethodDescriptor(copy)}
+                    return-void
+                """,
+                ExternalLabel("recent_first", method.getInstruction(0)),
+            )
+            return copy
+        }
+        val listField = count.code().first { it.opcode == Opcode.IGET_OBJECT && it.field()!!.type == list }.field()!!
+        val copies = listOf(count, showHeaders, title, editButton).map { copyForPinnedFirst(it, listField) }
+        val (countCopy, _, titleCopy) = copies
+
+        // The title is one of three strings: Recent, Pinned and the third section's.
+        val strings = titleCopy.code().withIndex().filter { (_, it) ->
+            it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral ushr 24 == 0x7f
+        }
+        if (strings.size != 3) throw PatchException("clipboard adapter: titles not found")
+        for ((to, from) in listOf(strings[0] to strings[1], strings[1] to strings[0])) {
+            val register = (to.value as OneRegisterInstruction).registerA
+            titleCopy.replaceInstruction(to.index, "const v$register, ${(from.value as NarrowLiteralInstruction).narrowLiteral}")
+        }
+        copies.forEach { it.tradePlaces() }
+
+        // Gboard also notes the length of each pinned item, from indexOf(Pinned) + 1 to indexOf(third): now
+        // from 0 + 1 to indexOf(Recent), which the swap above left in the first of the two.
+        val ends = countCopy.code().withIndex().filter { (_, it) -> it.calls(list, "indexOf", "Ljava/lang/Object;") }
+            .map { (i, _) ->
+                (countCopy.getInstruction(i + 1) as Instruction).takeIf { it.opcode == Opcode.MOVE_RESULT }
+                    ?.let { i + 1 to (it as OneRegisterInstruction).registerA }
+                    ?: throw PatchException("clipboard adapter: unexpected item counts")
+            }
+        val (start, end) = ends[2].second to ends[3].second
+        countCopy.addInstructions(ends[3].first + 1, """
+            move/from16 v$end, v$start
+            const/16 v$start, 0x0
+        """)
+
+        // The trim reads and removes recent items by their number, the same as their position with Recent first.
+        val item = trim.code().withIndex().singleOrNull { (_, it) -> it.calls(list, "get", "I") }
+            ?: throw PatchException("clipboard list trim: item read not found")
+        fun recentItem(call: Instruction) = (call as FiveRegisterInstruction).let {
+            "invoke-static {v${it.registerC}, v${it.registerD}}, $PINNED_CLIPBOARD->recentItem(Ljava/util/List;I)Ljava/lang/Object;"
+        }
+        trim.replaceInstruction(item.index, recentItem(item.value))
+        val ti = trim.code()
+        val remove = ti.indices.single { ti[it].calls(list, "remove", "I") }
+        val (items, position) = (ti[remove] as FiveRegisterInstruction).let { it.registerC to it.registerD }
+        val notify = remove + 1
+        if (ti[notify].opcode != Opcode.INVOKE_VIRTUAL || ti[notify].method()!!.parameterTypes.map { it.toString() } != listOf("I") ||
+            (ti[notify] as FiveRegisterInstruction).registerD != position
+        ) throw PatchException("clipboard list trim: unexpected removal")
+        trim.addInstructions(notify + 1, """
+            invoke-static {v$items, v$position}, $PINNED_CLIPBOARD->recentPosition(Ljava/util/List;I)I
+            move-result v$position
+        """)
+        trim.addInstructionsAtLabel(remove, """
+            invoke-static {v$items, v$position}, $PINNED_CLIPBOARD->listPosition(Ljava/util/List;I)I
+            move-result v$position
+        """)
+
+        // After pinning or unpinning, the keyboard saves the time of the last recent item, found the same way,
+        // and hides every older one.
+        val pin = single("clipboard pinning") { cd, m ->
+            cd.type != adapter && m.code().any { it.opcode == Opcode.IGET && it.field()!!.let { f ->
+                f.definingClass == adapter && f.name == recentCount.name
+            } }
+        }
+        val pi = pin.code()
+        val read = pi.indexOfFirst { it.opcode == Opcode.IGET && it.field()!!.let { f ->
+            f.definingClass == adapter && f.name == recentCount.name
+        } }
+        val last = (read + 1 until pi.size).firstOrNull { pi[it].calls(list, "get", "I") }
+            ?.takeIf { (pi[it] as FiveRegisterInstruction).registerD == (pi[read] as TwoRegisterInstruction).registerA }
+            ?: throw PatchException("clipboard pinning: last recent item not found")
+        pin.replaceInstruction(last, recentItem(pi[last]))
+
+        // The Edit button over the list hides by the first item in view, counting hidden headers.
+        val scroll = single("clipboard scroll listener") { cd, m ->
+            cd.type != adapter && m.params() == listOf("Landroid/support/v7/widget/RecyclerView;", "I", "I") &&
+                m.code().any { it.opcode == Opcode.IGET_BOOLEAN && it.field()!!.let { f ->
+                    f.definingClass == adapter && f.name == recentShown.name
+                } }
+        }
+        val scrolled = scroll.code().first { it.opcode == Opcode.IGET_OBJECT && it.field()!!.type == adapter }.field()!!
+        copyForPinnedFirst(scroll, scrolled, listField).tradePlaces()
+
+        // Loaded items go into the list with addAll, then the headers are worked out.
+        fun Instruction.callsShowHeaders() = calls(adapter, showHeaders.name, "Z")
+        val loaded = single("clipboard items loaded") { cd, m ->
+            cd.type != adapter && m.code().let { ins ->
+                val shows = ins.indexOfFirst { it.callsShowHeaders() }
+                shows > 0 && ins[shows - 1].let { it.calls(list, "addAll", "Ljava/util/Collection;") } ||
+                    shows > 1 && ins[shows - 2].calls(list, "addAll", "Ljava/util/Collection;")
+            }
+        }
+        val fill = loaded.code().let { ins ->
+            val shows = ins.indexOfFirst { it.callsShowHeaders() }
+            (shows - 1 downTo 0).first { ins[it].calls(list, "addAll", "Ljava/util/Collection;") }
+        }
+        val fresh = (loaded.getInstruction(fill) as FiveRegisterInstruction).registerD
+        loaded.addInstructionsAtLabel(fill, """
+            invoke-static {v$fresh}, $PINNED_CLIPBOARD->pinnedFirst(Ljava/util/List;)Ljava/util/List;
+            move-result-object v$fresh
+        """)
+
+        val extension = mutableClassDefBy(PINNED_CLIPBOARD).methods
+        for ((stub, header) in listOf("recentHeader" to recentHeader, "pinnedHeader" to pinnedHeader, "thirdHeader" to thirdHeader)) {
+            extension.single { it.name == stub }
+                .replaceInstruction(0, "sget-object v0, ${ReferenceUtil.getFieldDescriptor(header)}")
+        }
+    }
+}
+
+@Suppress("unused")
 val spaceBarRowHeightPatch = bytecodePatch(
     name = "Space bar row height",
     description = "Lets the No-Google settings make the keyboard's bottom row, the one with the space bar, " +
@@ -1221,6 +1693,365 @@ val spaceBarRowHeightPatch = bytecodePatch(
             move-result p1
         """)
     }
+}
+
+/** The names and icons of the toolbar's Incognito and Autocorrect buttons. */
+private val toolbarButtonsPatch = resourcePatch {
+    execute {
+        // "incognito" of Pictogrammers' Material Design Icons (Apache 2.0)
+        addIcon("nogoogle_incognito", "M17.06 13C15.2 13 13.64 14.33 13.24 16.1C12.29 15.69 11.42 15.8 10.76 16.09C10.35 14.31 " +
+            "8.79 13 6.94 13C4.77 13 3 14.79 3 17C3 19.21 4.77 21 6.94 21C9 21 10.68 19.38 10.84 17.32C11.18 17.08 12.07 16.63 " +
+            "13.16 17.34C13.34 19.39 15 21 17.06 21C19.23 21 21 19.21 21 17C21 14.79 19.23 13 17.06 13M6.94 19.86C5.38 19.86 " +
+            "4.13 18.58 4.13 17S5.39 14.14 6.94 14.14C8.5 14.14 9.75 15.42 9.75 17S8.5 19.86 6.94 19.86M17.06 19.86C15.5 19.86 " +
+            "14.25 18.58 14.25 17S15.5 14.14 17.06 14.14C18.62 14.14 19.88 15.42 19.88 17S18.61 19.86 17.06 19.86M22 10.5H2V12H22" +
+            "V10.5M15.53 2.63C15.31 2.14 14.75 1.88 14.22 2.05L12 2.79L9.77 2.05L9.72 2.04C9.19 1.89 8.63 2.17 8.43 2.68L6 9H18" +
+            "L15.56 2.68L15.53 2.63Z", 24)
+        // "spellcheck"
+        addIcon("nogoogle_autocorrect", "M564,880L394,710L450,654L564,768L790,542L846,598L564,880ZM120,640L314,120L408,120" +
+            "L602,640L510,640L464,508L254,508L208,640L120,640ZM282,432L438,432L362,216L358,216L282,432Z")
+        document("res/values/strings.xml").use { doc ->
+            for (text in listOf("Incognito", "Autocorrect")) {
+                val name = doc.createElement("string")
+                name.setAttribute("name", "nogoogle_${text.lowercase()}")
+                name.textContent = text
+                doc.documentElement.appendChild(name)
+            }
+        }
+    }
+}
+
+/** The pictures of the newest emojis, a font made by emojifont/make.py. */
+private val emojiFontPatch = resourcePatch {
+    execute { addAsset("nogoogle-emoji/new-emojis.ttf") }
+}
+
+@Suppress("unused")
+val newestEmojisPatch = bytecodePatch(
+    name = "Newest emojis",
+    description = "Emojis that are newer than your phone's, in the apps that can show them. Gboard gets their pictures " +
+        "through Google Play services, here they come with the keyboard. A switch in No-Google settings → Keyboard offers " +
+        "them in every app.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(extensionPatch, flagHookPatch, emojiFontPatch)
+
+    execute {
+        // Gboard keeps one emoji of each version, the newest first: version 18 in 18.8.4, 17 in 18.5.4
+        val newest = classWithString("emoji_compat_version_representatives").methods.flatMap { it.strings() }
+            .first { ",\uD83E\uDEE8," in it }.substringBefore(',').map { "\\u%04x".format(it.code) }.joinToString("")
+        mutableClassDefBy(EMOJI_FONT).methods.single { it.name == "newest" }.replaceInstruction(0, "const-string v0, \"$newest\"")
+
+        // The font's loader asks Google's font service for a file: a class with a list of arrays, and the file's address and
+        // a few details in the only entry. 18.8.4 has two loaders, for two versions of its emoji library.
+        val loaders = findMethods { _, m -> m.strings().let { "provider not found" in it && "fetchFonts failed (1)" in it } }
+        if (loaders.isEmpty()) throw PatchException("the emoji font's loader was not found")
+        for (loader in loaders.map { mutable(it) }) {
+            val instructions = loader.implementation!!.instructions
+            val at = instructions.indexOfFirst {
+                it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as MethodReference)
+                    .parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Context;", "Ljava/util/List;")
+            }
+            if (at < 0) throw PatchException("the emoji font's loader doesn't ask for it")
+            val answer = ((instructions[at] as ReferenceInstruction).reference as MethodReference).returnType
+            val context = (instructions[at] as FiveRegisterInstruction).registerC
+            answerWithEmojiFont(answer)
+            loader.replaceInstruction(at, "invoke-static { v$context }, $answer->nogoogleFont(Landroid/content/Context;)$answer")
+        }
+
+        // An app says in its text field which emojis it can show. For a few that don't, EmojiFont does
+        val apps = findMethods { _, m -> m.params() == listOf("Landroid/view/inputmethod/EditorInfo;") &&
+            "android.support.text.emoji.emojiCompat_metadataVersion" in m.strings() }
+        mutable(apps.singleOrNull() ?: throw PatchException("the apps' emoji versions: ${apps.size} matches"))
+            .addInstructions(0, "invoke-static { p1 }, $EMOJI_FONT->field(Landroid/view/inputmethod/EditorInfo;)V")
+
+        // Where an app takes new emojis, Gboard would only offer what that font has. The phone's own ones come first...
+        val checker = classWithString("com/google/android/libraries/inputmethod/emoji/renderer/UnicodeRenderableChecker")
+        mutableClassDefBy(checker.type).methods.single { m ->
+            m.returnType == "Z" && m.params().size == 2 && m.params()[0] == "Ljava/lang/String;"
+        }.addInstructionsWithLabels(0, """
+            invoke-static { p1 }, $EMOJI_FONT->phoneHas(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :font
+            return v0
+            :font
+            nop
+        """)
+        // ...in the keyboard's pictures too: 2 draws only what the phone doesn't have with the font, 1 whatever it can.
+        findMethods { cd, m ->
+            val text = "Ljava/lang/CharSequence;"
+            m.returnType == text && m.params() == listOf(text, "I", "I", "I", "I") &&
+                cd.methods.any { it.strings().any { s -> s.startsWith("EmojiCompat is not initialized") } }
+        }.ifEmpty { throw PatchException("the emoji font's drawing was not found") }
+            .forEach { mutable(it).addInstructions(0, "const/16 p5, 0x2") }
+    }
+}
+
+/** Adds the answer to a request for the emoji font to its class: our file, regular, the first and only font in it. */
+private fun BytecodePatchContext.answerWithEmojiFont(answer: String) {
+    val answers = mutableClassDefBy(answer)
+    if (answers.methods.any { it.name == "nogoogleFont" }) return
+    val found = answers.methods.single { it.params().isEmpty() && it.returnType.startsWith("[L") }.returnType.drop(1)
+    answers.methods.add(ImmutableMethod(answer, "nogoogleFont", listOf(ImmutableMethodParameter("Landroid/content/Context;", null, null)),
+        answer, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(8)).toMutable().apply {
+        addInstructions(0, """
+            invoke-static { p0 }, $EMOJI_FONT->file(Landroid/content/Context;)Landroid/net/Uri;
+            move-result-object v1
+            new-instance v0, $found
+            const/4 v2, 0x0
+            const/16 v3, 0x190
+            const/4 v4, 0x0
+            const/4 v5, 0x0
+            const/4 v6, 0x0
+            invoke-direct/range { v0 .. v6 }, $found-><init>(Landroid/net/Uri;IIZLjava/lang/String;I)V
+            const/4 v1, 0x1
+            new-array v1, v1, [$found
+            aput-object v0, v1, v2
+            invoke-static { v1 }, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+            move-result-object v1
+            new-instance v0, $answer
+            invoke-direct { v0, v1 }, $answer-><init>(Ljava/util/List;)V
+            return-object v0
+        """)
+    })
+}
+
+@Suppress("unused")
+val keyboardExtrasPatch = bytecodePatch(
+    name = "Keyboard extras",
+    description = "Adds switches to No-Google settings → Keyboard for a language key that works right after typing, a " +
+        "swipe on the space bar that changes the language, a language remembered for each app, a floating keyboard in " +
+        "landscape, no space after a suggestion you pick, a calculator that answers a sum when you type =, quotes or " +
+        "brackets that go around the selected text, volume keys that move the cursor, more buttons for the toolbar (copy, " +
+        "cut, paste, select all, incognito, and no autocorrect in one app), a swipe down that closes the keyboard, endings " +
+        "for email addresses, a black background in dark mode, rounded top corners, a row of emojis in every app, keys " +
+        "without the small numbers and symbols and less space under the keyboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(extensionPatch, flagHookPatch, keyboardNotePatch, toolbarButtonsPatch)
+
+    execute {
+        val typed = single("onUpdateSelection") { cd, m ->
+            cd.superclass == "Landroid/inputmethodservice/InputMethodService;" && m.name == "onUpdateSelection" &&
+                m.params() == List(6) { "I" } && m.implementation != null
+        }
+        typed.addInstructions(0,
+            "invoke-static/range {p0 .. p0}, $CALCULATOR->typed(Landroid/inputmethodservice/InputMethodService;)V")
+        swipeEvents()
+        toolbarButtons()
+        keyTexts()
+        single("autocorrect in a text field") { cd, m ->
+            cd.type == "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;" && m.returnType == "Z" &&
+                m.params().size == 2 && m.params()[0] == "Landroid/view/inputmethod/EditorInfo;"
+        }.addInstructionsWithLabels(0, """
+            invoke-static/range { p1 .. p1 }, $APP_AUTOCORRECT->off(Landroid/view/inputmethod/EditorInfo;)Z
+            move-result v0
+            if-eqz v0, :gboard
+            const/4 v0, 0x0
+            return v0
+            :gboard
+            nop
+        """)
+        single("text sent to the app") { _, m -> m.returnType == "V" && "InputConnectionUtil.commitText" in m.strings() }
+            .addInstructionsWithLabels(0, """
+                invoke-static { p0, p1 }, $WRAP_SELECTION->wrap(Landroid/view/inputmethod/InputConnection;Ljava/lang/CharSequence;)Z
+                move-result v0
+                if-eqz v0, :type
+                return-void
+                :type
+                nop
+            """)
+        // The colors a theme takes from the wallpaper, read by name and set in the constructor. Two are backgrounds: the
+        // keyboard's and the emoji page's.
+        val colors = single("wallpaper colors") { _, m -> "color_gm3_surface_container" in m.strings() }
+        val made = mutableClassDefBy(colors.definingClass).methods.single { it.name == "<init>" }
+        fun MutableMethod.field(at: Int) = ReferenceUtil.getFieldDescriptor(
+            getInstruction<ReferenceInstruction>(at).reference as FieldReference)
+        val light = made.field(made.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.IPUT_BOOLEAN })
+        for (name in listOf("color_gm3_surface_container", "color_gm3_surface_container_low")) {
+            val named = colors.implementation!!.instructions.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == name
+            }
+            val background = colors.field((named downTo 0).first { colors.getInstruction(it).opcode == Opcode.IGET })
+            made.addInstructionsAtLabel(made.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }, """
+                iget v0, p0, $background
+                iget-boolean v1, p0, $light
+                invoke-static { v0, v1 }, $KEYBOARD_EXTRAS->background(IZ)I
+                move-result v0
+                iput v0, p0, $background
+            """)
+        }
+        // Hardware keys, the volume keys too, come to the class that LatinIME extends
+        val service = mutableClassDefBy(classDefBy("Lcom/android/inputmethod/latin/LatinIME;").superclass!!)
+        for (key in listOf("onKeyDown", "onKeyUp")) service.methods.single { it.name == key }.addInstructionsWithLabels(0, """
+            invoke-static/range { p0 .. p2 }, $VOLUME_CURSOR->key(Landroid/inputmethodservice/InputMethodService;ILandroid/view/KeyEvent;)Z
+            move-result v0
+            if-eqz v0, :gboard
+            return v0
+            :gboard
+            nop
+        """)
+        single("touch on the keyboard") { cd, m ->
+            cd.type == "Lcom/google/android/libraries/inputmethod/keyboard/impl/KeyboardViewHolder;" && m.name == "dispatchTouchEvent"
+        }.addInstructionsWithLabels(0, """
+            invoke-static { p0, p1 }, $TOOLBAR_SWIPE->touch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+            move-result v0
+            if-eqz v0, :gboard
+            return v0
+            :gboard
+            nop
+        """)
+        // The bar with the arrow under the keyboard, which Gboard itself hides while the keyboard floats
+        val bar = single("bar under the keyboard") { _, m -> m.name == "<clinit>" && "disable_hide_nav_bar" in m.strings() }
+        mutableClassDefBy(bar.definingClass).methods.single { m ->
+            m.params() == listOf("Landroid/view/Window;", "Z") &&
+                m.calls().any { it.returnType == "Landroid/view/WindowInsetsController;" }
+        }.addInstructions(0, """
+            invoke-static { p1 }, $KEYBOARD_EXTRAS->bottomBar(Z)Z
+            move-result p1
+        """)
+        mutableClassDefBy(KEYBOARD_EXTRAS).methods.single { it.name == "patched" }.replaceInstruction(0, "const/4 v0, 0x1")
+    }
+}
+
+/** ToolbarButton's buttons, made with the calls that make the toolbar's Undo and added before Gboard adds its first one. */
+private fun BytecodePatchContext.toolbarButtons() {
+    toolbarIds("$TOOLBAR_BUTTON->ids")
+    val add = single("toolbar button added") { _, m ->
+        "AddAccessPointNotification.notifyInternal->NotificationCenter.notify" in m.strings()
+    }
+    val undo = classDefBy(single("undo button") { _, m ->
+        "UndoAccessPointModuleProvider\$AccessPointProviderModule.onCreate" in m.strings()
+    }.definingClass).methods.single { it.params() == listOf("Landroid/content/Context;") && it.returnType.startsWith("L") }
+    val button = add.params()[0]
+    val steps = undo.calls().let { c -> c.drop(c.indexOfFirst { it.definingClass == button }).take(6) }
+    if (steps.map { it.parameterTypes.joinToString("") } != listOf("", "Ljava/lang/String;", "I", "I", "I", "")) {
+        throw PatchException("undo button: unknown steps")
+    }
+    val tap = classDefBy(steps[0].returnType).methods.single { it.params() == listOf("Ljava/lang/Runnable;") }
+    val (start, id, icon, label, spoken) = steps.map { ReferenceUtil.getMethodDescriptor(it) }
+    mutableClassDefBy(add.definingClass).methods.add(ImmutableMethod(add.definingClass, "nogoogleButton", emptyList(), "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(3)).toMutable().apply {
+        addInstructionsWithLabels(0, """
+            invoke-static { }, $TOOLBAR_BUTTON->next()$TOOLBAR_BUTTON
+            move-result-object v1
+            if-eqz v1, :none
+            invoke-static { }, $start
+            move-result-object v0
+            iget-object v2, v1, $TOOLBAR_BUTTON->id:Ljava/lang/String;
+            invoke-virtual { v0, v2 }, $id
+            iget v2, v1, $TOOLBAR_BUTTON->icon:I
+            invoke-virtual { v0, v2 }, $icon
+            iget v2, v1, $TOOLBAR_BUTTON->name:I
+            invoke-virtual { v0, v2 }, $label
+            invoke-virtual { v0, v2 }, $spoken
+            invoke-virtual { v0, v1 }, ${ReferenceUtil.getMethodDescriptor(tap)}
+            invoke-virtual { v0 }, ${ReferenceUtil.getMethodDescriptor(steps[5])}
+            move-result-object v0
+            const/4 v1, 0x0
+            filled-new-array { v1 }, [I
+            move-result-object v2
+            invoke-static { v0, v1, v2 }, ${ReferenceUtil.getMethodDescriptor(add)}
+            :none
+            return-void
+        """)
+    })
+    add.addInstructions(0, "invoke-static { }, ${add.definingClass}->nogoogleButton()V") // which comes back here for the next
+}
+
+/** Every text a key shows goes through KeyboardExtras.keyText, which can leave out the small symbol. */
+private fun BytecodePatchContext.keyTexts() {
+    // A key flicked down for its symbol looks up the views to animate: the letter first, then the symbol
+    val flicked = single("flicked key") { _, m ->
+        m.returnType == "V" && m.params() ==
+            listOf("Lcom/google/android/libraries/inputmethod/metadata/ActionDef;", "Z", "Z", "Z", "J", "I")
+    }
+    val (letter, symbol) = flicked.implementation!!.instructions.withIndex().filter { (_, i) ->
+        ((i as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findViewById"
+    }.map { flicked.getInstruction<NarrowLiteralInstruction>(it.index - 1).narrowLiteral }
+    val shown = single("texts of a key") { cd, m ->
+        cd.type == "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;" && m.params() ==
+            listOf("Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;") && m.calls().any { it.name == "setText" }
+    }
+    val code = shown.implementation!!.instructions.toList()
+    if (code.none { (it as? NarrowLiteralInstruction)?.narrowLiteral == letter }) throw PatchException("letter of a key not found")
+    fun call(name: String, from: Int) = (from until code.size).first {
+        ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.name == name
+    }
+    val empty = call("isEmpty", 0)
+    val text = shown.getInstruction<FiveRegisterInstruction>(empty).registerC
+    val view = shown.getInstruction<FiveRegisterInstruction>(call("setVisibility", empty)).registerC
+    val free = shown.getInstruction<OneRegisterInstruction>(empty + 1).registerA // move-result
+    shown.addInstructionsAtLabel(empty, """
+        const v$free, $symbol
+        invoke-static { v$view, v$text, v$free }, $KEYBOARD_EXTRAS->keyText(Landroid/view/View;Ljava/lang/CharSequence;I)Ljava/lang/CharSequence;
+        move-result-object v$text
+    """)
+}
+
+/**
+ * A swipe on a key: KeyboardExtras says after how much time and way it counts as one, and every event it sends goes
+ * through KeyboardExtras.swipe, which can send another key or none.
+ */
+private fun BytecodePatchContext.swipeEvents() {
+    val handler = "Lcom/google/android/libraries/inputmethod/motioneventhandler/scrubmove/ScrubMotionEventHandler;"
+    val started = single("start of a swipe") { cd, m ->
+        cd.type == handler && m.returnType == "Z" && m.params() == listOf("Landroid/view/MotionEvent;", "I")
+    }
+    val delay = started.implementation!!.instructions.indexOfFirst {
+        it.opcode == Opcode.IGET_WIDE && ((it as ReferenceInstruction).reference as FieldReference).definingClass != handler
+    }
+    val millis = started.getInstruction<TwoRegisterInstruction>(delay).registerA
+    started.addInstructions(delay + 1, """
+        invoke-static { p0, v$millis, v${millis + 1} }, $KEYBOARD_EXTRAS->swipeDelay(Ljava/lang/Object;J)J
+        move-result-wide v$millis
+    """)
+    val start = mutableClassDefBy(handler).fields.single { it.type == "F" }.name
+    single("way of a swipe") { cd, m -> cd.type == handler && m.returnType == "Z" && m.params() == listOf("I", "F", "F") }
+        .addInstructionsWithLabels(0, """
+            iget v0, p0, $handler->$start:F
+            sub-float v0, p2, v0
+            invoke-static { p0, v0 }, $KEYBOARD_EXTRAS->swipes(Ljava/lang/Object;F)Z
+            move-result v0
+            if-nez v0, :far
+            return v0
+            :far
+            nop
+        """)
+    val send = single("swipe events") { cd, m ->
+        cd.type == handler && m.returnType == "V" && m.params().size == 2 && m.params()[1] == "J"
+    }
+    val data = send.params()[0] // a key's code and what comes with it, here how far the swipe went
+    val key = mutableClassDefBy(data)
+    val fields = key.fields.filter { AccessFlags.FINAL.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val code = fields.single { it.type == "I" }.name
+    val steps = fields.single { it.type == "Ljava/lang/Object;" }.name
+    val constructor = key.methods.single { it.name == "<init>" && it.params().size == 4 }.params().joinToString("")
+    key.methods.add(ImmutableMethod(data, "nogoogleKey", listOf(ImmutableMethodParameter("I", null, null)), data,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(4)).toMutable().apply {
+        addInstructions(0, """
+            new-instance v0, $data
+            const/4 v1, 0x0
+            const v2, 0x7fffffff
+            invoke-direct { v0, p0, v1, v1, v2 }, $data-><init>($constructor)V
+            return-object v0
+        """)
+    })
+    send.addInstructionsWithLabels(0, """
+        iget v0, p1, $data->$code:I
+        iget-object v1, p1, $data->$steps:Ljava/lang/Object;
+        invoke-static { v0, v1 }, $KEYBOARD_EXTRAS->swipe(ILjava/lang/Object;)I
+        move-result v1
+        if-eq v0, v1, :send
+        if-nez v1, :other
+        return-void
+        :other
+        invoke-static { v1 }, $data->nogoogleKey(I)$data
+        move-result-object p1
+        :send
+        nop
+    """)
 }
 
 /**
@@ -1268,5 +2099,64 @@ internal val toolbarCapacityPatch = bytecodePatch {
             }
         }
         if (wrapped == 0) throw PatchException("toolbar capacity: no reads")
+    }
+}
+
+@Suppress("unused")
+val serverValuesPatch = bytecodePatch(
+    name = "Original Gboard behavior",
+    description = "Google's servers tell the original Gboard how to behave: how it reads swipes and taps, when it corrects " +
+        "an earlier word, which emojis it suggests. This Gboard can't ask them, so those settings are built in.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(extensionPatch)
+
+    execute {
+        val manager = "com/google/android/libraries/inputmethod/flag/FlagManager"
+        val create = single("flag creation") { cd, m ->
+            m.params() == listOf("Ljava/lang/Class;", "Ljava/lang/String;", "Ljava/lang/Object;", "Z") &&
+                cd.methods.any { manager in it.strings() }
+        }
+        create.addInstructions(0, """
+            invoke-static/range {p2 .. p3}, $SERVER_VALUES->of(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p3
+        """)
+    }
+}
+
+/** The parts of Smart Compose that its flags alone don't cover: PortedFeatures sets those. */
+internal val smartComposeEnginePatch = bytecodePatch {
+    dependsOn(extensionPatch)
+
+    execute {
+        // Gboard switches the engine's side off for each field, app and language it isn't for, over the flag's
+        // default. So the default becomes true here: a value from the flag hook would undo what Gboard decided.
+        val flag = "enable_inline_suggestions_on_decoder_side"
+        val flags = single("Smart Compose flags") { _, m -> m.name == "<clinit>" && flag in m.strings() }
+        val ins = flags.implementation!!.instructions.toList()
+        // const-string vName, "<flag>"; invoke-static {vName, vDefault}, ...->a(String, Z); move-result-object
+        val name = ins.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == flag }
+        val create = ins[name + 1].takeIf {
+            it.opcode == Opcode.INVOKE_STATIC && ins[name + 2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                ((it as ReferenceInstruction).reference as MethodReference).parameterTypes.map { t -> t.toString() } ==
+                listOf("Ljava/lang/String;", "Z")
+        } ?: throw PatchException("Smart Compose: flag creation not found")
+        val default = (create as FiveRegisterInstruction).registerD
+        val current = ins.take(name).last { it is OneRegisterInstruction && it.registerA == default }
+        if (current.opcode != Opcode.CONST_4 || (current as NarrowLiteralInstruction).narrowLiteral != 0) {
+            throw PatchException("Smart Compose: the flag isn't off by default")
+        }
+        flags.addInstruction(name + 3, "const/4 v$default, 0x0") // other flags share the register
+        flags.addInstruction(name + 1, "const/4 v$default, 0x1")
+
+        // AbstractModelManager looks up a model by the keyboard's language.
+        val lookup = single("model lookup") { _, m ->
+            "getPackNameForModel" in m.strings() && m.params() == listOf("Ljava/util/Locale;", "Ljava/lang/String;")
+        }
+        lookup.addInstructions(0, """
+            invoke-static/range {p1 .. p1}, $PORTED->modelLanguage(Ljava/util/Locale;)Ljava/util/Locale;
+            move-result-object p1
+        """)
     }
 }

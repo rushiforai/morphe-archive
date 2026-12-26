@@ -13,12 +13,16 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -67,6 +71,152 @@ private val ADAPTIVE_FIELDS: List<Triple<String, String, ImmutableEncodedValue>>
     Triple("adaptivePipeMax", "I", ImmutableIntEncodedValue(360)),
 )
 
+/** Branch/switch edges as (source index, target index); switch edges are
+ * keyed by the switch instruction, not its payload, and fill-array-data
+ * points at data, not a branch. */
+private fun MutableMethod.branchEdges(): List<Pair<Int, Int>> {
+    val edges = mutableListOf<Pair<Int, Int>>()
+    implementation!!.instructions.forEachIndexed { index, insn ->
+        if (insn is BuilderOffsetInstruction) {
+            val target = insn.target.location.instruction
+            if (target is BuilderSwitchPayload) {
+                target.switchElements.forEach { element ->
+                    edges += index to element.target.location.index
+                }
+            } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                edges += index to insn.target.location.index
+            }
+        }
+    }
+    return edges
+}
+
+/**
+ * Rejects branch, switch, or handler targets landing in the interior
+ * of a span about to be deleted or replaced (start + 1 until
+ * start + span). A target on the first instruction is fine: its label
+ * shifts to whatever replaces the span. An interior target would land
+ * on the wrong instruction, or skip part of the replacement.
+ */
+private fun MutableMethod.requireNoInteriorTargets(start: Int, span: Int, where: String) {
+    val interior = start + 1 until start + span
+    val branchIntoInterior = branchEdges().any { (_, target) ->
+        target in interior
+    }
+    val handlerIntoInterior = implementation!!.tryBlocks.any { block ->
+        block.exceptionHandlers.any { handler ->
+            handler.handler.location.index in interior
+        }
+    }
+    if (branchIntoInterior || handlerIntoInterior) {
+        throw PatchException(
+            "Control flow targets the interior of the deleted span in $where"
+        )
+    }
+}
+
+/**
+ * Requires [register] to be dead at the clobber point just before [from]:
+ * the first later mention must be a clean overwrite (read-modify-write and
+ * wide reads based one below count as reads), and no control flow may
+ * enter, leave, or skip past the span up to that killing write, since the
+ * linear scan verdict would not hold on those paths. Targeting the
+ * clobber point itself is safe: it re-clobbers before any later read.
+ * A try block overlapping the span whose handler sits outside it likewise
+ * bypasses the killing write.
+ */
+private fun MutableMethod.requireRegisterDead(register: Int, from: Int, where: String) {
+    // Path-sensitive liveness from the clobber point: explore every
+    // successor path; the register is dead only if no path reads it
+    // before a clean overwrite. Paths that merge in from outside the
+    // span never executed the clobber, so they keep the original
+    // value and are safe.
+    val instrs = implementation!!.instructions
+    val edges = branchEdges().groupBy({ it.first }, { it.second })
+    val handlers = implementation!!.tryBlocks.flatMap { block ->
+        block.exceptionHandlers.map {
+            Triple(
+                block.start.location.index,
+                block.end.location.index,
+                it.handler.location.index,
+            )
+        }
+    }
+    val visited = mutableSetOf<Int>()
+    val queue = ArrayDeque<Int>()
+    queue.add(from)
+    while (queue.isNotEmpty()) {
+        val i = queue.removeFirst()
+        if (i !in instrs.indices || !visited.add(i)) continue
+        val insn = instrs[i]
+        val wide = insn.opcode.setsWideRegister() ||
+            insn.opcode.name.contains("WIDE") ||
+            insn.opcode.name.contains("LONG") ||
+            insn.opcode.name.contains("DOUBLE")
+        fun withWideHigh(list: List<Int>) =
+            if (wide) list + list.map { it + 1 } else list
+        val regs = when (insn) {
+            is ThreeRegisterInstruction -> withWideHigh(
+                listOf(insn.registerA, insn.registerB, insn.registerC)
+            )
+            is TwoRegisterInstruction ->
+                withWideHigh(listOf(insn.registerA, insn.registerB))
+            is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+            is FiveRegisterInstruction -> listOf(
+                insn.registerC, insn.registerD, insn.registerE,
+                insn.registerF, insn.registerG,
+            ).take(insn.registerCount)
+            is RegisterRangeInstruction ->
+                (insn.startRegister until
+                    insn.startRegister + insn.registerCount).toList()
+            else -> emptyList()
+        }
+        if (register in regs) {
+            val sources = when (insn) {
+                is ThreeRegisterInstruction ->
+                    withWideHigh(listOf(insn.registerB, insn.registerC))
+                is TwoRegisterInstruction -> withWideHigh(
+                    if (insn.opcode.name.endsWith("_2ADDR")) {
+                        listOf(insn.registerA, insn.registerB)
+                    } else {
+                        listOf(insn.registerB)
+                    }
+                )
+                else -> emptyList()
+            }
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            val writesFirst = ((insn.opcode.setsRegister() &&
+                regA == register) ||
+                (insn.opcode.setsWideRegister() &&
+                    (regA == register || regA == register - 1))) &&
+                register !in sources
+            if (!writesFirst) {
+                throw PatchException("Scratch v$register is live in $where")
+            }
+            // A throwing write does not take effect; the handler
+            // still sees the clobbered value.
+            if (insn.opcode.canThrow()) {
+                handlers.forEach { (start, end, handler) ->
+                    if (i in start until end) queue.add(handler)
+                }
+            }
+            continue
+        }
+        if (insn.opcode.name.startsWith("RETURN")) {
+            continue
+        }
+        // THROW has no fallthrough or branch target, but enclosing
+        // handlers still receive control, so they are enqueued below.
+        if (insn.opcode.name != "THROW") {
+            if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
+            queue.addAll(edges[i].orEmpty())
+        }
+        handlers.forEach { (start, end, handler) ->
+            if (i in start until end) queue.add(handler)
+        }
+    }
+}
+
 /** Replaces const/16 loads of [literal] with sget of [fieldRef] (same register). */
 private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String, count: Int = 1) {
     requireLiteralIndices(literal, Opcode.CONST_16, count).forEach { index ->
@@ -80,12 +230,40 @@ private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String
  * equivalent: sget vS, fieldRef; sub-int vA, vS, vB. At every rsub site in
  * this codebase the destination register equals the source register, so the
  * field value cannot be loaded into vA first (it would destroy vB); it goes
- * through [scratch] instead. Each call site passes a register that a
- * forward-liveness check on the stock method shows is rewritten before any
- * read after the site. Re-searches after each replacement because the
+ * through [scratch] instead. [requireRegisterDead] verifies the scratch
+ * is rewritten before any read after every site. Re-searches after each
+ * replacement because the
  * inserted instruction shifts later indices.
  */
+/** The sget/sub-int pair encodes [scratch] in 4 bits and needs it to exist. */
+private fun MutableMethod.requireScratch(scratch: Int) {
+    if (scratch > 15 || scratch >= implementation!!.registerCount) {
+        throw PatchException(
+            "Scratch register v$scratch out of range in $definingClass->$name " +
+                "(registerCount ${implementation!!.registerCount})"
+        )
+    }
+}
+
 private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, scratch: Int, count: Int = 1) {
+    requireScratch(scratch)
+    // Exact count, like the sibling helpers: an extra match left behind
+    // would silently keep the stock literal in one spot.
+    val sites = literalIndices(literal, Opcode.RSUB_INT)
+    if (sites.size != count) {
+        throw PatchException(
+            "Expected $count rsub-int $literal in $definingClass->$name, found ${sites.size}"
+        )
+    }
+    // Verify every site before mutating any, so a failure leaves the
+    // method untouched.
+    sites.forEach { index ->
+        val insn = getInstruction<TwoRegisterInstruction>(index)
+        if (scratch == insn.registerB) {
+            throw PatchException("scratch register aliases source in $definingClass->$name")
+        }
+        requireRegisterDead(scratch, index + 1, "$definingClass->$name")
+    }
     repeat(count) {
         val index = literalIndices(literal, Opcode.RSUB_INT).firstOrNull()
             ?: throw PatchException("rsub-int $literal not found in $definingClass->$name")
@@ -104,11 +282,13 @@ private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, s
  * [replaceRsubWithField]): sget vS, fieldRef; add-int vA, vS, vB.
  */
 private fun MutableMethod.replaceAddLit16WithField(literal: Int, fieldRef: String, scratch: Int) {
+    requireScratch(scratch)
     val index = requireLiteralIndices(literal, Opcode.ADD_INT_LIT16).single()
     val insn = getInstruction<TwoRegisterInstruction>(index)
     if (scratch == insn.registerB) {
         throw PatchException("scratch register aliases source in $definingClass->$name")
     }
+    requireRegisterDead(scratch, index + 1, "$definingClass->$name")
     replaceInstruction(index, "sget v$scratch, $fieldRef")
     addInstructions(index + 1, "add-int v${insn.registerA}, v$scratch, v${insn.registerB}")
 }
@@ -123,6 +303,7 @@ private fun MutableMethod.deletePipeOffsetBlock() {
             instrs[i + 2].opcode == Opcode.ADD_INT_2ADDR &&
             instrs[i + 3].opcode == Opcode.ADD_INT_LIT8
     } ?: throw PatchException("Pipe offset block not found in $definingClass->$name")
+    requireNoInteriorTargets(start, 4, "$definingClass->$name pipe offset block")
     removeInstructions(start, 4)
 }
 
@@ -138,6 +319,35 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
             instrs[i].refString() == fieldRef &&
             instrs[i + span - 1].refString() == "Lcom/dotgears/f;->a(II)V"
     } ?: throw PatchException("Pipe setup span not found in $definingClass->$name")
+    // The replacement writes through v0 (the f instance live at the span
+    // head) and v1 as scratch; v1 must be a local in this method's layout.
+    val head = instrs[start]
+    val paramRegisters = parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    if (head.opcode != Opcode.IGET_OBJECT ||
+        (head as? OneRegisterInstruction)?.registerA != 1 ||
+        implementation!!.registerCount - paramRegisters <= 1
+    ) {
+        throw PatchException("Unexpected pipe setup register layout in $definingClass->$name")
+    }
+    // The flags are written through v0, the P element live from
+    // before the span; no instruction in the span may overwrite it.
+    val overwritesV0 = (start until start + span).any { i ->
+        val regA = (instrs[i] as? OneRegisterInstruction)?.registerA
+        (instrs[i].opcode.setsRegister() && regA == 0) ||
+            (instrs[i].opcode.setsWideRegister() && regA == 0)
+    }
+    if (overwritesV0) {
+        throw PatchException(
+            "Pipe setup span overwrites v0 in $definingClass->$name"
+        )
+    }
+    // v1 is scratch for the flag constant; it must be dead after the
+    // replaced span. (The head loads v1, not v0: v0 is the P element
+    // live from before the span, which the flags are written through.)
+    requireRegisterDead(1, start + span, "$definingClass->$name pipe setup")
+    requireNoInteriorTargets(start, span, "$definingClass->$name pipe setup")
     removeInstructions(start, span)
     addInstructions(
         start,
@@ -509,6 +719,14 @@ val widescreenPatch = bytecodePatch(
         mutableClassDefBy(GAME_ACTIVITY)
             .addSmaliMethod("flappyComputeAdaptive", listOf(GAME_ACTIVITY), "V", 4, ADAPTIVE_COMPUTE_BLOCK)
         EngineConfigFingerprint.method.apply {
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                (implementation?.registerCount ?: 0) !in 1..16
+            ) {
+                throw PatchException(
+                    "Unexpected EngineConfig register layout in " +
+                        "$definingClass->$name"
+                )
+            }
             // Replace first: the helper call is added at index 0, ahead of
             // the camera constant load.
             val index = requireLiteralIndices(0x44000000, Opcode.CONST_HIGH16).single()
@@ -530,12 +748,24 @@ val widescreenPatch = bytecodePatch(
             if (implementation!!.registerCount - paramRegisters < 3) {
                 throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
             }
+            // The window block encodes p0 in 4 bits; p0 is the first
+            // parameter register.
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15
+            ) {
+                throw PatchException("Unexpected GameActivity.onCreate register layout")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER &&
                     it.refString() == "Lorg/andengine/ui/activity/SimpleBaseGameActivity;->onCreate(Landroid/os/Bundle;)V"
             }
             if (superCall != 0) {
                 throw PatchException("Unexpected onCreate shape: super call is not first")
+            }
+            // The window block clobbers v0, v1, and v2; each must be
+            // dead after the super call.
+            for (register in 0..2) {
+                requireRegisterDead(register, superCall + 1, "GameActivity.onCreate")
             }
             addInstructions(superCall + 1, ONCREATE_WINDOW_TAIL)
             val tailStart = getInstruction(superCall + 1)
@@ -565,6 +795,7 @@ val widescreenPatch = bytecodePatch(
                 if (instrs.getOrNull(start + 10)?.refString() != "Lcom/dotgears/flappy/c;->a(Lcom/dotgears/i;IIF)V") {
                     throw PatchException("Unexpected H-gated block shape in scene update")
                 }
+                requireNoInteriorTargets(start, 11, "scene update H-gated block")
                 removeInstructions(start, 11)
             }
 
@@ -587,6 +818,7 @@ val widescreenPatch = bytecodePatch(
                         instrs[i + 2].refString() == "Lcom/dotgears/flappy/c;->P:Lcom/dotgears/f;" &&
                         instrs[i + 3].refString() == "Lcom/dotgears/f;->a(Lcom/dotgears/g;)V"
                 } ?: throw PatchException("Per-frame P updates not found in scene update")
+                requireNoInteriorTargets(start, 4, "scene update per-frame P updates")
                 removeInstructions(start, 4)
             }
 
@@ -612,11 +844,36 @@ val widescreenPatch = bytecodePatch(
                 val aCall = instrs.indices.firstOrNull {
                     instrs[it].refString() == "Lcom/dotgears/flappy/c;->a(ZIF)V"
                 } ?: throw PatchException("a(ZIF) call not found in scene update")
-                // Call B (kept) must follow immediately: const/16 0xa + invoke c(II).
-                if ((instrs.getOrNull(aCall + 1) as? NarrowLiteralInstruction)?.narrowLiteral != 0xa ||
-                    instrs.getOrNull(aCall + 2)?.refString() != "Lcom/dotgears/flappy/c;->c(II)V"
+                // Call B (kept) must follow immediately: a const load
+                // of 0xa into v0 feeding c(II) as its first argument.
+                // The inserted gate clobbers v0 on fallthrough, so the
+                // load must be the clean overwrite that kills it.
+                val callBLoad = instrs.getOrNull(aCall + 1)
+                val callB = instrs.getOrNull(aCall + 2) as? FiveRegisterInstruction
+                if ((callBLoad?.opcode != Opcode.CONST_4 &&
+                        callBLoad?.opcode != Opcode.CONST_16) ||
+                    (callBLoad as? NarrowLiteralInstruction)?.narrowLiteral != 0xa ||
+                    (callBLoad as? OneRegisterInstruction)?.registerA != 0 ||
+                    callB?.refString() != "Lcom/dotgears/flappy/c;->c(II)V" ||
+                    callB?.registerD != 0
                 ) {
                     throw PatchException("Unexpected shape after a(ZIF) in scene update")
+                }
+                // No branch or handler may land on call B's load:
+                // addInstructions leaves that label pointing at the
+                // load, so the path would skip the inserted gate.
+                val callBHasMerge = branchEdges().any { (_, target) ->
+                    target == aCall + 1
+                } || implementation!!.tryBlocks.any { block ->
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index == aCall + 1
+                    }
+                }
+                if (callBHasMerge) {
+                    throw PatchException(
+                        "Control flow merges at call B in scene update; " +
+                            "the e.F gate could be bypassed"
+                    )
                 }
                 // The trigger invoke: c(II) whose first argument register is v12.
                 val trigger = instrs.indices.firstOrNull { i ->
@@ -625,7 +882,8 @@ val widescreenPatch = bytecodePatch(
                 } ?: throw PatchException("Trigger invoke c(v12, ...) not found in scene update")
                 // Block start = iget-object P, three before the trigger; verify shape.
                 val blockStart = trigger - 3
-                if (blockStart < 0 || trigger + 3 >= instrs.size ||
+                if (blockStart <= aCall + 2 || trigger + 3 >= instrs.size ||
+                    instrs[blockStart].opcode != Opcode.IGET_OBJECT ||
                     instrs[blockStart].refString() != "Lcom/dotgears/flappy/c;->P:Lcom/dotgears/f;" ||
                     instrs[blockStart + 1].refString() != "Lcom/dotgears/f;->h:Z" ||
                     instrs[blockStart + 2].opcode != Opcode.IF_EQZ ||
@@ -637,23 +895,29 @@ val widescreenPatch = bytecodePatch(
                 // Landing = first instruction after the deleted block; it
                 // carries the :cond_c label. Also read p0's register number
                 // from the block's iget-object (its object register).
+                // The e.F gate below uses v0 as scratch and branches
+                // to the landing instruction; v0 must be dead there.
+                requireRegisterDead(0, trigger + 3, "scene update trigger gate")
                 val landingLabel = implementation!!.newLabelForIndex(trigger + 3)
                 val thisRegister = getInstruction<TwoRegisterInstruction>(blockStart).registerB
 
                 // Repoint the K.h branch (two before call A, right after the
                 // iget-boolean K.h) at the landing instruction.
                 if (aCall < 2) throw PatchException("Unexpected K.h branch in scene update")
-                val outerBranch = getInstruction<BuilderInstruction21t>(aCall - 2)
+                val outerBranch = getInstruction(aCall - 2) as? BuilderInstruction21t
+                    ?: throw PatchException("Unexpected K.h branch instruction in scene update")
                 if (outerBranch.opcode != Opcode.IF_EQZ) {
                     throw PatchException("Unexpected K.h branch in scene update")
                 }
+                // Delete the P.h block: iget P, iget-boolean h, if, trigger
+                // invoke, const 0xa, call C invoke (6 instructions).
+                // Check its interior before mutating anything, so a
+                // failed check leaves the method untouched.
+                requireNoInteriorTargets(blockStart, 6, "scene update trigger block")
                 replaceInstruction(
                     aCall - 2,
                     BuilderInstruction21t(Opcode.IF_EQZ, outerBranch.registerA, landingLabel),
                 )
-
-                // Delete the P.h block: iget P, iget-boolean h, if, trigger
-                // invoke, const 0xa, call C invoke (6 instructions).
                 removeInstructions(blockStart, 6)
 
                 // Insert the e.F gate between call A and call B, built as
@@ -689,6 +953,68 @@ val widescreenPatch = bytecodePatch(
                 val head = requireFirstIndex {
                     it.refString() == "Lcom/dotgears/flappy/c;->a(Lcom/dotgears/i;IIF)V"
                 }
+                // The block reads the region from v0 and alpha from
+                // v9, clobbers v0..v7 (v0 ends as p0), and restores
+                // v8 to 0 at the end; assert the replaced call really
+                // passes those registers and v0..v7 are dead after it.
+                // move-object v0, p0 encodes p0 in 4 bits, so the
+                // method must be an instance method with p0 <= 15,
+                // and the call's receiver must be that same p0.
+                val paramRegisters = parameterTypes.sumOf {
+                    if (it.toString() == "J" || it.toString() == "D") 2 else 1
+                } + 1
+                val p0 = implementation!!.registerCount - paramRegisters
+                val headInsn = implementation!!.instructions[head]
+                if (AccessFlags.STATIC.isSet(accessFlags) ||
+                    p0 !in 0..15 ||
+                    headInsn.opcode != Opcode.INVOKE_VIRTUAL ||
+                    headInsn !is FiveRegisterInstruction ||
+                    headInsn.registerCount != 5 ||
+                    headInsn.registerC != p0 ||
+                    headInsn.registerD != 0 ||
+                    headInsn.registerG != 9
+                ) {
+                    throw PatchException(
+                        "Unexpected scene head call shape in scene update"
+                    )
+                }
+                for (register in 0..7) {
+                    requireRegisterDead(
+                        register, head + 1, "scene update scene head"
+                    )
+                }
+                // v8 is live after the head (it is the zero argument
+                // throughout the method), so deadness does not hold;
+                // restoring it to 0 is sound only if it is known to
+                // be 0 at the head: the last write to v8 before the
+                // head must be a const 0 load, with no branch or
+                // handler landing between that load and the head
+                // (such a path would reach the head without it).
+                // Failing that, v8 must at least be dead after it.
+                val instrs = implementation!!.instructions
+                val v8Load = (head - 1 downTo 0).firstOrNull { index ->
+                    val insn = instrs[index]
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    (insn.opcode.setsRegister() && regA == 8) ||
+                        (insn.opcode.setsWideRegister() &&
+                            (regA == 8 || regA == 7))
+                }
+                val v8KnownZero = v8Load != null &&
+                    (instrs[v8Load].opcode == Opcode.CONST_4 ||
+                        instrs[v8Load].opcode == Opcode.CONST_16) &&
+                    (instrs[v8Load] as? NarrowLiteralInstruction)
+                        ?.narrowLiteral == 0 &&
+                    branchEdges().none { (_, target) ->
+                        target in v8Load + 1..head
+                    } &&
+                    implementation!!.tryBlocks.none { block ->
+                        block.exceptionHandlers.any { handler ->
+                            handler.handler.location.index in v8Load + 1..head
+                        }
+                    }
+                if (!v8KnownZero) {
+                    requireRegisterDead(8, head + 1, "scene update scene head")
+                }
                 removeInstruction(head)
                 addInstructions(head, SCENE_HEAD_BLOCK)
             }
@@ -723,6 +1049,7 @@ val widescreenPatch = bytecodePatch(
             ) {
                 throw PatchException("Unexpected texture setup block shape in e.a(F)")
             }
+            requireNoInteriorTargets(call - 9, 12, "e.a(F) texture setup block")
             removeInstructions(call - 9, 12)
         }
 
@@ -748,9 +1075,47 @@ val widescreenPatch = bytecodePatch(
             helper.addInstructions(0, SETUP_BLOCK)
         }
         EInitFingerprint.method.apply {
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            val locals = implementation!!.registerCount - paramRegisters
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15 || locals <= 2
+            ) {
+                throw PatchException("Unexpected e init register layout")
+            }
+            // v0 and v2 are scratch for the inserted constants; each
+            // must be dead at its clobber point.
             val iput = requireFirstIndex {
                 it.opcode == Opcode.IPUT && it.refString() == "Lcom/dotgears/flappy/e;->f:I"
             }
+            // The rewrite emits iput v0, p0; the matched receiver
+            // must actually be p0.
+            val iputInsn = implementation!!.instructions[iput]
+            if (iputInsn !is TwoRegisterInstruction ||
+                iputInsn.registerB != implementation!!.registerCount - paramRegisters
+            ) {
+                throw PatchException("Unexpected receiver register on e.f iput in e init")
+            }
+            val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->c(II)V" }
+            val callInsn = implementation!!.instructions[call]
+            if (callInsn.opcode != Opcode.INVOKE_VIRTUAL ||
+                callInsn !is FiveRegisterInstruction || callInsn.registerCount != 3 ||
+                callInsn.registerC > 15 || callInsn.registerD > 15
+            ) {
+                throw PatchException("Unexpected g.c(II) call shape in e init")
+            }
+            // The call rewrite below assumes the iput edit shifted it by
+            // two, and its const/4 v2 must not clobber the receiver or
+            // first argument it is about to pass.
+            if (iput >= call) {
+                throw PatchException("Unexpected instruction order in e init: call precedes iput")
+            }
+            if (callInsn.registerC == 2 || callInsn.registerD == 2) {
+                throw PatchException("g.c(II) receiver/argument aliases scratch v2 in e init")
+            }
+            requireRegisterDead(0, iput + 1, "e init")
+            requireRegisterDead(2, call + 1, "e init")
             replaceInstruction(iput, "const/4 v0, 0x1")
             addInstructions(
                 iput + 1,
@@ -759,9 +1124,15 @@ val widescreenPatch = bytecodePatch(
                 invoke-static {}, Lcom/dotgears/flappy/e;->flappyPortSetup()V
                 """,
             )
-            val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->c(II)V" }
-            replaceInstruction(call, "const/4 v2, 0x0")
-            addInstructions(call + 1, "invoke-virtual {v0, v1, v2}, Lcom/dotgears/g;->c(II)V")
+            // The two inserted instructions shifted the call by two;
+            // receiver and first argument come from the matched call,
+            // not hardcoded registers.
+            replaceInstruction(call + 2, "const/4 v2, 0x0")
+            addInstructions(
+                call + 3,
+                "invoke-virtual {v${callInsn.registerC}, v${callInsn.registerD}, v2}, " +
+                    "Lcom/dotgears/g;->c(II)V",
+            )
         }
 
         // e draw helper: center-anchored offset (H/2 - 126).

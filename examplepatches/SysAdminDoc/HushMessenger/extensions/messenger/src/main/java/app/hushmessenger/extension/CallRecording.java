@@ -66,7 +66,7 @@ import java.util.concurrent.TimeUnit;
 public final class CallRecording {
     static final String KEY = "call_recording";
     static final String FOLDER = "Messenger Calls";
-    private static final String CHANNEL = "hush_call_recording";
+    static final String CHANNEL = "hush_call_recording";
     private static final int NOTIFICATION = 105;
     private static final String STOP_ACTION = "app.hushmessenger.CALL_RECORDING_STOP.";
     private static final long PUMP_MILLIS = 200;
@@ -144,6 +144,7 @@ public final class CallRecording {
         MAIN.removeCallbacks(TICKING);
         store = new Saving();
         CallCaptions.resetForTests();
+        CallVideo.resetForTests();
     }
 
     /**
@@ -321,12 +322,14 @@ public final class CallRecording {
 
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(Activity activity) {
+            // Record the screen too's question is ours and goes in a moment, so the call screen under it stays the one in front.
+            if (activity instanceof CallVideoConsent) return;
             top = activity;
             refresh();
         }
 
         @Override public void onActivityPaused(Activity activity) {
-            if (top != activity) return;
+            if (activity instanceof CallVideoConsent || top != activity) return;
             top = null;
             refresh();
         }
@@ -363,11 +366,12 @@ public final class CallRecording {
             if (!CallRecordings.wants(name)) return;
             startedThisCall = true;
             session = new Session(context, name);
+            session.video = CallVideo.ask(top, session, context, session.name(CallVideo.EXTENSION));
             session.start();
             showNotification(context);
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't start the recording on its own", error);
-            session = null;
+            unstarted();
         }
     }
 
@@ -547,13 +551,22 @@ public final class CallRecording {
             Context context = screen.getApplicationContext();
             // Who the call's with comes off the screen in front of the person tapping, while it's still showing.
             session = new Session(context, CallName.of(top == null ? null : top.findViewById(android.R.id.content)));
+            // Asked before the sound starts, so the video and the sound file share the recording's first moment.
+            session.video = CallVideo.ask(top, session, context, session.name(CallVideo.EXTENSION));
             session.start();
             showNotification(context);
             refresh();
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't start recording", error);
-            session = null;
+            unstarted();
         }
+    }
+
+    /** A recording that never got going lets go of the screen it may have asked for. */
+    private static void unstarted() {
+        Session failed = session;
+        session = null;
+        if (failed != null && failed.video != null) failed.video.finish(false);
     }
 
     // Lint reads the extension's own manifest; the notification posts from Messenger's process, checked just below.
@@ -632,13 +645,14 @@ public final class CallRecording {
     }
 
     /** Back on the main thread once a recording's file is finished. */
-    private static void finished(Session done, Context context, boolean kept, boolean failed) {
+    private static void finished(Session done, Context context, boolean kept, boolean failed, boolean video) {
         if (session == done) session = null;
         hideNotification(context);
         refresh();
         if (!kept && !failed) return;
         SettingsText text = new SettingsText(context);
-        Toast.makeText(context, failed ? text.get("call_recording_failed") : text.get("call_recording_saved", SharedAudio.folder()), Toast.LENGTH_LONG).show();
+        Toast.makeText(context, failed ? text.get("call_recording_failed")
+            : text.get("call_recording_saved", video ? SharedVideo.folder() : SharedAudio.folder()), Toast.LENGTH_LONG).show();
     }
 
     /** Like "Call 2026-10-31 14.05.33.wav". */
@@ -651,9 +665,14 @@ public final class CallRecording {
      * name when it didn't. Every recording still starts with "Call ", which is what a tidy-up goes looking for.
      */
     static String name(Date when, String with) {
+        return name(when, with, CallRecordings.format().extension);
+    }
+
+    /** The same name, ending in [extension], which is how a call's video is named after its sound file (#411). */
+    static String name(Date when, String with, String extension) {
         String who = fileSafe(with);
         return "Call " + (who.isEmpty() ? "" : "with " + who + " ")
-            + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(when) + "." + CallRecordings.format().extension;
+            + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(when) + "." + extension;
     }
 
     /** Longest a name can run in a file's name, leaving room for the date and the folder it goes in. */
@@ -703,11 +722,17 @@ public final class CallRecording {
         private final CountDownLatch stop = new CountDownLatch(1);
         /** Who the call screen said the call was with, or null. Only the file's name uses it. */
         private final String with;
-        /** When the recording was held, or 0 while it runs, and how long it has waited in all so far. Guarded by this. */
-        private long heldAt;
-        private long heldFor;
+        /** When it started by the wall clock, which its sound file and its video are both named for. */
+        private final Date when = new Date();
+        /**
+         * When the recording was held and carried on again, in turn, the last at Long.MAX_VALUE while it's still held.
+         * The sound and the picture both leave these out. Guarded by this.
+         */
+        private long[] holds = new long[0];
         /** Set before the audio threads can see this session. */
         CallMix mix;
+        /** The picture half, when Record the screen too asked for one. Set before the session starts. */
+        CallVideo video;
 
         Session(Context context, String with) {
             super("HushCallRecording");
@@ -717,18 +742,30 @@ public final class CallRecording {
         }
 
         synchronized boolean paused() {
-            return heldAt != 0;
+            return holds.length > 0 && holds[holds.length - 1] == Long.MAX_VALUE;
         }
 
         /** Holds the recording or carries it on. The clock the file is written against stops while it waits. */
-        synchronized void pause(boolean hold) {
-            if (hold == paused()) return;
-            if (hold) {
-                heldAt = SystemClock.elapsedRealtime();
-                return;
+        void pause(boolean hold) {
+            synchronized (this) {
+                if (hold == paused()) return;
+                long now = SystemClock.elapsedRealtime();
+                if (hold) {
+                    holds = Arrays.copyOf(holds, holds.length + 2);
+                    holds[holds.length - 2] = now;
+                    holds[holds.length - 1] = Long.MAX_VALUE;
+                } else {
+                    holds[holds.length - 1] = now;
+                }
             }
-            heldFor += SystemClock.elapsedRealtime() - heldAt;
-            heldAt = 0;
+            // Outside this session's lock, which the picture's own thread takes to read the clock.
+            CallVideo picture = video;
+            if (picture != null) picture.hold(hold);
+        }
+
+        /** This recording's file name, ending in [extension]. */
+        String name(String extension) {
+            return CallRecording.name(when, with, extension);
         }
 
         // Never an interrupt: one that lands during a write closes the file before its last header goes in.
@@ -745,20 +782,28 @@ public final class CallRecording {
         }
 
         synchronized long elapsed() {
-            long now = SystemClock.elapsedRealtime();
-            long waiting = heldAt == 0 ? 0 : now - heldAt;
-            return now - began - heldFor - waiting;
+            return CallVideo.into(SystemClock.elapsedRealtime(), began, holds);
+        }
+
+        /** Where [elapsedMicros], a moment by elapsedRealtime in microseconds, falls in the recording, holds left out. */
+        synchronized long micros(long elapsedMicros) {
+            long[] scaled = new long[holds.length];
+            for (int i = 0; i < holds.length; i++) scaled[i] = holds[i] == Long.MAX_VALUE ? Long.MAX_VALUE : holds[i] * 1000;
+            return CallVideo.into(elapsedMicros, began * 1000, scaled);
         }
 
         @Override public void run() {
             boolean kept = false;
             boolean failed = false;
+            boolean pictured = false;
             Target target = null;
-            String saved = name(new Date(), with);
+            String saved = CallRecording.name(when, with);
             try {
                 int channels = CallRecordings.channels();
                 target = store.open(context, saved);
-                mix = new CallMix(sink(target, saved, channels), channels);
+                CallMix.Sink sound = sink(target, saved, channels);
+                // With the screen recorded too, the same mix goes into the video as well as the sound file.
+                mix = new CallMix(video == null ? sound : video.alongside(sound), channels);
                 listening = this;
                 try {
                     while (!mix.full() && !stopped()) mix.pump(elapsed());
@@ -773,28 +818,40 @@ public final class CallRecording {
                 failed = true;
                 Settings.hookFailedPrivately(KEY, "Couldn't record a call", error);
             } finally {
+                // The video has all its sound by here. Kept, it holds the call, so the sound file goes; otherwise it stays.
+                if (video != null) {
+                    try {
+                        pictured = video.finish(kept);
+                    } catch (RuntimeException error) {
+                        Settings.hookFailedPrivately(KEY, "Couldn't finish the call's video", error);
+                    }
+                }
                 try {
                     if (mix != null) mix.release();
-                    if (target != null) target.close(kept);
+                    if (target != null) target.close(kept && !pictured);
                 } catch (IOException | RuntimeException error) {
                     Settings.hookFailedPrivately(KEY, "Couldn't finish a call recording", error);
                 }
             }
             // On this thread, with the file closed, so the call is long over before either of these touches the store.
-            if (kept && target != null) {
+            if (pictured) {
+                CallRecordings.saved(context, video.uri(), video.name());
+                CallRecordings.clean(context, System.currentTimeMillis());
+            } else if (kept && target != null) {
                 CallRecordings.saved(context, target.uri(), saved);
                 CallRecordings.clean(context, System.currentTimeMillis());
             }
             boolean keptFile = kept;
             boolean failure = failed;
-            MAIN.post(() -> finished(this, context, keptFile, failure));
+            boolean asVideo = pictured;
+            MAIN.post(() -> finished(this, context, keptFile, failure, asVideo));
         }
     }
 
     /**
      * Where a recording goes: the folder picked under the switch when there is one, and the phone's own Recordings
      * folder otherwise. A picked folder that has been moved, renamed or taken away since falls back rather than
-     * losing the call (#193).
+     * losing the call (#193). A call's video goes in Movies instead, since Android keeps videos out of Recordings (#411).
      */
     @TargetApi(29)
     static final class Saving implements Store {
@@ -807,7 +864,7 @@ public final class CallRecording {
                     Settings.hookFailedPrivately(KEY, "Couldn't write to the folder picked", unusable);
                 }
             }
-            return new SharedAudio().open(context, name);
+            return name.endsWith("." + CallVideo.EXTENSION) ? new SharedVideo().open(context, name) : new SharedAudio().open(context, name);
         }
     }
 
@@ -822,7 +879,7 @@ public final class CallRecording {
         @Override public Target open(Context context, String name) throws IOException {
             ContentResolver resolver = context.getContentResolver();
             Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-            Uri item = DocumentsContract.createDocument(resolver, parent, CallRecordings.format().mime, name);
+            Uri item = DocumentsContract.createDocument(resolver, parent, CallRecordings.mimeOf(name), name);
             if (item == null) throw new IOException("The folder picked made no file");
             ParcelFileDescriptor descriptor;
             try {
@@ -874,45 +931,67 @@ public final class CallRecording {
         }
 
         @Override public Target open(Context context, String name) throws IOException {
-            ContentResolver resolver = context.getContentResolver();
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-            values.put(MediaStore.MediaColumns.MIME_TYPE, CallRecordings.format().mime);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder());
-            // Never pending: a crash has to leave a file people can find, and Android removes pending ones after a week.
-            Uri item = resolver.insert(VoiceMessages.SharedAudio.collection(), values);
-            if (item == null) throw new IOException("MediaStore made no item");
-            ParcelFileDescriptor descriptor;
-            try {
-                descriptor = resolver.openFileDescriptor(item, "rw");
-                if (descriptor == null) throw new IOException("MediaStore gave no file");
-            } catch (IOException | RuntimeException error) {
-                resolver.delete(item, null, null);
-                throw error;
-            }
-            FileOutputStream stream = new FileOutputStream(descriptor.getFileDescriptor());
-            return new Target() {
-                @Override public FileChannel channel() {
-                    return stream.getChannel();
-                }
-
-                @Override public void close(boolean keep) throws IOException {
-                    try {
-                        stream.close();
-                        descriptor.close();
-                    } finally {
-                        if (!keep) resolver.delete(item, null, null);
-                    }
-                }
-
-                @Override public Uri uri() {
-                    return item;
-                }
-
-                @Override public java.io.FileDescriptor descriptor() {
-                    return descriptor.getFileDescriptor();
-                }
-            };
+            return shared(context, VoiceMessages.SharedAudio.collection(), folder(), name);
         }
+    }
+
+    /** A call's video, in Movies, the shared folder Android lets a video go in, under a folder of its own (#411). */
+    @TargetApi(29)
+    static final class SharedVideo implements Store {
+        static String folder() {
+            return android.os.Environment.DIRECTORY_MOVIES + "/" + FOLDER;
+        }
+
+        static Uri collection() {
+            return MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        }
+
+        @Override public Target open(Context context, String name) throws IOException {
+            return shared(context, collection(), folder(), name);
+        }
+    }
+
+    /** A recording written into the phone's shared [collection], in [folder]. */
+    @TargetApi(29)
+    private static Target shared(Context context, Uri collection, String folder, String name) throws IOException {
+        ContentResolver resolver = context.getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, CallRecordings.mimeOf(name));
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        // Never pending: a crash has to leave a file people can find, and Android removes pending ones after a week.
+        Uri item = resolver.insert(collection, values);
+        if (item == null) throw new IOException("MediaStore made no item");
+        ParcelFileDescriptor descriptor;
+        try {
+            descriptor = resolver.openFileDescriptor(item, "rw");
+            if (descriptor == null) throw new IOException("MediaStore gave no file");
+        } catch (IOException | RuntimeException error) {
+            resolver.delete(item, null, null);
+            throw error;
+        }
+        FileOutputStream stream = new FileOutputStream(descriptor.getFileDescriptor());
+        return new Target() {
+            @Override public FileChannel channel() {
+                return stream.getChannel();
+            }
+
+            @Override public void close(boolean keep) throws IOException {
+                try {
+                    stream.close();
+                    descriptor.close();
+                } finally {
+                    if (!keep) resolver.delete(item, null, null);
+                }
+            }
+
+            @Override public Uri uri() {
+                return item;
+            }
+
+            @Override public java.io.FileDescriptor descriptor() {
+                return descriptor.getFileDescriptor();
+            }
+        };
     }
 }

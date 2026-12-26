@@ -84,8 +84,18 @@ final class PinActionsPage {
                 }
             }
             patchToggle(actions, context, build, PatchFamily.DOWNLOAD_BOARD, Settings.DOWNLOAD_BOARD,
-                    L10n.t("Download board"), L10n.t("Downloads up to 500 loaded pins, skipping those in Download history. "
-                        + "Needs Download pins on. Scroll the board to load more."), SettingsIcons.DOWNLOADS);
+                    L10n.t("Download board"), L10n.t("Loads the whole board, then downloads up to 5,000 pins, skipping "
+                        + "those in Download history. Needs Download pins on."), SettingsIcons.DOWNLOADS);
+            if (build.contains(PatchFamily.DOWNLOAD_BOARD)) {
+                actions.addPreference(mark(toggle(context, Settings.BOARD_FOLDERS, L10n.t("Board folders"),
+                        L10n.t("Puts each board's pins in a folder with the board's name, inside your download folder. "
+                            + "Needs Download board on.")), SettingsIcons.DOWNLOADS));
+            }
+            if (build.contains(PatchFamily.DOWNLOAD_BOARD) && PatchFamily.Capability.BOARD_SHUFFLE.installed()) {
+                actions.addPreference(mark(toggle(context, Settings.SHUFFLE_BOARDS, L10n.t("Shuffle boards"),
+                        L10n.t("Adds Shuffle to a board's menu to mix up the pins loaded so far. The same row then reads "
+                            + "Original order and puts them back. Nothing changes on Pinterest.")), SettingsIcons.DOWNLOADS));
+            }
             patchToggle(actions, context, build, PatchFamily.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_DOWNLOAD,
                     L10n.t("Long-press download"), L10n.t("Adds Download to a grid pin's long-press menu. Slide onto it "
                         + "and release. Needs Download pins on."),
@@ -143,9 +153,7 @@ final class PinActionsPage {
                             + "eye out of a grid pin's long-press menu.")), SettingsIcons.BLOCK));
             }
             if (build.contains(PatchFamily.LONG_PRESS_DOWNLOAD) && PatchFamily.Capability.LONG_PRESS_LIST.installed()) {
-                actions.addPreference(mark(toggle(context, Settings.LONG_PRESS_LIST, L10n.t("Long-press menu as a list"),
-                        L10n.t("Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round "
-                            + "menu. Keep the long-press menu open works only on the round one.")), SettingsIcons.DOWNLOADS));
+                actions.addPreference(mark(new LongPressMenuPreference(context), SettingsIcons.DOWNLOADS));
             }
             patchToggle(actions, context, build, PatchFamily.SYSTEM_SHARE, Settings.SYSTEM_SHARE,
                     L10n.t("System share sheet"), L10n.t("Sharing a pin link opens Android's own share menu."), SettingsIcons.EXPORT);

@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.3",
+  "version": "1.1.1",
   "patches": [
     {
-      "name": "GmsCore support",
-      "description": "Allow sign-in via MicroG-RE.",
+      "name": "MicroG support",
+      "description": "Allow sign-in via Morphe MicroG.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -65,13 +65,16 @@
       ],
       "options": [
         {
-          "key": "gmsCoreVendorGroupId",
-          "title": "GmsCore vendor group ID",
-          "description": "The vendor's group ID for GmsCore. Do not change this option, if you do not know what you are doing.",
+          "key": "microGAccountType",
+          "title": "MicroG account type",
+          "description": "The account type is a unique string token that corresponds to an authenticator and the valid domain for that account. Do not change this option, if you do not know what you are doing.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
-          "values": null
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG 8+": "app.morphe",
+            "MicroG-RE 7.6.2": "app.revanced"
+          }
         }
       ]
     }

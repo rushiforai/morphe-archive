@@ -61,6 +61,7 @@ public class MutedWordsTest {
         @Json("title") String title = "";
         @Json("grid_title") String gridTitle = "";
         @Json("description") String description = "";
+        @Json("domain") String domain;
         @Json("is_video") Boolean video;
         @Json("pinner") User pinner;
         @Json("native_creator") User nativeCreator;
@@ -129,6 +130,7 @@ public class MutedWordsTest {
         PauseForTests.resume();
         Settings.HIDE_ADS.resetToDefault();
         Settings.HIDE_VIDEO_PINS.resetToDefault();
+        Settings.BLUR_MUTED_PINS.resetToDefault();
         Settings.MUTED_WORDS.resetToDefault();
         ModelFields.clearForTests();
         ModuleItems.clearForTests();
@@ -316,8 +318,8 @@ public class MutedWordsTest {
         assertSame(first, MutedWords.phrasesOf("Cake\nWedding Dress"));
         assertEquals(Collections.singletonList("kirmizi"), MutedWords.phrasesOf("Kırmızı"));
         assertEquals(Collections.emptyList(), MutedWords.phrasesOf(""));
-        assertFalse(MutedWords.isMuted(new Board(), MutedWords.phrasesOf("cake")));
-        assertFalse(MutedWords.isMuted(null, MutedWords.phrasesOf("cake")));
+        assertFalse(MutedWords.isMuted(new Board(), MutedWords.phrasesOf("cake"), Collections.emptyList()));
+        assertFalse(MutedWords.isMuted(null, MutedWords.phrasesOf("cake"), Collections.emptyList()));
     }
 
     /**
@@ -369,5 +371,49 @@ public class MutedWordsTest {
         other.pinner = new User("cake_lover");
         List<Object> theirs = new ArrayList<>(Arrays.asList(saved, other));
         assertSame(theirs, FeedFilter.filter(theirs));
+    }
+
+    private static Pin from(String id, String domain) {
+        Pin pin = titled(id, "Sunday dinner");
+        pin.domain = domain;
+        return pin;
+    }
+
+    private static List<Object> sitePage() {
+        return new ArrayList<>(Arrays.asList(from("site", "example.com"), from("subdomain", "Recipes.Example.com"),
+                from("lookalike", "notexample.com"), from("longer", "example.com.au"), from("uploaded", "Uploaded by user"),
+                from("none", null), new Board()));
+    }
+
+    /** A website entry takes the pins that link to it or to a subdomain of it, or keeps them blurred with that switch on. */
+    @Test
+    public void aWebsiteEntryTakesThatSitesPins() {
+        Settings.MUTED_WORDS.save("Example.com");
+        assertEquals("[lookalike, longer, uploaded, none, board]", FeedFilter.filter(sitePage()).toString());
+        assertTrue(report(), line(FamilyNames.FILTER_FEED).contains("muted word pin removed 2"));
+
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.FEED_MUTED_WORDS,
+                PatchFamily.Capability.BLUR_FILTERED_PINS));
+        Settings.BLUR_MUTED_PINS.save(true);
+        List<Object> page = sitePage();
+        assertSame(page, FeedFilter.filter(page));
+        assertTrue(report(), line(FamilyNames.FILTER_FEED).contains("muted word pin blurred 2"));
+    }
+
+    /** Only an entry shaped like a host name is a website. Anything else, a dot or not, is still a phrase. */
+    @Test
+    public void aPhraseWithASpaceOrWithoutADotIsNoWebsite() {
+        for (String site : new String[]{"example.com", "www.example.com", "https://www.example.com/", "http://example.com"}) {
+            assertEquals(site, "example.com", MutedWords.site(site));
+        }
+        assertEquals("shop.my-site.co.uk", MutedWords.site("shop.my-site.co.uk"));
+        for (String phrase : new String[]{"cake", "example com", "visit example.com", "st. patrick", "3.5", "e.g.", "p.s", ".com",
+                "example..com", "-example.com", "@example.com", "example.com/cakes", ""}) {
+            assertEquals(phrase, null, MutedWords.site(phrase));
+        }
+        Settings.MUTED_WORDS.save("example\nvisit example.com");
+        List<Object> page = sitePage();
+        page.add(titled("said", "Visit Example.com today"));
+        assertEquals("[site, subdomain, lookalike, longer, uploaded, none, board]", FeedFilter.filter(page).toString());
     }
 }

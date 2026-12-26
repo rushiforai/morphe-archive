@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -24,14 +25,15 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
+import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import dev.mozkey.bridge.meltype.LanguageMemory;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +44,7 @@ import java.util.List;
  * top bar as the list scrolls, grouped rows whose shape morphs when pressed, M3 switches and
  * dialogs, spring motion, and built-in data management for mozc.data and zenz.gguf.
  */
-public final class SettingsActivity extends Activity {
+public final class SettingsActivity extends Activity implements DataJobs.Watcher {
     private static final int REQ_IMPORT_MOZC = 4101;
     private static final int REQ_IMPORT_ZENZ = 4102;
 
@@ -56,8 +58,7 @@ public final class SettingsActivity extends Activity {
 
     private TextView mozcStatusView;
     private TextView zenzStatusView;
-    private volatile boolean mozcBusy;
-    private volatile boolean zenzBusy;
+    private boolean started;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -67,18 +68,11 @@ public final class SettingsActivity extends Activity {
         c = new Palette(this);
         prefs = Settings.prefs(this);
         Window w = getWindow();
-        w.setDecorFitsSystemWindows(false);
-        w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(Color.TRANSPARENT);
         w.setBackgroundDrawable(new ColorDrawable(c.background));
         setContentView(build());
-        WindowInsetsController ic = w.getDecorView().getWindowInsetsController();
-        if (ic != null) {
-            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            ic.setSystemBarsAppearance(c.dark ? 0 : light, light);
-        }
+        Edge.toEdge(w, c.dark);
         prefs.registerOnSharedPreferenceChangeListener(onChange);
+        DataJobs.watch(this);
         if (state == null) TutorialActivity.offer(this);
     }
 
@@ -93,7 +87,30 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(onChange);
+        DataJobs.unwatch(this);
         super.onDestroy();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+    }
+
+    @Override
+    protected void onStop() {
+        started = false;
+        super.onStop();
+    }
+
+    @Override
+    public void onData(boolean zenz) {
+        refreshDataStatus();
+    }
+
+    @Override
+    public void onProcessEnds() {
+        if (started) finishAffinity();
     }
 
     @Override
@@ -102,9 +119,9 @@ public final class SettingsActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == REQ_IMPORT_MOZC) {
-            startImport(false, uri);
+            DataJobs.importFrom(this, false, uri);
         } else if (requestCode == REQ_IMPORT_ZENZ) {
-            startImport(true, uri);
+            DataJobs.importFrom(this, true, uri);
         }
     }
 
@@ -156,11 +173,10 @@ public final class SettingsActivity extends Activity {
         list.addView(large);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            android.graphics.Insets bars =
-                insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Rect bars = Edge.room(insets, false);
             bar.setPadding(dp(8) + bars.left, bars.top + dp(8), dp(16) + bars.right, dp(8));
             scroll.setPadding(bars.left, bars.top + dp(64), bars.right, bars.bottom + dp(24));
-            return WindowInsets.CONSUMED;
+            return Edge.consumed(insets);
         });
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
             float f = Math.max(0f, Math.min(1f, (y - dp(16)) / (float) dp(40)));
@@ -253,62 +269,58 @@ public final class SettingsActivity extends Activity {
         List<WordStore.Entry> words = WordStore.list(this);
         Sheet d = new Sheet("登録した単語");
         if (words.isEmpty()) {
-            TextView none = new TextView(this);
-            none.setText("キーボードの上段で文節をタップして選び、右の本のボタンを押すと、その読みで単語を登録できます。登録した語はここに並びます。");
-            none.setTextColor(c.onSurfaceVariant);
-            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            none.setPadding(dp(24), 0, dp(24), dp(8));
-            d.options.addView(none);
+            d.note("キーボードの上段で文節をタップして選び、右の本のボタンを押すと、その読みで単語を登録できます。登録した語はここに並びます。");
         }
         for (WordStore.Entry e : words) {
             d.actionOption(e.value + "（" + e.reading + "）", () -> {
                 d.dismissAnimated();
-                Sheet ask = new Sheet("「" + e.value + "」を削除しますか？");
-                ask.button("キャンセル", ask::dismissAnimated);
-                ask.button("削除", () -> {
+                askDelete("「" + e.value + "」を削除しますか？", () -> {
                     if (WordStore.remove(this, e.reading, e.value)) {
                         SegmentStrip.runOffMain(MozkeyBridge::reloadWords);
                     }
-                    for (Runnable r : refreshers) r.run();
-                    ask.dismissAnimated();
                 });
-                ask.show();
             });
         }
         d.button("閉じる", d::dismissAnimated);
         d.show();
     }
 
+    /** The words Meltype learned, deleted as the registered ones are. */
     private void showMeltypeLearnedDialog() {
-        java.util.List<dev.mozkey.bridge.meltype.LanguageMemory.LearnedItem> items = MeltypeBridge.learnedItems();
+        List<LanguageMemory.LearnedItem> items = MeltypeBridge.learnedItems();
+        Sheet d = new Sheet("学習した日英の語");
         if (items.isEmpty()) {
-            new android.app.AlertDialog.Builder(this)
-                .setTitle("学習した日英の語")
-                .setMessage("学習した語はまだありません。文節バーで英字・かなを切り替えるとここに記録されます。")
-                .setPositiveButton("閉じる", null)
-                .show();
-            return;
+            d.note("文節バーで英字とかなを切り替えると、その語をどちらで打つかを覚えます。覚えた語はここに並びます。");
+        } else {
+            List<String> names = new ArrayList<>();
+            for (LanguageMemory.LearnedItem it : items) {
+                names.add(it.word + " → " + (it.english ? "英語" : "日本語")
+                    + (it.contextLabel != null ? "（" + it.contextLabel + "）" : "")
+                    + (it.active ? "" : " [2回目待ち]"));
+            }
+            d.list(names, i -> {
+                d.dismissAnimated();
+                askDelete("「" + names.get(i) + "」を削除しますか？",
+                    () -> MeltypeBridge.forgetLearned(items.get(i).entryKey));
+            });
+            d.button("すべて削除", () -> {
+                d.dismissAnimated();
+                askDelete("学習した " + items.size() + " 語をすべて削除しますか？", MeltypeBridge::clearLearned);
+            });
         }
-        String[] labels = new String[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            dev.mozkey.bridge.meltype.LanguageMemory.LearnedItem it = items.get(i);
-            String lang = it.english ? "英語" : "日本語";
-            String ctx = it.contextLabel != null ? "（" + it.contextLabel + "）" : "";
-            String state = it.active ? "" : " [2回目待ち]";
-            labels[i] = it.word + " → " + lang + ctx + state;
-        }
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("学習した日英の語（タップで削除）")
-            .setItems(labels, (d, which) -> {
-                MeltypeBridge.forgetLearned(items.get(which).entryKey);
-                recreate();
-            })
-            .setNeutralButton("すべて消去", (d, w) -> {
-                MeltypeBridge.clearLearned();
-                recreate();
-            })
-            .setNegativeButton("閉じる", null)
-            .show();
+        d.button("閉じる", d::dismissAnimated);
+        d.show();
+    }
+
+    private void askDelete(String question, Runnable delete) {
+        Sheet ask = new Sheet(question);
+        ask.button("キャンセル", ask::dismissAnimated);
+        ask.button("削除", () -> {
+            delete.run();
+            for (Runnable r : refreshers) r.run();
+            ask.dismissAnimated();
+        });
+        ask.show();
     }
 
     private void addSectionHeader(String title) {
@@ -326,7 +338,7 @@ public final class SettingsActivity extends Activity {
     private void addDataSection() {
         addSectionHeader("データ管理（辞書・AI モデル）");
         View mozcRow = dataRow("Mozkey 変換辞書（mozc.data）", true, false, v -> {
-            if (!mozcBusy) showDataDialog(false);
+            if (!DataJobs.busy(false)) showDataDialog(false);
         });
         mozcStatusView = (TextView) mozcRow.getTag();
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, -2);
@@ -334,7 +346,7 @@ public final class SettingsActivity extends Activity {
         list.addView(mozcRow, lp1);
 
         View zenzRow = dataRow("Zenz AI 変換モデル（zenz.gguf）", false, true, v -> {
-            if (!zenzBusy) showDataDialog(true);
+            if (!DataJobs.busy(true)) showDataDialog(true);
         });
         zenzStatusView = (TextView) zenzRow.getTag();
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, -2);
@@ -377,9 +389,14 @@ public final class SettingsActivity extends Activity {
     }
 
     private void refreshDataStatus() {
-        if (mozcStatusView != null && !mozcBusy) {
+        if (DataJobs.busy(false)) {
+            setText(mozcStatusView, DataJobs.text(false));
+        } else {
             File f = DataAssets.mozcFile(this);
-            if (f.isFile()) {
+            boolean rejected = DataAssets.rejected(f);
+            if (f.isFile() && rejected) {
+                setText(mozcStatusView, "入れた辞書では変換できなかったため、前の辞書に戻しました");
+            } else if (f.isFile()) {
                 String state = MozkeyBridge.isBound() ? "有効" : "導入済み（キーボード再表示で有効）";
                 String status = state + " ・ " + DataAssets.formatSize(f.length());
                 if (f.length() != DataAssets.MOZC_EXPECTED_BYTES) {
@@ -389,10 +406,14 @@ public final class SettingsActivity extends Activity {
             } else if (DataAssets.hasAsset(this, DataAssets.MOZC_ASSET_PATH)) {
                 setText(mozcStatusView, "APK 同梱辞書を使用中");
             } else {
-                setText(mozcStatusView, "未導入（タップして取得・約 46 MB）\n未導入時は Gboard 標準エンジンで動作します");
+                setText(mozcStatusView, (rejected ? "入れた辞書では変換できませんでした\n" : "")
+                    + "未導入（タップして取得・約 46 MB）\n未導入時は Gboard 標準エンジンで動作します");
             }
         }
-        if (zenzStatusView != null && !zenzBusy) {
+        if (zenzStatusView == null) return;  // the rows are being made
+        if (DataJobs.busy(true)) {
+            setText(zenzStatusView, DataJobs.text(true));
+        } else {
             File f = DataAssets.zenzFile(this);
             if (f.isFile()) {
                 String state = MozkeyBridge.isZenzReady() ? "稼働中" : "導入済み";
@@ -413,7 +434,12 @@ public final class SettingsActivity extends Activity {
             isZenz ? "GitHub Releases からダウンロード（約 74 MB）" : "GitHub Releases からダウンロード（約 46 MB）",
             () -> {
                 d.dismissAnimated();
-                startDownload(isZenz);
+                if (offline()) {
+                    Toast.makeText(this, "オフラインモードではダウンロードできません。"
+                        + "「端末のファイルからインポート」で入れてください", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                DataJobs.download(this, isZenz, false);
             }
         );
         d.actionOption(
@@ -429,11 +455,12 @@ public final class SettingsActivity extends Activity {
         if (target.isFile()) {
             d.actionOption("導入済みファイルを削除", () -> {
                 d.dismissAnimated();
+                // What the engine reads, it goes on reading until its process ends.
+                boolean inUse = isZenz ? MozkeyBridge.isZenzReady() : MozkeyBridge.isBound();
                 DataAssets.deleteFile(target);
                 refreshDataStatus();
-                if (!isZenz && MozkeyBridge.isBound()) {
-                    Toast.makeText(this, title + " を削除しました。キーボードを再起動します...", Toast.LENGTH_SHORT).show();
-                    scheduleProcessRestart();
+                if (inUse) {
+                    DataJobs.restart(this, title + " を削除しました。キーボードを再起動します...");
                 } else {
                     Toast.makeText(this, title + " を削除しました", Toast.LENGTH_SHORT).show();
                 }
@@ -447,101 +474,6 @@ public final class SettingsActivity extends Activity {
     private boolean offline() {
         return checkSelfPermission(android.Manifest.permission.INTERNET)
             != android.content.pm.PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void startDownload(boolean isZenz) {
-        if (offline()) {
-            Toast.makeText(this, "オフラインモードではダウンロードできません。"
-                + "「端末のファイルからインポート」で入れてください", Toast.LENGTH_LONG).show();
-            return;
-        }
-        setBusy(isZenz, true, "ダウンロード準備中...");
-        new Thread(() -> {
-            try {
-                File target = isZenz ? DataAssets.zenzFile(this) : DataAssets.mozcFile(this);
-                String url = isZenz ? DataAssets.ZENZ_DOWNLOAD_URL : DataAssets.MOZC_DOWNLOAD_URL;
-                String sha = isZenz ? DataAssets.ZENZ_EXPECTED_SHA256 : DataAssets.MOZC_EXPECTED_SHA256;
-                DataAssets.downloadFile(this, url, target, sha, isZenz, (done, total) -> {
-                    String msg = total > 0
-                        ? String.format(java.util.Locale.US, "ダウンロード中... %d%% (%s / %s)",
-                            (int) Math.min(100, (done * 100L) / total),
-                            DataAssets.formatSize(done),
-                            DataAssets.formatSize(total))
-                        : "ダウンロード中... " + DataAssets.formatSize(done);
-                    runOnUiThread(() -> setBusyText(isZenz, msg));
-                });
-                onDataInstalled(isZenz);
-            } catch (Throwable t) {
-                String err = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
-                runOnUiThread(() -> {
-                    setBusy(isZenz, false, null);
-                    refreshDataStatus();
-                    Toast.makeText(this, "ダウンロード失敗: " + err, Toast.LENGTH_LONG).show();
-                });
-            }
-        }, isZenz ? "panta-dl-zenz" : "panta-dl-mozc").start();
-    }
-
-    private void startImport(boolean isZenz, Uri uri) {
-        setBusy(isZenz, true, "ファイルをインポート中...");
-        new Thread(() -> {
-            try {
-                File target = isZenz ? DataAssets.zenzFile(this) : DataAssets.mozcFile(this);
-                DataAssets.importFromUri(this, uri, target, isZenz, (done, total) ->
-                    runOnUiThread(() -> setBusyText(isZenz, "インポート中... " + DataAssets.formatSize(done)))
-                );
-                onDataInstalled(isZenz);
-            } catch (Throwable t) {
-                String err = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
-                runOnUiThread(() -> {
-                    setBusy(isZenz, false, null);
-                    refreshDataStatus();
-                    Toast.makeText(this, "インポート失敗: " + err, Toast.LENGTH_LONG).show();
-                });
-            }
-        }, isZenz ? "panta-imp-zenz" : "panta-imp-mozc").start();
-    }
-
-    private void onDataInstalled(boolean isZenz) {
-        if (isZenz) {
-            MozkeyBridge.reloadZenz(this);
-            runOnUiThread(() -> {
-                setBusy(true, false, null);
-                refreshDataStatus();
-                Toast.makeText(this, "Zenz モデルを導入しました", Toast.LENGTH_LONG).show();
-            });
-            return;
-        }
-        // Do not hot-swap MozcJni mid-process: Gboard's SessionExecutor may already hold a stock
-        // session ID. Restarting the IME process cleanly ensures MozkeyBridge.bind() runs before
-        // SessionExecutor initializes its first session.
-        runOnUiThread(() -> {
-            setBusy(false, false, null);
-            refreshDataStatus();
-            Toast.makeText(
-                this,
-                "Mozkey 辞書を導入しました。反映のためキーボードを再起動します...",
-                Toast.LENGTH_LONG
-            ).show();
-            scheduleProcessRestart();
-        });
-    }
-
-    private void scheduleProcessRestart() {
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            finishAffinity();
-            android.os.Process.killProcess(android.os.Process.myPid());
-        }, 700L);
-    }
-
-    private void setBusy(boolean isZenz, boolean busy, String msg) {
-        if (isZenz) zenzBusy = busy; else mozcBusy = busy;
-        if (msg != null) setBusyText(isZenz, msg);
-    }
-
-    private void setBusyText(boolean isZenz, String msg) {
-        TextView tv = isZenz ? zenzStatusView : mozcStatusView;
-        if (tv != null) setText(tv, msg);
     }
 
     // ---- rows ----
@@ -606,7 +538,7 @@ public final class SettingsActivity extends Activity {
             }
         }
         Runnable enable = () -> {
-            boolean on = item.dependsOn == null || Settings.bool(this, item.dependsOn, false);
+            boolean on = item.dependsOn == null || Settings.on(prefs, item.dependsOn);
             row.setEnabled(on);
             row.animate().alpha(on ? 1f : 0.38f).setDuration(200).start();
         };
@@ -699,6 +631,7 @@ public final class SettingsActivity extends Activity {
 
     private final class Sheet extends Dialog {
         final LinearLayout content;
+        final ScrollView scroll;
         final LinearLayout options;
         final LinearLayout buttons;
 
@@ -720,9 +653,11 @@ public final class SettingsActivity extends Activity {
             content.addView(h);
             options = new LinearLayout(getContext());
             options.setOrientation(LinearLayout.VERTICAL);
-            ScrollView sv = new ScrollView(getContext());
-            sv.addView(options);
-            content.addView(sv, new LinearLayout.LayoutParams(-1, -2));
+            scroll = new ScrollView(getContext());
+            scroll.addView(options);
+            // Its own height; what does not fit on the screen is taken from it (it scrolls), not
+            // from the buttons under it.
+            content.addView(scroll, new LinearLayout.LayoutParams(-1, -2, 1f));
             buttons = new LinearLayout(getContext());
             buttons.setOrientation(LinearLayout.HORIZONTAL);
             buttons.setGravity(Gravity.END);
@@ -738,20 +673,52 @@ public final class SettingsActivity extends Activity {
             }
         }
 
-        void actionOption(String label, Runnable onTap) {
-            LinearLayout r = new LinearLayout(getContext());
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(dp(24), dp(12), dp(24), dp(12));
-            r.setMinimumHeight(dp(56));
-            r.setBackground(new RippleDrawable(ColorStateList.valueOf(c.pressed), null, new ColorDrawable(Color.WHITE)));
+        private TextView actionRow() {
             TextView t = new TextView(getContext());
-            t.setText(label);
             t.setTextColor(c.onSurface);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            r.addView(t);
-            r.setOnClickListener(v -> onTap.run());
-            options.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(dp(24), dp(12), dp(24), dp(12));
+            t.setMinHeight(dp(56));
+            t.setBackground(new RippleDrawable(ColorStateList.valueOf(c.pressed), null, new ColorDrawable(Color.WHITE)));
+            return t;
+        }
+
+        void actionOption(String label, Runnable onTap) {
+            TextView t = actionRow();
+            t.setText(label);
+            t.setOnClickListener(v -> onTap.run());
+            options.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        /** As actionOption, for up to thousands: only the rows in sight are made. */
+        void list(List<String> labels, java.util.function.IntConsumer onTap) {
+            ListView l = new ListView(getContext());
+            l.setDivider(null);
+            l.setSelector(new ColorDrawable(Color.TRANSPARENT));
+            l.setAdapter(new BaseAdapter() {
+                @Override public int getCount() { return labels.size(); }
+                @Override public Object getItem(int i) { return labels.get(i); }
+                @Override public long getItemId(int i) { return i; }
+                @Override public View getView(int i, View old, ViewGroup parent) {
+                    TextView t = old != null ? (TextView) old : actionRow();
+                    t.setText(labels.get(i));
+                    t.setOnClickListener(v -> onTap.accept(i));
+                    return t;
+                }
+            });
+            int at = content.indexOfChild(scroll);
+            content.removeView(scroll);
+            content.addView(l, at, new LinearLayout.LayoutParams(-1, -2, 1f));
+        }
+
+        void note(String s) {
+            TextView t = new TextView(getContext());
+            t.setText(s);
+            t.setTextColor(c.onSurfaceVariant);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setPadding(dp(24), 0, dp(24), dp(8));
+            options.addView(t);
         }
 
         void option(String label, M3Mark mark, Runnable onTap) {

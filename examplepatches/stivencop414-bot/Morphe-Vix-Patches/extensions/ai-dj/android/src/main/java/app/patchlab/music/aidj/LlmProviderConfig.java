@@ -100,7 +100,7 @@ public final class LlmProviderConfig {
     public String endpointPath = "";
     public String modelId = "gemini-2.5-flash";
     public String extraHeadersJson = "{}";
-    static final double DEFAULT_TEMPERATURE = 0.75;
+    static final double DEFAULT_TEMPERATURE = 0.90;
     public SamplingMode samplingMode = SamplingMode.STANDARD;
     public double temperature = DEFAULT_TEMPERATURE;
     public double topP = 0.95;

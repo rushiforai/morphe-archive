@@ -1,6 +1,8 @@
 // The plugin assembled on its database, so the same assembly runs on the device (index.tsx) and on
 // a database in memory in tests.
 import type { Chat, Detail, Room } from '../../chat/src/api.ts';
+import { createAsker } from './ask/asker.ts';
+import type { Asker } from './ask/asker.ts';
 import { createComposer } from './compose/composer.ts';
 import type { Composer } from './compose/composer.ts';
 import { noteOf } from './compose/preview.ts';
@@ -43,8 +45,8 @@ import { readChangelog, readUnlearned } from './store/changelog.ts';
 import type { Changelog } from './store/changelog.ts';
 import { createFacts } from './store/facts.ts';
 import type { Amendment, Cited, PlayerCause } from './store/facts.ts';
-import { createGraph, isStaleHead } from './store/graph.ts';
-import type { Collection, Graph, RuleDraft } from './store/graph.ts';
+import { createGraph, isStaleHead, staleHead } from './store/graph.ts';
+import type { Collection, Graph, RoomHead, RuleDraft } from './store/graph.ts';
 import { createChatNames } from './store/names.ts';
 import type { ChatNames } from './store/names.ts';
 import { openStore } from './store/open.ts';
@@ -122,6 +124,8 @@ export interface App {
   learner: Learner;
   /** Semantic search with an encoder on the device, or undefined in an app without the runtime's bridge. */
   semantic?: Semantic;
+  /** The player's questions about what rooms remember, or undefined in an app without the ai plugin. */
+  asker?: Asker;
   /** Whether a room can learn with tools: the ai plugin is in the app. */
   agentic: boolean;
   /** The AI connections to choose from, or undefined in an app without the ai plugin. */
@@ -144,6 +148,14 @@ export interface App {
   reset(chatId: string): Promise<void>;
   /** As `reset`, but the room learns nothing until its chat is opened again. */
   clear(chatId: string): Promise<void>;
+  /**
+   * Takes the room back to how it was right after a step of its change history, keeping the
+   * collections it uses now: what it learned and the player changed since is forgotten for good, and
+   * the turns after the step wait to be learned again. With `learn` the room wakes for them, and
+   * without it when its chat is opened again. Other rooms, forks too, keep what they share with it.
+   * Rejects with a stale head (`isStaleHead`) when the step is no longer in the room's history.
+   */
+  resetTo(chatId: string, checkpoint: number, learn: boolean): Promise<void>;
   /** Forgets a room whose chat is gone: its memories, what its messages were sent with, and its name. Its switches stay. */
   remove(chatId: string): Promise<void>;
   /** The chats with memories or a history of them, last changed first. Reads only this device. */
@@ -333,6 +345,13 @@ export function createApp(
   const deliveries = createDeliveryLog(orm, ready, warn);
   const learning = createLearning(orm, ready, warn);
   const names = createChatNames(orm, ready, platform.listedName ?? (() => Promise.resolve('')));
+  const rank = createRanker(() => semantic);
+  const cited = async (chatId: string, revisions: ReadonlyArray<number>) =>
+    facts.cited(revisions, (await graph.room(chatId))?.head ?? null);
+  const changelog = async (chatId: string, limit: number, only?: number) => {
+    await ready;
+    return readChangelog(changelogDeps, chatId, limit, only);
+  };
   const learner = createLearner({
     ready: ready.then(() => prompts.loaded),
     uses,
@@ -348,7 +367,7 @@ export function createApp(
     typed: (chatId, messageId, content) =>
       platform.messages?.typed(storyRoom(chatId), messageId, content),
     known: async (chatId) => (await view(chatId)).known,
-    rank: createRanker(() => semantic),
+    rank,
     committed(chatId) {
       sessions.changed();
       names
@@ -362,6 +381,22 @@ export function createApp(
     later: platform.later || timer,
     notice: platform.notice,
   });
+  const asker =
+    platform.ai && platform.agent
+      ? createAsker({
+          ai: platform.ai,
+          agent: platform.agent,
+          model: () => learning.model(),
+          view,
+          rank,
+          lines: (chatId) => learner.lines(chatId),
+          cited,
+          versions: (chatId, nodeIds) => facts.versions(chatId, nodeIds),
+          changelog,
+          warn,
+          log,
+        })
+      : undefined;
   const recallChecks = createSwitch(orm, ready, warn, 'recall_check');
   const replyRecalls = createSwitch(orm, ready, warn, 'reply_recall');
   const decider = createDecider(orm, ready, warn);
@@ -581,12 +616,17 @@ export function createApp(
     }
   }
 
-  async function clear(chatId: string): Promise<void> {
+  /** Drops the learning under way in the room and starts its chain again as `move` says. */
+  async function restart(
+    chatId: string,
+    move: (from: RoomHead | null) => Promise<RoomHead>,
+  ): Promise<void> {
     await ready;
     learner.close(chatId);
+    asker?.clear(chatId);
     for (let attempt = 1; ; attempt++) {
       try {
-        await graph.reset(chatId, await graph.room(chatId));
+        await move(await graph.room(chatId));
         break;
       } catch (error) {
         if (!isStaleHead(error) || attempt >= PIN_ATTEMPTS) {
@@ -595,6 +635,14 @@ export function createApp(
       }
     }
     sessions.changed();
+  }
+
+  const clear = (chatId: string) => restart(chatId, (from) => graph.reset(chatId, from));
+
+  function learnAgain(chatId: string): void {
+    if (learning.of(chatId)) {
+      void learner.wake(chatId);
+    }
   }
 
   function binaryOf(): FileBinary {
@@ -636,22 +684,42 @@ export function createApp(
     features: (words, settings) => featuresOf(chosen(), words, settings),
     learner,
     semantic,
+    asker,
     agentic: !!platform.agent,
     ai: platform.ai,
     view,
-    cited: async (chatId, revisions) =>
-      facts.cited(revisions, (await graph.room(chatId))?.head ?? null),
+    cited,
     amend,
     async reset(chatId) {
       await clear(chatId);
-      if (learning.of(chatId)) {
-        void learner.wake(chatId);
-      }
+      learnAgain(chatId);
     },
     clear,
+    async resetTo(chatId, checkpoint, learn) {
+      try {
+        await restart(chatId, async (from) => {
+          const steps = from ? await graph.chain(from.head) : [];
+          const at = steps.findIndex((step) => step.id === checkpoint);
+          if (at < 0) {
+            throw staleHead(`Checkpoint ${checkpoint} is not in the history of room ${chatId}`);
+          }
+          // A fork without a learned batch would take up its original's checkpoint again. Before the
+          // first batch a room holds only collections, which a reset keeps.
+          return steps.slice(at).some((step) => step.learned)
+            ? graph.rebase(chatId, from, checkpoint)
+            : graph.reset(chatId, from);
+        });
+      } finally {
+        // Also after a refusal, which dropped the learning under way.
+        if (learn) {
+          learnAgain(chatId);
+        }
+      }
+    },
     async remove(chatId) {
       await ready;
       learner.close(chatId);
+      asker?.clear(chatId);
       await graph.deleteRoom(chatId);
       await deliveries.clear(chatId);
       await names.forget(chatId);
@@ -675,10 +743,7 @@ export function createApp(
       return listed;
     },
     names,
-    async changelog(chatId, limit, only) {
-      await ready;
-      return readChangelog(changelogDeps, chatId, limit, only);
-    },
+    changelog,
     timeline,
     recalling: (chatId) => (reminds(chatId) ? composer.recalled(chatId) : null),
     choosing: (chatId, text) => (reminds(chatId) ? composer.choose(chatId, text) : null),
@@ -729,12 +794,14 @@ export function createApp(
     async importMemories(file) {
       await ready;
       const rooms = await importMemories(orm, file);
+      rooms.forEach((chatId) => asker?.clear(chatId));
       sessions.changed();
       learner.restart();
       return rooms;
     },
     userFiles: platform.files?.userFiles,
     stop() {
+      asker?.close();
       unwatchSessions();
       unwatchSemantic?.();
       unwatchLearning();

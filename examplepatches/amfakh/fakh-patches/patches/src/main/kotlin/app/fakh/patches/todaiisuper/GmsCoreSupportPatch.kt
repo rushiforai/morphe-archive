@@ -5,6 +5,7 @@
 
 package app.fakh.patches.todaiisuper
 
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
@@ -52,26 +53,27 @@ private object EnsurePlayServicesAvailableFingerprint : Fingerprint(
 
 /**
  * Google sign-in uses AndroidX Credential Manager to request a Google ID token (`TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`).
- * Disabling the Android 14+ framework provider forces fallback to Play services / GmsCore so microG RE can supply the token.
+ * Disabling the Android 14+ framework provider forces fallback to Play services / GmsCore so Morphe MicroG (or legacy ReVanced MicroG) can supply the token.
  */
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes Google sign-in work by signing in through microG RE (GmsCore) instead of Google Play " +
-        "services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes Google sign-in work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google Play " +
+        "services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TODAII_SUPER)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
+    val provider = gmsCoreProviderOption()
     dependsOn(
         pairipLicenseCheckPatch,
-        gmsCoreSupportResourcePatch(TODAII_SUPER_PACKAGE, TODAII_SUPER_SIGNATURE),
+        gmsCoreSupportResourcePatch(TODAII_SUPER_PACKAGE, TODAII_SUPER_SIGNATURE, provider),
     )
 
     execute {
-        redirectToGmsCore(TODAII_SUPER_SIGNATURE, patchPlayServicesUtil = false)
+        redirectToGmsCore(TODAII_SUPER_SIGNATURE, provider, patchPlayServicesUtil = false)
 
         PlayServicesAvailableFingerprint.method.addInstructions(
             0,

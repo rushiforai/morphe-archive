@@ -9,6 +9,7 @@ import app.morphe.patches.vk.ad.clipsAdsPatch
 import app.morphe.patches.vk.ad.feedAdsPatch
 import app.morphe.patches.vk.ad.videoAdsPatch
 import app.morphe.patches.vk.im.imBannersPatch
+import app.morphe.patches.vk.layout.hideDonutPatch
 import app.morphe.patches.vk.layout.navigationPatch
 import app.morphe.patches.vk.misc.cloneAppPatch
 import app.morphe.patches.vk.misc.iconColorPatch
@@ -20,7 +21,6 @@ import app.morphe.patches.vk.misc.vpnDetectionPatch
 import app.morphe.patches.vk.music.audioAdsPatch
 import app.morphe.patches.vk.music.backgroundPlaybackPatch
 import app.morphe.patches.vk.music.musicCachePatch
-import app.morphe.patches.vk.upload.uploadFixPatch
 import app.morphe.patches.vk.video.videoQualityPatch
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -69,8 +69,8 @@ fun main(args: Array<String>) {
     try {
         println("Registering patches...")
         patcher += setOf(
-            uploadFixPatch,
             imBannersPatch,
+            hideDonutPatch,
             feedAdsPatch,
             clipsAdsPatch,
             videoAdsPatch,
@@ -88,17 +88,21 @@ fun main(args: Array<String>) {
             telemetryPatch,
         )
 
+        val failedPatches = mutableListOf<String>()
         println("Executing patches...")
         runBlocking {
             patcher().collect { result ->
                 if (result.exception != null) {
                     System.err.println("FAILED: ${result.patch.name}")
                     result.exception?.printStackTrace()
-                    throw result.exception!!
+                    failedPatches += result.patch.name ?: "unknown"
                 } else {
                     println("SUCCESS: ${result.patch.name}")
                 }
             }
+        }
+        check(failedPatches.isEmpty()) {
+            "Some patches failed: ${failedPatches.joinToString()}"
         }
 
         println("Compiling patched resources and bytecode...")

@@ -13,6 +13,9 @@ import static org.junit.Assert.assertTrue;
 import android.view.View;
 import android.widget.Button;
 
+import com.tumblr.model.CanvasPostData;
+import com.tumblr.posts.postform.blocks.AskWrapper;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -63,6 +66,7 @@ public class QuickTagsTest {
         PatchFamilyForTests.inBuild(null);
         PatchFamilyForTests.capabilities(null);
         Settings.QUICK_TAGS.resetToDefault();
+        Settings.QUICK_TAGS_ASKER.resetToDefault();
         TextSettings.TAG_SETS.resetToDefault();
         HookStatus.clear();
     }
@@ -158,6 +162,37 @@ public class QuickTagsTest {
         PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
         tumblr.open();
         assertEquals(2, tumblr.screen.getChildCount());
+    }
+
+    @Test
+    public void answeringANamedAskOffersTheAskerAndNothingElseDoes() {
+        Settings.QUICK_TAGS_ASKER.save(true);
+        tumblr.openFor(new CanvasPostData(new AskWrapper("staff")));
+        assertEquals(Arrays.asList("staff", "art", "cats", "Save these tags"), labels(tumblr.buttons()));
+        assertEquals("Tag the asker, staff", tumblr.buttons().get(0).getContentDescription().toString().replaceAll("[^\\p{ASCII}]", ""));
+        assertTrue("nothing is added without the tap", tumblr.onPost().isEmpty());
+        tumblr.buttons().get(0).performClick();
+        assertEquals(Collections.singletonList("#staff"), tumblr.onPost());
+
+        // On the sheet the post comes after the views are set up.
+        QuickTagsForTests sheet = new QuickTagsForTests(RuntimeEnvironment.getApplication());
+        sheet.presenter.l = sheet.box;
+        sheet.open();
+        QuickTags.post(sheet.presenter, new CanvasPostData(new AskWrapper("photography")));
+        ShadowLooper.idleMainLooper();
+        assertEquals("photography", sheet.buttons().get(0).getText().toString());
+
+        for (Object post : new Object[] {new CanvasPostData(new AskWrapper("anonymous")), new CanvasPostData(), new Object()}) {
+            QuickTagsForTests other = new QuickTagsForTests(RuntimeEnvironment.getApplication());
+            other.openFor(post);
+            assertEquals(Arrays.asList("art", "cats", "Save these tags"), labels(other.buttons()));
+        }
+    }
+
+    @Test
+    public void withTheOptionOffTheAskerIsntOffered() {
+        tumblr.openFor(new CanvasPostData(new AskWrapper("staff")));
+        assertEquals(Arrays.asList("art", "cats", "Save these tags"), labels(tumblr.buttons()));
     }
 
     @Test

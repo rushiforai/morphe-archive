@@ -242,7 +242,8 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         super.onActivityResult(requestCode, resultCode, data);
         if (!DownloadFolderPreference.onResult(this, requestCode, resultCode, data)
                 && !SaveSoundPreference.onResult(this, requestCode, resultCode, data)
-                && !FontFilePreference.onResult(this, requestCode, resultCode, data)) {
+                && !FontFilePreference.onResult(this, requestCode, resultCode, data)
+                && !BackupFile.onResult(this, requestCode, resultCode, data)) {
             SettingsBackupPreference.onResult(this, requestCode, resultCode, data);
         }
     }
@@ -288,7 +289,7 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         Set<PatchFamily> build = PatchFamily.inThisBuild();
 
         FeedPage.add(this, screen, context, build);
-        PrivacyPage.add(screen, context, build);
+        PrivacyPage.add(this, screen, context, build);
         PinActionsPage.add(this, screen, context, build);
         InterfacePage.add(this, screen, context, build);
         LinksPage.add(this, screen, context, build);
@@ -793,14 +794,14 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
 
     /**
      * Whether Reset to defaults puts [row] back: a {@link Pick}, or a switch for a feature, not
-     * Pause or Debug logging, which stay as they are.
+     * Pause, Debug logging or Keep a backup file, which stay as they are.
      */
     boolean resettable(Preference row) {
         if (row instanceof Pick) return true;
         if (!(row instanceof TwoStatePreference) || !row.hasKey()) return false;
         Setting<?> setting = Setting.getSettingFromPath(row.getKey());
         if (!(setting instanceof BooleanSetting)) return false;
-        return setting != BaseSettings.PAUSED && setting != BaseSettings.DEBUG;
+        return setting != BaseSettings.PAUSED && setting != BaseSettings.DEBUG && setting != Settings.KEEP_BACKUP;
     }
 
     /** What a resettable [row] holds now: its switch, or its pick. */

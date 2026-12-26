@@ -582,7 +582,7 @@ test("an address that is not a server says so", async () => {
       state: { jellyfin_address: { jellyfin_address: { value: "  " } } },
     }),
   );
-  expect(text("V1")).toContain("Type the address you open Jellyfin at.");
+  expect(text("V1")).toContain("Enter your Jellyfin address.");
 });
 
 test("an item replaced without stopping is reported stopped where it was", async () => {
@@ -707,7 +707,7 @@ test("a client mod's pick of an unlinked server says to link it in Slack", async
   const { ui, store } = setup();
   const link = { baseUrl: base, itemId: movieId };
   expect(await ui.pickLink(interaction("add_track_to_queue"), link)).toEqual({
-    error: "Link this Jellyfin server first, under Accounts and more in Slack.",
+    error: "Link this server in Slack under Accounts and more.",
     linkNeeded: true,
   });
   linked(store);

@@ -1,8 +1,10 @@
 package app.dieroboter.patches.mediainfo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_MEDIAINFO
+import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val BILLING_MANAGER = "Lif0;"
 
@@ -49,9 +51,19 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_MEDIAINFO)
 
     execute {
-        mediaInfoMethod(BILLING_MANAGER, "h", "Z", "V").addInstructions(
-            0,
-            "const/4 p1, 0x1"
-        )
+        val method = mediaInfoMethod(BILLING_MANAGER, "h", "Z", "V")
+        // const/4 p1 encodes p1 in 4 bits and p1 is the last register
+        // only in an instance method; a static or oversized h(Z)V
+        // would overwrite the wrong register or fail to assemble.
+        val registerCount = method.implementation?.registerCount ?: 0
+        if (AccessFlags.STATIC.isSet(method.accessFlags) ||
+            registerCount !in 2..16
+        ) {
+            throw PatchException(
+                "MediaInfo anchor failed: Lif0;->h(Z)V registerCount " +
+                    "$registerCount or static flag breaks const/4 p1."
+            )
+        }
+        method.addInstructions(0, "const/4 p1, 0x1")
     }
 }

@@ -20,6 +20,7 @@ import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 import app.morphe.extension.shared.patches.NotificationChannelHelper
 import app.morphe.extension.shared.patches.PhenotypeFlagManager
 import app.morphe.extension.shared.patches.PhenotypeSeedData
+import app.morphe.extension.shared.patches.toolkit.WifiGuard
 import java.lang.ref.WeakReference
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -88,6 +89,8 @@ object Utils {
         seedPhenotypeEarly(appContext)
         runCatching { NotificationChannelHelper.ensureChannels(appContext) }
             .onFailure { Logger.printInfo { "ensureNotificationChannels failed: $it" } }
+        runCatching { WifiGuard.start(appContext) }
+            .onFailure { Logger.printInfo { "Wi-Fi guard failed to start: $it" } }
     }
 
     /** The context, logging an error when no hook has set it yet. */

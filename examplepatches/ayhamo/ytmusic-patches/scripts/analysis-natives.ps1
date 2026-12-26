@@ -1,7 +1,7 @@
 # Host (linux x86_64) natives for AnalysisCasesRealTest: the phone's analyser, run on the PC.
 #   - libautomix_analysis.so, built from native/ (build-natives.sh's file list and flags,
-#     minus Android's log library) with gcc:14, against the JNI headers of the
-#     ytm-patches-tools JDK the unit tests run on (whose libstdc++, GCC 15's, is newer than gcc:14's)
+#     minus Android's log library) with gcc:15, against the JNI headers of the
+#     ytm-patches-tools JDK the unit tests run on (whose libstdc++ is GCC 15's, so no newer gcc)
 #   - libonnxruntime.so and libonnxruntime4j_jni.so from Maven Central's desktop onnxruntime jar (sha1
 #     checked), the same version as onnxruntime-android, whose Java classes stay on the test classpath
 # Then run the unit tests with the output mounted, e.g. add
@@ -10,7 +10,7 @@
 param(
     [string]$Source = (Join-Path $PSScriptRoot "..\native"),
     [string]$Out = (Join-Path $PSScriptRoot "..\work\scratch\analysis-natives"),
-    [string]$Ort = "1.28.0"
+    [string]$Ort = "1.32.0"
 )
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -25,8 +25,8 @@ N=/src
 g++ -std=c++17 -O3 -fvisibility=hidden -fPIC -shared \
   -o /out/libautomix_analysis.so \
   $N/analyzer/audio_analysis.cpp $N/analyzer/tempo_analysis.cpp $N/analyzer/resampler.cpp \
-  $N/analyzer/mel_spectrogram.cpp $N/analyzer/vocal_spectrogram.cpp \
-  $N/jni/analysis_jni.cpp $N/jni/mel_jni.cpp $N/jni/vocal_jni.cpp \
+  $N/analyzer/mel_spectrogram.cpp \
+  $N/jni/analysis_jni.cpp $N/jni/mel_jni.cpp \
   -I$N -I/out/.jni -I/out/.jni/linux
 cd /tmp
 U=https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/$ORT/onnxruntime-$ORT.jar
@@ -38,7 +38,7 @@ ls -l /out
 '@
 # (the script goes in a file: Windows PowerShell mangles quotes in a native argument)
 [IO.File]::WriteAllText((Join-Path $Out ".build.sh"), ($sh -replace "`r", ""))
-docker run --rm -e ORT=$Ort -v "${Source}:/src:ro" -v "${Out}:/out" gcc:14 sh /out/.build.sh
+docker run --rm -e ORT=$Ort -v "${Source}:/src:ro" -v "${Out}:/out" gcc:15 sh /out/.build.sh
 $code = $LASTEXITCODE
 foreach ($p in @($jni, (Join-Path $Out ".build.sh"))) { if (Test-Path $p) { Remove-Item -Recurse -Force $p } }
 if ($code -ne 0) { throw "native build failed" }

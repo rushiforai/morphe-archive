@@ -88,13 +88,18 @@ def build_ssot() -> Dict[str, Any]:
     # Compute live patch counts and declared targets from patches-list.json
     pkg_patches: Dict[str, set] = {}
     pkg_targets: Dict[str, List[str]] = {}
+    pkg_experimental_versions: Dict[str, set] = {}
     for p in plist.get("patches", []):
         for cp in p.get("compatiblePackages") or []:
             pkg = cp["packageName"]
             pkg_patches.setdefault(pkg, set()).add(p["name"])
             for t in cp.get("targets") or []:
                 v = t.get("version")
-                if v and not t.get("isExperimental") and v not in pkg_targets.setdefault(pkg, []):
+                if not v:
+                    continue
+                if t.get("isExperimental"):
+                    pkg_experimental_versions.setdefault(pkg, set()).add(v)
+                elif v not in pkg_targets.setdefault(pkg, []):
                     pkg_targets[pkg].append(v)
 
     apps_ssot: List[Dict[str, Any]] = []
@@ -104,7 +109,15 @@ def build_ssot() -> Dict[str, Any]:
         slug = app["slug"]
         pkg = app["packageName"]
         declared = pkg_targets.get(pkg, [])
+        experimental = sorted(pkg_experimental_versions.get(pkg, ()))
         patch_count = len(pkg_patches.get(pkg, set()))
+        patch_registry = {
+            "patchCount": patch_count,
+            "declaredStableVersions": declared,
+            "constantsFile": CONSTANTS_FILES.get(slug),
+        }
+        if experimental:
+            patch_registry["declaredExperimentalVersions"] = experimental
 
         if declared != [app["versionName"]]:
             drift_errors.append(
@@ -151,11 +164,7 @@ def build_ssot() -> Dict[str, Any]:
                 "totalDexCount": app.get("totalDexCount", 0),
                 "abis": app.get("abis", []),
             },
-            "patchRegistry": {
-                "patchCount": patch_count,
-                "declaredStableVersions": declared,
-                "constantsFile": CONSTANTS_FILES.get(slug),
-            },
+            "patchRegistry": patch_registry,
             "verification": {
                 "status": verification_status,
                 "deviceTested": device_tested,

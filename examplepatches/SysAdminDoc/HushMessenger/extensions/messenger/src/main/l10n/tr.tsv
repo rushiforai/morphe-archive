@@ -24,7 +24,7 @@ settings	HushMessenger ayarları
 preview_title	HushMessenger arayüz önizlemesi
 preview_notice	Arayüz önizlemesi. Bu kontroller Messenger'ı değiştirmez.
 mounted_build_mismatch	Bu, Messenger %1$d sürümünden yamalandı ama Android'de %2$d yüklü. Root Mount için %2$d sürümünü yamala, yoksa sohbet balonları ve diğer ekranlar çökebilir.
-gmscore_without_microg	GmsCore support yamalı ama microG-RE yüklü değil ya da kapalı. Messenger bu yüzden Google'ın anlık bildirim hizmetinden bildirim alamaz. microG-RE'yi yükle ya da GmsCore support olmadan yeniden yamala.
+gmscore_without_microg	GmsCore support yamalı ama %1$s yüklü değil ya da kapalı. Messenger bu yüzden Google'ın anlık bildirim hizmetinden bildirim alamaz. %1$s'yi yükle ya da GmsCore support olmadan yeniden yamala.
 open_messenger	Messenger'ı aç
 back	Geri
 page_up	Sayfa yukarı
@@ -165,6 +165,9 @@ call_recording_notify	Bir arama kaydedilince bildir
 call_recording_notify_help	Kayıt yazılır yazılmaz dosya adıyla bir bildirim. Dinlemek için dokunun, kendi sohbetinize bırakmak için Bir sohbete gönder'e, başka bir yere göndermek için Paylaş'a basın.
 call_recording_hide_buttons	Kayıt sırasında Duraklat ve Durdur'u gizle
 call_recording_hide_buttons_help	Bir arama kaydedilirken Duraklat ve Durdur arama ekranında görünmez. Kaydı bildiriminden ya da aramayı kapatarak durdurun. Messenger bildirim gösteremiyorsa veya o bildirimi kaydırıp kapatırsanız düğmeler geri gelir.
+call_recording_video	Ekranı da kaydet
+call_recording_video_help	Bir kayıt başladığında Android'den ekranı da kaydetmesi istenir. Kabul ederseniz arama, ses dosyasının yerine her iki tarafın sesiyle tek bir video olarak Movies/Messenger Calls klasörüne veya seçtiğiniz klasöre kaydedilir. Android her seferinde sorar ve Android 14'ten itibaren bu soruyu hiçbir şey atlayamaz. Reddederseniz veya video oluşturulamazsa her zamanki gibi ses dosyasını alırsınız. Ekrandaki her şey kayda girer, bildirimler de. Messenger arka plandayken kendiliğinden kaydedilen bir arama yalnızca ses olarak kalır.
+call_recording_video_on	Ekran kaydediliyor
 call_recording_saved_channel	Kaydedilmiş arama kayıtları
 call_recording_saved_title	Arama kaydı kaydedildi
 call_recording_share	Paylaş
@@ -210,7 +213,7 @@ copy_transcript_failed	Transkript kopyalanamadı
 local_pin_kept	Bu telefonda sabitlendi
 local_pin_removed	Sabitleme kaldırıldı
 pinned_chats_by_activity	Sabitlenen sohbetleri son mesaja göre sırala
-pinned_chats_by_activity_help	Sabitlenen sohbetlerini son mesajlarına göre, en yenisi başta olacak şekilde sıralar; hem Messenger'ın tuttuklarını hem bu telefonda sabitlenenleri. Diğer sohbetlerin yerinde kalır.
+pinned_chats_by_activity_help	Sabitlenen sohbetlerini son mesajlarına göre, en yenisi başta olacak şekilde sıralar; hem Messenger'ın tuttuklarını hem bu telefonda sabitlenenleri. Diğer sohbetlerin yerinde kalır. Bu, Daha fazla sohbet sabitle kapalıyken de çalışır ve o zaman Messenger'ın tuttuklarını sıralar.
 hidden_chats_hide	Sohbet listesinden gizle
 hidden_chats_show	Sohbet listesinde göster
 hidden_chats_hidden	Sohbet listenden gizlendi
@@ -310,6 +313,81 @@ chat_export_header	%1$s tarihinde Messenger'ın bu telefona kaydettiği mesajlar
 chat_export_cut	Bu dosyaya yalnızca en yeni %1$d mesaj sığar.
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	Sohbet
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Klasöre ekle
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Klasörleri değiştir
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	%1$s için klasörler
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Henüz klasör yok. Burada bir tane oluştur ya da sohbet listende bir sohbete basılı tut ve Klasöre ekle'ye dokun.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Henüz klasör yok. Aşağıda bir klasöre ad verirsen bu sohbet o klasöre girer.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Klasör adı, örneğin Aile veya İş
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Yeni klasör
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Klasör oluşturuldu
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d sohbet
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d sohbet
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d sohbet, şu an sohbet listende gösteriliyor
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d sohbet, şu an sohbet listende gösteriliyor
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Göster
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Tüm sohbetleri göster
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Sohbetler
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Bu klasördeki sohbetler. Buradan kaldırdığın bir sohbet diğer klasörlerinde kalır.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Bu klasörde henüz sohbet yok. Sohbet listende bir sohbete basılı tut ve Klasöre ekle'ye dokun.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Kaldır
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Yeniden adlandır
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Klasörü yeniden adlandır
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Sil
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	%1$s silindi
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Kaydet
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	İptal
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Bitti
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Sohbet listende göster
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Bir klasör seç ya da her şeyi yeniden görmek için Tüm sohbetler'i seç.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Tüm sohbetler
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (gösteriliyor)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	HushMessenger ayarları
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	%1$s gösteriliyor
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Tüm sohbetler gösteriliyor
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Klasör için bir ad yaz
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Bu adda bir klasör zaten var
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	En fazla klasör sayısına ulaştın
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Kaydedilemedi. Önce sohbet listeni aç.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Sohbet klasörleri
+chat_folders.description	Bir sohbete basılı tuttuğunda açılan menüye Klasöre ekle seçeneğini ekler, böylece sohbetleri Aile veya İş gibi kendi klasörlerine ayırabilirsin. Bir klasörü göstermek için sohbet listenin üstündeki Messenger logosuna uzun bas; Tüm sohbetler'i seçene kadar logonun yerinde o klasörün adı durur. Klasörler bu telefonda kalır, arama ve bildirimler yine tüm sohbetleri kapsar. Klasörleri aşağıda oluştur, yeniden adlandır ve sil.
 message_actions_sent	Gönderdiğin mesajlar
 message_actions_got	Aldığın mesajlar
 message_actions_empty_sent	Gönderdiğin bir mesaja basılı tuttuğunda işlemleri burada görünür.
@@ -775,7 +853,7 @@ message_log_restore_failed	Kayıt geri getirilemedi
 message_log_now	Az önce
 message_log_ago	%s önce
 message_log_quiet_chats	Bildirim göndermeyen sohbetleri de kaydet
-message_log_quiet_chats_help	Sessize aldığın sohbetlerden ve kısıtladığın sohbetlerden gelen, bildirimsiz mesajları da kaydeder. Kısıtlanmış şifreli sohbetler telefonuna hiçbir şey göndermez, bu yüzden onlar hâlâ yalnızca kişiyi aradığında görünür.
+message_log_quiet_chats_help	Sessize aldığın sohbetlerden ve kısıtladığın sohbetlerden gelen, bildirimsiz mesajları da kaydeder. Messenger'ın bildirimleri Android ayarlarında kapalıysa Facebook'a açık olduklarını söyler, böylece mesajlar kayıt için telefonuna gelmeye devam eder ve Android yine hiçbir şey göstermez. Kısıtlanmış şifreli sohbetler telefonuna hiçbir şey göndermez, bu yüzden onlar hâlâ yalnızca kişiyi aradığında görünür.
 message_log_save_expiring	Mesajları silinmeden önce kaydet
 message_log_save_expiring_help	Kayıt bir mesajı silmeden hemen önce, mesaj Download/Messenger klasöründeki bir metin dosyasına eklenir, her ay için bir dosya. Bu dosya şifreli değildir, bu yüzden dosyalarını okuyabilen uygulamalar onu da okuyabilir.
 message_log_search	Mesajlarda ve adlarda ara

@@ -48,7 +48,7 @@ object ChessbookEdits {
 val chessbookLocalGatesPatch = rawResourcePatch(
     name = "Chessbook local gates",
     description = "Remove local move admission/locks, skip optional onboarding account/link prompts and disable automatic OTA. Server auth/billing and explicit login remain unchanged.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Compatibility(
         packageName = "com.chessbook.android",

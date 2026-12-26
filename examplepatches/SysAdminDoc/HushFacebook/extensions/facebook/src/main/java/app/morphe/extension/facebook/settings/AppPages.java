@@ -299,6 +299,9 @@ final class AppPages {
                     L10n.t("Closes Facebook's offer to install the Forum app when you go into a group, the way its close "
                             + "button would, and hides the Forum cards in the Groups tab and at the top of a group. "
                             + "Groups work as before.")));
+            upsells.addPreference(toggle(context, Settings.HIDE_STORY_SUBSCRIPTION_OFFERS,
+                    L10n.t("Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story "
+                            + "previews. Stories work as before.")));
         }
     }
 
@@ -336,6 +339,9 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.DONT_SAVE_SEARCH_HISTORY,
                         L10n.t("What you search for, and the pages and profiles you open from a search, aren't added to "
                                 + "your Facebook search history. Searches already there stay until you delete them.")));
+                search.addPreference(toggle(context, Settings.DONT_SAVE_PROFILE_VISITS,
+                        L10n.t("Profiles and pages you open, like one you open to watch someone's story, aren't added to "
+                                + "your Facebook search history. What you search for is still saved.")));
             }
             if (build.contains(PatchFamily.SEARCH_DATE_RANGE)) {
                 search.addPreference(toggle(context, Settings.SEARCH_DATE_RANGE,
@@ -364,9 +370,9 @@ final class AppPages {
             }
             if (build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
                 search.addPreference(toggle(context, Settings.SORT_GROUP_SEARCH,
-                        L10n.t("Search results put the groups with the most members first, sorting the results loaded "
-                                + "so far one batch at a time as Facebook sends them. A group that shows no member count "
-                                + "keeps its place.")));
+                        L10n.t("Search results put the groups with the most members first. Groups that load as you "
+                                + "scroll go in order among the ones you haven't reached yet, and the ones you've already "
+                                + "seen stay where they are. A group that shows no member count keeps its place.")));
             }
         }
     }

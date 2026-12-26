@@ -655,6 +655,8 @@ tasks.named("syncExtension") {
         listOf(
             "Ldev/abotmaker/ramblerenhancements/RamblerDynamicConfig;",
             "Ldev/abotmaker/ramblerenhancements/RamblerFlagRuntime;",
+            "Ldev/abotmaker/ramblerenhancements/VoiceFirstConfig;",
+            "Ldev/abotmaker/ramblerenhancements/VoiceFirstRuntime;",
             "Ldev/abotmaker/ramblerenhancements/RamblerMuseStatsBridge;",
             "Ldev/abotmaker/ramblerenhancements/RamblerContactsRuntime;",
             "Ldev/abotmaker/ramblerenhancements/RamblerWaveformRuntime;",

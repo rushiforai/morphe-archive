@@ -42,7 +42,7 @@ private val DARK_COLORS = setOf(
     "backgroundModal",
     // The toolbar of the puzzle activities.
     "game_screen_toolbar_color",
-    // Wordle's own dark tone (#121213). Its board is drawn by a WebView (see README) and keeps the
+    // Wordle's own dark tone (#121213). Its board is drawn by a WebView (see docs/apps/nyt-games.md) and keeps the
     // web bundle's colours; this only affects the native surfaces that use the resource.
     "wordlePrimary",
 )

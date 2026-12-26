@@ -389,18 +389,21 @@ public final class ChatEntityExtractor {
     public static void openForConversation(Context context, String convId, String chatName) {
         Activity activity = ZaloEnv.topActivity(context);
         if (activity == null || convId == null || convId.isEmpty()) return;
+        ChatReadScope scope = ChatReadScope.capture(Patch.CHAT_ENTITY_EXTRACTOR, convId);
+        if (scope == null) return;
         if (BiometricLock.locksChats(activity) && BiometricLock.isChatLocked(activity, convId)) {
             boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_ENTITY_EXTRACTOR, activity);
             BiometricLock.guardSensitiveAction(activity,
                 vi ? "Xác thực để trích xuất thông tin hội thoại đã khóa" : "Authenticate to inspect locked chat",
-                () -> scanAndShow(activity, convId, chatName));
+                () -> scanAndShow(activity, convId, chatName, scope, true));
             return;
         }
-        scanAndShow(activity, convId, chatName);
+        scanAndShow(activity, convId, chatName, scope, false);
     }
 
-    private static void scanAndShow(Activity activity, String convId, String chatName) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+    private static void scanAndShow(Activity activity, String convId, String chatName,
+            ChatReadScope scope, boolean authorized) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || !scope.canRead(activity, authorized)) return;
         Context appCtx = activity.getApplicationContext();
         boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_ENTITY_EXTRACTOR, activity);
         String label = (chatName != null && !chatName.trim().isEmpty()) ? chatName.trim() : convId;
@@ -412,14 +415,15 @@ public final class ChatEntityExtractor {
         Handler main = new Handler(Looper.getMainLooper());
         SCAN_EXECUTOR.execute(() -> {
             try {
+                if (!scope.canRead(appCtx, authorized)) return;
                 List<MessageSnippet> msgs = loadLocalMessages(convId, DEFAULT_SCAN_LIMIT, vi);
+                if (!scope.canRead(appCtx, authorized)) return;
                 List<Entity> entities = extractEntities(msgs);
                 Hits.chatEntityExtractor();
                 main.post(() -> {
-                    Activity top = ZaloEnv.topActivity(appCtx);
-                    Activity host = (top != null && !top.isFinishing() && !top.isDestroyed()) ? top : activity;
-                    if (host == null || host.isFinishing() || host.isDestroyed()) return;
-                    showResultsPage(host, label, entities, msgs.size(), vi);
+                    if (activity.isFinishing() || activity.isDestroyed() || ZaloEnv.resumedActivity(appCtx) != activity
+                            || !scope.canRead(activity, authorized)) return;
+                    showResultsPage(activity, label, entities, msgs.size(), vi);
                 });
             } catch (Throwable failure) {
                 ZaxorLog.e(Patch.CHAT_ENTITY_EXTRACTOR, TAG, "entity scan failed", failure);

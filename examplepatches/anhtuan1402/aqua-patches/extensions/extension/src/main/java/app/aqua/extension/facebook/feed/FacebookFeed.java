@@ -42,7 +42,7 @@ public final class FacebookFeed {
      * {@code addNewEdgeToCollection} (or its outlined 583+ body method).
      */
     public static boolean shouldDropFeedEdge(Object categoryObj, Object unit) {
-        return shouldDropInternal(categoryObj, unit, null);
+        return shouldDropFeedEdge(categoryObj, unit, null);
     }
 
     /**
@@ -51,10 +51,10 @@ public final class FacebookFeed {
      */
     public static boolean shouldDropFeedEdge(Object feedUnitEdge) {
         if (feedUnitEdge == null) return false;
-        return shouldDropInternal(null, null, feedUnitEdge);
+        return shouldDropFeedEdge(null, null, feedUnitEdge);
     }
 
-    private static boolean shouldDropInternal(Object categoryObj, Object unitObj, Object feedUnitEdge) {
+    public static boolean shouldDropFeedEdge(Object categoryObj, Object unitObj, Object feedUnitEdge) {
         boolean hideAds = FacebookPrefs.bool(FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS);
         boolean hideSuggestions = FacebookPrefs.bool(
             FacebookPrefs.HIDE_SUGGESTIONS,
@@ -214,6 +214,11 @@ public final class FacebookFeed {
             || upper.contains("REELS_AD")
             || upper.contains("REEL_AD")
             || upper.contains("STORY_AD")
+            || upper.contains("STORIES_AD")
+            || upper.contains("WATCH_AD")
+            || upper.contains("FEED_AD")
+            || (upper.endsWith("_AD") && !upper.startsWith("NO_"))
+            || (upper.endsWith("_ADS") && !upper.startsWith("NO_"))
             || upper.contains("MID_ROLL")
             || upper.contains("PRE_ROLL")
             || upper.contains("POST_ROLL")
@@ -238,6 +243,12 @@ public final class FacebookFeed {
             || lower.contains("reelad")
             || lower.contains("reels_ad")
             || lower.contains("storyad")
+            || lower.contains("storiesad")
+            || lower.contains("stories_ad")
+            || lower.contains("story_ad")
+            || lower.contains("watchad")
+            || lower.contains("watch_ad")
+            || lower.contains("feed_ad")
             || lower.contains("midroll")
             || lower.contains("preroll")
             || lower.contains("postroll")

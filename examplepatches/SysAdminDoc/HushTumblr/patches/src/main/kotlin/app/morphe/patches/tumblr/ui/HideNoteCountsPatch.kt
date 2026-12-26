@@ -337,18 +337,18 @@ val hideNoteCountsPatch = bytecodePatch(
  * builds the footer's button states another way.
  *
  * The comment, reblog and like states are each built by the one static method of [formatter]'s class
- * that returns that state (`rmk.c`, `rmk.e` and `rmk.d` in 47.6.0.109). Each takes the post first and
+ * that returns that state (`rcl.c`, `rcl.e` and `rcl.d` in 47.7.0.108). Each takes the post first and
  * the post's reblog trail entry, the one parameter type all three share besides the post, which is
  * null for a post with no trail. Each reads its count from the trail entry when there is one and
- * from the post's model otherwise (`ikh.A()` or `of1.v0()` for comments), the model reached through
- * a getter on the post and a cast (`wjk.l()` then `of1`), and hands it to the formatter once. Its
+ * from the post's model otherwise (`f5i.A()` or `hj1.v0()` for comments), the model reached through
+ * a getter on the post and a cast (`dal.l()` then `hj1`), and hands it to the formatter once. Its
  * text is moved into a register right after, where nothing jumps. Nothing jumps back to the start
  * of any of them, and every register the hooks name fits a plain call.
  *
  * The note count getters are the ones [POST_ACTION_DATA] reads besides those three counts: it reads
  * the notes, likes, comments and reblogs of a trail entry in one constructor (`u`, `t`, `A`, `x`) and
  * of a post's model in another (`T`, `R`, `v0`, `k0`), so the getter of each left over is the note
- * count. Found by reading Tumblr 47.6.0.109 (2026-12-18).
+ * count. Found by reading Tumblr 47.7.0.108 (2026-12-25).
  */
 internal fun BytecodePatchContext.resolveNotesTotal(formatter: Method): NotesTotalSites {
     for (hook in listOf(FOOTER_NOTES_HOOK, COMMENT_COUNT_TEXT_HOOK, REBLOG_COUNT_TEXT_HOOK, LIKE_COUNT_TEXT_HOOK)) {
@@ -441,11 +441,11 @@ internal fun BytecodePatchContext.resolveNotesTotal(formatter: Method): NotesTot
  * has no such function, several, or one that draws the count another way.
  *
  * The function is Compose's [ENGAGEMENT_COUNT], which all three buttons hand their count's text to
- * (`wg8.b` in 47.6.0.109). It reads the text back as a whole number with `Integer.parseInt` (index
+ * (`fr8.b` in 47.7.0.108). It reads the text back as a whole number with `Integer.parseInt` (index
  * 66, the text in v2), hands the number to the next static call answering a String, Tumblr's short
- * number formatter (`xce.c` at 70), and moves the short number into a register (v0 at 71). The hook
+ * number formatter (`fve.c` at 70), and moves the short number into a register (v0 at 71). The hook
  * goes right after (72), where nothing jumps, with the text still in its own register. Found by
- * reading Tumblr 47.6.0.109 (2026-12-18).
+ * reading Tumblr 47.7.0.108 (2026-12-25).
  */
 internal fun BytecodePatchContext.resolveFooterCount(): NotesCountSite {
     requireExtensionHook(PATCH, FOOTER_COUNT_NOTES_HOOK)

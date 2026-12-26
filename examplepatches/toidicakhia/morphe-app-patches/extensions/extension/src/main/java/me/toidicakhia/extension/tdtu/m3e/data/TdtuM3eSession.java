@@ -13,6 +13,8 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 import me.toidicakhia.extension.tdtu.TdtuPreferences;
+import me.toidicakhia.extension.tdtu.m3e.TdtuM3eHost;
+import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
 
 /**
  * Shared session bridge between FlutterSharedPreferences and the Material 3 Expressive UI.
@@ -101,6 +103,131 @@ public final class TdtuM3eSession {
     }
 
     private static final Object LOCK = new Object();
+    private static volatile int sessionGeneration;
+    private static final String PREF_SCHEDULE_BINDING = "m3e_schedule_binding";
+    // Guarded by LOCK. Request generation is process-local; the launcher binding is durable.
+    private static String scheduleAccount = "guest";
+    private static String scheduleAccountKey = "guest";
+    private static int scheduleListId = new java.security.SecureRandom().nextInt(Integer.MAX_VALUE);
+    private static SharedPreferences schedulePrefs;
+    private static String savedScheduleBinding;
+    private static String opaqueLoginProof;
+    private static String opaqueLoginAccount;
+    private static boolean initialized;
+
+    static final class ScheduleScope {
+        final String token;
+        final String account;
+        final int generation;
+        final int listId;
+        final String listIdentity;
+
+        ScheduleScope(String token, String account, int generation, int listId) {
+            this.token = token;
+            this.account = account;
+            this.generation = generation;
+            this.listId = listId;
+            this.listIdentity = account + ':' + listId;
+        }
+
+        boolean isCurrent() {
+            synchronized (LOCK) {
+                return isCurrentLocked();
+            }
+        }
+
+        private boolean isCurrentLocked() {
+            return generation == sessionGeneration && listId == scheduleListId
+                    && account.equals(scheduleAccount);
+        }
+
+        boolean runIfCurrent(Runnable action) {
+            synchronized (LOCK) {
+                if (!isCurrentLocked()) {
+                    return false;
+                }
+                action.run();
+                return true;
+            }
+        }
+    }
+
+    static ScheduleScope captureScheduleScope() {
+        synchronized (LOCK) {
+            return new ScheduleScope(cachedToken, scheduleAccount, sessionGeneration, scheduleListId);
+        }
+    }
+
+    public static String getHostAccountScope() {
+        synchronized (LOCK) {
+            return cachedToken == null ? (guestMode ? "guest" : "out")
+                    : "in:" + scheduleAccount + ':' + scheduleListId;
+        }
+    }
+
+    // Only the session lock orders binding reads/writes. Never acquire API or widget locks here.
+    private static void restoreScheduleBindingLocked() {
+        if (schedulePrefs != null || appContext == null) {
+            return;
+        }
+        schedulePrefs = safePrefs(appContext, PATCH_PREFS_NAME);
+        String saved = readStringSafe(schedulePrefs, PREF_SCHEDULE_BINDING);
+        if (saved == null) {
+            return;
+        }
+        String[] fields = saved.split(":", -1);
+        if (fields.length != 3) {
+            return;
+        }
+        try {
+            int id = Integer.parseInt(fields[0]);
+            if (id >= 0) {
+                scheduleListId = id;
+                scheduleAccountKey = fields[1];
+                savedScheduleBinding = saved;
+                if (scheduleAccountKey.startsWith("u_") && !fields[2].isEmpty()) {
+                    opaqueLoginProof = fields[2];
+                    opaqueLoginAccount = scheduleAccountKey;
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            // Invalid persisted binding: start with a fresh list ID.
+        }
+    }
+
+    // Caller holds LOCK. Compare with the durable account even on a cold sign-out or switch.
+    private static boolean updateScheduleAccountLocked() {
+        restoreScheduleBindingLocked();
+        String account = accountScopeLocked();
+        // The launcher and preferences never receive a bearer token. Keep only a digest of the
+        // opaque cache scope in the durable record, plus proof for an explicit opaque login.
+        String key = account.startsWith("t_") ? "t_" + sha256HexSafe(account) : account;
+        boolean replace = !scheduleAccountKey.equals(key);
+        boolean changed = replace || !scheduleAccount.equals(account);
+        if (replace) {
+            scheduleListId = (scheduleListId + 1) & Integer.MAX_VALUE;
+            scheduleAccountKey = key;
+        }
+        if (changed) {
+            scheduleAccount = account;
+            ++sessionGeneration;
+        }
+        if (schedulePrefs != null) {
+            String binding = scheduleListId + ":" + key + ':' + (opaqueLoginProof == null ? "" : opaqueLoginProof);
+            if (!binding.equals(savedScheduleBinding)
+                    && schedulePrefs.edit().putString(PREF_SCHEDULE_BINDING, binding).commit()) {
+                savedScheduleBinding = binding;
+            }
+        }
+        return changed;
+    }
+
+    private static void redrawScheduleWidgets() {
+        TdtuWidgets.requestCacheRedraw(appContext);
+    }
+    // Guarded by LOCK. Keep only a fingerprint of the rejected token for concurrent 401s.
+    private static int lastUnauthorizedGen;
+    private static String lastUnauthorizedTokenFingerprint;
 
     private static volatile Context appContext;
     private static volatile String cachedToken;
@@ -118,6 +245,14 @@ public final class TdtuM3eSession {
     }
 
     public static void init(Context context) {
+        init(context, false);
+    }
+
+    static void initIfNeeded(Context context) {
+        init(context, true);
+    }
+
+    private static void init(Context context, boolean onlyIfNeeded) {
         if (context != null) {
             try {
                 Context app = context.getApplicationContext();
@@ -130,7 +265,12 @@ public final class TdtuM3eSession {
         if (ctx == null) {
             return;
         }
+        final boolean accountChanged;
         synchronized (LOCK) {
+            if (onlyIfNeeded && initialized) {
+                return;
+            }
+            initialized = true;
             SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
             SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
 
@@ -168,6 +308,10 @@ public final class TdtuM3eSession {
             if (cachedToken != null) {
                 guestMode = false;
             }
+            accountChanged = updateScheduleAccountLocked();
+        }
+        if (accountChanged) {
+            redrawScheduleWidgets();
         }
     }
 
@@ -222,6 +366,7 @@ public final class TdtuM3eSession {
         if (containsKey(TOKEN_KEYS, key)) {
             String normalized = normalizeBearerToken(value);
             boolean shouldClearCaches = false;
+            final boolean scopeChanged;
             synchronized (LOCK) {
                 if (normalized == null) {
                     boolean isActiveKey = activeTokenKey != null && key.equals(activeTokenKey);
@@ -233,10 +378,12 @@ public final class TdtuM3eSession {
                         if (fallback != null) {
                             activeTokenKey = fallback[0];
                             cachedToken = fallback[1];
+                            updateScheduleAccountLocked();
                             return;
                         }
                     }
                     explicitLoggedOut = true;
+                    lastUnauthorizedTokenFingerprint = null;
                     cachedToken = null;
                     activeTokenKey = null;
                     cachedUsername = null;
@@ -246,6 +393,7 @@ public final class TdtuM3eSession {
                     shouldClearCaches = true;
                 } else {
                     explicitLoggedOut = false;
+                    updateStoredTokensLocked(key, normalized);
                     String prev = cachedToken;
                     if (prev != null && prev.equals(normalized)) {
                         if (activeTokenKey == null) {
@@ -284,9 +432,19 @@ public final class TdtuM3eSession {
                         guestMode = false;
                     }
                 }
+                scopeChanged = updateScheduleAccountLocked();
+                if (shouldClearCaches) {
+                    if (!scopeChanged) {
+                        advanceSessionGeneration();
+                    }
+                    TdtuM3eApiClient.getInstance().clearMemoryCache();
+                }
             }
             if (shouldClearCaches) {
-                clearApiAndScheduleCaches();
+                TdtuM3eApiClient.getInstance().clearDiskAndImageCaches();
+            }
+            if (scopeChanged || shouldClearCaches) {
+                redrawScheduleWidgets();
             }
             return;
         }
@@ -303,7 +461,7 @@ public final class TdtuM3eSession {
             return;
         }
         if (containsKey(USERNAME_KEYS, key)) {
-            boolean accountChanged = false;
+            final boolean accountChanged;
             synchronized (LOCK) {
                 if (isBlank(value)) {
                     cachedUsername = null;
@@ -312,13 +470,17 @@ public final class TdtuM3eSession {
                     if (!isBlank(cachedUsername) && !cachedUsername.equalsIgnoreCase(trimmed)) {
                         cachedFullName = null;
                         cachedEmail = null;
-                        accountChanged = true;
                     }
                     cachedUsername = trimmed;
                 }
+                accountChanged = updateScheduleAccountLocked();
+                if (accountChanged) {
+                    TdtuM3eApiClient.getInstance().clearMemoryCache();
+                }
             }
             if (accountChanged) {
-                clearApiAndScheduleCaches();
+                TdtuM3eApiClient.getInstance().clearDiskAndImageCaches();
+                redrawScheduleWidgets();
             }
             return;
         }
@@ -333,6 +495,24 @@ public final class TdtuM3eSession {
                 cachedEmail = isBlank(value) ? null : value.trim();
             }
         }
+    }
+
+    /**
+     * Flutter renews one token key only, while {@link #init} takes the first stored one, so an old
+     * value left in another key would replace the renewed token.
+     */
+    private static void updateStoredTokensLocked(String writtenKey, String token) {
+        SharedPreferences flutterPrefs = safePrefs(appContext, FLUTTER_PREFS_NAME);
+        if (flutterPrefs == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = flutterPrefs.edit();
+        for (String key : TOKEN_KEYS) {
+            if (!key.equals(writtenKey) && flutterPrefs.contains(key)) {
+                editor.putString(key, token);
+            }
+        }
+        editor.apply();
     }
 
     public static String getToken() {
@@ -359,6 +539,7 @@ public final class TdtuM3eSession {
                 if (loaded != null) {
                     cachedToken = loaded;
                     activeTokenKey = entry[0];
+                    updateScheduleAccountLocked();
                     return loaded;
                 }
             }
@@ -414,6 +595,7 @@ public final class TdtuM3eSession {
             String loaded = firstNonBlank(flutterPrefs, USERNAME_KEYS);
             if (!isBlank(loaded)) {
                 cachedUsername = loaded;
+                updateScheduleAccountLocked();
                 return loaded;
             }
             return "";
@@ -512,7 +694,7 @@ public final class TdtuM3eSession {
         String safeUser = trimToEmpty(username);
         String safeName = trimToEmpty(fullName);
         String safeEmail = trimToEmpty(email);
-
+        final boolean accountChanged;
         synchronized (LOCK) {
             explicitLoggedOut = false;
             Context ctx = resolveContext(context);
@@ -520,11 +702,16 @@ public final class TdtuM3eSession {
             String previousToken = cachedToken;
             String prevSub = extractJwtSubject(previousToken);
             String nextSub = extractJwtSubject(normalizedToken);
+            restoreScheduleBindingLocked();
+            if (normalizedToken != null && isBlank(nextSub) && !safeUser.isEmpty()) {
+                opaqueLoginProof = sha256HexSafe(opaqueCacheScope(normalizedToken));
+                opaqueLoginAccount = usernameCacheScope(safeUser);
+            }
             boolean subChanged = !isBlank(nextSub) && (
                     (!isBlank(prevSub) && !prevSub.equalsIgnoreCase(nextSub))
                     || (!previousUser.isEmpty() && !previousUser.equalsIgnoreCase(nextSub))
             );
-            boolean accountChanged = subChanged
+            accountChanged = subChanged
                     || (!previousUser.isEmpty() && !safeUser.isEmpty() && !previousUser.equalsIgnoreCase(safeUser))
                     || (previousToken != null && normalizedToken != null && !previousToken.equals(normalizedToken));
 
@@ -611,12 +798,17 @@ public final class TdtuM3eSession {
                 }
             }
 
+            if (!updateScheduleAccountLocked()) {
+                advanceSessionGeneration();
+            }
             if (accountChanged) {
-                clearApiAndScheduleCaches();
-            } else {
-                TdtuM3eApiClient.advanceSessionGeneration();
+                TdtuM3eApiClient.getInstance().clearMemoryCache();
             }
         }
+        if (accountChanged) {
+            TdtuM3eApiClient.getInstance().clearDiskAndImageCaches();
+        }
+        redrawScheduleWidgets();
     }
 
     public static void updateCachedProfileIdentity(String fullName, String email) {
@@ -648,64 +840,99 @@ public final class TdtuM3eSession {
         }
     }
 
-    public static void clearSession(Context context) {
-        final Context ctx;
-        synchronized (LOCK) {
-            ctx = resolveContext(context);
-            explicitLoggedOut = true;
-            cachedToken = null;
-            activeTokenKey = null;
-            cachedUsername = null;
-            cachedFullName = null;
-            cachedEmail = null;
-            guestMode = false;
-        }
-
-        final int clearGen = TdtuM3eApiClient.getInstance().clearMemoryCacheAndAdvanceGen();
-        TdtuM3eApiClient.getInstance().runBackgroundTask(new Runnable() {
-            @Override
-            public void run() {
-                if (ctx != null && isStillLoggedOutAtGen(clearGen)) {
-                    SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
-                    if (flutterPrefs != null) {
-                        try {
-                            SharedPreferences.Editor ed = flutterPrefs.edit();
-                            for (String key : TOKEN_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : USERNAME_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : FULL_NAME_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : EMAIL_KEYS) {
-                                ed.remove(key);
-                            }
-                            ed.remove("flutter.is_enable_login");
-                            ed.commit();
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                    SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
-                    if (patchPrefs != null) {
-                        try {
-                            patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                }
-                if (TdtuM3eApiClient.isSessionGen(clearGen)) {
-                    TdtuM3eApiClient.getInstance().clearDiskCache();
-                }
-            }
-        });
+    static int getSessionGeneration() {
+        return sessionGeneration;
     }
 
-    private static boolean isStillLoggedOutAtGen(int clearGen) {
+    static int advanceSessionGeneration() {
         synchronized (LOCK) {
-            return explicitLoggedOut && TdtuM3eApiClient.isSessionGen(clearGen);
+            return ++sessionGeneration;
         }
+    }
+
+    static boolean invalidateUnauthorizedSession(Context context, String requestToken, int expectedGen) {
+        final int clearGen;
+        synchronized (LOCK) {
+            if (requestToken == null) {
+                return false;
+            }
+            if (explicitLoggedOut && lastUnauthorizedTokenFingerprint != null
+                    && lastUnauthorizedGen == expectedGen) {
+                return lastUnauthorizedTokenFingerprint.equals(sha256HexSafe(requestToken));
+            }
+            if (sessionGeneration != expectedGen || !requestToken.equals(cachedToken)) {
+                return false;
+            }
+            clearGen = clearSessionLocked(context);
+            lastUnauthorizedGen = expectedGen;
+            lastUnauthorizedTokenFingerprint = sha256HexSafe(requestToken);
+        }
+        clearSessionDiskCache(clearGen);
+        redrawScheduleWidgets();
+        TdtuM3eHost.onAuthTokenChanged(null, null);
+        return true;
+    }
+
+    public static void clearSession(Context context) {
+        final int clearGen;
+        synchronized (LOCK) {
+            clearGen = clearSessionLocked(context);
+        }
+        clearSessionDiskCache(clearGen);
+        redrawScheduleWidgets();
+    }
+
+    private static int clearSessionLocked(Context context) {
+        Context ctx = resolveContext(context);
+        explicitLoggedOut = true;
+        lastUnauthorizedTokenFingerprint = null;
+        cachedToken = null;
+        activeTokenKey = null;
+        cachedUsername = null;
+        cachedFullName = null;
+        cachedEmail = null;
+        guestMode = false;
+        int clearGen = updateScheduleAccountLocked() ? sessionGeneration : advanceSessionGeneration();
+        TdtuM3eApiClient.getInstance().clearMemoryCache();
+        // A cache clear or a busy API worker must not delay or cancel durable sign-out.
+        SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
+        if (flutterPrefs != null) {
+            try {
+                SharedPreferences.Editor ed = flutterPrefs.edit();
+                for (String key : TOKEN_KEYS) {
+                    ed.remove(key);
+                }
+                for (String key : USERNAME_KEYS) {
+                    ed.remove(key);
+                }
+                for (String key : FULL_NAME_KEYS) {
+                    ed.remove(key);
+                }
+                for (String key : EMAIL_KEYS) {
+                    ed.remove(key);
+                }
+                ed.remove("flutter.is_enable_login");
+                ed.commit();
+            } catch (Throwable ignored) {
+            }
+        }
+        SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
+        if (patchPrefs != null) {
+            try {
+                patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
+            } catch (Throwable ignored) {
+            }
+        }
+        return clearGen;
+    }
+
+    private static void clearSessionDiskCache(int clearGen) {
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        api.runBackgroundTask(() -> {
+            if (sessionGeneration == clearGen) {
+                api.clearDiskCache();
+            }
+        });
     }
 
     public static String getLanguage(Context context) {
@@ -753,15 +980,31 @@ public final class TdtuM3eSession {
      * Returns a stable non-PII SHA-256 scope prefix for caching per-account API responses.
      */
     public static String getAccountCacheScope() {
-        String user = getUsername();
-        if (!isBlank(user)) {
-            return "u_" + shortHash16(user.toLowerCase(Locale.US));
+        synchronized (LOCK) {
+            return scheduleAccount;
         }
-        String token = getToken();
-        if (!isBlank(token)) {
-            return "t_" + shortHash16(token);
+    }
+
+    private static String accountScopeLocked() {
+        String subject = extractJwtSubject(cachedToken);
+        String opaqueScope = cachedToken != null && isBlank(subject) ? opaqueCacheScope(cachedToken) : null;
+        if (opaqueScope != null && opaqueLoginProof != null
+                && opaqueLoginProof.equals(sha256HexSafe(opaqueScope))) {
+            return opaqueLoginAccount;
         }
-        return "guest";
+        // Flutter's separately stored username may belong to the prior token. Only a JWT
+        // subject or the username supplied with a successful native login establishes identity.
+        opaqueLoginProof = null;
+        opaqueLoginAccount = null;
+        return !isBlank(subject) ? usernameCacheScope(subject) : opaqueScope != null ? opaqueScope : "guest";
+    }
+
+    private static String opaqueCacheScope(String token) {
+        return "t_" + sha256HexSafe(token);
+    }
+
+    private static String usernameCacheScope(String username) {
+        return "u_" + shortHash16(username.toLowerCase(Locale.US));
     }
 
     private static String shortHash16(String input) {
@@ -889,13 +1132,16 @@ public final class TdtuM3eSession {
             cachedFullName = trimToEmpty(fullName);
             cachedEmail = trimToEmpty(email);
             guestMode = false;
+            updateScheduleAccountLocked();
         }
     }
 
     public static void resetForTest() {
         synchronized (LOCK) {
             appContext = null;
+            initialized = false;
             explicitLoggedOut = false;
+            lastUnauthorizedTokenFingerprint = null;
             cachedToken = null;
             activeTokenKey = null;
             cachedDeviceId = null;
@@ -906,6 +1152,13 @@ public final class TdtuM3eSession {
             guestMode = false;
             cachedLanguage = TdtuM3eStrings.LANG_VI;
             TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
+            schedulePrefs = null;
+            savedScheduleBinding = null;
+            opaqueLoginProof = null;
+            opaqueLoginAccount = null;
+            scheduleAccount = scheduleAccountKey = "guest";
+            scheduleListId = new java.security.SecureRandom().nextInt(Integer.MAX_VALUE);
+            ++sessionGeneration;
         }
     }
 
@@ -921,13 +1174,6 @@ public final class TdtuM3eSession {
             }
         }
         return appContext;
-    }
-
-    private static void clearApiAndScheduleCaches() {
-        try {
-            TdtuM3eApiClient.getInstance().clearAllCache();
-        } catch (Throwable ignored) {
-        }
     }
 
     private static String resolveLanguageLocked(

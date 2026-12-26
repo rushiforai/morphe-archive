@@ -19,6 +19,7 @@ import { createDecide } from './decide.ts';
 import { createEmbed } from './embed.ts';
 import { createFeatures } from './features.ts';
 import type { AiFeatureRef, RegisteredFeature } from './features.ts';
+import { debugTokenOf } from './firebase.ts';
 import { completeDeviceLogin, requestDeviceCode } from './codex.ts';
 import type { DeviceCode } from './codex.ts';
 import {
@@ -51,7 +52,7 @@ export interface AiPlatform {
   /** The plugin's documents, in its database. */
   documents: Documents;
   fetch: typeof globalThis.fetch;
-  /** For the PKCE of an Antigravity or OpenRouter sign-in. */
+  /** For the PKCE of an Antigravity or OpenRouter sign-in, and a Firebase credential's debug token. */
   crypto: Crypto;
   warn: (message: string) => void;
   /** How a sign-in waits between its checks. Default: a timer. */
@@ -69,6 +70,13 @@ export interface AiPlatform {
 export const EXPORT_FORMAT = 'ai-connections';
 const EXPORT_VERSION = 1;
 const NOT_AN_EXPORT = 'AI 연결 내보내기 파일이 아님';
+const CANNOT_SAVE = '이 앱에서는 파일을 저장할 수 없음';
+
+/** A time as a file's name has it, in the device's time zone, such as "20261221-1735". */
+function fileStamp(at: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
+}
 
 /** How many tool runs' transcripts are kept. */
 const KEPT_RUNS = 20;
@@ -93,8 +101,15 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
   /** Stores a changed credential in place of the one with its ID. */
   change(credential: Credential): void;
   remove(id: string): void;
+  /**
+   * Gives a Firebase credential a new App Check debug token, in place of the one it has, for the
+   * user to register in the Firebase console.
+   */
+  issueFirebaseDebugToken(id: string): Promise<void>;
   /** Whether the platform can save an export and open one. */
   canExport: boolean;
+  /** Saves a tool run's transcript as it is now to a JSON file, not encrypted, and resolves to where it is. */
+  exportRun(run: AgentTranscript): Promise<string>;
   /**
    * Saves every credential, with its keys and sign-in tokens, to a file encrypted to the password
    * as an armored age file, and resolves to where it is and how many credentials it holds.
@@ -337,11 +352,34 @@ export function createAi(platform: AiPlatform): AiStore {
     remove(id) {
       save((current) => current.filter((credential) => credential.id !== id));
     },
+    async issueFirebaseDebugToken(id) {
+      const firebaseDebugToken = debugTokenOf(await crypto.randomBytes(16));
+      // The credential as it is now: the user may have edited it while the bytes were made.
+      save((current) =>
+        current.map((credential) =>
+          credential.id === id && credential.provider === 'firebase'
+            ? { ...credential, firebaseDebugToken }
+            : credential,
+        ),
+      );
+    },
     canExport: !!platform.files,
+    async exportRun(run) {
+      const { files } = platform;
+      if (!files) {
+        throw new Error(CANNOT_SAVE);
+      }
+      // The ID tells apart the runs of one minute: before Android 10 a file replaces one of its name.
+      return files.userFiles.saveText(
+        `agent-run-${fileStamp(new Date(run.startedAt))}-${run.id}.json`,
+        JSON.stringify(run, null, 2),
+        'application/json',
+      );
+    },
     async exportCredentials(password) {
       const { files } = platform;
       if (!files) {
-        throw new Error('이 앱에서는 파일을 저장할 수 없음');
+        throw new Error(CANNOT_SAVE);
       }
       if (!password) {
         throw new Error('비밀번호 필요');
@@ -362,10 +400,8 @@ export function createAi(platform: AiPlatform): AiStore {
           }),
         ),
       );
-      const two = (n: number) => String(n).padStart(2, '0');
-      const stamp = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;
       const where = await files.userFiles.saveText(
-        `${EXPORT_FORMAT}-${stamp}.age.txt`,
+        `${EXPORT_FORMAT}-${fileStamp(now)}.age.txt`,
         text,
         'text/plain',
       );

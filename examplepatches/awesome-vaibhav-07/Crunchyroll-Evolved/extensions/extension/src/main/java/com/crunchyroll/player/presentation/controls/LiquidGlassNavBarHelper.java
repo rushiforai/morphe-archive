@@ -221,10 +221,34 @@ public class LiquidGlassNavBarHelper {
             outerRoot.addView(dock, mainIdx + 1, dockLp);
 
             // Preserve gesture/navigation bar insets properly
+            final Runnable applyDockInset = new Runnable() {
+                @Override
+                public void run() {
+                    int bottomInset = extractBottomNavInset(dock, null);
+                    boolean enabled = isLiquidGlassEnabled(dock.getContext());
+                    ViewGroup.LayoutParams rawLp = dock.getLayoutParams();
+                    if (rawLp instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+                        int targetBottom = enabled ? (bottomInset + dp(dock.getContext(), 10)) : bottomInset;
+                        int side = enabled ? computeDockHorizontalMargin(dock.getContext()) : 0;
+                        int targetH = dp(dock.getContext(), enabled ? 60 : 56);
+                        if (lp.bottomMargin != targetBottom || lp.leftMargin != side || lp.height != targetH) {
+                            lp.bottomMargin = targetBottom;
+                            lp.leftMargin = side;
+                            lp.rightMargin = side;
+                            lp.height = targetH;
+                            dock.setLayoutParams(lp);
+                        }
+                    }
+                    if (castMini != null) {
+                        updateCastMiniMargin(castMini, bottomInset + dp(dock.getContext(), enabled ? 82 : 58));
+                    }
+                }
+            };
             dock.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                    int bottomInset = extractBottomNavInset(insets);
+                    int bottomInset = extractBottomNavInset(v, insets);
                     boolean enabled = isLiquidGlassEnabled(v.getContext());
                     ViewGroup.LayoutParams rawLp = v.getLayoutParams();
                     if (rawLp instanceof FrameLayout.LayoutParams) {
@@ -247,6 +271,7 @@ public class LiquidGlassNavBarHelper {
                 }
             });
             dock.requestApplyInsets();
+            dock.post(applyDockInset);
 
             // Style initial tabs immediately and schedule backdrop capture once laid out
             styleVisibleTabs(bottomBar, dock.getSelectedVisualIndex(), false);
@@ -411,12 +436,29 @@ public class LiquidGlassNavBarHelper {
     // Public Hooks for Jetpack Compose (MobileBottomNavigation.kt)
     // ==========================================
 
+    private static final int TAG_THREE_BTN_INSET_APPLIED = 0x7f0b7799;
+
     public static View createComposeBackdropView(Context context) {
         try {
             isLiquidGlassEnabled(context);
-            LiquidGlassDockContainer dock = new LiquidGlassDockContainer(context, null, false);
+            final LiquidGlassDockContainer dock = new LiquidGlassDockContainer(context, null, false);
             dock.setTag("LiquidGlassComposeBackdrop");
             sActiveDockRef = new WeakReference<LiquidGlassDockContainer>(dock);
+            dock.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    ensureComposeThreeButtonNavInset(v);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {}
+            });
+            dock.post(new Runnable() {
+                @Override
+                public void run() {
+                    ensureComposeThreeButtonNavInset(dock);
+                }
+            });
             return dock;
         } catch (Throwable t) {
             android.util.Log.w(TAG, "createComposeBackdropView failed", t);
@@ -428,6 +470,7 @@ public class LiquidGlassNavBarHelper {
         if (!(view instanceof LiquidGlassDockContainer)) return;
         LiquidGlassDockContainer dock = (LiquidGlassDockContainer) view;
         try {
+            ensureComposeThreeButtonNavInset(dock);
             if (dock.getBackdropSource() == null) {
                 View source = findComposeBackdropSource(dock);
                 if (source != null) {
@@ -446,6 +489,102 @@ public class LiquidGlassNavBarHelper {
             }
         } catch (Throwable t) {
             android.util.Log.w(TAG, "updateComposeBackdropView failed", t);
+        }
+    }
+
+    private static Activity findActivityFromContext(Context ctx) {
+        while (ctx instanceof android.content.ContextWrapper) {
+            if (ctx instanceof Activity) {
+                return (Activity) ctx;
+            }
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
+        return null;
+    }
+
+    private static boolean isThreeButtonOrTwoButtonNav(Context ctx, int bottomInsetPx) {
+        if (ctx == null) return false;
+        try {
+            int mode = android.provider.Settings.Secure.getInt(
+                    ctx.getContentResolver(), "navigation_mode", -1);
+            if (mode == 0 || mode == 1) {
+                return true;
+            }
+            if (mode == 2) {
+                return false;
+            }
+        } catch (Throwable ignored) {}
+        return bottomInsetPx >= dp(ctx, 32);
+    }
+
+    private static void applyThreeButtonInsetToContent(View content, Activity activity, WindowInsets insets) {
+        if (content == null) return;
+        Context ctx = content.getContext();
+        int rawInset = extractBottomNavInset(content, insets);
+        boolean isButtonNav = isThreeButtonOrTwoButtonNav(ctx, rawInset);
+        int targetBottom = isButtonNav ? rawInset : 0;
+
+        // If landscape and nav bar is on the side (insets.bottom == 0), do not force bottom padding
+        if (insets != null && Build.VERSION.SDK_INT >= 30) {
+            try {
+                int liveBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+                int cfgOrient = ctx.getResources().getConfiguration().orientation;
+                if (cfgOrient == android.content.res.Configuration.ORIENTATION_LANDSCAPE && liveBottom == 0) {
+                    targetBottom = 0;
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        if (content.getPaddingBottom() != targetBottom) {
+            content.setPadding(
+                    content.getPaddingLeft(),
+                    content.getPaddingTop(),
+                    content.getPaddingRight(),
+                    targetBottom
+            );
+        }
+        if (targetBottom > 0) {
+            content.setBackgroundColor(Color.BLACK);
+            content.setTag(TAG_THREE_BTN_INSET_APPLIED, Integer.valueOf(targetBottom));
+            if (activity != null && activity.getWindow() != null) {
+                try {
+                    activity.getWindow().setNavigationBarColor(Color.BLACK);
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        activity.getWindow().setNavigationBarContrastEnforced(false);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } else {
+            content.setTag(TAG_THREE_BTN_INSET_APPLIED, Integer.valueOf(0));
+        }
+    }
+
+    private static void ensureComposeThreeButtonNavInset(View dock) {
+        if (dock == null) return;
+        try {
+            View root = dock.getRootView();
+            if (root == null) return;
+            final View content = root.findViewById(android.R.id.content);
+            if (content == null) return;
+            final Activity activity = findActivityFromContext(dock.getContext());
+
+            // Always apply immediately in case insets were already dispatched
+            applyThreeButtonInsetToContent(content, activity, content.getRootWindowInsets());
+
+            // Register listener once per content view so orientation/fullscreen/mode changes update live
+            if (content.getTag(TAG_THREE_BTN_INSET_APPLIED + 1) == null) {
+                content.setTag(TAG_THREE_BTN_INSET_APPLIED + 1, Boolean.TRUE);
+                content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                        applyThreeButtonInsetToContent(v, activity, insets);
+                        return insets;
+                    }
+                });
+                content.requestApplyInsets();
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "ensureComposeThreeButtonNavInset failed", t);
         }
     }
 
@@ -1758,13 +1897,59 @@ public class LiquidGlassNavBarHelper {
         }
     }
 
-    private static int extractBottomNavInset(WindowInsets insets) {
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.graphics.Insets nav = insets.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout());
-            return nav.bottom;
+    private static int extractBottomNavInset(View view, WindowInsets insets) {
+        // Avoid double-padding if android.R.id.content already applied 3-button nav bottom padding
+        if (view != null && view.getId() != android.R.id.content) {
+            try {
+                View root = view.getRootView();
+                if (root != null) {
+                    View content = root.findViewById(android.R.id.content);
+                    if (content != null) {
+                        Object applied = content.getTag(TAG_THREE_BTN_INSET_APPLIED);
+                        if (applied instanceof Integer && ((Integer) applied).intValue() > 0) {
+                            return 0;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
         }
-        return insets.getSystemWindowInsetBottom();
+        int inset = 0;
+        if (insets != null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets nav = insets.getInsets(WindowInsets.Type.navigationBars());
+                inset = Math.max(nav.bottom, insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom);
+            } else {
+                inset = insets.getSystemWindowInsetBottom();
+            }
+        }
+        if (inset == 0 && view != null) {
+            try {
+                WindowInsets rootInsets = view.getRootWindowInsets();
+                if (rootInsets != null) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets nav = rootInsets.getInsetsIgnoringVisibility(
+                                WindowInsets.Type.navigationBars());
+                        inset = Math.max(inset, nav.bottom);
+                    } else {
+                        inset = Math.max(inset, rootInsets.getSystemWindowInsetBottom());
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (inset == 0 && view != null) {
+            try {
+                Context ctx = view.getContext();
+                int mode = android.provider.Settings.Secure.getInt(
+                        ctx.getContentResolver(), "navigation_mode", -1);
+                if (mode == 0 || mode == 1) {
+                    int resId = ctx.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+                    if (resId > 0) {
+                        inset = ctx.getResources().getDimensionPixelSize(resId);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return inset;
     }
 
     private static int computeDockHorizontalMargin(Context ctx) {

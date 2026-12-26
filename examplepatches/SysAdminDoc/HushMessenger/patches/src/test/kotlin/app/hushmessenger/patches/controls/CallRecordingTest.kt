@@ -1,18 +1,26 @@
 package app.hushmessenger.patches.controls
 
+import app.morphe.patcher.Patcher
+import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import java.io.ByteArrayInputStream
+import java.nio.file.Path
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val PLAYOUT_THREAD = "LX/Cvy;"
@@ -208,5 +216,68 @@ class CallRecordingTest {
             "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><application/></manifest>".toByteArray()))
         bare.addSpeechQueries()
         assertEquals(RECOGNITION_SERVICE, (bare.getElementsByTagName("action").item(0) as Element).getAttribute("android:name"))
+    }
+
+    private fun Document.named(tag: String, name: String): List<Element> = getElementsByTagName(tag).let { nodes ->
+        (0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getAttribute("android:name") == name }
+    }
+
+    /** #411: Record the screen too asks from a screen of its own and captures under a media projection service. */
+    @Test fun theScreenCaptureServiceItsQuestionAndItsPermissionGoInOnce() {
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse("""
+            <manifest package="com.facebook.orca"><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><application/></manifest>
+        """.trimIndent().byteInputStream())
+        document.addCallVideo()
+        val permissions = document.getElementsByTagName("uses-permission")
+        assertEquals(listOf("android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"),
+            (0 until permissions.length).map { (permissions.item(it) as Element).getAttribute("android:name") })
+        assertEquals("manifest", (permissions.item(1) as Element).parentNode.nodeName)
+        val service = document.named("service", CALL_VIDEO_SERVICE).single()
+        assertEquals("false", service.getAttribute("android:exported"))
+        assertEquals("mediaProjection", service.getAttribute("android:foregroundServiceType"))
+        assertEquals("application", service.parentNode.nodeName)
+        val question = document.named("activity", CALL_VIDEO_CONSENT).single()
+        assertEquals("false", question.getAttribute("android:exported"))
+        assertEquals("true", question.getAttribute("android:excludeFromRecents"))
+        assertEquals("@android:style/Theme.Translucent.NoTitleBar", question.getAttribute("android:theme"))
+        assertEquals("application", question.parentNode.nodeName)
+
+        // A manifest that already asks for the permission isn't asked twice.
+        val asked = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse("""
+            <manifest package="com.facebook.orca"><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/><application/></manifest>
+        """.trimIndent().byteInputStream())
+        asked.addCallVideo()
+        assertEquals(1, asked.named("uses-permission", "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION").size)
+        assertFailsWith<PatchException> {
+            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse("<manifest/>".byteInputStream()).addCallVideo()
+        }
+    }
+
+    /**
+     * #411: the capture service and its permission come with Record calls alone. Live captions on calls rides the same
+     * five hooks, and an APK patched with only that asks for no screen capture.
+     */
+    @Test fun onlyRecordCallsBringsTheScreenCaptureAlong(@TempDir temporary: Path) {
+        val extension = lifecycleExtension()
+        for ((name, patch) in listOf("record" to callRecordingPatch, "captions" to callCaptionsPatch)) {
+            val apk = lifecycleApk(temporary.resolve("input-$name"), lifecycleClasses() + callRecordingFixture())
+            withLifecycleExtension(extension) {
+                Patcher(PatcherConfig(apk, temporary.resolve("patcher-$name").toFile())).use { patcher ->
+                    patcher += setOf(patch)
+                    val results = collectLifecycle(patcher)
+                    for (result in results) assertNull(result.exception, "$name: ${result.exception?.stackTraceToString()}")
+                    val resources = PatcherContext::class.java.getMethod("getResourceContext\$morphe_patcher")
+                        .invoke(patcher.context) as ResourcePatchContext
+                    resources.document("AndroidManifest.xml").use { manifest ->
+                        val key = if (patch === callRecordingPatch) CALL_RECORDING else CALL_CAPTIONS
+                        assertEquals(1, manifest.named("meta-data", "hush.feature.$key").size, name)
+                        val expected = if (patch === callRecordingPatch) 1 else 0
+                        assertEquals(expected, manifest.named("service", CALL_VIDEO_SERVICE).size, name)
+                        assertEquals(expected, manifest.named("activity", CALL_VIDEO_CONSENT).size, name)
+                        assertEquals(expected, manifest.named("uses-permission", "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION").size, name)
+                    }
+                }
+            }
+        }
     }
 }

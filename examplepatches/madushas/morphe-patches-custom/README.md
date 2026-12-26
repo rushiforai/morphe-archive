@@ -23,7 +23,7 @@ and the app notes say so plainly instead of pretending otherwise.
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.4.1](https://github.com/madushas/morphe-patches-custom/releases/tag/v1.4.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**219 patches** across **27 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.4.3](https://github.com/madushas/morphe-patches-custom/releases/tag/v1.4.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**220 patches** across **27 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ and the app notes say so plainly instead of pretending otherwise.
 | 2 | [**Bing / Copilot**](PATCHES.md#bing--copilot-commicrosoftbing) | 5 | `34.7.441217022`, `34.7.441218006` | [`com.microsoft.bing`](https://play.google.com/store/apps/details?id=com.microsoft.bing) |
 | 3 | [**DeepSeek**](PATCHES.md#deepseek-comdeepseekchat) | 8 | `2.10.0`, `2.10.4`, `2.11.1` | [`com.deepseek.chat`](https://play.google.com/store/apps/details?id=com.deepseek.chat) |
 | 4 | [**Glassdoor**](PATCHES.md#glassdoor-comglassdoorapp) | 6 | `13.16.0`, `13.15.1` | [`com.glassdoor.app`](https://play.google.com/store/apps/details?id=com.glassdoor.app) |
-| 5 | [**Grok**](PATCHES.md#grok-aixgrok) | 8 | `1.2.66-release.00`, `1.2.60-release.01`, `1.2.67-release.01` | [`ai.x.grok`](https://play.google.com/store/apps/details?id=ai.x.grok) |
+| 5 | [**Grok**](PATCHES.md#grok-aixgrok) | 9 | `1.2.66-release.00`, `1.2.60-release.01`, `1.2.67-release.01` | [`ai.x.grok`](https://play.google.com/store/apps/details?id=ai.x.grok) |
 | 6 | [**Grok Build**](PATCHES.md#grok-build-aixgrokbuild) | 2 | `0.6.0` | [`ai.x.grok.build`](https://play.google.com/store/apps/details?id=ai.x.grok.build) |
 | 7 | [**Hutch**](PATCHES.md#hutch-comomobioetisalatone) | 6 | `5.0.0`, `4.4.1`, `5.1.0` | [`com.omobio.etisalatone`](https://play.google.com/store/apps/details?id=com.omobio.etisalatone) |
 | 8 | [**Jooble**](PATCHES.md#jooble-joobleorg) | 4 | `1.49.0`, `1.47.0` | [`jooble.org`](https://play.google.com/store/apps/details?id=jooble.org) |

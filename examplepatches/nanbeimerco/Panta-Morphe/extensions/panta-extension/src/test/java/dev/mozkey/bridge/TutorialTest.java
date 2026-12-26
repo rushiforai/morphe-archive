@@ -262,7 +262,10 @@ public class TutorialTest {
                 case 0: android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 900); a.onClosed(); break;
                 case 1: a.onStrip(segs("公園で:こうえんで:0", "会う:あう:0")); break;
                 case 2: a.onStrip(segs("ここで:ここで:0", "履物を:はきものを:0", "脱ぐ:ぬぐ:0")); break;
-                default: a.onRegistered("木漏れ日珈琲", "こもれびこーひー"); break;
+                default:
+                    WordStore.add(a, "こもれびこーひー", "木漏れ日珈琲");  // as WordOffer does before it tells
+                    a.onRegistered("木漏れ日珈琲", "こもれびこーひー");
+                    break;
             }
             ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS);
             assertTrue("lesson " + i, has(root, TutorialLesson.ALL[i].end));
@@ -293,6 +296,12 @@ public class TutorialTest {
         try (FileOutputStream o = new FileOutputStream(new File(file))) {
             out.compress(Bitmap.CompressFormat.PNG, 90, o);
         }
+    }
+
+    @org.junit.After public void forgetTheWords() throws Exception {
+        Field f = WordStore.class.getDeclaredField("words");
+        f.setAccessible(true);
+        f.set(null, null);
     }
 
     @Test public void drawsLight() throws Exception {

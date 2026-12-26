@@ -19,7 +19,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -78,9 +77,7 @@ final class LongPressSettings extends Dialog {
         setContentView(build());
         Window w = getWindow();
         if (w != null) {
-            w.setDecorFitsSystemWindows(false);
-            w.setStatusBarColor(Color.TRANSPARENT);
-            w.setNavigationBarColor(Color.TRANSPARENT);
+            Edge.toEdge(w, c.dark);
             w.setBackgroundDrawable(new ColorDrawable(c.background));
             w.setLayout(-1, -1);
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -133,13 +130,12 @@ final class LongPressSettings extends Dialog {
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            android.graphics.Insets b = insets.getInsets(WindowInsets.Type.systemBars()
-                | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            android.graphics.Rect b = Edge.room(insets, true);
             bar.setPadding(dp(8) + b.left, b.top + dp(8), dp(16) + b.right, dp(8));
             scroll.setPadding(b.left, b.top + dp(64), b.right, b.bottom + dp(24));
             // The keyboard came up: keep the field being typed in above it.
-            if (insets.isVisible(WindowInsets.Type.ime())) scroll.postDelayed(this::revealFocus, 50);
-            return WindowInsets.CONSUMED;
+            if (Edge.keyboardUp(insets)) scroll.postDelayed(this::revealFocus, 50);
+            return Edge.consumed(insets);
         });
 
         TextView title = new TextView(ctx);

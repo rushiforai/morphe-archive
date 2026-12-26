@@ -28,6 +28,7 @@ import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietExtr
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietExtrasSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardKeyEventPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardLanguageKeySoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardTouchFilterPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietnameseTelexSwipePatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboardApplicationDisplayName
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
@@ -67,8 +68,8 @@ private fun gboardPublicResourcePatch(
 val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
     featureId = "enable_cursor_trackpad_mode",
     name = "Enable cursor trackpad mode",
-    description = "Giữ phím cách rồi kéo để di con trỏ, như bàn phím iPhone.\n" +
-        "Hold the space bar to move the cursor as on a trackpad.",
+    description = "Giữ phím cách để di con trỏ như iPhone, hoặc để đổi ngôn ngữ, tuỳ chọn.\n" +
+        "Hold the space bar to move the cursor or to switch languages.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -77,6 +78,9 @@ val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardCursorTrackpadFeatureMarkerPatch,
         gboardCursorTrackpadFlagValuePatch,
+        gboardVietExtrasSettingsPatch,
+        gboardTouchFilterPatch,
+        gboardKeyEventPatch,
     )
 }
 
@@ -160,8 +164,8 @@ val gboardVietnameseTelexSwipePublicPatch = gboardPublicResourcePatch(
 val gboardLanguageKeyPatch = gboardPublicResourcePatch(
     featureId = "language_key",
     name = "Language Key",
-    description = "Giữ phím phẩy cạnh phím cách để đổi ngôn ngữ, thay cho nút emoji ở đó.\n" +
-        "Hold the comma key to switch languages, in place of its emoji button.",
+    description = "Giữ phím phẩy cạnh phím cách để đổi ngôn ngữ hoặc mở sticker, tuỳ chọn.\n" +
+        "Hold the comma key to switch languages or open your stickers.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

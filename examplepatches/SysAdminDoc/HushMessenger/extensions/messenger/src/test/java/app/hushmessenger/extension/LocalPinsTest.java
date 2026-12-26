@@ -527,7 +527,10 @@ public class LocalPinsTest {
         assertEquals("A tie keeps the order Messenger gave it", Arrays.asList("tieB", "tieA"), order(reversed));
     }
 
-    /** With the sort off, Pin more chats off, paused, in safe mode, missing, or on a route with no time, the order is today's. */
+    /**
+     * With the sort off, paused, in safe mode, missing, or on a route with no time, the order is today's. With Pin more
+     * chats off the sort still orders Messenger's own pins, and the pin kept on the phone stays an ordinary row (#422).
+     */
     @Test public void withTheSortOffOrPausedThePinsKeepTodaysOrder() throws Exception {
         for (String state : new String[] {"sort off", "no time", "off", "paused", "safe", "missing"}) {
             reset();
@@ -546,8 +549,9 @@ public class LocalPinsTest {
                 Summary.at("local", 99));
             LocalPins.arrange(supplier);
             boolean on = state.equals("sort off") || state.equals("no time");
-            assertEquals(state, on ? Arrays.asList("server", "server2", "local", "plain") : Arrays.asList("server", "server2", "plain", "local"),
-                order(supplier));
+            List<String> expected = on ? Arrays.asList("server", "server2", "local", "plain")
+                : state.equals("off") ? Arrays.asList("server2", "server", "plain", "local") : Arrays.asList("server", "server2", "plain", "local");
+            assertEquals(state, expected, order(supplier));
             Settings.installed = installed;
         }
         Settings.preferences.edit().putBoolean("paused", false).putBoolean("safe_mode", false).commit();

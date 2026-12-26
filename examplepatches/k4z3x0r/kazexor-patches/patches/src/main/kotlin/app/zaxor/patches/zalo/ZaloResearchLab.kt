@@ -7,6 +7,7 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -15,6 +16,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.w3c.dom.Element
 
 // Shared dependencies are deduplicated by Morphe. Runtime preferences stay off until enabled.
 @Suppress("unused")
@@ -30,10 +32,10 @@ val floatingCallWindowPatch = patch(
 @Suppress("unused")
 val glassRimPatch = patch(
     name = "Sculpted Glass Chat Controls",
-    description = "Add a gradient rim to glass chat controls. Includes the navigation glass and chat text color dependencies.",
+    description = "Add a gradient rim to glass chat controls. Includes the navigation glass renderer.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     dependsOn(chatScreenGlassPatch)
 }
 
@@ -43,8 +45,12 @@ val labAlerts = patch(
     description = "Group ungrouped messages by account and chat, with scheduled redaction.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch, notificationPrivacyShieldPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(notificationPrivacyShieldPatch)
+    extendWith(ZALO_EXTENSION_FILE)
+    execute {
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/Wave901;", "notificationToolsHooks", "ready")
+    }
 }
 
 @Suppress("unused")
@@ -53,8 +59,20 @@ val labInbox = patch(
     description = "Highlight individual conversations and filter the inbox to saved marks.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch, compactInboxLayoutPatch, inboxFilterChipsPatch, localMessageReminderPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(compactInboxLayoutPatch)
+    extendWith(ZALO_EXTENSION_FILE)
+    execute {
+        registerApplied(PatchId.HIGHLIGHTED_CHAT_FILTER)
+        bindFilterRowAccess(requireBinding = true)
+        bindInboxRefresh()
+        installSharedConversationMenuHook(PatchId.HIGHLIGHTED_CHAT_FILTER)
+        val filter = ZaloMessagesViewAnchor.wrapMessagesListReturns(
+            INBOX_FILTER, "filterList",
+        )
+        registerHooks(PatchId.HIGHLIGHTED_CHAT_FILTER, filter, installInboxRowCallback(compact = true))
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/Wave901;", "highlightToolsHooks", "ready")
+    }
 }
 
 @Suppress("unused")
@@ -83,8 +101,20 @@ val labOA = patch(
     description = "Filter blocked IDs in inbox and alerts, and set per-chat mute deadlines.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch, hideOfficialAccountsPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(notificationPrivacyShieldPatch)
+    extendWith(ZALO_EXTENSION_FILE)
+    execute {
+        registerApplied(PatchId.LOCAL_OA_TIMED_MUTE)
+        bindFilterRowAccess(requireBinding = true)
+        bindInboxRefresh()
+        installSharedConversationMenuHook(PatchId.LOCAL_OA_TIMED_MUTE)
+        val filter = ZaloMessagesViewAnchor.wrapMessagesListReturns(
+            "Lapp/zaxor/extension/zalo/settings/LocalNotificationRules;", "filterRows",
+        )
+        registerHooks(PatchId.LOCAL_OA_TIMED_MUTE, filter)
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/LocalNotificationRules;", "bakedBinding", "ready")
+    }
 }
 
 @Suppress("unused")
@@ -113,8 +143,14 @@ val labColors = patch(
     description = "Choose chat-specific bubble colors and tune their contrast.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch, customChatTextColorPatch, localMessageReminderPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(customChatTextColorPatch, chatRootIdentityPatch)
+    extendWith(ZALO_EXTENSION_FILE)
+    execute {
+        installSharedConversationMenuHook(PatchId.CUSTOM_CHAT_TEXT_COLOR)
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/Wave901;", "conversationStyleHooks", "ready")
+        attachZaxorSettings("attachConversationStyle")
+    }
 }
 
 @Suppress("unused")
@@ -123,8 +159,13 @@ val labAudio = patch(
     description = "Prefer the phone speaker when the only external call route is an identified watch.",
     default = false,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch, fixVideoCallVolumePatch, callRecordingPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    dependsOn(fixVideoCallVolumePatch)
+    extendWith(ZALO_EXTENSION_FILE)
+    execute {
+        bakeStringStub("Lapp/zaxor/extension/zalo/settings/DeviceTools;", "watchAudioBinding", "ready")
+        attachZaxorSettings("attachWatchAudio")
+    }
 }
 
 @Suppress("unused")
@@ -133,8 +174,8 @@ val labProfile = patch(
     description = "Confirm a local copy of a displayed avatar or cover. Protected windows are excluded.",
     default = true,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
+    extendWith(ZALO_EXTENSION_FILE)
     execute {
         fun attach(suffix: String, parameters: List<String>, action: String) {
             val cls = mutableClassDefBy("Lcom/zing/zalo/social/presentation/profile/$suffix;")
@@ -149,6 +190,8 @@ val labProfile = patch(
         attach("cover/ProfileBasicBackgroundCoverView", listOf(context), "cover")
         attach("cover/ZBProfileCoverViewV2", listOf(context), "cover")
         bakeStringStub("Lapp/zaxor/extension/zalo/settings/Wave901;", "profileHooks", "ready")
+        registerApplied(PatchId.VISIBLE_PROFILE_IMAGE_EXPORT)
+        attachZaxorSettings("attachVisibleProfileImageExport")
     }
 }
 
@@ -209,22 +252,43 @@ private val personalMapsKey = stringOption(
     description = "This key is embedded in the APK. Restrict it to your signed application.", required = true,
 )
 
+private const val MAPS_KEY_METADATA = "com.google.android.geo.API_KEY"
+private const val LEGACY_MAPS_KEY_METADATA = "com.google.android.maps.v2.API_KEY"
+private const val ANDROID_XML = "http://schemas.android.com/apk/res/android"
+
+internal fun setPersonalMapsCredential(manifest: Element, key: String) {
+    require(Regex("AIza[A-Za-z0-9_-]{35}").matches(key)) { "Invalid Maps SDK key" }
+    fun Element.children(tag: String): List<Element> =
+        (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == tag }
+
+    val app = manifest.children("application").single()
+    val candidates = app.children("meta-data").filter {
+        it.getAttribute("android:name") in setOf(MAPS_KEY_METADATA, LEGACY_MAPS_KEY_METADATA)
+    }
+    check(candidates.size <= 1) { "Ambiguous application Maps credentials" }
+    val entry = candidates.singleOrNull() ?: manifest.ownerDocument.createElement("meta-data").also { app.appendChild(it) }
+    for (attr in listOf("name", "resource", "value")) {
+        entry.removeAttributeNS(ANDROID_XML, attr)
+        entry.removeAttribute("android:$attr")
+    }
+    entry.setAttributeNS(ANDROID_XML, "android:name", MAPS_KEY_METADATA)
+    entry.setAttributeNS(ANDROID_XML, "android:value", key)
+}
+
 @Suppress("unused")
 val labMaps = patch(
     name = "Personal Maps SDK Credential",
-    description = "Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK.",
+    description = "Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK. (requires option)",
     default = false,
 ) {
-    compatibleWith(ZALO_COMPATIBILITY)
-    dependsOn(zaloHiddenFeaturesLabPatch)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     personalMapsKey()
     execute {
         val key = personalMapsKey.value?.trim().orEmpty()
         require(mapsApiKeyOption.value.isNullOrBlank() || mapsApiKeyOption.value?.trim() == key) {
             "Choose one Maps SDK credential. Two different keys were supplied."
         }
-        require(Regex("AIza[A-Za-z0-9_-]{35}").matches(key)) { "Invalid Maps SDK key" }
-        ZaloPolicyKernel.applyManifestPrivacyPolicy(permissionsToStrip = emptySet(),
-            metaData = mapOf("com.google.android.geo.API_KEY" to key))
+        document("AndroidManifest.xml").use { setPersonalMapsCredential(it.documentElement, key) }
+        registerApplied(PatchId.PERSONAL_MAPS_SDK_CREDENTIAL)
     }
 }

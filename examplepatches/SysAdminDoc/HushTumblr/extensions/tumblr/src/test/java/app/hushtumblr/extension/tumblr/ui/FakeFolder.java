@@ -104,7 +104,14 @@ public final class FakeFolder extends ContentProvider {
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
         MatrixCursor rows = new MatrixCursor(projection);
         if (uri.getLastPathSegment().equals("children")) {
-            for (String file : names()) rows.addRow(new Object[] {file});
+            for (String file : names()) {
+                Object[] row = new Object[projection.length];
+                for (int column = 0; column < projection.length; column++) {
+                    row[column] = DocumentsContract.Document.COLUMN_DOCUMENT_ID.equals(projection[column])
+                            ? DocumentsContract.getTreeDocumentId(uri) + "/" + file : file;
+                }
+                rows.addRow(row);
+            }
         } else if (name != null) {
             rows.addRow(new Object[] {name});
         }

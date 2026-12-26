@@ -36,10 +36,10 @@ class UltimeaPatchesTests(unittest.TestCase):
             with self.subTest(patch=patch['name']):
                 compat = next(c for c in patch['compatiblePackages'] if c['packageName'] == 'com.dynanic.ultimea')
                 self.assertEqual(compat['name'], 'Ultimea')
-                self.assertEqual(len(compat['targets']), 2)
+                self.assertEqual(len(compat['targets']), 1)
                 self.assertEqual(
                     {t['version']: t['versionCodes'] for t in compat['targets']},
-                    {'1.4.4': {'ARM64_V8A': 495}, '1.4.5': {'ARM64_V8A': 520}},
+                    {'1.4.5': {'ARM64_V8A': 520}},
                 )
                 self.assertTrue(all(not t['isExperimental'] for t in compat['targets']))
 

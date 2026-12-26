@@ -8,17 +8,21 @@ import app.morphe.patches.vk.shared.Constants.COMPATIBILITY_VK
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/vk/im/ImBannerFilter;"
 
 internal object AsyncAdapterSetItemsFingerprint : Fingerprint(
-    definingClass = "Lxsna/xo4;",
+    custom = { _, classDef ->
+        classDef.sourceFile == "AsyncDiffUtilDelegationAdapter.kt" && !classDef.type.contains("\$")
+    },
     name = "setItems",
     returnType = "V",
     parameters = listOf("Ljava/util/List;")
 )
 
+// AsyncDiffUtilDelegationAdapter submit list with result callback (f1 in 10.0, F1 in 10.4)
 internal object AsyncAdapterSubmitListFingerprint : Fingerprint(
-    definingClass = "Lxsna/xo4;",
-    name = "f1",
+    custom = { _, classDef ->
+        classDef.sourceFile == "AsyncDiffUtilDelegationAdapter.kt" && !classDef.type.contains("\$")
+    },
     returnType = "V",
-    parameters = listOf("Ljava/util/List;", "Lxsna/dmz;")
+    parameters = listOf("Ljava/util/List;", "L")
 )
 
 /**

@@ -105,6 +105,12 @@ public final class OfficialAccounts {
         }
     }
 
+    /** Contact name from Zalo's profile cache, empty for groups or unknown chats. */
+    public static String displayName(String uid) {
+        if (uid == null || uid.startsWith("group_")) return "";
+        return extractProfileDisplayName(null, uid);
+    }
+
     private static Object cachedProfile(String uid) {
         try {
             Class<?> cacheCls = ZaloReflectCache.findClass("aak");

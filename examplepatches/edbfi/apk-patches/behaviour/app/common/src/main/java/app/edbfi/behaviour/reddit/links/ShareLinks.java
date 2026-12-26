@@ -2,10 +2,10 @@
 package app.edbfi.behaviour.reddit.links;
 
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.behaviour.net.http.Redirects;
+import app.edbfi.behaviour.net.http.WebLinks;
 import java.io.IOException;
 import java.net.URI;
-import java.net.URISyntaxException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
  * User-Agent and its own timeout.
  */
 public final class ShareLinks {
+    private static final List<Integer> REDIRECTS = Arrays.asList(301, 302, 303, 307, 308);
     private static final String WWW = "https://www.reddit.com";
     // The path is copied as it is: Reddit matches the subreddit's case, and the code's.
     private static final Pattern SHARE_PATH = Pattern.compile("/(?:r|u|user)/[A-Za-z0-9_-]+/s/[A-Za-z0-9]+/?");
@@ -44,40 +45,33 @@ public final class ShareLinks {
      */
     public static String request(String link) {
         if (link == null || !link.contains("/s/")) return null;
-        URI uri = uri(link.startsWith("/") && !link.startsWith("//") ? WWW + link : link);
-        if (uri == null || !onReddit(uri)) return null;
+        URI uri = RedditHost.parse(link.startsWith("/") && !link.startsWith("//") ? WWW + link : link);
+        if (uri == null) return null;
         String path = uri.getRawPath();
         return path != null && SHARE_PATH.matcher(path).matches() ? WWW + path : null;
     }
 
     /**
-     * The page Reddit's answer to {@code request} names, without tracking parameters, or null. Only a redirect (301,
-     * 302, 303, 307, 308) with one Location counts, and its target must be https on Reddit, not another share link and
-     * not the login page an unusable answer sends to.
+     * The page Reddit's answer to {@code request} names, without tracking parameters, or null. Only a redirect counts, and
+     * its target must be https on Reddit, not another share link and not the login page an unusable answer sends to.
      */
-    public static String target(String request, int status, List<String> locations) {
-        if (!Redirects.isRedirect(status)) return null;
-        if (locations == null || locations.size() != 1 || locations.get(0) == null) return null;
-        URI base = uri(request);
-        URI location = uri(locations.get(0).trim());
-        if (base == null || location == null) return null;
-        // A Location with neither a host nor a path (empty, or only a query or fragment) would resolve to the share
-        // link's own directory, /r/<sub>/s/.
-        String locationPath = location.getRawPath();
-        if (location.getRawAuthority() == null && (locationPath == null || locationPath.isEmpty())) return null;
+    public static String target(String request, int status, String location) {
+        if (!REDIRECTS.contains(status)) return null;
+        // An empty Location, or only a query or fragment, would resolve to the share link's own directory, /r/<sub>/s/.
+        if (location == null || location.trim().matches("(?:[?#].*)?")) return null;
         URI target;
         try {
-            target = base.resolve(location);
-        } catch (IllegalArgumentException error) {
+            target = RedditHost.parse(URI.create(request).resolve(location.trim()).toString());
+        } catch (IllegalArgumentException badLocation) {
             return null;
         }
-        if (!"https".equals(lower(target.getScheme())) || !onReddit(target)) return null;
+        if (target == null || !"https".equalsIgnoreCase(target.getScheme())) return null;
         String path = target.getRawPath() == null ? "" : target.getRawPath();
         if (SHARE_PATH.matcher(path).matches() || isLogin(path)) return null;
         // The host in lowercase and without the default port, which the apps' routers don't expect.
         String query = target.getRawQuery() == null ? "" : "?" + target.getRawQuery();
         String fragment = target.getRawFragment() == null ? "" : "#" + target.getRawFragment();
-        return withoutTracking("https://" + host(target) + path + query + fragment);
+        return withoutTracking("https://" + WebLinks.host(target) + path + query + fragment);
     }
 
     /**
@@ -88,7 +82,7 @@ public final class ShareLinks {
         String request = request(link);
         if (request == null) return null;
         Http.Reply reply = transport.get(request);
-        return reply == null ? null : target(request, reply.status, reply.headers("Location"));
+        return reply == null ? null : target(request, reply.status, reply.header("Location"));
     }
 
     /** Drops the share and campaign parameters Reddit adds to the redirect target. */
@@ -111,45 +105,7 @@ public final class ShareLinks {
 
     /** Whether the path is Reddit's login page, {@code /login} or below it, in any case. */
     private static boolean isLogin(String path) {
-        String lower = lower(path);
+        String lower = path.toLowerCase(Locale.ROOT);
         return lower.equals("/login") || lower.startsWith("/login/");
-    }
-
-    /**
-     * Whether the URI is http or https on reddit.com or a subdomain, with its scheme's default port, no user info and
-     * no empty port ({@code reddit.com:}).
-     */
-    private static boolean onReddit(URI uri) {
-        String scheme = lower(uri.getScheme());
-        if (uri.getHost() == null || uri.getRawUserInfo() != null) return false;
-        String authority = uri.getRawAuthority();
-        if (authority == null || authority.endsWith(":")) return false;
-        int port = uri.getPort();
-        if (scheme.equals("https")) {
-            if (port != -1 && port != 443) return false;
-        } else if (scheme.equals("http")) {
-            if (port != -1 && port != 80) return false;
-        } else {
-            return false;
-        }
-        return RedditHost.matches(host(uri));
-    }
-
-    /** The host in lowercase, without the trailing dot of a fully qualified name ({@code reddit.com.}). */
-    private static String host(URI uri) {
-        String host = lower(uri.getHost());
-        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
-    }
-
-    private static String lower(String text) {
-        return text == null ? "" : text.toLowerCase(Locale.ROOT);
-    }
-
-    private static URI uri(String link) {
-        try {
-            return new URI(link);
-        } catch (URISyntaxException error) {
-            return null;
-        }
     }
 }

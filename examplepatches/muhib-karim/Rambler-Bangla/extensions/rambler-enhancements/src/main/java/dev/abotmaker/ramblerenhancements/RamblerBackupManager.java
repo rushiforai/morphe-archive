@@ -200,6 +200,7 @@ public final class RamblerBackupManager {
         bSlot("scriptFixEnabled", true, GboardRamblerScriptFixSettings::isEnabled, GboardRamblerScriptFixSettings::setEnabled),
         bSlot("banglaDigitsEnabled", true, GboardRamblerScriptFixSettings::isBanglaDigitsEnabled, GboardRamblerScriptFixSettings::setBanglaDigitsEnabled),
         bSlot("enBnLayoutPair", false, GboardRamblerLayoutPair::isToggleOn, GboardRamblerLayoutPair::setToggleOn),
+        bSlot("pureBanglaOnMixed", false, GboardRamblerScriptFixSettings::isPureOnMixed, GboardRamblerScriptFixSettings::setPureOnMixed),
         bSlot("autoPunctuationEnabled", DEFAULT_AUTO_PUNCTUATION_ENABLED, RamblerEnhancementsSettings::readAutoPunctuationEnabled, RamblerEnhancementsSettings::writeAutoPunctuationEnabled),
         sSlot("autoPunctuationMode", MAX_SHORT_LEN, RamblerEnhancementsSettings::readAutoPunctuationMode, RamblerEnhancementsSettings::writeAutoPunctuationMode),
         bSlot("banglaItnEnabled", DEFAULT_BANGLA_ITN_ENABLED, RamblerEnhancementsSettings::readBanglaItnEnabled, RamblerEnhancementsSettings::writeBanglaItnEnabled)

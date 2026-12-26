@@ -30,6 +30,16 @@ public final class Incognito {
         }
     }
 
+    /** The toolbar's Incognito button (ToolbarButton): "Always use incognito mode" on and off. */
+    static void toggle() {
+        boolean on = !NoGoogleSettings.bool(NoGoogleSettings.ALWAYS_INCOGNITO);
+        NoGoogleSettings.put(NoGoogleSettings.ALWAYS_INCOGNITO, on);
+        EditorInfo field = KeyboardNote.field();
+        if (forced && field != null) field.imeOptions &= ~EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        KeyboardNote.restartField(); // Gboard asks for it when a field starts
+        KeyboardNote.show(on ? "Incognito mode is on" : "Incognito mode is off");
+    }
+
     /** Patched over Gboard's incognito check when the clipboard changes: true skips the copied text. */
     public static boolean clipboardBlocked(boolean incognito) {
         return incognito && !(forced && NoGoogleSettings.bool(NoGoogleSettings.INCOGNITO_CLIPBOARD));

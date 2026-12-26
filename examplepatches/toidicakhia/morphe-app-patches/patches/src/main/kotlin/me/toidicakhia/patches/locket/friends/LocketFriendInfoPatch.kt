@@ -29,12 +29,12 @@ private const val FRIEND_INFO =
 @Suppress("unused")
 val locketFriendInfoPatch = patch(
     name = "Friend list username, UID & user info",
-    description = "Shows each friend's @username and UID in the Friends list; tap to view full user info and copy UID/username.",
+    description = "Shows each friend's username and UID on a second line in the friend list. Tap a friend to copy it, or long-press for full user info.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketFriendRowPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -101,9 +101,7 @@ val locketFriendInfoPatch = patch(
             )
         }
 
-        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val onCreateRet = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
-        onCreate.addInstruction(onCreateRet,
-            "invoke-static/range {p0 .. p0}, $FRIEND_INFO->install(Landroid/app/Activity;)V")
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markFriendRowInfoPatchApplied()V")
     }
 }

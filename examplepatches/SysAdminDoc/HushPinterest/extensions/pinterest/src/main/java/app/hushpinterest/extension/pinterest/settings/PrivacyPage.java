@@ -28,6 +28,7 @@ import android.preference.PreferenceScreen;
 import java.util.Collections;
 import java.util.Set;
 
+import app.hushpinterest.extension.pinterest.privacy.RecentsPreview;
 import app.hushpinterest.extension.shared.L10n;
 
 /** The Privacy page: what Pinterest reports, and what this phone remembers. */
@@ -35,7 +36,7 @@ import app.hushpinterest.extension.shared.L10n;
 final class PrivacyPage {
     private PrivacyPage() {}
 
-    static void add(PreferenceScreen screen, Context context, Set<PatchFamily> build) {
+    static void add(HushPinterestPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (!Collections.disjoint(build, PatchFamily.PRIVACY_PAGE)) {
             PreferenceCategory privacy = category(screen, L10n.t("Privacy"));
             patchToggle(privacy, context, build, PatchFamily.DISABLE_ANALYTICS, Settings.DISABLE_ANALYTICS,
@@ -62,6 +63,13 @@ final class PrivacyPage {
                     L10n.t("Hide advertising ID"), L10n.t("Shows an empty ad ID with tracking limited, as if you deleted "
                         + "it in Android. Also stops Google's Block Store from keeping Pinterest's browser ID across reinstalls."),
                         SettingsIcons.BLOCK);
+            // Android has the call from 13 on, so older Android isn't offered the switch.
+            if (RecentsPreview.supported()) {
+                patchToggle(privacy, context, build, PatchFamily.HIDE_RECENTS_PREVIEW, Settings.HIDE_RECENTS_PREVIEW,
+                        L10n.t("Hide recent apps preview"), L10n.t("Keeps Pinterest's picture off Android's recent apps "
+                            + "screen, so the boards and searches you had open don't show there. Screenshots still work. "
+                            + "The change shows the next time you leave Pinterest."), SettingsIcons.BLOCK);
+            }
             patchToggle(privacy, context, build, PatchFamily.LIKE_COMMENT_HISTORY, Settings.LIKE_COMMENT_HISTORY,
                     L10n.t("Like and comment history"),
                     L10n.t("Keeps a list of the pins you like and the comments you post. Open it from Your likes and "
@@ -85,11 +93,16 @@ final class PrivacyPage {
                         SettingsIcons.ABOUT));
             }
             if (build.contains(PatchFamily.GMS_CORE_SUPPORT)) {
-                privacy.addPreference(mark(info(context, L10n.t("GmsCore support"),
-                        L10n.t("Google sign-in and push notifications go through microG-RE instead of Google Play "
+                String mismatch = MicroGTarget.mismatch(context);
+                privacy.addPreference(mark(info(context, L10n.t("GmsCore support"), mismatch != null ? mismatch
+                        : L10n.t("Google sign-in and push notifications go through microG-RE instead of Google Play "
                             + "services, so microG-RE has to stay installed. Set when patching. Patch again without it "
                             + "to go back.")),
                         SettingsIcons.ABOUT));
+            }
+            // Every switch with the red !, in one list with one tap to turn them all off.
+            if (PinterestSees.inBuild(build)) {
+                privacy.addPreference(mark(new PinterestSeesPreference(page, context), SettingsIcons.MENU));
             }
         }
     }

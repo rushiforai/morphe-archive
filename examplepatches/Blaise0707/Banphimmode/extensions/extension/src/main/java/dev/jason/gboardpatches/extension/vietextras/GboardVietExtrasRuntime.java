@@ -63,11 +63,15 @@ public final class GboardVietExtrasRuntime {
                 }
                 if (!KeyboardHost.isUnlocked()) return event;
                 if (EmojiBar.onTouch((View) view, event)) return null;
-                return TelexSwipe.filter((View) view, event);
+                MotionEvent left = SpaceBar.filter((View) view, event);
+                return left == null || !KeyboardHost.has(((View) view).getContext(),
+                        ExtrasSettings.FEATURE_SWIPE)
+                        ? left : TelexSwipe.filter((View) view, left);
             }
         } catch (Throwable t) {
             Diagnostics.error("filterTouch", t);
             TelexSwipe.reset();
+            SpaceBar.stop();
         }
         return event;
     }
@@ -82,7 +86,9 @@ public final class GboardVietExtrasRuntime {
         }
         try {
             InputMethodService keyboard = (InputMethodService) service;
-            return LanguageKey.onKey(keyboard, event) || TypingAssist.onKey(keyboard, event);
+            return LanguageKey.onKey(keyboard, event) || SpaceBar.onKey(keyboard, event)
+                    || KeyboardHost.has(keyboard, ExtrasSettings.FEATURE_SWIPE)
+                    && TypingAssist.onKey(keyboard, event);
         } catch (Throwable t) {
             Diagnostics.error("filterKey", t);
             return false;

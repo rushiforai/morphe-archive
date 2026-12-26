@@ -66,6 +66,7 @@ final class PausePage {
                         + "They apply to all accounts in this Pinterest app.")), SettingsIcons.DOWNLOADS);
         hushpinterest.addPreference(importSettings);
         page.backupRows().add(importSettings);
+        hushpinterest.addPreference(mark(BackupFile.row(page, context), SettingsIcons.EXPORT));
         hushpinterest.addPreference(mark(new BackupRow(page, context, SettingsBackupPreference.UNDO,
                 L10n.t("Undo import"),
                 L10n.t("There's no import to undo.")), SettingsIcons.UPDATES));

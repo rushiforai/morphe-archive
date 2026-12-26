@@ -428,7 +428,7 @@ function isWorkingToolOutcome(output: unknown) {
   );
 }
 
-const AGENT_FAILED_TEXT = "Something went wrong. Try using the player instead.";
+const AGENT_FAILED_TEXT = "I couldn’t do that. Try the player instead.";
 
 /**
  * What to tell the user, and whether it worked. When something changed, the
@@ -481,7 +481,7 @@ export async function runAgentCommand(options: {
   if (activeAgentUsers.has(options.userId))
     return {
       ok: false,
-      text: "I'm already handling your last request. Try again in a moment.",
+      text: "I’m still working on your last request. Try again shortly.",
     };
 
   const userWait = userLimiter.retryAfter(options.userId);
@@ -505,9 +505,9 @@ export async function runAgentCommand(options: {
       ok: false,
       text: `${
         userWait
-          ? "You've asked me a lot just now."
-          : "I've had a lot of requests just now."
-      } Try again in ${waitText(Math.max(userWait, globalWait))}. Commands like \`skip\` or \`volume up\` still work: mention me with \`help\` to see them.`,
+          ? "You’ve hit your request limit."
+          : "I’ve hit my request limit."
+      } Try again in ${waitText(Math.max(userWait, globalWait))}. Commands still work. Mention me with \`help\` for the list.`,
     };
   }
   userLimiter.record(options.userId);

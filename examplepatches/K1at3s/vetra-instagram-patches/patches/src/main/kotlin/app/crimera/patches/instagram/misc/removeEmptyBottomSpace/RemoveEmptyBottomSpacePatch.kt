@@ -23,11 +23,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 internal object NavigationBarAdjusterFingerprint : Fingerprint(
-    parameters = listOf("Landroid/view/View;", "L"),
-    returnType = "L",
+    strings = listOf("config_showNavigationBar", "_hasNavigationBar_notFound"),
     filters = listOf(
         opcode(Opcode.IF_GTZ),
         fieldAccess(opcode = Opcode.SGET_BOOLEAN, location = MatchAfterImmediately()),
+        string("android"),
         // Navigation bar size.
         fieldAccess(opcode = Opcode.SPUT),
     ),

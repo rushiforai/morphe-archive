@@ -218,14 +218,23 @@ private fun patchCredentialResponseConversion() {
             val factory = instructions.firstNotNullOfOrNull { instruction ->
                 if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOfOrNull null
                 val reference = instruction.getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
-                if (reference.parameterTypes.map { it.toString() } !=
-                    listOf("Ljava/lang/String;", "Landroid/os/Bundle;") ||
+                val parameters = reference.parameterTypes.map { it.toString() }
+                val expected = listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
+                if ((parameters != expected && parameters != expected.reversed()) ||
                     reference.returnType == "V" || reference.returnType == wrapperType
                 ) {
                     return@firstNotNullOfOrNull null
                 }
                 reference
             } ?: continue
+
+            val factoryMethod = "${factory.definingClass}->${factory.name}" +
+                "(${factory.parameterTypes.joinToString("") { it.toString() }})${factory.returnType}"
+            val factoryArgs = if (factory.parameterTypes.first().toString() == "Ljava/lang/String;") {
+                "{v1, v0}"
+            } else {
+                "{v0, v1}"
+            }
 
             val hasWrapperNewInstance = instructions.any { instruction ->
                 instruction.opcode == Opcode.NEW_INSTANCE &&
@@ -263,7 +272,7 @@ private fun patchCredentialResponseConversion() {
                     invoke-virtual {v0, v2}, Landroid/os/Bundle;->getBundle(Ljava/lang/String;)Landroid/os/Bundle;
                     move-result-object v0
                     invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                    invoke-static {v1, v0}, ${factory.definingClass}->${factory.name}(Ljava/lang/String;Landroid/os/Bundle;)${factory.returnType}
+                    invoke-static $factoryArgs, $factoryMethod
                     move-result-object v0
                     new-instance v2, $wrapperType
                     invoke-direct {v2, v0}, $wrapperType-><init>(${factory.returnType})V
@@ -300,8 +309,9 @@ private fun patchCredentialExceptionConversion() {
             val factory = instructions.firstNotNullOfOrNull { instruction ->
                 if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOfOrNull null
                 val reference = instruction.getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
-                if (reference.parameterTypes.map { it.toString() } !=
-                    listOf("Ljava/lang/String;", "Ljava/lang/CharSequence;") ||
+                val parameters = reference.parameterTypes.map { it.toString() }
+                val expected = listOf("Ljava/lang/String;", "Ljava/lang/CharSequence;")
+                if ((parameters != expected && parameters != expected.reversed()) ||
                     reference.returnType != method.returnType
                 ) {
                     return@firstNotNullOfOrNull null
@@ -310,7 +320,12 @@ private fun patchCredentialExceptionConversion() {
             } ?: continue
 
             val factoryMethod = "${factory.definingClass}->${factory.name}" +
-                "(Ljava/lang/String;Ljava/lang/CharSequence;)${factory.returnType}"
+                "(${factory.parameterTypes.joinToString("") { it.toString() }})${factory.returnType}"
+            val factoryArgs = if (factory.parameterTypes.first().toString() == "Ljava/lang/String;") {
+                "{v1, p0}"
+            } else {
+                "{p0, v1}"
+            }
 
             mutableClassDefBy(classDef).findMutableMethodOf(method).addInstructions(
                 0,
@@ -335,7 +350,7 @@ private fun patchCredentialExceptionConversion() {
                     invoke-virtual {v0, v1}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v1
                     invoke-virtual {v1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                    invoke-static {v1, p0}, $factoryMethod
+                    invoke-static $factoryArgs, $factoryMethod
                     move-result-object v0
                     return-object v0
                     :microg_orig

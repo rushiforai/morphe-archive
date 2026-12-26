@@ -26,11 +26,34 @@ public final class GcLiveSearch {
         return RESULT_CACHE.get(code);
     }
 
+    /** The cache's search result, or the site's map preview of it when the map never showed it (opened by a link). */
+    static JSONObject result(String code) {
+        JSONObject result = RESULT_CACHE.get(code);
+        if (result != null || !GcOfflineListUi.isOnline() || !GcLiveSession.ensureSession()) return result;
+        try {
+            return new JSONObject(GcLiveSession.get(
+                "https://www.geocaching.com/api/proxy/web/search/geocachepreview/" + code));
+        } catch (Exception e) {
+            Utils.logError("No preview for " + code, e);
+            return null;
+        }
+    }
+
     private GcLiveSearch() {}
+
+    /** False for the Events screen's search, the only one with a radius: it needs event times the site leaves out. */
+    public static boolean isMapSearch(Object searchParams) {
+        try {
+            return searchParams != null && getField(searchParams, "o") == null;
+        } catch (Throwable t) {
+            Utils.logError("Search kind unknown", t);
+            return false;
+        }
+    }
 
     /**
      * The app's suspend search, called on the main thread: returns COROUTINE_SUSPENDED and resumes the
-     * continuation with an xk9 result off-thread.
+     * continuation with an gla result off-thread.
      */
     public static Object searchAsync(Object searchParams, Object continuation) {
         Object recent = recentResult(searchParams);
@@ -123,9 +146,9 @@ public final class GcLiveSearch {
         return null;
     }
 
-    /** Wraps the model in the app's xk9 success-result type (yk9). */
+    /** Wraps the model in the app's gla success-result type (hla). */
     private static Object wrapResult(Object model) throws Exception {
-        return Class.forName("xk9").getDeclaredConstructor(Object.class).newInstance(model);
+        return Class.forName("gla").getDeclaredConstructor(Object.class).newInstance(model);
     }
 
     private static Object searchBlocking(Object searchParams) {
@@ -180,15 +203,19 @@ public final class GcLiveSearch {
     }
 
     /**
-     * The map filter (GeocacheSearchParams, ce4). Sent to the web search with c:geo's parameter
+     * The map filter (GeocacheSearchParams, js4). Sent to the web search with c:geo's parameter
      * names, then checked again per result: the site ignores hide-found / hide-owned for Basic
      * members, and a D/T selection is a set of values while the site only takes a range.
      */
     private static final class Filter {
+        // Event, CITO, Mega-Event, GPS Adventures, Community Celebration, Block Party, Giga-Event.
+        static final java.util.Set<Integer> EVENT_TYPES =
+            new java.util.HashSet<>(java.util.Arrays.asList(6, 13, 453, 1304, 3653, 4738, 7005));
         final java.util.Set<Integer> types, attributes, sizes;
         final java.util.Set<Double> difficulties, terrains;
         final boolean hideFound, hideOwned, trackablesOnly, emptySquaresOnly;
         final int minFavorites;
+        final String eventsFrom, eventsTo;
         final String myCode;
         int[] myGrid;
 
@@ -209,8 +236,15 @@ public final class GcLiveSearch {
                     Utils.logError("D/T grid unavailable for empty-squares filter", t);
                 }
             }
-            Object favorites = field(params, "m");
+            Object favorites = field(params, "n");
             minFavorites = favorites instanceof Integer ? (Integer) favorites : 0;
+            String from = day(field(params, "p"));
+            if (Boolean.TRUE.equals(field(params, "r"))) {
+                String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date());
+                if (from == null || from.compareTo(today) < 0) from = today;
+            }
+            eventsFrom = from;
+            eventsTo = day(field(params, "q"));
             String code = null;
             if (hideOwned) {
                 try {
@@ -229,6 +263,10 @@ public final class GcLiveSearch {
             } catch (Throwable t) {
                 return null;
             }
+        }
+
+        private static String day(Object isoDate) {
+            return isoDate instanceof String && ((String) isoDate).length() >= 10 ? ((String) isoDate).substring(0, 10) : null;
         }
 
         String query() {
@@ -263,6 +301,11 @@ public final class GcLiveSearch {
             if (myGrid != null) {
                 double d = r.optDouble("difficulty", 0), t = r.optDouble("terrain", 0);
                 if (d < 1 || t < 1 || myGrid[(int) Math.round((d - 1) * 2) * 9 + (int) Math.round((t - 1) * 2)] > 0) return false;
+            }
+            if ((eventsFrom != null || eventsTo != null) && EVENT_TYPES.contains(r.optInt("geocacheType", -1))) {
+                String date = day(r.optString("placedDate", ""));
+                if (date == null || (eventsFrom != null && date.compareTo(eventsFrom) < 0)
+                    || (eventsTo != null && date.compareTo(eventsTo) > 0)) return false;
             }
             if (hideFound && r.optBoolean("userFound", false)) return false;
             if (hideOwned && myCode != null) {
@@ -329,10 +372,10 @@ public final class GcLiveSearch {
         }
     }
 
-    /** Reads the GeocacheSearchParams -> kk6 location field; only the Coordinate-based variant (ik6) is handled. */
+    /** Reads the GeocacheSearchParams -> m87 location field; only the Coordinate-based variant (k87) is handled. */
     private static double[] extractOrigin(Object searchParams) throws Exception {
         Object location = getField(searchParams, "a");
-        if (location == null || !location.getClass().getSimpleName().equals("ik6")) return null;
+        if (location == null || !location.getClass().getSimpleName().equals("k87")) return null;
         Object coordinate = getField(location, "a");
         if (coordinate == null) return null;
         double lat = (double) getField(coordinate, "a");

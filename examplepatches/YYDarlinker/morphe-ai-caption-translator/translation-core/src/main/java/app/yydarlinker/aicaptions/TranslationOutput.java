@@ -47,7 +47,30 @@ public final class TranslationOutput {
         }
     }
 
+    public enum Action { ADVANCE, HIDE, STATUS, WAITING, CAPTION }
+
+    /** One selection at one playback sample. Never advance the previous event before replacing it. */
+    public record Frame(Action action, long at, RenderGuard owner, String text, String id,
+            long start, long end, CaptionRenderSpec spec, CaptionEventTimeline timeline,
+            CaptionSourceUnits units, RenderGuard unitsOwner) {}
+
     public interface Sink {
+        default void present(Frame frame) {
+            if (frame.units != null && frame.unitsOwner.isValid())
+                sourceUnits(frame.units, frame.at, frame.unitsOwner);
+            if (!frame.owner.isValid()) return;
+            switch (frame.action) {
+                case ADVANCE -> position(frame.at, frame.owner);
+                case HIDE -> hide(frame.owner);
+                case STATUS -> showStatus(frame.text, frame.owner);
+                case WAITING -> showWaitingEvent(frame.text, frame.owner, frame.id,
+                        frame.start, frame.end, frame.at);
+                case CAPTION -> showEvent(frame.text, frame.owner, frame.id, frame.start,
+                        frame.end, frame.at, frame.spec, frame.timeline);
+            }
+        }
+
+
         default CaptionPresentationBudget budget() {
             return null;
         }
@@ -106,47 +129,11 @@ public final class TranslationOutput {
         sink.hide(g);
     }
 
-    static void sourceUnits(CaptionSourceUnits units, long at, RenderGuard owner) {
-        sink.sourceUnits(units, at, owner);
-    }
-
     static void refreshSurface() {
         sink.refreshSurface();
     }
 
-    static void position(long at, RenderGuard g) {
-        sink.position(at, g);
-    }
-
-    static void showStatus(String text, RenderGuard g) {
-        sink.showStatus(text, g);
-    }
-
-    static void showWaitingEvent(
-            String text, RenderGuard g, String id, long start, long end, long at) {
-        sink.showWaitingEvent(text, g, id, start, end, at);
-    }
-
-    static void showEvent(
-            String text,
-            RenderGuard g,
-            String id,
-            long start,
-            long end,
-            long at,
-            CaptionRenderSpec spec) {
-        sink.showEvent(text, g, id, start, end, at, spec);
-    }
-
-    static void showEvent(
-            String text,
-            RenderGuard g,
-            String id,
-            long start,
-            long end,
-            long at,
-            CaptionRenderSpec spec,
-            CaptionEventTimeline sourceTimeline) {
-        sink.showEvent(text, g, id, start, end, at, spec, sourceTimeline);
+    static void present(Frame frame) {
+        sink.present(frame);
     }
 }

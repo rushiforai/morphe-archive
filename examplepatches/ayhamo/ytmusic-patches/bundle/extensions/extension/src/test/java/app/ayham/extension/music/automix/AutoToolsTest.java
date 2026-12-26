@@ -55,20 +55,19 @@ public class AutoToolsTest {
         assertTrue(Planner.avoidedTool("looping"));
     }
 
-    /** Rule 1: Auto's tools only on v2's own plain blend; Automix v1's plan never has them (audit TEST-01). */
+    /** The blend planned for a pair that plays a loop mix isn't heard: its tools don't count. */
     @Test
-    public void onlyV2sOwnBlendGetsTools() {
-        Analysis a = PlannerTest.song("a", 124, 240, 1), b = PlannerTest.song("b", 124, 240, 1);
-        Planner.Settings v1 = new Planner.Settings();
-        v1.version = 1;
-        Planner.Plan p = Planner.plan(v1, "a", "b", a, b, a.durationSec, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
-        assertNull(p.tools);
-        assertFalse(p.toString(), p.toString().contains("Auto's tools"));
-        // v2's own plan: when it got tools, it says so; when not, its tools are none
-        Planner.Settings v2 = new Planner.Settings();
-        v2.version = 3;
-        Planner.Plan q = Planner.plan(v2, "a", "b", a, b, a.durationSec, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
-        assertEquals(q.toString(), q.tools != null, q.toString().contains("Auto's tools"));
+    public void aLoopMixHasNoToolsOfTheBlendBehindIt() {
+        Planner.forgetMoves();
+        Planner.Plan p = new Planner.Plan();
+        p.style = "blend";
+        p.tools = new Planner.Tools();
+        p.tools.moves.add("rise");
+        Planner.ended(p, true, true, true);
+        assertEquals(Collections.singletonList("loop"), Planner.recentMoves());
+        assertFalse(Planner.heardLast("rise"));
+        Planner.ended(p, false, true, true);
+        assertTrue(Planner.heardLast("rise"));
     }
 
     @Test

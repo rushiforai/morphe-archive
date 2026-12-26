@@ -292,6 +292,14 @@ public final class DjCore {
         orchestrator.triggerOnDemandIntervention(cb);
     }
 
+    public void regenerateDjLineAsync(TextCallback cb) {
+        if (orchestrator == null) {
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
+            return;
+        }
+        orchestrator.regenerateSpeechNow(cb);
+    }
+
     public String playNextPlannedTrack() {
         if (orchestrator != null) {
             return orchestrator.skipToNextTrackManually();

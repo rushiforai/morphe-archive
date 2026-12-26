@@ -62,7 +62,8 @@ import java.util.concurrent.Executors;
 public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private static final String TAG = "AquaGlassBar";
     private static final ExecutorService ICON_IO = Executors.newSingleThreadExecutor();
-    private static final Map<Activity, GlassBar> INSTANCES =
+    // Each bar holds its Activity. A strong map value would keep the weak key alive.
+    private static final Map<Activity, WeakReference<GlassBar>> INSTANCES =
         Collections.synchronizedMap(new WeakHashMap<>());
     private static Method scrollOffsetMethod;
 
@@ -227,7 +228,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     ) {
         try {
             if (activity == null || !screen.equals(activity.getClass().getName())) return;
-            GlassBar existing = INSTANCES.get(activity);
+            WeakReference<GlassBar> ref = INSTANCES.get(activity);
+            GlassBar existing = ref != null ? ref.get() : null;
             if (existing != null) {
                 if (startImmediately) {
                     existing.startOnce();
@@ -246,7 +248,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 widthScaleProvider,
                 heightDpProvider
             );
-            INSTANCES.put(activity, g);
+            INSTANCES.put(activity, new WeakReference<>(g));
 
             if (Build.VERSION.SDK_INT >= 29) {
                 Api29Lifecycle.register(activity, g);
@@ -266,12 +268,13 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     /** Called live when the user toggles Liquid Glass in Aqua Settings. */
     public static void refreshAll() {
-        List<GlassBar> snapshot;
+        List<WeakReference<GlassBar>> snapshot;
         synchronized (INSTANCES) {
             snapshot = new ArrayList<>(INSTANCES.values());
         }
-        for (GlassBar g : snapshot) {
-            if (g == null) continue;
+        for (WeakReference<GlassBar> ref : snapshot) {
+            GlassBar g = ref.get();
+            if (g == null || g.act.isDestroyed()) continue;
             try {
                 if (g.decor != null) {
                     g.decor.post(() -> g.safe(g::onToggleChanged));
@@ -1993,7 +1996,11 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 @Override public void onActivityPaused(Activity a) { }
                 @Override public void onActivityStopped(Activity a) { }
                 @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
-                @Override public void onActivityDestroyed(Activity a) { }
+                @Override public void onActivityDestroyed(Activity a) {
+                    if (a != bar.act) return;
+                    INSTANCES.remove(a);
+                    bar.restorePermanently();
+                }
             });
         }
     }

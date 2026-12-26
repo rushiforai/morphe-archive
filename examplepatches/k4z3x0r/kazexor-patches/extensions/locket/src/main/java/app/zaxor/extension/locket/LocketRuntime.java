@@ -145,6 +145,7 @@ public final class LocketRuntime {
         final OverrideValue<Integer> mode = new OverrideValue<>();
         final OverrideValue<Integer> navigation = new OverrideValue<>();
         final OverrideValue<Integer> status = new OverrideValue<>();
+        final OverrideValue<Float> brightness = new OverrideValue<>();
     }
 
     public static void applyWindowPreferences(Activity activity) {
@@ -180,6 +181,19 @@ public final class LocketRuntime {
             }
         } catch (RuntimeException ignored) {
             // Some displays do not expose a selectable mode.
+        }
+
+        try {
+            WindowManager.LayoutParams lp = window.getAttributes();
+            float level = state.brightness.update(lp.screenBrightness,
+                    LocketSettings.preset(LocketSettings.UiFlag.SCREEN_BRIGHT)
+                            ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL : null);
+            if (level != lp.screenBrightness) {
+                lp.screenBrightness = level;
+                window.setAttributes(lp);
+            }
+        } catch (RuntimeException ignored) {
+            // Brightness stays under system control.
         }
 
         try {

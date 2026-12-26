@@ -155,15 +155,16 @@ public final class VoiceTranscriptTool {
         }
     }
 
-    public static boolean handleMenuClick(int itemId, Context context, Object message) {
+    static boolean handleMenuClick(int itemId, Context context, Object message,
+            java.util.function.BooleanSupplier stillAllowed) {
         if (itemId != MENU_ITEM_TRANSCRIPT_ID) return false;
-        if (context == null) return true;
+        if (context == null || !isEnabled(context) || !stillAllowed.getAsBoolean()) return true;
         String path = MessageMenuRegistry.extractLocalMediaPath(message);
-        transcribeFile(context, path);
+        transcribeFile(context, path, () -> isEnabled(context) && stillAllowed.getAsBoolean());
         return true;
     }
 
-    public static void transcribeFile(Context context, String rawPath) {
+    private static void transcribeFile(Context context, String rawPath, java.util.function.BooleanSupplier stillAllowed) {
         Activity activity = ZaloEnv.topActivity(context);
         Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         boolean vi = ZaloEnv.isVietnamese(Patch.VOICE_NOTE_TOOLS, appCtx);
@@ -176,18 +177,19 @@ public final class VoiceTranscriptTool {
                 Toast.LENGTH_LONG).show();
             return;
         }
-        File file = new File(rawPath);
-        if (!StickerSaver.isSafeCanonicalLocalPath(rawPath) || !VoiceNoteTools.isAudioFilePath(rawPath)) {
+        File file = VoiceNoteTools.resolveSafeVoiceFile(appCtx, rawPath);
+        if (file == null) {
             Toast.makeText(activity,
                 vi ? "Tệp tin nhắn thoại không hợp lệ" : "Invalid voice note file",
                 Toast.LENGTH_SHORT).show();
             return;
         }
         Hits.voiceNoteTools();
-        showTranscriptDialog(activity, file, vi);
+        showTranscriptDialog(activity, file, vi, stillAllowed);
     }
 
-    private static void showTranscriptDialog(Activity activity, File audioFile, boolean vi) {
+    private static void showTranscriptDialog(Activity activity, File audioFile, boolean vi,
+            java.util.function.BooleanSupplier stillAllowed) {
         boolean dark = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
 
@@ -243,6 +245,10 @@ public final class VoiceTranscriptTool {
         copyBtn.setEnabled(false);
         copyBtn.setAlpha(0.45f);
         copyBtn.setOnClickListener(v -> {
+            if (!stillAllowed.getAsBoolean()) {
+                dialog.dismiss();
+                return;
+            }
             CharSequence txt = transcriptView.getText();
             if (txt != null && txt.length() > 0) {
                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -288,6 +294,7 @@ public final class VoiceTranscriptTool {
         Handler main = new Handler(Looper.getMainLooper());
         DECODE_EXECUTOR.execute(() -> {
             try {
+                if (cancelled.get() || !stillAllowed.getAsBoolean()) return;
                 byte[] pcm = decodeFileTo16kMonoPcm(audioFile);
                 if (cancelled.get()) return;
                 if (pcm.length == 0) {
@@ -315,16 +322,22 @@ public final class VoiceTranscriptTool {
                 }
                 main.post(() -> {
                     if (cancelled.get() || activity.isFinishing() || activity.isDestroyed()) return;
+                    if (!stillAllowed.getAsBoolean()) {
+                        dialog.dismiss();
+                        return;
+                    }
                     statusView.setText(String.format(Locale.US,
                         vi ? "Đang nhận dạng (%.1fs • %s)..." : "Transcribing (%.1fs • %s)...",
                         durSec, resolveLanguageTag(vi)));
-                    startApi33Recognition(activity, pcm, vi, statusView, transcriptView, copyBtn, cancelled, recognizerHolder);
+                    startApi33Recognition(activity, pcm, vi, statusView, transcriptView, copyBtn, cancelled, recognizerHolder,
+                        stillAllowed);
                 });
             } catch (Throwable failure) {
                 ZaxorLog.w(Patch.VOICE_NOTE_TOOLS, TAG, "voice decode failed", failure);
                 main.post(() -> {
+                    if (cancelled.get() || !stillAllowed.getAsBoolean()) return;
                     statusView.setText(vi ? "Giải mã thất bại" : "Decoding failed");
-                    transcriptView.setText(failure.getClass().getSimpleName() + ": " + failure.getMessage());
+                    transcriptView.setText(failure.getClass().getSimpleName());
                 });
             }
         });
@@ -338,7 +351,8 @@ public final class VoiceTranscriptTool {
             TextView transcriptView,
             TextView copyBtn,
             AtomicBoolean cancelled,
-            SpeechRecognizer[] holder) {
+            SpeechRecognizer[] holder,
+            java.util.function.BooleanSupplier stillAllowed) {
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             ParcelFileDescriptor readEnd = pipe[0];
@@ -356,7 +370,7 @@ public final class VoiceTranscriptTool {
 
                 @Override
                 public void onPartialResults(Bundle partialResults) {
-                    if (cancelled.get() || partialResults == null) return;
+                    if (cancelled.get() || partialResults == null || !stillAllowed.getAsBoolean()) return;
                     ArrayList<String> list = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (list != null && !list.isEmpty() && list.get(0) != null && !list.get(0).isEmpty()) {
                         transcriptView.setText(list.get(0));
@@ -365,7 +379,8 @@ public final class VoiceTranscriptTool {
 
                 @Override
                 public void onResults(Bundle results) {
-                    if (cancelled.get()) return;
+                    try { readEnd.close(); } catch (Throwable ignored) { }
+                    if (cancelled.get() || !stillAllowed.getAsBoolean()) return;
                     ArrayList<String> list = results == null ? null
                         : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     String best = (list != null && !list.isEmpty()) ? list.get(0) : "";
@@ -377,7 +392,6 @@ public final class VoiceTranscriptTool {
                     } else {
                         statusView.setText(vi ? "Không phát hiện lời nói rõ ràng" : "No clear speech detected");
                     }
-                    try { readEnd.close(); } catch (Throwable ignored) { }
                 }
 
                 @Override
@@ -402,7 +416,7 @@ public final class VoiceTranscriptTool {
             DECODE_EXECUTOR.execute(() -> {
                 try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
                     int chunk = 3200; // 100ms of 16kHz 16-bit mono
-                    for (int off = 0; off < pcm.length && !cancelled.get(); off += chunk) {
+                    for (int off = 0; off < pcm.length && !cancelled.get() && stillAllowed.getAsBoolean(); off += chunk) {
                         int len = Math.min(chunk, pcm.length - off);
                         out.write(pcm, off, len);
                     }

@@ -52,6 +52,12 @@ public final class ExpressiveConfig {
     static boolean viewSmallCards;
     static boolean viewCards;
     static boolean viewSlides;
+    /** Slides as rounded cards set in from the edges (issue #88). */
+    static boolean roundSlides;
+    /** The subreddit banner set in from the edges and rounded (issue #88). */
+    static boolean roundBanner;
+    /** The video's position drawn as a wave (issue #88). */
+    static boolean wavySeek;
     /** The post at the head of a thread, drawn with the same controls. */
     static boolean threadPost;
     /** A thread's comments as a segmented group, and a comment's actions as a toolbar. */
@@ -146,6 +152,9 @@ public final class ExpressiveConfig {
         viewSmallCards = flag("view_small_cards", true);
         viewCards = flag("view_cards", true);
         viewSlides = flag("view_slides", true);
+        roundSlides = flag("round_slides", true);
+        roundBanner = flag("round_banner", true);
+        wavySeek = flag("wavy_seek", false);
         threadPost = flag("thread_post", true);
         comments = flag("comments", true);
         steppedReplies = flag("stepped_replies", true);

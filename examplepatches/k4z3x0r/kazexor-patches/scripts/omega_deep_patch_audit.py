@@ -187,19 +187,32 @@ def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[st
     desc_re = re.compile(r'description\s*=\s*"([^"]+)"')
     default_re = re.compile(r'default\s*=\s*(true|false)')
     dep_re = re.compile(r'dependsOn\s*\(([^)]+)\)')
-    feat_re = re.compile(r'([A-Za-z0-9_]+FeatureId|Feature|PatchFeature|ZaloPolicyKernel)\.([A-Z0-9_]+)')
-    mark_str_re = re.compile(r'mark[A-Za-z0-9_]*Applied\s*\(\s*"([A-Z0-9_]+)"')
-    mark_enum_re = re.compile(r'mark[A-Za-z0-9_]*Applied\s*\(\s*(?:[A-Za-z0-9_]+\.)?([A-Z0-9_]+)')
+    feat_re = re.compile(r'([A-Za-z0-9_]+FeatureId|Feature|PatchFeature|ZaloPolicyKernel|PatchId)\.([A-Z0-9_]+)')
+    mark_str_re = re.compile(r'(?:mark[A-Za-z0-9_]*Applied|registerApplied)\s*\(\s*"([A-Z0-9_]+)"')
+    mark_enum_re = re.compile(r'(?:mark[A-Za-z0-9_]*Applied|registerApplied)\s*\(\s*(?:[A-Za-z0-9_]+\.)?([A-Z0-9_]+)')
     ensure_re = re.compile(r'\b(ensure[A-Za-z0-9_]+)\s*\(')
 
     by_name: Dict[str, Dict[str, Any]] = {}
     by_var: Dict[str, Dict[str, Any]] = {}
+    # Messenger patches declared through a factory helper; each helper body injects code or edits the manifest.
+    factory_re = re.compile(
+        r'val\s+([A-Za-z0-9_]+)\s*=\s*(?:pluginGroupPatch|windowPatch|notificationPatch|manifestPatch)\(\s*"([^"]+)"'
+    )
 
     for kt in sorted(PATCHES_DIR.rglob("*.kt")):
         rel = kt.relative_to(ROOT).as_posix()
         parts = kt.relative_to(PATCHES_DIR).parts
         app_slug = parts[0] if parts else "shared"
         src = kt.read_text(encoding="utf-8", errors="replace")
+        for m in factory_re.finditer(src):
+            rec = {
+                "varName": m.group(1), "patchName": m.group(2), "patchKind": "patch", "appSlug": app_slug,
+                "filePath": rel, "line": src[: m.start()].count("\n") + 1, "description": "",
+                "defaultInKt": False, "dependsOnVars": [], "featureIds": [], "ensureHooks": [],
+                "hasDirectMutation": True, "hasEnsureHook": False,
+            }
+            for store, key in ((by_var, m.group(1)), (by_name, m.group(2))):
+                store[f"{app_slug}:{key}"] = store[key] = rec
         for m in decl_re.finditer(src):
             var_name = m.group(1)
             kind = m.group(2)
@@ -214,7 +227,8 @@ def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[st
 
             deps: List[str] = []
             for dm in dep_re.finditer(body):
-                for tok in dm.group(1).split(","):
+                dep_block = re.sub(r'//[^\n]*', '', dm.group(1))
+                for tok in dep_block.split(","):
                     t = tok.strip()
                     if t and re.fullmatch(r"[A-Za-z0-9_]+", t):
                         deps.append(t)

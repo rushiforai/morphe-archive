@@ -16,15 +16,10 @@ public class OneEngineTest {
     }
 
     @Test
-    public void bestMixChecksPairsWithTheEngineThatPlaysThem() {
-        assertEquals(3, Automix.ENGINE);
-        assertEquals(Automix.ENGINE, BestMix.planSettings().version);
-    }
-
-    @Test
     public void aMixThatIsNotBeatMatchedIsNoCleanMixForBestMix() {
         assertEquals(0, BestMix.planned(plan("blend", null)), 0);
-        assertEquals(0, BestMix.planned(plan("blend", "dropin")), 0);
+        assertEquals(4, BestMix.planned(plan("blend", "dropin")), 0);
+        assertEquals(4, BestMix.planned(plan("blend", "muffle")), 0);
         assertEquals(12, BestMix.planned(plan("blend", "echo")), 0);
         assertEquals(12, BestMix.planned(plan("filter", null)), 0);
     }

@@ -1,6 +1,6 @@
 # Configuration
 
-Every option HuddleFM reads from `.env`. Only the Slack credentials are required; [`.env.example`](../.env.example) has the rest as commented defaults. See the [README](../README.md#self-hosting) to get started.
+Only Slack credentials are required. [`.env.example`](../.env.example) lists the other options and their defaults. For setup, see [Self hosting](../README.md#self-hosting).
 
 ## Required
 
@@ -13,7 +13,7 @@ Every option HuddleFM reads from `.env`. Only the Slack credentials are required
 
 ## Your own Slack app
 
-HuddleFM makes and installs its own Slack app unless both of these are set, for an app you made yourself. Set both or neither: startup fails if only one is set. It needs the user scopes in [`src/slack-setup.ts`](../src/slack-setup.ts), Socket Mode and interactivity.
+To use your own app, set both tokens below. Startup fails with just one. Leave both unset for automatic setup. Your app needs Socket Mode, interactivity and the [required user scopes](../src/slack-setup.ts).
 
 | Variable     | Purpose                                        |
 | ------------ | ---------------------------------------------- |
@@ -80,7 +80,7 @@ HuddleFM makes and installs its own Slack app unless both of these are set, for 
 
 ## Wrapped
 
-Set `WRAPPED=true` to show a Wrapped card on active huddle players so listeners can generate their own year-in-review story, hosted on Cloudflare R2 (or any S3-compatible bucket) under a random per-user slug. Clicking the button again returns the same link right away and refreshes it in place after 24 hours. Deleting all user data removes the hosted page too.
+Set `WRAPPED=true` to add Wrapped to active players. Each listener gets a personal year in review at a random URL on Cloudflare R2 or another S3-compatible bucket. Repeat clicks return the same link immediately and refresh the page after 24 hours. Deleting all user data also removes the page.
 
 | Variable                       | Default      | Purpose                                                                |
 | ------------------------------ | ------------ | ---------------------------------------------------------------------- |
@@ -109,17 +109,23 @@ Set `WRAPPED=true` to show a Wrapped card on active huddle players so listeners 
 
 Chime media needs outbound UDP 3478 or TLS on port 443 to `*.chime.aws`.
 
-Each huddle's media runs in its own process, so a crash ends only that session. Live streams, YouTube videos in video mode and Jellyfin items stream as they play rather than downloading first; a YouTube video also downloads into the video cache behind it.
+Each huddle runs in a separate media process so a crash affects only that session. Live streams, Jellyfin items and YouTube videos in video mode start playing without a full download. YouTube videos also download to the cache in the background.
 
-The Compose file runs those processes in a second container, `media`, so the music keeps playing while `huddlefm` restarts. The player says HuddleFM is updating, and its controls come back once `huddlefm` attaches to the music again. A streamed item picks up again from where it was. `huddlefm` reaches `media` through sockets in `MEDIA_HOST_DIR` (`data/run`), which both containers mount. Without `MEDIA_HOST_DIR`, the media runs inside `huddlefm` and stops whenever it restarts. If nothing attaches within `MEDIA_HOST_ORPHAN_MINUTES` (10, set on the `media` service), the media host leaves the huddle. After a crash or power cut, which saves nothing, `huddlefm` rejoins the huddles it was in if it comes back within 30 minutes; it waits for the network and Slack to come back first, however long they take, and only then starts counting down how long it keeps trying.
+Compose runs these processes in `media`. Music keeps playing while `huddlefm` restarts. The controls return when it reconnects, and streamed items resume where they left off.
 
-`huddlefm` logs `media_host_outdated` when the `media` container runs other media code than its own image. Restarting `media` does stop the music: each session gets the restart notice, and `huddlefm` rejoins the huddle and picks the song up where it was once `media` is back. It waits for `media` for as long as the session would keep (10 minutes) rather than giving up. Both services use the same image, so after pulling a new one, a plain `docker compose up -d` restarts both, which restores the same way; name a service to restart only that one.
+Both containers share sockets in `MEDIA_HOST_DIR` (`data/run`). Without it, media runs inside `huddlefm` and stops on restart. If nothing reconnects within `MEDIA_HOST_ORPHAN_MINUTES` (default 10 on `media`), the media host leaves the huddle.
 
-With `LOUDNESS_NORMALIZATION` on, songs are re-encoded at -14 LUFS as they download. Videos are measured instead and turned to the same level as they play (lifting a quiet one by at most 6 dB); each measurement is kept, so a video is levelled from its first second every time after.
+After a crash or power cut, `huddlefm` attempts to rejoin if it restarts within 30 minutes. The retry timer starts once the network and Slack are back.
+
+`media_host_outdated` means the containers run different media code. Restarting `media` briefly stops playback and sends a restart notice. `huddlefm` waits up to 10 minutes for `media`, then rejoins and resumes playback if it comes back in time.
+
+Both services use the same image. After pulling an update, run `docker compose up -d` to restart both or name a service to restart just that one.
+
+With `LOUDNESS_NORMALIZATION=true`, HuddleFM re-encodes songs at -14 LUFS during download. Videos use playback gain instead, with a maximum boost of 6 dB. Saved measurements let repeat plays start at the right volume.
 
 ## YouTube
 
-YouTube sometimes stops downloads with "Sign in to confirm you're not a bot", more often from datacenter addresses. The image includes the [BgUtils](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) proof-of-origin token server, which the bot starts once and keeps running, so yt-dlp's requests carry the tokens a browser's would. It reaches YouTube only through the bot's public-network proxy. Set `BGUTIL_SERVER_HOME` empty to turn it off.
+YouTube sometimes blocks downloads with “Sign in to confirm you’re not a bot”, especially from datacenters. The bundled [BgUtils](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) server supplies browser-style proof-of-origin tokens to yt-dlp. HuddleFM keeps it running and routes its YouTube traffic through the public-network proxy. Set `BGUTIL_SERVER_HOME` to an empty string to disable it.
 
 If the bot check keeps coming back, sign yt-dlp in to a YouTube account with its cookies:
 
@@ -129,7 +135,7 @@ If the bot check keeps coming back, sign yt-dlp in to a YouTube account with its
 4. Close the private window without signing out, so the browser never rotates those cookies.
 5. Set `YOUTUBE_COOKIES_FILE=data/youtube-cookies.txt` and restart.
 
-The bot keeps only the file's YouTube and Google cookies, and writes the ones YouTube rotates back to it, so it stays signed in. If YouTube rejects the cookies, the log says so; export them again.
+HuddleFM keeps only YouTube and Google cookies and writes rotated cookies back to the file. If the logs show YouTube rejected them, export them again.
 
 | Variable               | Default              | Purpose                                                      |
 | ---------------------- | -------------------- | ------------------------------------------------------------ |
@@ -138,7 +144,7 @@ The bot keeps only the file's YouTube and Google cookies, and writes the ones Yo
 
 ## Logs
 
-HuddleFM writes structured JSON logs to stdout and, by default, rotated files under `data/logs`. Those files survive container recreation because `data` is bind-mounted from the host. Use `LOG_LEVEL=debug` for detailed API and queue activity, or `trace` for playback-position events.
+HuddleFM writes JSON logs to stdout and, by default, to rotating files under `data/logs`. The host mount keeps them across container replacements. Use `LOG_LEVEL=debug` for API and queue details or `trace` for playback positions.
 
 Logs can include Slack user, channel, session, and track identifiers. Credentials and known token fields are redacted. Rotation keeps the active file plus `LOG_FILE_COUNT` older files.
 

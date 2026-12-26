@@ -96,6 +96,38 @@ public class CustomSoundsChannelRobolectricTest {
         assertTrue(recipients.isEmpty());
     }
 
+    @Test public void perContactToneDoesNotUnmuteAnExplicitlySilentChannel() throws Exception {
+        NotificationChannel original = new NotificationChannel("muted_contact", "Muted contact",
+            NotificationManager.IMPORTANCE_DEFAULT);
+        original.setSound(null, null);
+        manager.createNotificationChannel(original);
+        String cid = "fixture_contact";
+        ZaxorPrefs.of(context).edit()
+            .putString(ZaxorPrefs.PER_CONTACT_SOUND_PREFIX + cid, soundFile.getName()).commit();
+        java.lang.reflect.Field field = PerContactSounds.class.getDeclaredField("ACTIVE_CONV_ID");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        ThreadLocal<String> active = (ThreadLocal<String>) field.get(null);
+        active.set(cid);
+        try {
+            assertEquals(soundFile, PerContactSounds.resolveActiveContactFile(context));
+            assertNull(manager.getNotificationChannel("muted_contact").getSound());
+            assertEquals("muted_contact", CustomSounds.customChannel(context, "muted_contact"));
+            assertTrue(recipients.isEmpty());
+        } finally {
+            PerContactSounds.popCompatBuilder();
+            ZaxorPrefs.of(context).edit().remove(ZaxorPrefs.PER_CONTACT_SOUND_PREFIX + cid).commit();
+        }
+    }
+
+    @Test public void contactMatchingIsRestrictedToDirectAndGroupMessages() {
+        assertTrue(PerContactSounds.isContactNotificationType("chat_1_1"));
+        assertTrue(PerContactSounds.isContactNotificationType("chat_group"));
+        assertFalse(PerContactSounds.isContactNotificationType("hidden"));
+        assertFalse(PerContactSounds.isContactNotificationType("call"));
+        assertFalse(PerContactSounds.isContactNotificationType(null));
+    }
+
     @Test public void importingSoundRequiresAnExplicitGrantForThatContentUri() {
         Uri chosen = Uri.parse("content://test.documents/document/chosen");
         Context grants = new ContextWrapper(context) {

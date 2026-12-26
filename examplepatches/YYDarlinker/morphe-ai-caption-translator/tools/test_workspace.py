@@ -67,6 +67,8 @@ class FrontendContract(unittest.TestCase):
         self.assertEqual(37, r.returncode, r.stdout + r.stderr)
         received = json.loads((self.root / 'received.json').read_text())
         self.assertEqual(list(current.TEST_TASKS), received[:2])
+        self.assertIn('-Pverification.daily=true', received)
+        self.assertTrue(any(arg.endswith('verification.init.gradle') for arg in received))
         self.assertIn('-Ptranslation.live=false', received)
 
     def test_daily_forwards_one_spaced_gradle_property(self):

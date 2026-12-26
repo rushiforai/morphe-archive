@@ -160,6 +160,7 @@ public final class TwitchTurboProxy {
         int status = STATUS_UNREACHABLE;
         int code = 0;
         long latency = -1L;
+        boolean luminous = isLuminousStyleServer(server);
         try {
             URL url = new URL(server + "/health");
             conn = (HttpURLConnection) url.openConnection();
@@ -172,6 +173,10 @@ public final class TwitchTurboProxy {
             code = conn.getResponseCode();
             latency = Math.max(1L, System.currentTimeMillis() - start);
             if (code >= 200 && code < 300) {
+                status = STATUS_ACTIVE;
+            } else if (luminous && code == 404) {
+                // Public luminous/perfprod style proxies have no /health endpoint; a plain 404
+                // still proves the host answered. Actual playlist fetches fall back if it fails.
                 status = STATUS_ACTIVE;
             } else {
                 status = STATUS_UNHEALTHY;
@@ -314,6 +319,35 @@ public final class TwitchTurboProxy {
         return TwitchSettings.getServerUrl();
     }
 
+    /** True for public luminous / perfprod style proxies that expose /live/<channel>?query. */
+    static boolean isLuminousStyleServer(String server) {
+        if (server == null) return false;
+        try {
+            URL url = new URL(TwitchSettings.normalizeServer(server));
+            String host = url.getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            return host.equals("luminous.dev") || host.endsWith(".luminous.dev")
+                    || host.equals("cdn-perfprod.com") || host.endsWith(".cdn-perfprod.com");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Master playlist URL for the configured primary proxy (VAFT /master or luminous /live). */
+    static String primaryMasterUrl(String server, String channel) {
+        String base = TwitchSettings.normalizeServer(server);
+        if (isLuminousStyleServer(base)) {
+            return base + "/live/" + channel
+                    + "?allow_source=true&allow_audio_only=true&fast_bread=true&type=any&player=twitchweb";
+        }
+        return base + "/master/" + channel + ".m3u8";
+    }
+
+    static String primaryMediaUrl(String server, String channel, int index) {
+        return TwitchSettings.normalizeServer(server) + "/media/" + channel + "/" + index + ".m3u8";
+    }
+
     /** True while the fallback relay is permitted to fetch Twitch playlists. */
     public static boolean shouldAttemptFallbackProxy() {
         try {
@@ -445,7 +479,7 @@ public final class TwitchTurboProxy {
 
             setRoute(ROUTE_PRIMARY, channel, "");
             REDIRECTED_COUNT.incrementAndGet();
-            return server + "/master/" + channel + ".m3u8";
+            return primaryMasterUrl(server, channel);
         } catch (Throwable ignored) {
             return url;
         }

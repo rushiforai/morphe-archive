@@ -2,7 +2,6 @@ package app.ayham.extension.music.features;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -42,12 +41,9 @@ final class ArtBackdrop {
     /** A song change: the old art stays up through YT's swipe, then crossfades to the new one. */
     static final long CROSSFADE_MS = 350;
     private static final long CHECK_MS = 100;
-    /** BLURRED_ARTWORK_SCRIM_ALPHA; the mirrored tall clip's 24dp blur (ClipFrameBleed) and the full-screen 48dp one (FullscreenBackdropBlurRadius). */
-    private static final int SCRIM = 0;
     /** Upstream's MESH_REFRESH_MS: a clip's mesh is made again from its frame this often. */
     private static final long CLIP_MESH_MS = 3000;
     private static long clipMeshAt;
-    private static final float CLIP_BLUR_DP = 24, CLIP_SCALE = 8, BACKDROP_BLUR_DP = 48, BACKDROP_SCALE = 16;
     /** The live backdrop's own thread: one frame at a time, frames that come while it works are skipped. */
     private static final ExecutorService liveWorker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "ayham-live-backdrop");
@@ -58,12 +54,11 @@ final class ArtBackdrop {
     private static long liveCount, liveMs, liveLogAt;
 
     private static final class Layer {
-        int tone, width, softTop, glare;
-        Bitmap preview, detail, soft, mesh;
+        int width, glare;
+        Bitmap mesh;
         /** The square cover it was made from: drawn in the banner's place while YT's card is hidden (a song swipe). */
         Bitmap cover;
-        int previewH;
-        long shownAt, fullAt;
+        long shownAt;
     }
 
     private static Layer cur, old;
@@ -79,8 +74,6 @@ final class ArtBackdrop {
     private static int builtW, builtH, builtSide;
     private static WeakReference<View> host = new WeakReference<>(null);
     private static final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private static final Paint fill = new Paint();
-    private static Paint grain;
     private static final RectF dst = new RectF();
 
     private ArtBackdrop() {
@@ -98,7 +91,6 @@ final class ArtBackdrop {
             Bitmap f = AnimatedCover.frame(sz[0], sz[1]);
             if (f != null) sharp = f;
         }
-        density = a.getResources().getDisplayMetrics().density;
         screenW = W;
         screenH = H;
         if (now < checkAt) return;
@@ -182,13 +174,12 @@ final class ArtBackdrop {
                 // the seam: the banner's bottom (it starts at the top of the screen)
                 l.mesh = Bitmap.createBitmap(ArtMesh.mesh(small, 128, 128, Math.min(1f, width / (float) H)),
                         ArtMesh.TEX, ArtMesh.TEX, Bitmap.Config.ARGB_8888);
-                l.tone = l.mesh.getPixel(ArtMesh.TEX / 2, ArtMesh.TEX - 1);
                 l.glare = ArtMesh.glare(small);
                 long took = SystemClock.uptimeMillis() - t0;
                 main.post(() -> {
                     if (gen != generation) return;
                     if (cur != null) old = cur;
-                    l.shownAt = l.fullAt = SystemClock.uptimeMillis();
+                    l.shownAt = SystemClock.uptimeMillis();
                     cur = l;
                     redraw();
                     Log.i(TAG, "mesh ready in " + took + " ms for " + W + "x" + H + " (banner " + width + "px)");
@@ -205,7 +196,6 @@ final class ArtBackdrop {
         return px;
     }
 
-    private static float density = 1;
     private static int screenW, screenH;
 
     /**
@@ -315,7 +305,6 @@ final class ArtBackdrop {
                 else if (cur != null) layers(c, v, bannerTop, e, now);
             }
             bitmapOver(c, clipNow, v, Math.round(255 * t));
-            c.drawColor(SCRIM << 24);
             // the clip view fades out during a swipe: its last sharp frame stays in its place, not the blur
             if (FullArt.hiding()) swiped(c, v, bannerTop, 1f, sharp);
             if (t < 1f || FullArt.hiding()) v.postInvalidateOnAnimation();
@@ -336,7 +325,6 @@ final class ArtBackdrop {
             paint.setAlpha(Math.round(255 * (1 - t)));
             dst.set(0, 0, v.getWidth(), v.getHeight());
             c.drawBitmap(held, null, dst, paint);
-            c.drawColor(Math.round(SCRIM * (1 - t)) << 24);
             if (!FullArt.hiding()) heldSharp = null; // the new song's own art is back
             swiped(c, v, bannerTop, 1 - t, heldSharp);
             if (t >= 1f) {
@@ -414,7 +402,7 @@ final class ArtBackdrop {
     /** One song's bleed at alpha a; true while its full version is still fading in. */
     private static boolean layer(Canvas c, View v, Layer l, float a, int bannerTop, float e, long now) {
         float left = (v.getWidth() - l.width) / 2f;
-        float pa = ramp(l.shownAt, now), fa = 1f;
+        float pa = ramp(l.shownAt, now);
         if (l.mesh != null) {
             paint.setAlpha(Math.round(255 * a));
             dst.set(0, 0, v.getWidth(), v.getHeight());

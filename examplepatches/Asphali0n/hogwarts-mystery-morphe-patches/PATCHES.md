@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` - **v1.17.1** (`main`) - **19 patches** across **1 app** - back to [README](README.md)
+> Generated from `patches-list.json` - **v1.19.0** (`main`) - **19 patches** across **1 app** - back to [README](README.md)
 
 ---
 
@@ -10,13 +10,13 @@
 
 | Patch | Details |
 |---|---|
-| **Change character gender** | Experimental. Switches your character to the gender you choose when the game loads. The look is replaced by a random starter look, which you can edit in the wardrobe.<br><sub>Options: Gender</sub> |
+| **Change character** | Experimental. Changes your character's gender and house when the game loads. Nothing changes until you choose a value in the options. The Animagus form cannot be changed yet.<br><sub>Options: Gender, House, Copy Animagus choices</sub> |
 | **Easier lesson minigames** | Experimental. Adds the skip button to graded spell traces, slows the Focus circle down and widens its target, widens the green zone of the tapping bar, shows the best answer to questions in green, and makes card pairs, sorting and Quidditch targets much easier. Each part can be turned off.<br><sub>Options: Skip button on graded spells, Slow circle, wide target, Wide green zone on the tapping bar, +4 more</sub> |
 | **Faster action feedback** | Shortens the action button's local progress feedback from 0.3 to 0.125 seconds. |
 | **Faster dialogue text** | Reveals dialogue text at 100 characters per second. Dialogue choices and manual advancement remain available. |
 | **Faster interaction fades** | Speeds up the brief pause and fade in the action-button completion animation.<br><sub>Options: Interaction fade speed</sub> |
 | **Faster lesson feedback** | Shortens the pauses after focus minigames and lesson banners while keeping earned grades and lesson progress. |
-| **Friendship experience multiplier** | Experimental. Multiplies the friendship experience you earn with characters by a whole number you choose. Romance experience is not changed.<br><sub>Options: Multiplier</sub> |
+| **Friendship and romance experience multiplier** | Experimental. Multiplies the friendship and romance experience you earn with characters. Each has its own whole number.<br><sub>Options: Friendship multiplier, Romance multiplier</sub> |
 | **Full health in duels** | Keeps your health at its maximum during duels and other turn-based fights. Your opponent still loses health normally. |
 | **Hide automatic paid greeting** | Hides the paid greeting and two verified automatic starter offers. The shop and manually opened offers remain available. |
 | **Immediate spell skip** | Experimental. Shows the game's skip button as soon as a spell has to be traced, without the usual wait. Skipping counts as a successful trace. |

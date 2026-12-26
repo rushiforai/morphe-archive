@@ -177,8 +177,8 @@ public final class AutoCacheJanitor {
 
     /** 24-hour rate-limited startup sweep invoked cleanly off-main-thread from {@link WaveVZaloSuite#install}. */
     public static void runStartupSweepIfDue(Context context) {
-        app.zaxor.extension.zalo.settings.ConversationTools.cleanup();
-        app.zaxor.extension.zalo.settings.ArchiveTools.startup();
+        app.zaxor.extension.zalo.settings.ConversationTools.cleanup(context);
+        app.zaxor.extension.zalo.settings.ArchiveTools.startup(context);
         if (context == null) return;
         final int days = retentionDays(context);
         if (days <= 0) return;

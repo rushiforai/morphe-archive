@@ -540,19 +540,84 @@ public class BlurredPinsTest {
         assertSame(items, FeedFilter.filterPage(items));
     }
 
-    /** Someone's own page, opened on purpose, shows their pins clear with no other filter on too. */
+    /**
+     * Someone's own page, opened on purpose, shows their pins clear. The same pin on Home, an object of
+     * its own there, stays blurred for when you go back.
+     */
     @Test
-    public void aBlockedPersonsOwnPageShowsTheirPinsClear() {
+    public void aBlockedPersonsOwnPageShowsTheirPinsClearAndHomeKeepsThemBlurred() {
         Settings.HIDE_BLOCKED_PEOPLE.save(true);
         Settings.BLUR_BLOCKED_PINS.save(true);
         BlockedPeople.changed(blocked, blocked.id, 1);
         plain.pinner = new User("5", "a_friend");
+        Pin onTheirPage = new Pin("theirs");
+        onTheirPage.pinner = blocked;
+        View home = cell(theirs), page = cell(onTheirPage);
         FeedFilter.filter(page(theirs, plain));
-        View cell = cell(theirs);
-        assertEquals(BlurredPins.SOLID, draw(cell));
-        List<Object> own = page(theirs);
+        assertEquals(BlurredPins.SOLID, draw(home));
+        assertEquals(BlurredPins.SOLID, draw(page));
+        List<Object> own = page(onTheirPage);
         assertSame(own, FeedFilter.filter(own));
-        assertEquals(0xFFFF0000, draw(cell));
+        assertEquals(0xFFFF0000, draw(page));
+        assertEquals(BlurredPins.SOLID, draw(home));
+        // Home loading once more changes neither.
+        FeedFilter.filter(page(theirs, plain));
+        assertEquals(0xFFFF0000, draw(page));
+        assertEquals(BlurredPins.SOLID, draw(home));
+        // The very object a page of theirs had is covered once a mixed list shows it.
+        FeedFilter.filter(page(onTheirPage, plain));
+        assertEquals(BlurredPins.SOLID, draw(page));
+    }
+
+    /** The same when their page loads before Home ever showed the pin, and for one object both pages share. */
+    @Test
+    public void aBlockedPersonsOwnPageIsClearWhateverLoadedFirst() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "a_friend");
+        Pin onTheirPage = new Pin("theirs");
+        onTheirPage.pinner = blocked;
+        FeedFilter.filter(page(onTheirPage));
+        FeedFilter.filter(page(theirs, plain));
+        assertEquals(0xFFFF0000, draw(cell(onTheirPage)));
+        View home = cell(theirs);
+        assertEquals(BlurredPins.SOLID, draw(home));
+        FeedFilter.filter(page(theirs));
+        assertEquals(0xFFFF0000, draw(home));
+    }
+
+    /** Someone unblocked and blocked again has a pin their page once showed covered like any other. */
+    @Test
+    public void aPinOnceClearOnItsPersonsPageIsBlurredAfterANewBlock() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(new User("78", "someone_else"), "78", 1);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "a_friend");
+        Pin onTheirPage = new Pin("theirs");
+        onTheirPage.pinner = blocked;
+        FeedFilter.filter(page(onTheirPage));
+        BlockedPeople.remove(BlockedPeople.person(blocked.id, blocked.username));
+        FeedFilter.filter(page(theirs, plain));
+        FeedFilter.filter(page(onTheirPage, plain));
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        FeedFilter.filter(page(theirs, plain));
+        assertEquals(BlurredPins.SOLID, draw(cell(onTheirPage)));
+    }
+
+    /** On their own page a pin another Blur switch covers is still covered. */
+    @Test
+    public void anAiPinOnABlockedPersonsOwnPageStaysBlurred() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.BLUR_AI_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        labeled.pinner = blocked;
+        FeedFilter.filter(page(theirs, labeled));
+        assertEquals(0xFFFF0000, draw(cell(theirs)));
+        assertEquals(BlurredPins.SOLID, draw(cell(labeled)));
     }
 
     /** Pinterest's Blocked accounts list moves people around in the store. The same people are still the same. */

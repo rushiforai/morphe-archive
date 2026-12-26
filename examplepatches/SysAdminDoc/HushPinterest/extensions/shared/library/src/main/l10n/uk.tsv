@@ -46,6 +46,13 @@ Save your switches and list choices to a file, with your muted words and colors.
 Settings exported, but the app holding it blocked the check.	Експортовано, але додаток із файлом заблокував перевірку.
 The file's app is too slow. Nothing was changed.	Додаток із цим файлом відповідає надто повільно. Нічого не змінено.
 The app with the last settings file hasn't answered. Try later.	Додаток з останнім файлом налаштувань не відповів. Спробуйте пізніше.
+# context: A switch's name, on the page with Export settings
+Keep a backup file	Вести файл резервної копії
+Pick a file once, and HushPinterest saves your settings to it again a few seconds after you change one. It holds what Export settings saves, so you can import it after a reinstall. If the file can't be written, this turns itself off and tells you.	Виберіть файл один раз, і HushPinterest знову зберігатиме в нього налаштування за кілька секунд після кожної зміни. У ньому те саме, що зберігає «Експортувати налаштування», тож його можна імпортувати після перевстановлення. Якщо записати файл не вдасться, перемикач вимкнеться сам і повідомить про це.
+Backup file saved. It updates when you change a setting.	Файл резервної копії збережено. Він оновлюється після кожної зміни.
+# context: A message shown once, when a switch has turned itself off. It names that switch
+Couldn't update the backup file, so Keep a backup file is off.	Файл не оновлено, «Вести файл резервної копії» вимкнено.
+That app can't keep a backup file. Pick a place on this phone.	Цей додаток не може зберігати копію. Виберіть місце на телефоні.
 The file's app is too slow. Check the file before you use it.	Додаток із файлом надто повільний. Перевірте файл перед використанням.
 Delete %1$s from %2$s, then tap Resume again.	Видаліть %1$s із папки %2$s, а тоді знову торкніться «Відновити».
 Settings file saved but reads back wrong. Save it as a new file.	Файл збережено, але він читається з помилками. Збережіть його як новий.
@@ -197,7 +204,7 @@ Interface	Інтерфейс
 Hide shopping and product pins	Приховувати піни магазинів і товарів
 # context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
 Hide Paid link pins	Приховувати піни з міткою «Посилання від спонсора»
-Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Приховує піни товарів, добірки покупок, чужі дошки-магазини та блок «Купити подібне» під пінами. Ваші власні дошки й кнопка переходу на сайт у піна лишаються.
+Hides product pins, shopping stories, other people's shop boards, Shop the look under pins and a Deal Board tab on Home. Your own boards and a pin's Visit button stay.	Приховує піни товарів, добірки покупок, чужі дошки-магазини, блок «Купити подібне» під пінами та вкладку з дошкою знижок на головній. Ваші власні дошки й кнопка переходу на сайт у піна лишаються.
 # context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
 Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	Прибирає піни з міткою «Посилання від спонсора», за посилання в яких автор отримує гроші, з головної стрічки, пошуку, схожих пінів і чужих дощок. Ваші власні піни лишаються.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
@@ -225,6 +232,8 @@ Pinterest's original signature is added to the app	Оригінальний пі
 GmsCore support	Підтримка GmsCore
 Google sign-in and push notifications go through microG-RE instead of Google Play services, so microG-RE has to stay installed. Set when patching. Patch again without it to go back.	Вхід через Google і push-сповіщення працюють через microG-RE замість сервісів Google Play, тому microG-RE має лишатися встановленим. Задається під час патчингу. Щоб повернути все як було, пропатчіть ще раз без цього патча.
 Google sign-in and push notifications go through microG-RE	Вхід через Google і push-сповіщення працюють через microG-RE
+# context: Both are version names, MicroG 7 and MicroG 8. GmsCore support is a patch name and stays in English
+This build uses %1$s, but this phone only has %2$s, so Google sign-in and push notifications don't work. Install %1$s, or patch again and pick %2$s in GmsCore support's options.	Ця збірка використовує %1$s, але на цьому телефоні є лише %2$s, тому вхід через Google і push-сповіщення не працюють. Установіть %1$s або пропатчіть ще раз і виберіть %2$s у параметрах GmsCore support.
 Change package name	Змінити назву пакета
 This copy runs as %1$s, so it installs beside Pinterest with its own sign-in. Set when patching.	Ця копія працює як %1$s, тому встановлюється поруч із Pinterest і має власний вхід. Задається під час патчингу.
 This copy has its own package name, so it installs beside Pinterest	Ця копія має власну назву пакета, тому встановлюється поруч із Pinterest
@@ -301,6 +310,9 @@ Turns off the soft tap you hear when you tap Save on a pin or pick a board to sa
 Custom splash logo	Власний логотип на екрані запуску
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Показує логотип, вибраний під час патчингу, на екрані запуску Pinterest замість логотипа Pinterest. Для Android 13 і новіших версій. З’явиться з наступного запуску.
 Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Показує логотип, який ви вибрали під час патчингу, на екрані запуску Pinterest. Він вбудований у цю збірку, тому може з’являтися й тоді, коли це вимкнено. Щоб повернути логотип Pinterest, пропатчіть ще раз, не вибираючи логотип.
+# context: Interface switch right under Custom splash logo. Around Christmas Pinterest plays a full-screen holiday animation as it opens. "Home" is Pinterest's Home tab.
+Hide holiday animation	Приховувати святкову анімацію
+Skips the seasonal animation Pinterest plays when it opens, so the app goes straight to Home. Pinterest's own logo stays. The change shows the next time Pinterest starts.	Пропускає сезонну анімацію, яку Pinterest показує під час відкриття, тож застосунок одразу переходить на головну. Логотип Pinterest залишається. Зміну буде видно під час наступного запуску Pinterest.
 Disable update nag	Вимкнути нагадування про оновлення
 Download pin	Завантажити пін
 Share pin	Поділитися піном
@@ -492,16 +504,49 @@ New downloads wait for an unmetered network, usually home Wi-Fi. Metered Wi-Fi a
 No downloads while roaming	Не завантажувати в роумінгу
 New downloads avoid roaming data. They wait for Wi-Fi or your home mobile network. Queued downloads keep their original rule.	Нові завантаження не використовують трафік у роумінгу. Вони чекають на Wi-Fi або вашу домашню мобільну мережу. Для завантажень, які вже в черзі, діє попереднє правило.
 Only the 32 most recent downloads and selection results are listed. Saved files are kept.	Тут лише 32 останні завантаження та результати вибору. Збережені файли лишаються.
+# context: The choice Download pin opens on a pin that has several pictures or videos to swipe through: save the one on screen (This picture, or This video when it's a video), or every one of them. %d is how many there are, always 2 or more.
+This picture	Це зображення
+This video	Це відео
+All of them (%d)	Усі (%d)
 # context: Download board, a row in a board's own menu and its switch on the Pin actions page.
+# context: A small dialog counts the pins while the rest of the board loads, and Stop loading ends that early.
+# context: In the line about Pinterest's list, %1$d is the pins it gave and %2$d the pins it says the board has.
 Download board	Завантажити дошку
-Downloads up to 500 loaded pins, skipping those in Download history. Needs Download pins on. Scroll the board to load more.	Завантажує до 500 уже показаних пінів, пропускаючи ті, що є в історії завантажень. Потрібно ввімкнути «Завантажувати піни». Щоб завантажилося більше пінів, прокрутіть дошку.
+Loads the whole board, then downloads up to 5,000 pins, skipping those in Download history. Needs Download pins on.	Довантажує всю дошку, а тоді зберігає до 5000 пінів, крім тих, що вже є в історії завантажень. Потрібно ввімкнути «Завантажувати піни».
 Skipped because they're already in Download history: %d	Пропущено, бо вже є в історії завантажень: %d
-Only the pins Pinterest has loaded for this board so far are included, up to %d. To include more, scroll further down the board first.	Сюди входять лише піни цієї дошки, які Pinterest уже завантажив, щонайбільше %d. Щоб додати більше, спочатку прокрутіть дошку далі.
-This board's pins haven't loaded yet. Scroll it and try again.	Піни цієї дошки ще не завантажилися. Прокрутіть її та спробуйте ще раз.
+Loading the rest of this board. One pin loaded so far.	Завантажується решта цієї дошки. Поки завантажено один пін.
+Loading the rest of this board. %1$d pins loaded so far.	Завантажується решта цієї дошки. Поки завантажено %1$d піна.
+Loading the rest of this board. %1$d pins loaded so far.|one	Завантажується решта цієї дошки. Поки завантажено %1$d пін.
+Loading the rest of this board. %1$d pins loaded so far.|few	Завантажується решта цієї дошки. Поки завантажено %1$d піни.
+Loading the rest of this board. %1$d pins loaded so far.|many	Завантажується решта цієї дошки. Поки завантажено %1$d пінів.
+Stop loading	Зупинити
+The one pin Pinterest lists for this board is included.	Додано єдиний пін, який Pinterest показує на цій дошці.
+All %1$d pins Pinterest lists for this board are included.	Додано всі піни, які Pinterest показує на цій дошці: %1$d.
+All %1$d pins Pinterest lists for this board are included.|one	Додано всі піни, які Pinterest показує на цій дошці: %1$d.
+All %1$d pins Pinterest lists for this board are included.|few	Додано всі піни, які Pinterest показує на цій дошці: %1$d.
+All %1$d pins Pinterest lists for this board are included.|many	Додано всі піни, які Pinterest показує на цій дошці: %1$d.
+Pinterest's list for this board ended at %1$d of its %2$d pins. If the board has sections, open each one first to include its pins.	Список Pinterest для цієї дошки закінчився: завантажено пінів %1$d із %2$d. Якщо на дошці є розділи, спершу відкрийте кожен, щоб додати його піни.
+Only the first %d pins loaded for this board are included, the most one download takes.	Додано лише перші завантажені піни цієї дошки, %d. Більше за один раз не завантажити.
+The whole board didn't load, so only the pins loaded so far are included.	Дошка завантажилася не повністю, тому додано лише вже завантажені піни.
+No pins loaded from this board. Open it again and try once more.	Піни цієї дошки не завантажилися. Відкрийте її знову й повторіть спробу.
 Every pin loaded from this board is already in Download history.	Усі завантажені піни цієї дошки вже є в історії завантажень.
 Couldn't start the board download. Try again from its menu.	Не вдалося почати завантаження дошки. Спробуйте ще раз із її меню.
 board menus	меню дошок
 loaded board pins	завантажені піни дошки
+# context: Board folders, a switch under Download board on the Pin actions page. With it on, a board's pins go into a folder named after the board, inside the folder downloads go to. The last line is on the progress dialog of a board download, and %s is that folder, such as Download/Recipes.
+Board folders	Папки для дощок
+Puts each board's pins in a folder with the board's name, inside your download folder. Needs Download board on.	Кладе піни кожної дошки в папку з назвою цієї дошки у вашій папці для завантажень. Потрібно ввімкнути «Завантажити дошку».
+The files go to %s.	Файли зберігаються в %s.
+# context: Shuffle boards, a switch under Download board on the Pin actions page, and the row it adds to a board's own menu. The row reads Shuffle, and then Original order once the pins are shuffled. The four sentences after them are short messages shown after the row is tapped. The last line names the row in a list of what this build covers.
+Shuffle boards	Перемішування дощок
+Adds Shuffle to a board's menu to mix up the pins loaded so far. The same row then reads Original order and puts them back. Nothing changes on Pinterest.	Додає «Перемішати» в меню дошки, щоб перемішати вже завантажені піни. Потім той самий рядок називається «Початковий порядок» і повертає їх на місця. На Pinterest нічого не змінюється.
+Shuffle	Перемішати
+Original order	Початковий порядок
+Shuffled the pins loaded so far.	Завантажені піни перемішано.
+The pins are back in the board's order.	Піни знову в порядку дошки.
+This board is still loading. Try again in a moment.	Дошка ще завантажується. Повторіть спробу трохи згодом.
+This board has no pins to shuffle yet.	На цій дошці поки нічого перемішувати.
+Shuffle in board menus	«Перемішати» в меню дощок
 # context: Long-press download, a button added to the round menu a held pin opens, and its switch on the Pin actions page.
 Long-press download	Завантаження довгим натисканням
 Adds Download to a grid pin's long-press menu. Slide onto it and release. Needs Download pins on.	Додає «Завантажити» в меню довгого натискання піна в сітці. Проведіть до цієї кнопки й відпустіть. Потрібно ввімкнути «Завантажувати піни».
@@ -566,6 +611,9 @@ Refine your recommendations	Налаштуйте рекомендації
 AI content	Контент на основі ШІ
 Autoplay videos on cellular data	Автоматичне відтворення відео за допомогою мобільного інтернету
 Turned off, videos don't start on their own on cellular data. Pinterest may still load some of a video ahead of time.	Якщо вимкнути, відео не запускаються самі через мобільний інтернет. Pinterest усе одно може завантажувати частину відео наперед.
+# context: Pinterest's own name for this setting (settings_social_permissions_autoplay_wifi_title), next to the cellular one
+Autoplay videos on Wi-Fi	Автоматичне відтворення відео за допомогою Wi-Fi
+Turned off, videos don't start on their own on Wi-Fi. Pinterest may still load some of a video ahead of time.	Якщо вимкнути, відео не запускаються самі через Wi-Fi. Pinterest усе одно може завантажувати частину відео наперед.
 Social permissions	Дозволи для спільноти
 In Pinterest: %1$s	У Pinterest: %1$s
 Pick a download folder	Вибрати папку для завантажень
@@ -602,7 +650,7 @@ Bookmarks file (HTML)	Файл закладок (HTML)
 Imports into browsers and bookmark apps.	Імпортується в браузери та додатки для закладок.
 JSON file	Файл JSON
 Keeps every detail, for other tools.	Зберігає всі відомості, для інших інструментів.
-This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, of the kind chosen. Pins further down the board aren't in it.	У цьому списку лише ті піни вибраного типу, які Pinterest завантажив для дошки на момент збереження, щонайбільше %d. Пінів, розташованих на дошці нижче, у ньому немає.
+This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. Pins that hadn't, such as those in a section that wasn't opened, aren't in it.	У цьому списку піни вибраного типу, які завантажилися для дошки на момент збереження, щонайбільше %d. Незавантажених пінів, наприклад із невідкритого розділу, у ньому немає.
 This list has only the pins chosen from those on screen when it was saved.	У цьому списку лише піни, вибрані серед тих, що були на екрані під час збереження.
 A source link is "missing" when the pin had none, and "omitted" when it couldn't be kept exactly as given, such as a link with tracking details or one to a private network.	Посилання на джерело має позначку "missing", якщо в піна його не було, і "omitted", якщо його не можна було зберегти точно таким, як є, наприклад посилання з даними відстеження або на приватну мережу.
 HushPinterest closed with the picker open. Pick and save again.	HushPinterest закрився під час вибору файлу. Виберіть і збережіть ще раз.
@@ -724,12 +772,14 @@ Hiding pins that mention %1$d word or phrase. Tap to change the list.	Прихо
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.	Приховано піни, у яких згадується будь-що з %1$d слова чи фрази. Торкніться, щоб змінити список.
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.|few	Приховано піни, у яких згадується будь-що з %1$d слів чи фраз. Торкніться, щоб змінити список.
 Hiding pins that mention any of %1$d words or phrases. Tap to change the list.|many	Приховано піни, у яких згадується будь-що з %1$d слів чи фраз. Торкніться, щоб змінити список.
-# context: example shown in the empty Muted words box: two everyday words or phrases in this language, separated by a comma
-cake, wedding dress	торт, весільна сукня
+# context: example shown in the empty Muted words box: two everyday words or phrases in this language and a website, separated by commas. Keep example.com
+cake, wedding dress, example.com	торт, весільна сукня, example.com
 # context: the message above the Muted words box; %1$d is how many entries the list holds at most, %2$d how many characters each can have
 Put each word or phrase on its own line or after a comma. Up to %1$d, each up to %2$d characters. Capitals don't matter, and only whole words count.	Вводьте кожне слово чи фразу з нового рядка або через кому. Не більше ніж %1$d, у кожному до %2$d символів. Великі й малі літери не розрізняються, враховуються лише цілі слова.
 # context: the sentence after the one above in the Muted words dialog (#65). @username stands for a Pinterest username typed after an @, like @cakebakery; translate the word username and keep the @.
 Add @username to hide the pins that account saves or makes too.	Додайте @ім’якористувача, щоб приховати й піни, які цей обліковий запис зберігає чи створює.
+# context: the last sentence in the Muted words dialog, after the @username one. A website is typed as its address, like example.com, which stays as it is; "it" is that website
+Add a website, like example.com, to hide the pins that link to it too.	Додайте сайт, наприклад example.com, щоб приховати й піни, які ведуть на нього.
 # context: button in the Muted words box that saves the list
 Save	Зберегти
 # context: button in the Muted words box that empties the list at once
@@ -810,7 +860,13 @@ Full screen	На весь екран
 Pinterest's own height	Висота, яку задає Pinterest
 Save right away	Зберігати одразу
 When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Коли ви зберігаєте пін з його сторінки, Pinterest після дотику до дошки трохи чекає, перш ніж зберегти. З цим перемикачем пін зберігається, а панель закривається одразу. Якщо зберегти не вдасться, ви все одно про це дізнаєтеся.
-Install microG-RE to use Google sign-in.	Щоб увійти через Google, установіть microG-RE.
+# context: a switch under Save right away. Pinterest has a search field in its Save to sheet, the list of your boards, and shows it only to some accounts; the switch turns it on.
+Board search box	Пошук серед дощок
+Adds Pinterest's own search box to the Save to sheet, so you can find a board by typing its name. Pinterest shows it once you have more than 10 boards. The change shows the next time you save a pin.	Додає на панель «Зберегти на дошці» поле пошуку Pinterest, щоб дошку можна було знайти за назвою. Pinterest показує його, коли у вас понад 10 дощок. Зміну буде видно, коли ви наступного разу збережете пін.
+# context: %s is a version name, MicroG 7 or MicroG 8, and stays as it is
+Install %s to use Google sign-in.	Щоб увійти через Google, установіть %s.
+# context: Both are version names, MicroG 7 and MicroG 8. The phone has the second one only
+Install %1$s. This build can't use %2$s.	Установіть %1$s. Ця збірка не може використовувати %2$s.
 Turn on microG-RE to use Google sign-in.	Щоб увійти через Google, увімкніть microG-RE.
 microG-RE didn't answer. Open it, then try again.	microG-RE не відповідає. Відкрийте його й спробуйте ще раз.
 This build sends Google sign-in to microG-RE. Add your Google account in microG-RE first. If your phone limits background apps, let microG-RE start on its own.	У цій збірці вхід через Google працює через microG-RE. Спочатку додайте свій обліковий запис Google у microG-RE. Якщо телефон обмежує додатки у фоновому режимі, дозвольте microG-RE запускатися самостійно.
@@ -825,6 +881,9 @@ Save and download	Збереження та завантаження
 # context: an Interface switch that removes Pinterest's AI Assistant from the search page, boards and pins; "Assistant" is that feature's name
 Hide Assistant	Приховувати помічника
 Takes Pinterest's AI Assistant out of search, boards and pins. Search works as usual. The change shows the next time the screen updates.	Прибирає ШІ-помічника Pinterest із пошуку, дощок і пінів. Пошук працює як звичайно. Зміну буде видно після наступного оновлення екрана.
+# context: a switch under Hide Assistant. On some pins Pinterest shows a box labeled "AI TIP" with a sentence or two its AI wrote; the switch leaves that box out.
+Hide AI tips on pins	Приховати поради ШІ на пінах
+Leaves out the box marked AI tip that Pinterest's AI writes on some pins you open. Only some accounts get it. The change shows on the next pin you open.	Прибирає блок із позначкою «Порада ШІ», який ШІ Pinterest пише на деяких відкритих пінах. Він є не в усіх акаунтів. Зміну видно на наступному відкритому піні.
 # context: a Feed switch from the Filter feed patch. It takes pins the person has already saved to a board out of their home feed only; boards still show them, and the switch under it covers search. The title is also the name of that part of the patch in the build report.
 Hide pins you've already saved	Приховувати вже збережені піни
 Takes pins you've saved out of your home feed. Your boards still show them.	Прибирає збережені вами піни з головної стрічки. На ваших дошках їх і далі видно.
@@ -901,6 +960,7 @@ Leaves the Updates section out of your Inbox, and Pinterest doesn't load it. You
 saved pins in search	збережені піни в пошуку
 saved pins in More to explore	збережені піни в «Більше ідей»
 Shop the look under pins	«Купити подібне» під пінами
+the Deal Board tab on Home	вкладка з дошкою знижок на головній
 Back leaves Home right away	«Назад» одразу виходить із головної
 When you've scrolled down Home, Back leaves Pinterest instead of jumping to the top and loading new pins first.	Якщо ви прогорнули головну вниз, «Назад» закриває Pinterest, а не повертає спочатку вгору із завантаженням нових пінів.
 Hide download toasts	Приховувати повідомлення про завантаження
@@ -909,6 +969,9 @@ Black toasts	Чорні спливні повідомлення
 In dark mode, paints the messages Pinterest pops up, such as the one after you save or download a pin, pure black. Light mode stays as it is. The change shows on the next message.	У темному режимі повідомлення, які показує Pinterest, наприклад після збереження чи завантаження піна, стають чисто чорними. Світлий режим не змінюється. Зміну буде видно на наступному повідомленні.
 Hide Home tabs	Приховувати вкладки на головній
 Takes the row of tabs, All and your board names, off the top of Home. The change shows the next time Home updates.	Прибирає вгорі головної ряд вкладок з «Усі» та назвами ваших дощок. Зміну буде видно після наступного оновлення головної.
+# context: a switch on the Interface page, before Second Search tap opens the keyboard. Pinterest is trying a layout on some accounts with the search bar at the bottom of the screen and fewer buttons in the bottom bar; the switch goes back to the usual layout.
+Search bar at the top	Рядок пошуку вгорі
+Some accounts have the search bar at the bottom of the screen, where the keyboard can cover it. This puts it back at the top and brings back the usual bottom bar. Restart Pinterest to see the change.	У деяких акаунтів рядок пошуку розташований унизу екрана, де його може закрити клавіатура. Цей перемикач повертає його нагору, а разом із ним і звичну нижню панель. Перезапустіть Pinterest, щоб побачити зміну.
 Blank Search page	Порожня сторінка пошуку
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Лишає на сторінці пошуку тільки рядок пошуку, а під ним нічого. Сам пошук працює як звичайно. Зміну буде видно після наступного оновлення сторінки.
 Second Search tap opens the keyboard	Повторний дотик до кнопки «Пошук» відкриває клавіатуру
@@ -956,7 +1019,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Приховувати назву й опис піна
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Прибирає назву й опис під відкритим піном. Панель вподобань і коментарів лишається, як і дата публікації та розмір зображення, якщо їх увімкнено. Зміну буде видно на наступному відкритому піні.
 Show image size	Показувати розмір зображення
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Показує під зображенням відкритого піна його розмір, поруч із датою публікації, якщо її ввімкнено. Що саме показувати, виберіть у наступному рядку. Береться найбільша копія, яку Pinterest надсилає додатку, а вона може бути меншою за завантажений автором оригінал, якщо не вибрати оригінал, що зберігається під час завантаження. Для відео нічого не показується. Зміну буде видно на наступному відкритому піні.
+Shows a picture's size and file type under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Показує під зображенням відкритого піна його розмір і тип файлу, поруч із датою публікації, якщо її ввімкнено. Що саме показувати, виберіть у наступному рядку. Береться найбільша копія, яку Pinterest надсилає додатку, а вона може бути меншою за завантажений автором оригінал, якщо не вибрати оригінал, що зберігається під час завантаження. Для відео нічого не показується. Зміну буде видно на наступному відкритому піні.
 Hide blue highlight ring	Приховувати синє кільце підсвічування
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Pinterest більше не обводить товстим синім кільцем кнопки, наприклад «Зберегти», щоб звернути увагу на якусь функцію.
@@ -1211,6 +1274,17 @@ Pinterest doesn't allow changed versions of its app. So far we haven't seen any 
 Got it	Зрозуміло
 # context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
 Pinterest can see this.	Pinterest це бачить.
+# context: a switch on the Privacy page under Hide advertising ID, shown from Android 13. Android's recent apps screen (the overview of open apps) shows a picture of each app's last screen; the switch leaves Pinterest's out
+Hide recent apps preview	Приховати попередній перегляд у нещодавніх програмах
+Keeps Pinterest's picture off Android's recent apps screen, so the boards and searches you had open don't show there. Screenshots still work. The change shows the next time you leave Pinterest.	Не дає Android показувати знімок Pinterest на екрані нещодавніх програм, тож відкриті дошки й пошуки там не видно. Знімки екрана й далі працюють. Зміну буде видно, коли ви наступного разу вийдете з Pinterest.
+# context: a button in the Switches Pinterest can see list, shown once a change there waits for Pinterest to restart; it restarts Pinterest
+Restart Pinterest	Перезапустити Pinterest
+# context: a button in the Switches Pinterest can see list that turns off every switch in it that's on, with Undo after
+Turn them all off	Вимкнути всі
+The switches Pinterest can see are off.	Перемикачі, які бачить Pinterest, вимкнено.
+# context: a row at the end of the Privacy page and the title of the list it opens: every switch marked with the red ! (the ones that change what the app tells Pinterest), each ticked while it's on
+Switches Pinterest can see	Перемикачі, які бачить Pinterest
+Every switch with the red ! in one list, ticked while it's on. Turn them off here one at a time or all at once.	Усі перемикачі з червоним ! в одному списку, позначені, поки ввімкнені. Вимикайте їх тут по одному або всі разом.
 # context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Показати всі налаштування списком
 # context: the button under search while that list shows, back to the category cards
@@ -1250,14 +1324,17 @@ Tap to apply changes	Торкніться, щоб застосувати змі�
 Picture: %1$s, %2$s, then %3$s	Зображення: %1$s, спочатку %2$s, потім %3$s
 # context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
 Your color	Ваш колір
-# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+# context: a switch and a choice on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
 Hide See more and See less in the long-press menu	Приховувати «Більше такого» та «Менше» в меню довгого натискання
 Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Прибирає серце й перекреслене око з меню довгого натискання піна в сітці.
-Long-press menu as a list	Меню довгого натискання списком
-Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Довге натискання піна в сітці відкриває список кнопок із назвами замість круглого меню Pinterest. «Не закривати меню довгого натискання» працює лише з круглим.
+Long-press menu	Меню довгого натискання
+%s. Picks which menu opens when you long-press a grid pin, Pinterest's round one or its list of named buttons. Keep the long-press menu open works only on the round one.	%s. Визначає, яке меню відкривається, коли довго натискаєш пін у сітці: кругле меню Pinterest чи список кнопок із назвами. «Не закривати меню довгого натискання» працює лише з круглим.
+# context: the other two choices of the Long-press menu row (#69), beside "Pinterest's choice". Round menu is Pinterest's circle of icon buttons around your finger; List of buttons is its other menu, a column of buttons with names. The picked one also starts the row's description, before a period.
+Round menu	Кругле меню
+List of buttons	Список кнопок
 # context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
 hiding See more and See less in the long-press menu	приховування «Більше такого» та «Менше» в меню довгого натискання
-the long-press menu as a list	меню довгого натискання у вигляді списку
+the long-press menu choice	вибір меню довгого натискання
 # context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
 %1$d choice will change.	Буде змінено %1$d вибір.
 # context: the same for any other number

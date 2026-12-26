@@ -98,10 +98,11 @@ export type Receipt = Readonly<{
 }>;
 
 /**
- * The best whole block within `maxCodePoints`, which counts the block's framing and not the
- * separator next to it, or null when none fits. Pure: the same answer for the same allowance.
+ * The best whole block whose text is at most `maxLength` long, in UTF-16 units as a string's length
+ * counts, or null when none fits. The length is with the block's framing and without the separator
+ * next to it. Pure: the same answer for the same allowance.
  */
-export type Fit = (maxCodePoints: number) => Block | null;
+export type Fit = (maxLength: number) => Block | null;
 
 /** What a contributor can add to one draft, read from its local state without waiting. */
 export type Snapshot = Readonly<{
@@ -194,7 +195,7 @@ export interface Chat {
    * What a stored message of the room holds, when `content` is the message as it went out with
    * blocks or as it was last written without some of them: what the player typed, and the plugins
    * whose blocks are still in it. Undefined for a message that never held a block, that holds none
-   * any more, that the player changed since, or that a branch copied and no reroll in it wrote.
+   * any more, that the player changed since, or that a branch copied which was not made in this app.
    */
   holds: (
     room: Room,

@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardScriptUndoStack;
+import dev.jason.gboardpatches.extension.typing.LayerDragGuard;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -197,6 +198,9 @@ public final class GboardGlobeDragRuntime {
             GboardGlobeDragPort port = portFor(metadata);
             GboardGlobeDragPort.GestureSignal signal =
                     port.inspectGesture(actionType, entry, metadata);
+            if (LayerDragGuard.shouldDropLayerDrag(actionType, signal.selectedCode, entry)) {
+                return true;
+            }
             long now = SystemClock.uptimeMillis();
             synchronized (LOCK) {
                 expireSession(now);

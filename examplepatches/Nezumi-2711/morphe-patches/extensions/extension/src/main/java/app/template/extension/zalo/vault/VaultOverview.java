@@ -62,9 +62,11 @@ final class VaultOverview {
         tiles.add(tile("chat", VaultCharts.kindColors(dark)[VaultEntry.Kind.MESSAGES.ordinal()],
             status.messagesOn ? VaultStatus.number(status.messages, vi) : vi ? "Tắt" : "Off", vi ? "Tin nhắn" : "Messages",
             status.messagesOn ? status.messagesAt : 0));
-        if (status.lost > 0) tiles.add(tile("warning", ZaloForm.ERROR_COLOR, VaultStatus.number(status.lost, vi),
-            vi ? "Mất trước khi sao lưu" : "Gone before backup", 0));
-        if (status.backfillAt > 0) tiles.add(tile("retry", VaultViews.good(dark), "+" + VaultStatus.number(status.backfillAdded, vi),
+        // Always shown, so that the grid stays two by two. Older rows are pruned after 30 days (VaultWorker).
+        boolean lost = status.lost > 0;
+        tiles.add(tile(lost ? "warning" : "check_circle", lost ? ZaloForm.ERROR_COLOR : VaultViews.good(dark),
+            VaultStatus.number(status.lost, vi), vi ? "Mất trước khi sao lưu · 30 ngày" : "Gone before backup · 30 days", 0));
+        tiles.add(tile("retry", VaultViews.good(dark), status.backfillAt == 0 ? "—" : "+" + VaultStatus.number(status.backfillAdded, vi),
             vi ? "Quét sót" : "Missed scan", status.backfillAt));
         LinearLayout row = null;
         for (int index = 0; index < tiles.size(); index++) {

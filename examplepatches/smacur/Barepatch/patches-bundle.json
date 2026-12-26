@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T12:18:22",
-  "description": "## [1.1.1](https://github.com/smacur/Barepatch/compare/v1.1.0...v1.1.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* Enhance immersive status bar functionality ([85188ea](https://github.com/smacur/Barepatch/commit/85188ead6692d46e8e38e7ee3b8fda3543a4f45a))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-25T16:26:44",
+  "description": "## [1.1.3](https://github.com/smacur/Barepatch/compare/v1.1.2...v1.1.3) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* formatting in AlwaysImmersiveStatusBarPatch.kt ([321531a](https://github.com/smacur/Barepatch/commit/321531a8c4a7e6af140a4d49919561cb88ef2f68))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.1.3/patches-1.1.3.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.1.3"
 }

@@ -189,7 +189,7 @@ class NiagaraPatchTest {
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
         assertEquals("1.16.42", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1649), target.versionCodes)
+        assertEquals(SupportedAbi.entries.associateWith { 1649 }, target.versionCodes)
         assertEquals(26, target.minSdk)
         assertFalse(target.isExperimental)
     }
@@ -211,7 +211,7 @@ class NiagaraPatchTest {
         val target = compatibility.targets.single()
         assertFalse(target.isExperimental)
         assertEquals("1.16.42", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1649), target.versionCodes)
+        assertEquals(SupportedAbi.entries.associateWith { 1649 }, target.versionCodes)
         assertEquals(26, target.minSdk)
     }
 

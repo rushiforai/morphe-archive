@@ -1260,12 +1260,10 @@ export class TrackCatalog {
       throw new TrackError("Only absolute HTTP or HTTPS URLs are supported");
     // Jellyfin plays from a linked server, which the add dialog sets up.
     if (isJellyfinStreamLink(url.href))
-      throw new TrackError(
-        "That link has a Jellyfin sign-in in it, so HuddleFM won’t play it",
-      );
+      throw new TrackError("That link contains Jellyfin credentials");
     if (parseJellyfinLink(url.href))
       throw new TrackError(
-        "Paste Jellyfin links into Add to queue, which links your server",
+        "Paste the link in Add to queue to connect your Jellyfin server",
       );
     // An exact replay of an already checked local file needs no network
     // lookup. A miss at preparation time still goes through the public proxy.
@@ -1772,11 +1770,11 @@ export class TrackCatalog {
     if (!track.duration) return;
     if (video && track.duration > this.video.durationSeconds)
       throw new TrackError(
-        `That video is longer than ${formatLimit(this.video.durationSeconds)}, the limit on this server`,
+        `Video exceeds the server limit of ${formatLimit(this.video.durationSeconds)}`,
       );
     if (!video && track.duration > this.limits.durationSeconds)
       throw new TrackTooLongError(
-        `That track is ${formatClock(track.duration)} long, more than ${formatLimit(this.limits.durationSeconds)}, the limit on this server`,
+        `Track length (${formatClock(track.duration)}) exceeds the server limit of ${formatLimit(this.limits.durationSeconds)}`,
       );
   }
 
@@ -3094,7 +3092,7 @@ export class TrackCatalog {
         throw new TrackError("That video is too big to download");
       if (media.duration > this.video.durationSeconds)
         throw new TrackError(
-          `That video is longer than ${formatLimit(this.video.durationSeconds)}, the limit on this server`,
+          `Video exceeds the server limit of ${formatLimit(this.video.durationSeconds)}`,
         );
       await writeVideoExtras(filePath, media.chapters, media.captions);
       preparedFiles.set(filePath, { transition: wholeTrack(media.duration) });
@@ -3150,7 +3148,7 @@ export class TrackCatalog {
     const listed = Number(metadata.duration);
     if (Number.isFinite(listed) && listed > this.video.durationSeconds)
       throw new TrackError(
-        `That video is longer than ${formatLimit(this.video.durationSeconds)}, the limit on this server`,
+        `Video exceeds the server limit of ${formatLimit(this.video.durationSeconds)}`,
       );
     return metadata;
   }
@@ -3284,7 +3282,7 @@ export class TrackCatalog {
         throw new Error("Could not verify the downloaded video duration");
       if (duration > this.video.durationSeconds)
         throw new TrackError(
-          `That video is longer than ${formatLimit(this.video.durationSeconds)}, the limit on this server`,
+          `Video exceeds the server limit of ${formatLimit(this.video.durationSeconds)}`,
         );
       const streams = asArray(probed.streams).map(
         (stream) => record(stream).codec_type,

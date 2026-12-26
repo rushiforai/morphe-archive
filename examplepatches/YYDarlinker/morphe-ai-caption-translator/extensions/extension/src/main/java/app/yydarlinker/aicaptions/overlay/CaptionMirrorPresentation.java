@@ -217,18 +217,19 @@ final class CaptionMirrorPresentation {
         return (bilingual ? appearance.bilingual() : mode).position() < 0;
     }
 
-    float center(Rect video, float drawnHeight, int safeInset, boolean landscape, boolean shorts,
-            boolean bilingual, float nativeCenter) {
+    /** Project the default bottom-aligned cue into the central 85% of the local viewport. */
+    static float automaticCenter(Rect video, float drawnHeight, boolean shorts) {
+        int height = video.height();
+        if (shorts) return video.top + height * .72f;
+        int inset = height * 15 / 200;
+        int safeHeight = height * 85 / 100;
+        return video.top + inset + safeHeight * 95 / 100 - drawnHeight / 2f;
+    }
+
+    float fixedCenter(Rect video, float drawnHeight, int safeInset, boolean bilingual) {
         int position = (bilingual ? appearance.bilingual() : mode).position();
-        float center;
-        if (position < 0) {
-            float fallback = shorts ? .72f : landscape ? .80f : .82f;
-            center = Float.isFinite(nativeCenter) ? nativeCenter : video.top + video.height() * fallback;
-        } else {
-            float safeHeight = Math.max(0, video.height() - 2 * safeInset - drawnHeight);
-            center = video.top + safeInset + drawnHeight / 2 + safeHeight * (100 - position) / 100f;
-        }
-        return center;
+        float travel = Math.max(0, video.height() - 2 * safeInset - drawnHeight);
+        return video.top + safeInset + drawnHeight / 2 + travel * (100 - position) / 100f;
     }
 
     long placementRevision() { return placementRevision; }

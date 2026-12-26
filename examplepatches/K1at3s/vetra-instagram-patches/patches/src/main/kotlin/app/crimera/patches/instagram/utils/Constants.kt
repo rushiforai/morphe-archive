@@ -21,11 +21,11 @@ object Constants {
             targets =
                 listOf(
                     AppTarget(
-                        version = "459.1.0.56.68",
+                        version = "458.0.0.58.163",
                         minSdk = 28,
                         versionCodes =
                             mapOf(
-                                ARM64_V8A to 386514750,
+                                ARM64_V8A to 386421780,
                             ),
                     ),
                 ),

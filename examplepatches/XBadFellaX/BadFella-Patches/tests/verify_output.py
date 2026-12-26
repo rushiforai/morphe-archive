@@ -26,7 +26,10 @@ analytics_provider = 'Lz24;' if latest else 'Lc24;'
 if result['packageVersion'] == '8.3.2.0':
     reminder_guards = {('Leo;', 'j')}
     analytics_provider = 'Lv14;'
-privacy_gate = {'8.3.0.2': 'Lov8;', '8.3.1.1': 'Loy8;', '8.3.2.0': 'Lxv8;'}.get(result['packageVersion'])
+elif result['packageVersion'] == '8.3.3.1':
+    reminder_guards = {('Lso;', 'j')}
+    analytics_provider = 'Ls34;'
+privacy_gate = {'8.3.0.2': 'Lov8;', '8.3.1.1': 'Loy8;', '8.3.2.0': 'Lxv8;', '8.3.3.1': 'Ldz8;'}.get(result['packageVersion'])
 firebase_client = 'Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;'
 checked_classes = {owner for owner, _ in reminder_guards} | {analytics_provider, privacy_gate, firebase_client}
 

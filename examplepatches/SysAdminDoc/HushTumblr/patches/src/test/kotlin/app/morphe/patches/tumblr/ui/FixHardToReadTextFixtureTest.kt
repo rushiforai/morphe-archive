@@ -18,7 +18,6 @@ import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
-import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -41,8 +40,8 @@ import org.junit.experimental.categories.Category
 /**
  * #24: a related tag's fixed height and the box's tint on both blog search screens each go through
  * the extension on their way to where Tumblr stores them, each count under a post is handed to the
- * extension before it's drawn and `BasicText` asks the extension for its auto size, and nothing else
- * moves.
+ * extension before it's drawn and Material's `Text` asks the extension for its auto size, and nothing
+ * else moves.
  */
 @Category(FixtureTests::class)
 class FixHardToReadTextFixtureTest {
@@ -161,7 +160,7 @@ class FixHardToReadTextFixtureTest {
         }
     }
 
-    @Test fun `a count under a post goes to the extension and BasicText asks it for an auto size, and nothing else moves`() {
+    @Test fun `a count under a post goes to the extension and Text asks it for an auto size, and nothing else moves`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val plan = context.resolveReadableCounts()
@@ -188,63 +187,63 @@ class FixHardToReadTextFixtureTest {
             assertEquals("${build.name}: the auto size maker is the interface's companion",
                 "${text.companion}->${text.companionField}", companion.fieldRef()?.let { "${it.definingClass}->${it.name}" })
             assertEquals(text.sizes, (companion as OneRegisterInstruction).registerA)
-            val fontSize = asked[text.at + 1] as FiveRegisterInstruction
-            assertEquals(Opcode.INVOKE_VIRTUAL, fontSize.opcode)
-            assertEquals("${build.name}: the font size comes from BasicText's own style",
+            val fontSize = asked[text.at + 1] as RegisterRangeInstruction
+            assertEquals(Opcode.INVOKE_VIRTUAL_RANGE, fontSize.opcode)
+            assertEquals("${build.name}: the font size comes from the style Text hands on",
                 listOf(text.fontSize, "v${text.style}"),
-                listOf(fontSize.methodRef()!!.let { "${it.definingClass}->${it.name}()${it.returnType}" }, "v${fontSize.registerC}"))
+                listOf(asked[text.at + 1].methodRef()!!.let { "${it.definingClass}->${it.name}()${it.returnType}" }, "v${fontSize.startRegister}"))
             assertEquals(1, fontSize.registerCount)
             assertEquals(Opcode.MOVE_RESULT_WIDE, asked[text.at + 2].opcode)
             assertEquals(text.size, (asked[text.at + 2] as OneRegisterInstruction).registerA)
+            val words = asked[text.at + 3] as TwoRegisterInstruction
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, words.opcode)
+            assertEquals("${build.name}: the text asked about is the one drawn", listOf(text.words, text.text), listOf(words.registerA, words.registerB))
             assertTrue("${build.name}: the hook takes the text, the maker and the font size",
-                asked[text.at + 3].hands(COUNT_AUTO_SIZE_HOOK, listOf(text.text, text.sizes, text.size, text.size + 1)))
-            assertEquals(Opcode.MOVE_RESULT_OBJECT, asked[text.at + 4].opcode)
-            assertEquals(text.sizes, (asked[text.at + 4] as OneRegisterInstruction).registerA)
-            val skip = asked[text.at + 5]
+                asked[text.at + 4].hands(COUNT_AUTO_SIZE_HOOK, listOf(text.words, text.sizes, text.size, text.size + 1)))
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, asked[text.at + 5].opcode)
+            assertEquals(text.sizes, (asked[text.at + 5] as OneRegisterInstruction).registerA)
+            val skip = asked[text.at + 6]
             assertEquals(Opcode.IF_EQZ, skip.opcode)
             assertEquals(text.sizes, (skip as OneRegisterInstruction).registerA)
             assertEquals("${build.name}: no answer goes straight to Tumblr's call",
                 text.at + 10, (skip as BuilderOffsetInstruction).target.location.index)
-            assertEquals(Opcode.CHECK_CAST, asked[text.at + 6].opcode)
-            assertEquals(text.autoSizeType, ((asked[text.at + 6] as ReferenceInstruction).reference as TypeReference).type)
-            val handed = asked[text.at + 7] as TwoRegisterInstruction
+            assertEquals(Opcode.CHECK_CAST, asked[text.at + 7].opcode)
+            assertEquals(text.autoSizeType, ((asked[text.at + 7] as ReferenceInstruction).reference as TypeReference).type)
+            val handed = asked[text.at + 8] as TwoRegisterInstruction
             assertEquals(Opcode.MOVE_OBJECT_FROM16, handed.opcode)
             assertEquals("${build.name}: the answer is the auto size", listOf(text.autoSize, text.sizes), listOf(handed.registerA, handed.registerB))
-            for ((offset, register) in listOf(8 to text.softWrap, 9 to text.defaults)) {
-                val cleared = asked[text.at + offset]
-                assertEquals(Opcode.CONST_16, cleared.opcode)
-                assertEquals(register, (cleared as OneRegisterInstruction).registerA)
-                assertEquals(0, (cleared as NarrowLiteralInstruction).narrowLiteral)
-            }
+            val wrap = asked[text.at + 9]
+            assertEquals(Opcode.CONST_16, wrap.opcode)
+            assertEquals("${build.name}: a count goes on one line", listOf(text.softWrap, 0),
+                listOf((wrap as OneRegisterInstruction).registerA, (wrap as NarrowLiteralInstruction).narrowLiteral))
             val call = asked[text.at + 10]
             assertEquals("${build.name}: Tumblr's call follows", sized, call.methodRef())
             val range = (call as RegisterRangeInstruction).let { it.startRegister until it.startRegister + it.registerCount }
             assertEquals("${build.name}: the text starts the call", text.text, range.first)
-            assertTrue("${build.name}: the call takes the style, soft wrap, auto size and defaults it was handed",
-                listOf(text.style, text.softWrap, text.autoSize, text.defaults).all { it in range } && text.defaults == range.last)
-            assertEquals("${build.name}: BasicText keeps every step of its own",
+            assertTrue("${build.name}: the call takes the style, soft wrap and auto size it was handed",
+                listOf(text.style, text.softWrap, text.autoSize).all { it in range })
+            assertEquals("${build.name}: Text keeps every step of its own",
                 textSteps, opcodes(text.method, (text.at until text.at + 10).toSet()))
             assertFlags(context, 1)
         }
     }
 
-    @Test fun `a BasicText that defaults more than the auto size keeps counts wrapping and still fixes the rest`() {
+    @Test fun `a Text that leaves soft wrap to BasicText keeps counts wrapping and still fixes the rest`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val plan = context.resolveReadableCounts()
             val text = plan.text
-            val steps = text.method.instructionList()
-            val mask = (text.at - 1 downTo 0).first { writesRegister(steps[it], text.defaults) }
-            val stock = (steps[mask] as NarrowLiteralInstruction).narrowLiteral
-            // Another default beside the auto size: clearing the whole mask would drop it, so the counts stay as Tumblr has them.
-            text.method.replaceInstruction(mask, "const/16 v${text.defaults}, ${stock or 1}")
+            val stock = text.method.instructionList()[text.mask]
+            // Soft wrap's own bit in the defaults mask: BasicText would wrap whatever it's handed, so the counts stay as Tumblr has them.
+            text.method.replaceInstruction(text.mask, "const v${(stock as OneRegisterInstruction).registerA}, " +
+                "${(stock as NarrowLiteralInstruction).narrowLiteral or (1 shl (text.softWrap - text.text))}")
             val countSteps = opcodes(plan.count.method)
             val textSteps = opcodes(text.method)
 
             fixHardToReadTextPatch.execute(context)
 
             assertEquals("${build.name}: the count was edited", countSteps, opcodes(plan.count.method))
-            assertEquals("${build.name}: BasicText was edited", textSteps, opcodes(text.method))
+            assertEquals("${build.name}: Text was edited", textSteps, opcodes(text.method))
             assertFlags(context, mapOf("fixHardToReadText" to 1, "readableText" to 1, "readableCounts" to 0, "readableTabs" to 1))
         }
     }

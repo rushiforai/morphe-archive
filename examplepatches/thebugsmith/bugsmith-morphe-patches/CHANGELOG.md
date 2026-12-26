@@ -1,3 +1,27 @@
+## [1.4.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* enable app patches by default ([504dc21](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/504dc21b577f250825a94c09aa6d5c36139e748c))
+
+## [1.4.1-dev.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.0...v1.4.1-dev.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* enable app patches by default ([504dc21](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/504dc21b577f250825a94c09aa6d5c36139e748c))
+
+## [1.4.0](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-25)
+
+### ✨ New Features
+
+* **imposter:** add full access patch ([05ef7de](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/05ef7de8c5d056bb389dc80b1fc5fbbc19535718))
+
+## [1.3.0](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.2.2...v1.3.0) (2026-12-25)
+
+### ✨ New Features
+
+* **collegia:** add remove ads patch ([380ee96](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/380ee96f5fa3350c7872afdad1563e7a3c4055fb))
+
 ## [1.2.2](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-02)
 
 ### 🐛 Bug Fixes

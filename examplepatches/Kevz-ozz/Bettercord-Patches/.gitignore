@@ -148,3 +148,13 @@ morphe-signing.key
 .env.*
 hosts.yml
 *.hbc
+
+# Editor swap & temporary files
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+*.orig
+.DS_Store
+Thumbs.db

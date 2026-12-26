@@ -4,7 +4,7 @@ How Morphe patches work in this bundle. The workflow and mandatory rules stay in
 [AGENTS.md](../AGENTS.md); this page is the reference for patch structure, fingerprints,
 extensions, resources, settings and signing effects.
 
-### The pipeline
+## The pipeline
 
 ```text
 stock APK/APKM/XAPK ──► Morphe + patches-<version>.mpp ──► patched APK (re-signed)
@@ -14,14 +14,12 @@ stock APK/APKM/XAPK ──► Morphe + patches-<version>.mpp ──► patched A
                               └─ extensions        : merge extra DEX classes into the app
 ```
 
-Morphe Patcher (built on smali/dexlib2 for bytecode and ARSCLib for resources) receives the
-APK and a set of patches. Each patch's `execute {}` block mutates the patch context: mutable
-class definitions, decoded resources, or raw files. The patcher then hands back the modified
-dex and resource components, which Morphe repackages and signs. The patched app is therefore
-a new APK with a new certificate — that is why apps must be uninstalled first, and why
-integrity checks inside an app start to fail.
+Morphe Patcher (smali/dexlib2 for bytecode, ARSCLib for resources) runs each patch's `execute {}` block on
+mutable class definitions, decoded resources or raw files. Morphe then repackages and signs the result, so
+the patched app has a new certificate; see [what that breaks](#signing-and-what-it-breaks). The patcher's own
+API is documented in the [Morphe Patcher docs](https://github.com/MorpheApp/morphe-patcher/tree/main/docs).
 
-### Patch types and lifecycle
+## Patch types and lifecycle
 
 Every patch is declared with `patch { }`, which can edit DEX and decoded resources in the same
 patch. Each context is decoded the first time the patch needs it. The older `bytecodePatch`,
@@ -42,7 +40,7 @@ Each patch declares:
 Options (`stringOption`, and the other `option` builders) are shown in Morphe's UI and are
 available in `execute`. Duolingo's *Type* option (Super / MAX) is the example here.
 
-### Fingerprints
+## Fingerprints
 
 A `Fingerprint` is a declarative matcher: class, method name, return type, parameters,
 strings, referenced methods/fields, and instruction filters with positions. The patch then
@@ -53,17 +51,13 @@ Rules that matter in this repo:
 
 - Put fingerprints in the feature's `Fingerprints.kt`, named `…Fingerprint`, and document
   why a shape was chosen when it is not obvious.
-- Prefer structural anchors (return type, parameter list, string literals, field usage,
-  JDK/framework calls, instruction patterns) over obfuscated names. R8 mappings can differ
-  between APKs with the same `versionName` and `versionCode` (Play Store vs APKMirror, splits,
-  rebuilds), so app-owned descriptors like `Loj0/l;c` and `Pref3.j` are not stable even within
-  one semantic version. SnoreLab and Duolingo depend on structural matching; name-based
-  matching would not survive an update or a different build. Issue
-  [#174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) is the example: Nova
-  Launcher 9.0.8's `ConsentNotGrantedFingerprint` pinned `Loj0/l;c` and `Pref3.j` and failed on
-  another 9.0.8 build; it now anchors on `korea_analytics_consent`, `Enum.ordinal()` and
-  `Boolean.booleanValue()`. Passing `--validate` on one APK does not prove another build of the
-  same version will match.
+- Prefer structural anchors (return type, parameter list, string literals, field usage, access flags,
+  JDK/framework calls, instruction patterns) over obfuscated names. R8 mappings can differ between APKs
+  with the same `versionName` and `versionCode` (Play Store vs APKMirror, splits, rebuilds), and
+  `--validate` passing on one APK does not prove another build will match. In
+  [issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) a Nova Launcher fingerprint pinned
+  `Loj0/l;c` and `Pref3.j` and failed on another 9.0.8 build; it now anchors on `korea_analytics_consent`,
+  `Enum.ordinal()` and `Boolean.booleanValue()`.
 - A fingerprint must match **exactly one** method. Duplicate matches only fail when Morphe
   is run with `--validate` (or when you use `matchSingle()`), so a duplicate can otherwise
   patch the wrong method silently. Use `--validate` when testing.
@@ -73,12 +67,11 @@ Rules that matter in this repo:
 - `tools/verify_fingerprints.py` checks the class/method anchors without Gradle or Morphe.
   It is a fast pre-check, not a replacement for building and applying the bundle.
 
-### Memory use while patching
+## Memory use while patching
 
-Morphe runs the patcher on the user's device (Morphe/UPM), not just on a build machine. The
-UPM log in [issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) reported an
-effective memory limit of 1024 MB and previous "killed for low memory" exits; low-memory phones
-can kill an excessive patch run outright.
+Morphe runs the patcher on the user's device. The log in
+[issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) reported an effective limit of
+1024 MB and earlier "killed for low memory" exits.
 
 - Read immutable `ClassDef`s (`classDefForEach`, `classDef.methods`) to find targets and call
   `mutableClassDefBy` only for the classes a patch rewrites. Never call `mutableClassDefBy`
@@ -100,11 +93,11 @@ can kill an excessive patch run outright.
 - Check the apply log's `Changed N of M classes to mutable`: N should match the hooked
   classes, not a large fraction of the app.
 
-### Extensions
+## Extensions
 
 An extension is precompiled code merged into the patched app, so the patch itself only has
 to insert a call. Each extension is a Java Android library under `extensions/<app>/`
-(`extensions/chesscom/`, `extensions/notesnook/`):
+(for example `extensions/chesscom/`):
 
 - The Gradle plugin compiles it to DEX (`extensions/<app>.mpe`) and the patches build
   bundles that file into the `.mpp`. `extensions/chesscom/build.gradle.kts` declares only
@@ -128,7 +121,7 @@ The chess.com extension gets its context from a single hook inserted into
 `Utils.onApplicationCreate()`. That registers activity lifecycle callbacks, so the extension
 can follow which screen is open.
 
-### Resources and the manifest
+## Resources and the manifest
 
 Patch blocks decode resources with ARSCLib on first use. Typical operations in this repo:
 
@@ -143,7 +136,7 @@ its own classloader (`javaClass.classLoader.getResourceAsStream(...)`) and write
 the app (`resourceFile("res/…")` returns the APK-side file). The chess.com Lichess badge
 drawables are copied this way; the settings icon is written from a Kotlin string constant.
 
-### In-app settings
+## In-app settings
 
 The chess.com bundle has a settings screen inside the app. The pattern:
 
@@ -157,7 +150,7 @@ The chess.com bundle has a settings screen inside the app. The pattern:
 If you add a chess.com feature, add its marker, page and settings plumbing in the extension
 at the same time, or the feature will silently have no switch.
 
-### Signing, and what it breaks
+## Signing, and what it breaks
 
 Morphe signs the output with the project key documented in
 [Morphe CLI and signing](../AGENTS.md#morphe-cli-and-signing). Consequences you will meet:
@@ -181,4 +174,3 @@ Morphe signs the output with the project key documented in
   public patch, directly or through a shared base patch, so it does not depend on which patches
   are selected. It cannot help where a server also demands Play Integrity.
 - Server-side state is never changed. Every patch in this repo is client-side only.
-

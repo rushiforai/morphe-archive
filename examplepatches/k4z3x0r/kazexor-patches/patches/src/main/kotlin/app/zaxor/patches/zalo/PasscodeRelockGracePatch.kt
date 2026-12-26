@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -128,10 +129,10 @@ private val stockGraceValues = listOf("0", "5000", "10000", "15000", "30000")
 
 /** Appends [extraGraceOptions] to the passcode timeout label and value arrays (they must stay the same length). */
 private val passcodeGraceOptionsPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
     execute {
-        // Only these two qualifiers define the arrays in 26.11.01 (no other locale, no split).
+        // These two qualifiers define both arrays in the pinned stable and preview base APKs.
         listOf("res/values/arrays.xml" to false, "res/values-en/arrays.xml" to true).forEach { (path, english) ->
             document(path).use { document ->
                 fun array(tag: String, name: String): Element {
@@ -166,9 +167,9 @@ private val passcodeGraceOptionsPatch = patch {
 }
 
 internal val passcodeRelockGracePatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, passcodeGraceOptionsPatch)
+    dependsOn(passcodeGraceOptionsPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -210,6 +211,16 @@ internal val passcodeRelockGracePatch = patch {
         check(enabledCall.opcode == Opcode.INVOKE_STATIC && enabled != null &&
             enabled.definingClass == lockState.definingClass && enabled.returnType == "Z" &&
             enabled.parameterTypes.isEmpty()) { "mug.W: passcode-enabled gate moved" }
+        val enabledResult = instructions[1]
+        val enabledBranch = instructions[2]
+        val enabledBranchAddress = enabledCall.codeUnits + enabledResult.codeUnits
+        check(enabledResult.opcode == Opcode.MOVE_RESULT && enabledBranch.opcode == Opcode.IF_EQZ &&
+            (enabledResult as OneRegisterInstruction).registerA == (enabledBranch as OneRegisterInstruction).registerA &&
+            enabledBranchAddress + (enabledBranch as OffsetInstruction).codeOffset ==
+                instructions.dropLast(1).sumOf { it.codeUnits } &&
+            instructions.last().opcode == Opcode.RETURN_VOID) {
+            "Passcode-disabled path no longer exits before lock processing"
+        }
 
         // Grace read: the first static (int, String, boolean)int, called with (5000, "SaveActiveTimePasscodeSetting", false).
         val graceIndex = instructions.indexOfFirst {
@@ -239,6 +250,18 @@ internal val passcodeRelockGracePatch = patch {
 
         listOf(enabled, grace, needToShow, saveLastStop, liveCall).forEach(::checkPublicStaticMethod)
         listOf(skipNext, inCall, lockFlag, lastStop).forEach(::checkPublicStaticField)
+
+        val showWriter = classDefBy(needToShow.definingClass).methods.single {
+            it.name == needToShow.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        }
+        val showImpl = checkNotNull(showWriter.implementation)
+        val showCode = showImpl.instructions.toList()
+        val write = showCode.single { it.opcode == Opcode.INVOKE_STATIC } as FiveRegisterInstruction
+        check(write.passcodeMethodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z", "Z") &&
+            write.registerCount == 3 && write.registerD == showImpl.registerCount - 1 &&
+            write.registerC in constStringRegisters(showCode, "needToShowPassCodeScreen")) {
+            "Native lock writer no longer stores its input as the passcode-screen request"
+        }
 
         // ---------- bridges ----------
         rewritePasscodeBridge("enabled", 1, """

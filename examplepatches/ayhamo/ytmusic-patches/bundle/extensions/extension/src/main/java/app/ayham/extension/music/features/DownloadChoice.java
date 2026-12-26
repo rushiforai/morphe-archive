@@ -260,7 +260,59 @@ public final class DownloadChoice {
         } else {
             ch.until = now + SONG_MS;
             songs.put(id, ch);
+            noted(id, ch);
         }
+    }
+
+    /** The songs saved without lyrics on purpose, kept: Morphe (2.8.0) looks for missing lyrics again later. */
+    private static final String NO_LYRICS_FILE = "ayham_no_lyrics";
+
+    private static Choice noted(String videoId, Choice c) {
+        Context a = Features.appContext;
+        if (a == null || videoId == null) return c;
+        SharedPreferences p = a.getSharedPreferences(NO_LYRICS_FILE, Context.MODE_PRIVATE);
+        if (c.lyrics) p.edit().remove(videoId).apply();
+        else p.edit().putBoolean(videoId, true).apply();
+        return c;
+    }
+
+    /** The song left YT's downloads: a later save of it asks again. */
+    static void forget(String videoId) {
+        Context a = Features.appContext;
+        if (a != null) a.getSharedPreferences(NO_LYRICS_FILE, Context.MODE_PRIVATE).edit().remove(videoId).apply();
+    }
+
+    /**
+     * Injection point: start of Morphe's DownloadLyricsSync.enqueuePlaylistBatch, which its search for
+     * missing lyrics (2.8.0) calls too: the songs without those saved without lyrics on purpose.
+     */
+    public static java.util.List<String> lyricsWanted(java.util.List<String> ids) {
+        try {
+            Context a = Features.appContext;
+            if (a == null || ids == null) return ids;
+            java.util.Set<String> without = new java.util.HashSet<>(a.getSharedPreferences(NO_LYRICS_FILE, Context.MODE_PRIVATE).getAll().keySet());
+            without.retainAll(ids);
+            without.removeIf(id -> askedSince(a, id));
+            return wanted(ids, without);
+        } catch (Throwable t) {
+            Log.w(TAG, "songs without lyrics not read: " + t);
+            return ids;
+        }
+    }
+
+    /** Whether a playlist just answered with lyrics has the song: that answer is the newer one. */
+    private static synchronized boolean askedSince(Context a, String videoId) {
+        long now = System.currentTimeMillis();
+        for (Choice p : playlists) {
+            if (p.lyrics && p.until > now && !Boolean.FALSE.equals(OfflineIndex.inPlaylist(a, p.playlistId, videoId))) return true;
+        }
+        return false;
+    }
+
+    static java.util.List<String> wanted(java.util.List<String> ids, java.util.Set<String> without) {
+        java.util.List<String> out = new java.util.ArrayList<>(ids);
+        out.removeIf(without::contains);
+        return out;
     }
 
     /**
@@ -270,7 +322,7 @@ public final class DownloadChoice {
     static synchronized Choice choiceFor(String videoId) {
         long now = System.currentTimeMillis();
         Choice c = songs.remove(videoId);
-        if (c != null && c.until > now) return c;
+        if (c != null && c.until > now) return noted(videoId, c);
         // a song of an answered playlist, not one smart downloads saves meanwhile: YT lists it in the
         // playlist; within PLAYLIST_MS, a playlist not listed yet counts too (the newest such one)
         Context a = Features.appContext;
@@ -279,10 +331,10 @@ public final class DownloadChoice {
             Choice p = playlists.get(i);
             if (p.until + PLAYLIST_LISTED_MS - PLAYLIST_MS < now) continue;
             Boolean in = a == null ? null : OfflineIndex.inPlaylist(a, p.playlistId, videoId);
-            if (Boolean.TRUE.equals(in)) return p;
+            if (Boolean.TRUE.equals(in)) return noted(videoId, p);
             if (in == null && p.until > now && unknown == null) unknown = p;
         }
-        if (unknown != null) return unknown;
+        if (unknown != null) return noted(videoId, unknown);
         if (!playlists.isEmpty()) Log.i(TAG, videoId + " is in no answered playlist: no popup answer");
         return null;
     }

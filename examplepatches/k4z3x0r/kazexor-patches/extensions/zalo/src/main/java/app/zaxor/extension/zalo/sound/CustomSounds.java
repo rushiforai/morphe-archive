@@ -83,7 +83,7 @@ public final class CustomSounds extends Fragment {
         try {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             NotificationChannel original = manager.getNotificationChannel(channelId);
-            if (original == null || (contactFile == null && original.getSound() == null)
+            if (original == null || original.getSound() == null
                     || original.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return channelId;
             AudioAttributes attributes = original.getAudioAttributes();
             int usage = attributes == null ? AudioAttributes.USAGE_NOTIFICATION : attributes.getUsage();

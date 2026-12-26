@@ -20,7 +20,9 @@ Checked against Morphe Patches 2.6.0. None of them touches `anmz`; they hook the
 - `e1eaba5` (SABR readahead cap): SABR only, which this patch leaves alone. Preload combines with it as with any client (`docs/preload.md`).
 - 2.2.0 `369f555` (Android VR player config takes the app's buffering fields): changes the thresholds the app's LoadControl uses, not the hooks (`docs/preload.md`).
 
-To confirm on the phone (`debug.tr.log=true`, logcat tag `ThreadRipper`): `Open itag` lines for spoofed ranges (the hook handles them), `Native` lines with `c=` showing the client, few `First response` lines (a non-2xx first response, such as a 503, hands the range back to the app), `Retry chunk` only rarely.
+Run `scripts/test-local.sh` to replay the first response, native fallback, out-of-order data, early retry, seek replacement and interruption with synthetic requests. The tests need no live video.
+
+For explicitly requested device diagnosis (`debug.tr.log=true`, logcat tag `ThreadRipper`): `Open itag` lines for spoofed ranges (the hook handles them), `Native` lines with `c=` showing the client, few `First response` lines (a non-2xx first response, such as a 503, hands the range back to the app), `Retry chunk` only rarely.
 
 ## Request priority
 
@@ -38,4 +40,4 @@ The old attempt is cancelled before its replacement starts at highest priority, 
 
 With `debug.tr.log=true`, each `Closed` line gives the outcome (complete, cancelled, native fallback or failed), configured threads and peak concurrent requests. Only bytes passed to the player count as `delivered`. A range closed without a read reports `no delivery (0 B)` and contributes no speed sample. Buffer growth by itself cannot establish that the extension supplied those bytes.
 
-`early` counts early retries, included in the total retries. `earlyWaitMs` sums the blocked time before those retries. `resumed` counts early attempts that returned new bytes, and `resumeMs` sums the time to those bytes. These are network and reader timings. Use screen recordings to measure visible stalls as in ADR 0005.
+`early` counts early retries, included in the total retries. `earlyWaitMs` sums the blocked time before those retries. `resumed` counts early attempts that returned new bytes, and `resumeMs` sums the time to those bytes. These are network and reader timings. Only an explicitly requested screen recording can supply the visible-stall measurement in ADR 0005.

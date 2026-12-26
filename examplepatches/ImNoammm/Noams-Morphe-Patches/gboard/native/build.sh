@@ -1,39 +1,30 @@
-#!/data/data/com.termux/files/usr/bin/bash
-# Builds libnogoogle_jni.so (whisper.cpp + slimt), libnogoogle_llm.so (llama.cpp) and the bundled
-# libc++_shared.so for arm64 Android apps.
+#!/bin/bash
+# build.sh <folder with the sources> [arm64-v8a|x86_64]: builds libnogoogle_jni.so (whisper.cpp + slimt), libnogoogle_llm.so (llama.cpp) and copies the
+# NDK's libc++_shared.so, into out/<abi>. x86_64 is for tests on an emulator only. Needs cmake, make and ANDROID_NDK_HOME.
 set -euo pipefail
-. ~/gb/env.sh
-ROOT=$(cd "$(dirname "$0")" && pwd)
-DEPS=~/gb/native-deps
-VULKAN=${VULKAN:-OFF}
-if [ ! -f $DEPS/lib/libpcre2-8.a ]; then
-    cmake -S ~/gb/pcre2 -B ~/gb/pcre2/build-static -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DPCRE2_BUILD_PCRE2GREP=OFF \
-        -DPCRE2_BUILD_TESTS=OFF -DPCRE2_SUPPORT_JIT=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-        -DCMAKE_INSTALL_PREFIX=$DEPS >/dev/null
-    cmake --build ~/gb/pcre2/build-static >/dev/null && cmake --install ~/gb/pcre2/build-static >/dev/null
-fi
-# Local fixes to third-party sources (idempotent; see patches/*.patch).
-for p in "$ROOT"/patches/whisper-*.patch; do
-    git -C ~/gb/whisper.cpp apply --reverse --check "$p" 2>/dev/null || git -C ~/gb/whisper.cpp apply "$p"
-done
-# slimt: with ruy built too (float), gemmology still does the int8 matrix products.
-for p in "$ROOT"/patches/slimt-*.patch; do
-    git -C ~/gb/slimt apply --reverse --check "$p" 2>/dev/null || git -C ~/gb/slimt apply "$p"
-done
-cmake -S "$ROOT" -B "$ROOT/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-    -DNOGOOGLE_VULKAN=$VULKAN >/dev/null
-ninja -C "$ROOT/build" -j${JOBS:-5} nogoogle_jni
+ROOT=$(cd "$(dirname "$0")" && pwd); SRC=$(cd "$1" && pwd); ABI=${2:-arm64-v8a}; B=$ROOT/build/$ABI; OUT=$ROOT/out/$ABI
+at() { # at <folder> <repository> <commit>: the versions named in THIRD_PARTY_NOTICES.txt
+    [ -d "$SRC/$1/.git" ] || { git init -q "$SRC/$1"; git -C "$SRC/$1" remote add origin "https://github.com/$2"; }
+    [ "$(git -C "$SRC/$1" rev-parse -q --verify HEAD || true)" = "$3" ] && return
+    git -C "$SRC/$1" fetch -q --depth 1 origin "$3" && git -C "$SRC/$1" checkout -q -f FETCH_HEAD && git -C "$SRC/$1" submodule -q update --init --recursive --depth 1
+}
+at whisper.cpp ggml-org/whisper.cpp 6e4ab854f67f743900934a703d5603419384c961
+at llama.cpp ggml-org/llama.cpp 552f18f912a32ea86edf82e2b76431cb7131538d
+at slimt DavidVentura/slimt fdc0f98706b193bf17cb419f2fe08bf1d9913607
+[ "$ABI" = none ] && exit # only the sources
+LLVM=$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*)
+patch=$ROOT/patches/whisper-zero-padded-kv.patch
+git -C "$SRC/whisper.cpp" apply --reverse --check "$patch" 2>/dev/null || git -C "$SRC/whisper.cpp" apply "$patch"
+configure() { # configure <source> <build folder> [options]
+    cmake -S "$1" -B "$2" -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-29 \
+        -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH "${@:3}" >/dev/null
+}
+make_() { cmake --build "$1" --parallel "${JOBS:-4}" "${@:2}"; }
+# An emulator's processor has AVX but neither AVX2 nor FMA. For phones the CMakeLists choose ARMv8.2 with dot products and half floats.
+X86="-DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_BMI2=OFF"
+configure "$ROOT" "$B/jni" -DDEPS="$SRC" $X86; make_ "$B/jni" --target nogoogle_jni
 # llama.cpp (translation) in its own library, with its own private ggml.
-cmake -S "$ROOT/llm" -B "$ROOT/llm/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >/dev/null
-ninja -C "$ROOT/llm/build" -j${JOBS:-5} nogoogle_llm
-OUT=$ROOT/out/arm64-v8a
-mkdir -p "$OUT"
-llvm-strip --strip-unneeded -o "$OUT/libnogoogle_jni.so" "$ROOT/build/libnogoogle_jni.so"
-llvm-strip --strip-unneeded -o "$OUT/libnogoogle_llm.so" "$ROOT/llm/build/libnogoogle_llm.so"
-cp /data/data/com.termux/files/usr/lib/libc++_shared.so "$OUT/"
-for lib in libnogoogle_jni.so libnogoogle_llm.so; do
-    patchelf --remove-rpath "$OUT/$lib"
-    readelf -d "$OUT/$lib" | grep -E 'NEEDED|RUNPATH|RPATH'
-done
-ls -la "$OUT"
+configure "$ROOT/llm" "$B/llm" -DDEPS="$SRC" $X86; make_ "$B/llm" --target nogoogle_llm
+mkdir -p "$OUT"; CXX=$LLVM/sysroot/usr/lib/$([ "$ABI" = x86_64 ] && echo x86_64 || echo aarch64)-linux-android/libc++_shared.so
+for l in "$CXX" "$B/jni/libnogoogle_jni.so" "$B/llm/libnogoogle_llm.so"; do "$LLVM/bin/llvm-strip" --strip-unneeded -o "$OUT/${l##*/}" "$l"; done
+for l in "$OUT"/*.so; do echo "$l $(stat -c %s "$l")"; "$LLVM/bin/llvm-readelf" -d "$l" | grep -E 'NEEDED|RUNPATH|RPATH' || true; done

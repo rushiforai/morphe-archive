@@ -8,7 +8,8 @@
     portable. Then each rule is broken once on a copy, and each has to be refused by name: an
     adopted source missing its pinned commit, compatible licence, NOTICE entry, provenance rule or
     fixture evidence (every declared build, two once two are declared), an unlicensed or contaminated source that isn't behavior-only, a
-    provenance rule crediting a source the ledger doesn't allow, an index with no listing record.
+    provenance rule crediting a source the ledger doesn't allow, a provenance rule or NOTICE naming
+    a renamed source by its old address, an index with no listing record.
     The census is held to its 14 days on both sides of the line.
 
     scripts/audit-facebook-sources.ps1 then runs against a stand-in for every forge and index it
@@ -16,7 +17,8 @@
     A clean run stamps only dates and collapses a byte-for-byte copy into its lineage; an addition
     from an index or code search, a removed licence, a moved branch head, a new branch with
     Facebook-family work, an unseen fork, a repository that's gone and a changed listing each exit
-    1 with the ledger untouched. Through all of it the audit writes nothing but its report and the
+    1 with the ledger untouched. A fork recorded by repository id is seen by that id, whatever an
+    index or the forge calls it. Through all of it the audit writes nothing but its report and the
     ledger's dates, and a parse of its source finds nothing that clones, downloads to disk or
     copies files, with a copy that does each of those as the proof the parse can see them.
 
@@ -97,6 +99,11 @@ Assert-True ((Get-SourceAvailability $mben) -eq 'retired' -and $mben.disposition
     @($mben.branches | Where-Object { $_.commit -ne '4b5ce29fdbabc7417ed5f4c2108cdf24692896b0' }).Count -eq 0 -and
     @($mben.targetVersions.'com.facebook.katana') -contains '573.0.0.37.74') `
     'The retired mben25 source lost its reachable Facebook 573 history, or retirement changed its licence disposition or archive flag.'
+foreach ($rename in @(@('rushiranpise', 'https://github.com/rushiranpise/morphe-patches'), @('nexalloy', 'https://github.com/gnadgnaoh/NexAlloy-XES'),
+        @('nexalloynext', 'https://github.com/a092devs/NexAlloyNext-Patches'), @('blazeftl-fb-lite', 'https://github.com/BlazeFTL/morphe-fb-lite'))) {
+    Assert-True (@(@($entries | Where-Object { $_.id -eq $rename[0] })[0].renamedFrom) -contains $rename[1]) `
+        "The ledger no longer records $($rename[1]) as the old name of '$($rename[0])', so a rule naming it would match nothing."
+}
 Assert-True (@($entries | Where-Object { $_.disposition -eq 'adopted' }).Count -ge 1) `
     'The checked-in ledger adopts nothing, so the adopted gates below would test an empty set.'
 foreach ($package in Get-SourcePackages) {
@@ -257,8 +264,30 @@ Test-Broken { param($c) } '*ports files from*only as a fork of*' 'A ported prove
     Set-FirstPortedRule 'upstream' $behaviorOnlyFork }
 Test-Broken { param($c) } '*ports files from*only as a mirror of*' 'A ported provenance rule from a recorded mirror' {
     Set-FirstPortedRule 'upstream' $recordedMirror }
+# A renamed source's old address still redirects, so a rule written before the rename still
+# resolves on GitHub, but it matches nothing in the ledger and slips past every check above.
+$formerName = 'https://github.com/old-owner/old-name'
+function Set-OldName { param($Copy) (Get-Entry $Copy $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @($formerName) -Force }
+Test-Broken { param($c) Set-OldName $c } '*credits*old name of*' 'A provenance rule crediting a source by its old name' {
+    Set-FirstPortedRule 'via' $formerName }
+Test-Broken { param($c) Set-OldName $c } '*ports files from*old name of*' 'A ported provenance rule naming its upstream by its old name' {
+    Set-FirstPortedRule 'upstream' $formerName }
+Test-Broken { param($c) Set-OldName $c } '*NOTICE*old name of*' 'NOTICE naming a source by its old address' {
+    $path = Join-Path $rulesRoot 'NOTICE'
+    [IO.File]::WriteAllText($path, [IO.File]::ReadAllText($path) + "`n  old-name $formerName`n")
+}
+Test-Broken { param($c) (Get-Entry $c $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @($adoptedRepository) -Force } `
+    '*renamedFrom*already names*' 'A former name that is another entry''s address'
+Test-Broken { param($c) (Get-Entry $c $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @('http://github.com/old-owner/old-name') -Force } `
+    '*renamedFrom*https GitHub or GitLab*' 'A former name that is not an https address'
 
 # The records themselves.
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @('12a') -Force } `
+    '*fork id ''12a'' must be a repository id*' 'A fork id that is not a number'
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(0) -Force } `
+    '*fork id ''0'' must be a repository id*' 'A fork id of 0'
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(77, 77) -Force } `
+    '*records fork id 77 twice*' 'A fork id recorded twice'
 Test-Broken { param($c) $c.indexes[0].hushfacebook.status = '' } '*records no Hushfacebook listing*' 'An index with no listing record'
 Test-Broken { param($c) $i = @($c.indexes | Where-Object { $_.hushfacebook.status -eq 'listed' })[0]; $i.hushfacebook.url = $null } `
     '*listed but records no https listing url*' 'A listing with no URL'
@@ -279,6 +308,26 @@ Test-Broken { param($c) $c.outOfScope[0] | Add-Member -NotePropertyName listedFo
     '*listedFor names ''com.instagram.android'', which is not a Facebook-family package*' 'An out-of-scope listing filed under another app'
 Test-Broken { param($c) $c.outOfScope[0] | Add-Member -NotePropertyName listedFor -NotePropertyValue @() -Force } `
     '*has an empty listedFor*' 'An out-of-scope record with an empty listedFor'
+# A repository on a host the audit can't read is recorded under otherHosts, checked for named packages.
+function Add-OtherHost {
+    param($Copy, [string]$Repository = 'https://codeberg.org/someone/lite-patches', $ListedFor = @('com.facebook.lite'), [string]$Reason = 'A Lite bundle on Codeberg.')
+    $record = [pscustomobject][ordered]@{ repository = $Repository; listedFor = $ListedFor; reason = $Reason; lastChecked = $today }
+    $Copy | Add-Member -NotePropertyName otherHosts -NotePropertyValue @(@(Get-SourceProperty $Copy 'otherHosts' | Where-Object { $_ }) + $record) -Force
+}
+$otherHostControl = Copy-Json $ledger
+Add-OtherHost $otherHostControl
+$otherHostResult = Test-SourceLedger -Ledger $otherHostControl -Root $rulesRoot -Today $today
+Assert-True $otherHostResult.Valid ("A well-formed otherHosts record was refused: " + ($otherHostResult.Problems -join ' | '))
+Test-Broken { param($c) Add-OtherHost $c -Repository 'https://github.com/someone/lite-patches' } '*is on GitHub or GitLab, so it belongs in entries or outOfScope*' `
+    'An otherHosts record for a GitHub repository'
+Test-Broken { param($c) Add-OtherHost $c -Repository 'http://codeberg.org/someone/lite-patches' } '*is not an https repository address*' `
+    'An otherHosts record that is not https'
+Test-Broken { param($c) Add-OtherHost $c; Add-OtherHost $c -Repository 'https://Codeberg.org/someone/Lite-Patches.git' } '*otherHosts*is listed twice*' `
+    'An otherHosts repository listed twice under two spellings'
+Test-Broken { param($c) Add-OtherHost $c -ListedFor @() } '*names no package it was checked for in listedFor*' 'An otherHosts record checked for no package'
+Test-Broken { param($c) Add-OtherHost $c -ListedFor @('com.instagram.android') } '*otherHosts*listedFor names ''com.instagram.android''*' `
+    'An otherHosts record checked for another app'
+Test-Broken { param($c) Add-OtherHost $c -Reason '' } '*otherHosts*gives no reason*' 'An otherHosts record with no reason'
 Test-Broken { param($c) (Get-Entry $c 'froggo-mben').availability.status = 'deleted' } '*availability must be active, retired or unavailable*' `
     'An unknown availability status'
 Test-Broken { param($c) (Get-Entry $c 'froggo-mben').availability.reason = '' } '*retired availability gives no reason*' `
@@ -333,6 +382,7 @@ function Save-GateLedger {
     # days would put a record after the gate's today and fail the case for the wrong reason.
     foreach ($entry in $copy.entries) { $entry.lastChecked = $CheckedAt }
     foreach ($item in @($copy.outOfScope)) { $item.lastChecked = $CheckedAt }
+    foreach ($item in @(Get-SourceProperty $copy 'otherHosts' | Where-Object { $_ })) { $item.lastChecked = $CheckedAt }
     [IO.File]::WriteAllText((Get-SourceLedgerPath -Root $gateRoot), ($copy | ConvertTo-Json -Depth 20))
 }
 Save-GateLedger -CheckedAt '2026-09-25'
@@ -441,7 +491,10 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.facebook.katana')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.facebook.katana'; targets = @(@{ version = '580.0.0.51.74' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"lastDaily":"2026-09-01","appHashes":{"github:101":{"com.facebook.katana":"0123"},"github:102":{"com.zhiliaoapp.musically":"4567"}}}' }
+        # Awesome Morphe's catalog, keyed by forge and project id. Each bundle's patches point into
+        # its own compatibilities.
+        awesome = @{ Status = 200; Content = ('{"github:101":{"compatibilities":[[{"packageName":"com.facebook.katana","targets":[{"version":"580.0.0.51.74"}]}]],' +
+            '"patches":[{"name":"Hide ads","compatiblePackagesKey":0}]},"github:102":{"compatibilities":[[{"packageName":"com.zhiliaoapp.musically"}]],"patches":[]}}') }
         awesomeRepos = @{ Status = 200; Content = '{"github:101":{"repo":"fixture-owner/alpha-patches"},"github:102":{"repo":"SysAdminDoc/hushfeed"}}' }
         tracker = @{ Status = 200; Content = (@{
             'sysadmindoc:stable' = @{ repo_url = 'https://github.com/SysAdminDoc/Hushfacebook'; apps = @(@{ package = 'com.facebook.katana'; patches = @(@{ name = 'Hide sponsored posts' }) }) }
@@ -525,7 +578,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/bundles\.json$' { $answer = $a.awesome; break }
             '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeRepos; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/apps/([^/]+)/bundles\?limit=100&offset=(\d+)$' {
@@ -969,6 +1022,30 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     Assert-Drift 'unseen-fork' '*alpha-patches*fork stranger/alpha-patches*' 'A fork the ledger has not seen'
     $fakeForge.Answers = New-FakeAnswers
 
+    # A fork whose name no tracked file may hold is recorded by its repository id, and the census
+    # matches it by that id. stranger/alpha-patches stands in for such a name.
+    $withForkId = $fixtureLedgerText | ConvertFrom-Json
+    $withForkId.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(77) -Force
+    [IO.File]::WriteAllText($fixtureLedgerPath, ($withForkId | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"},{"id":77,"full_name":"stranger/alpha-patches"}]'
+    $byId = Invoke-Audit @{ NoStamp = $true }
+    Assert-True ($byId.ExitCode -eq 0) ("A fork the ledger records by its repository id was reported: " +
+        (@($byId.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | ') + " $($byId.Said)")
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"},{"id":78,"full_name":"stranger/alpha-patches"}]'
+    Assert-Drift 'unseen-fork' '*alpha-patches*fork stranger/alpha-patches (repository id 78)*' 'A fork whose id the ledger doesn''t record'
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"}]'
+    $idGone = Invoke-Audit @{ NoStamp = $true }
+    Assert-True ($idGone.ExitCode -eq 0 -and
+        @($idGone.Report.notes | Where-Object { $_ -like '*alpha-patches no longer lists the fork with repository id 77*' }).Count -eq 1) `
+        "A fork recorded by id that is no longer listed went unremarked: $(@($idGone.Report.notes) -join ' | ') $($idGone.Said)"
+    # An index listing it is that fork, not an addition, and is held to a fork's checks.
+    $fakeForge.Answers = New-FakeAnswers
+    $fakeForge.Answers.directory.Content = $fakeForge.Answers.directory.Content -replace '"fixture-owner/alpha-patches"', '"fixture-owner/alpha-old"'
+    $fakeForge.Answers.oldNameMeta.Content = '{"id":77,"full_name":"stranger/alpha-patches","fork":true,"archived":false}'
+    Assert-Drift 'listed-as-bundle' '*github.com/stranger/alpha-patches*recorded fork of alpha*' 'A fork recorded by id that an index lists'
+    Reset-FixtureLedger
+    $fakeForge.Answers = New-FakeAnswers
+
     # A GitLab fork waiting to be deleted carries its own id in its name; one whose suffix names another id is a real fork.
     $fakeForge.Answers.gammaForks.Content = '[{"id":42,"path_with_namespace":"scanner/gamma-patches-deletion_scheduled-42"}]'
     $scheduled = Invoke-Audit
@@ -1062,8 +1139,45 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     $fakeForge.Answers = New-FakeAnswers
 
     $fakeForge.Answers.jman['com.facebook.orca'] = @(, @('https://codeberg.org/fixture-owner/delta-patches'))
-    Assert-Drift 'index-unresolved' "*Jman's catalog lists a Facebook-family bundle from 'https://codeberg.org/fixture-owner/delta-patches'*" 'A Jman bundle whose source is not on GitHub or GitLab'
+    Assert-Drift 'index-unresolved' "*Jman's catalog lists a Facebook-family bundle from 'https://codeberg.org/fixture-owner/delta-patches'*record it under otherHosts*" 'A Jman bundle whose source is not on GitHub or GitLab'
     $fakeForge.Answers = New-FakeAnswers
+
+    # A listing on a host the audit can't read stays quiet once an otherHosts record names its
+    # package, from whichever index lists it, and is a finding again under a package it doesn't name.
+    foreach ($listing in @('jman', 'directory', 'awesome', 'another package')) {
+        $hostLedger = $fixtureLedgerText | ConvertFrom-Json
+        $hostLedger | Add-Member -NotePropertyName otherHosts -NotePropertyValue @([pscustomobject][ordered]@{
+            repository = 'https://codeberg.org/Fixture-Owner/delta-patches'; listedFor = @('com.facebook.orca'); reason = 'A fixture bundle on Codeberg.'; lastChecked = '2026-09-01' })
+        [IO.File]::WriteAllText($fixtureLedgerPath, ($hostLedger | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+        switch ($listing) {
+            'jman' { $fakeForge.Answers.jman['com.facebook.orca'] = @(, @('https://codeberg.org/fixture-owner/delta-patches.git')) }
+            'directory' {
+                $fakeForge.Answers.directory.Content = (@{
+                    bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.facebook.katana')
+                        patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) }
+                        @{ source = 'codeberg'; repo = 'fixture-owner/delta-patches'; name = 'Delta'; targetApps = @('com.facebook.orca'); patches = @() })
+                    compatibilities = @(@{ packageName = 'com.facebook.katana'; targets = @(@{ version = '580.0.0.51.74' }) }) } | ConvertTo-Json -Depth 8)
+            }
+            'awesome' {
+                $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', ',"codeberg:7":{"compatibilities":[[{"packageName":"com.facebook.orca"}]],"patches":[]}}'
+                $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content -replace '\}\}$', '},"codeberg:7":{"repo":"fixture-owner/delta-patches"}}'
+            }
+            'another package' { $fakeForge.Answers.jman['com.facebook.lite'] = @(@('https://gitlab.com/fixture-group/gamma-patches', 'https://codeberg.org/fixture-owner/delta-patches')) }
+        }
+        if ($listing -eq 'another package') {
+            Assert-Drift 'index-unresolved' "*codeberg.org/fixture-owner/delta-patches*otherHosts record's listedFor doesn't name com.facebook.lite*" `
+                'A listing on another host under a package its otherHosts record doesn''t name'
+        } else {
+            $quiet = Invoke-Audit
+            Assert-True ($quiet.ExitCode -eq 0 -and @($quiet.Report.notes | Where-Object { $_ -like '*delta-patches is on a host the audit can''t read*' }).Count -eq 1) `
+                ("The $listing listing on another host was a finding although its otherHosts record names its package: " +
+                    (@($quiet.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '))
+            Assert-True (([IO.File]::ReadAllText($fixtureLedgerPath) | ConvertFrom-Json).otherHosts[0].lastChecked -eq '2026-09-25') `
+                "The clean $listing run did not stamp the otherHosts record it checked."
+        }
+        $fakeForge.Answers = New-FakeAnswers
+        Reset-FixtureLedger
+    }
 
     # Jman's pages can run short of the limit, so a source only its second page lists is still read.
     $fakeForge.Answers.jman['com.facebook.katana'] = @(@('https://github.com/fixture-owner/alpha-patches'), @('https://github.com/newcomer/fb-patches'))
@@ -1091,13 +1205,24 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     $fakeForge.Answers = New-FakeAnswers
 
     # Awesome Morphe names a bundle by its project id, and repos.json says which repository that is.
-    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:103":{"com.facebook.orca":"89ab"}}}'
+    # Its features are the patches that point at a Facebook-family compatibility, and no other.
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', (',"github:103":{"compatibilities":[[{"packageName":"com.instagram.android"}],' +
+        '[{"packageName":"com.facebook.orca"}]],"patches":[{"name":"Lens filters","compatiblePackagesKey":0},{"name":"Hide inbox ads","compatiblePackagesKey":1},{"name":"Everywhere"}]}}')
     $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content -replace '\}\}$', '},"github:103":{"repo":"newcomer/fb-patches"}}'
     Assert-Drift 'addition' '*github.com/newcomer/fb-patches*Awesome Morphe*com.facebook.orca*' 'A source only Awesome Morphe lists, by its project id'
+    $awesomeOnly = @((Invoke-Audit).Report.findings | Where-Object { $_.kind -eq 'addition' -and $_.repository -eq 'https://github.com/newcomer/fb-patches' })
+    Assert-True ($awesomeOnly.Count -eq 1 -and (@($awesomeOnly[0].evidence.packages) -join ',') -eq 'com.facebook.orca' -and
+        (@($awesomeOnly[0].evidence.features) -join ',') -eq 'Hide inbox ads') `
+        "Awesome Morphe's bundle was not read for its Facebook-family package and patches alone: $($awesomeOnly | ConvertTo-Json -Depth 6 -Compress)"
     $fakeForge.Answers = New-FakeAnswers
 
-    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:104":{"com.facebook.lite":"cdef"}}}'
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', ',"github:104":{"compatibilities":[[{"packageName":"com.facebook.lite"}]],"patches":[]}}'
     Assert-Drift 'index-unresolved' "*Awesome Morphe lists a Facebook-family bundle under 'github:104'*" 'An Awesome Morphe id its repository list does not name'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A catalog that comes back in another shape is a failure, not an index with nothing in it.
+    $fakeForge.Answers.awesome.Content = '{"lastDaily":"2026-12-25","history":{"github:101":{"com.facebook.katana":["Hide ads"]}}}'
+    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*no bundle with compatibilities*' 'An Awesome Morphe catalog in a shape the audit does not know'
     $fakeForge.Answers = New-FakeAnswers
 
     $fakeForge.Answers.awesomeRepos = @{ Status = 404; Content = $null }

@@ -46,7 +46,15 @@ internal object ExportText {
     @JvmStatic
     fun finishedNotification(snap: ExportSessionLedger.SessionSnapshot): NotificationText {
         val kind = if (snap.deleteFromCloudAfter) "Safe Offload" else "Export"
-        val title = if (snap.failedCount == 0) "$kind complete" else "$kind finished with errors"
+        // Uploads that take longer than the run waits are finished in the background.
+        val left = snap.pendingCount + snap.activeCount
+        val title =
+            when {
+                left > 0 && snap.statusNote.isNotEmpty() -> "${snap.statusNote} • $left left"
+                left > 0 -> "$kind • $left left to finish in the background"
+                snap.failedCount == 0 -> "$kind complete"
+                else -> "$kind finished with errors"
+            }
         val parts = buildList {
             add("${snap.doneCount} exported")
             if (snap.deleteFromCloudAfter) {

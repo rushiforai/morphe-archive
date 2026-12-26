@@ -68,6 +68,8 @@ public final class PerformanceEngine {
     private static volatile Method cachedAddQuicHintMethod;
     private static volatile Class<?> cachedCacheBuilderClass;
     private static volatile Method cachedEnableHttpCacheMethod;
+    private static volatile Class<?> cachedListenerEngineClass;
+    private static volatile Method cachedAddRequestFinishedListenerMethod;
 
     private PerformanceEngine() {}
 
@@ -315,11 +317,20 @@ public final class PerformanceEngine {
             return;
         }
         try {
-            for (Method m : engine.getClass().getMethods()) {
-                if ("addRequestFinishedListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
-                    m.invoke(engine, listener);
-                    return;
+            Class<?> cls = engine.getClass();
+            Method m = (cls == cachedListenerEngineClass) ? cachedAddRequestFinishedListenerMethod : null;
+            if (m == null) {
+                for (Method candidate : cls.getMethods()) {
+                    if ("addRequestFinishedListener".equals(candidate.getName()) && candidate.getParameterTypes().length == 1) {
+                        m = candidate;
+                        cachedListenerEngineClass = cls;
+                        cachedAddRequestFinishedListenerMethod = m;
+                        break;
+                    }
                 }
+            }
+            if (m != null) {
+                m.invoke(engine, listener);
             }
         } catch (Throwable t) {
             Log.w(TAG, "maybeAddRequestFinishedListener fallback failed: " + t.getMessage());
@@ -348,6 +359,8 @@ public final class PerformanceEngine {
                 || h.contains("crashlytics")
                 || h.equals("csi.gstatic.com")
                 || h.equals("s.youtube.com")
+                || h.equals("ads.youtube.com")
+                || h.equals("ad.youtube.com")
                 || h.equals("myphonenumbers-pa.googleapis.com");
         if (blocked) {
             BLOCKED_QUIC_HINTS.incrementAndGet();
@@ -409,13 +422,6 @@ public final class PerformanceEngine {
     public static Object maybeEnableHttpCacheReturn(Object builder, int mode, long maxSize) {
         maybeEnableHttpCache(builder, mode, maxSize);
         return builder;
-    }
-
-    private static int getHttpDiskCacheMb() {
-        String p = PatchLabPrefs.getPerfProfile();
-        if ("battery".equals(p)) return 8;
-        if ("performance".equals(p)) return 32;
-        return lowRamDevice ? 10 : 16;
     }
 
     // ---- 4. Smart Buffer (ExoPlayer DefaultLoadControl adaptive budgets) ----

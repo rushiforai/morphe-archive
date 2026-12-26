@@ -81,8 +81,8 @@ internal class PostRowPlan(val binder: MutableMethod, val at: Int, val holder: I
  * Every post list draws its cards as rows through the one adapter [POST_LIST_FRAGMENT] makes from
  * its posts. The adapter fills a row in the `(holder, position, payloads)` method that hands the
  * work to its parent class first, then reads the row's card once for its own bookkeeping
- * (Tumblr 47.6.0.109: `xba.R0`, index 7). By then the row holds the post, and the holder's one
- * final view is the row itself. Found by reading 47.6.0.109 (2026-12-21).
+ * (Tumblr 47.7.0.108: `lpa.R0`, index 7). By then the row holds the post, and the holder's one
+ * final view is the row itself. Found by reading 47.7.0.108 (2026-12-25).
  */
 internal fun BytecodePatchContext.resolvePostRow(): PostRowPlan {
     requireExtensionHook(PATCH, SEEN_ROW_HOOK)

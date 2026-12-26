@@ -65,68 +65,45 @@ val hideShareButtonPatch = patch(
             """.trimIndent(),
             ExternalLabel("original", reels.getInstruction(0)),
         )
-        runCatching {
-            val storyComponent = storyComponentType("StoryReshareButtonViewComponent")
-            // The component has separate button and label visibility gates, shared by
-            // both layouts. Leave its independent layout-selection boolean untouched.
-            val filters = listOf(
-                fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
-                opcode(Opcode.IF_EQZ),
+        val storyComponent = storyComponentType("StoryReshareButtonViewComponent")
+        // The component has separate button and label visibility gates, shared by
+        // both layouts. Leave its independent layout-selection boolean untouched.
+        val storyStates = listOf(
+            listOf(
+                opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
                 fieldAccess(definingClass = storyComponent, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-                methodCall(name = "setVisibility", parameters = listOf("I"), returnType = "V", location = MatchAfterImmediately()),
+            ),
+            listOf(
+                fieldAccess(definingClass = storyComponent, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+                methodCall(name = "getValue", parameters = emptyList(), returnType = "Ljava/lang/Object;", location = MatchAfterImmediately()),
+            ),
+        ).map { tail ->
+            storyBindingFingerprint(
+                storyComponent,
+                filters = listOf(
+                    opcode(Opcode.CHECK_CAST),
+                    fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+                    opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+                ) + tail,
             )
-            val matches = runCatching {
-                // 458: logic lives in the component class.
-                storyBindingFingerprint(storyComponent, filters = filters).matchAll(1..2)
-            }.getOrNull()
-            if (matches != null) {
-                matches.sortedByDescending { it.instructionMatches[0].index }.forEach { fingerprint ->
-                    val read = fingerprint.instructionMatches[0]
-                    val registers = read.instruction.registersUsed
-                    val ifEqz = fingerprint.instructionMatches[1]
-                    if (registers.isEmpty() || ifEqz.instruction.registersUsed != listOf(registers[0])) {
-                        throw PatchException("Unexpected story share visibility branch")
-                    }
-                    val visible = registers[0]
-                    fingerprint.method.addInstructions(
-                        read.index + 1,
-                        """
-                        if-eqz v$visible, :original
-                        $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
-                        move-result v$visible
-                        xor-int/lit8 v$visible, v$visible, 0x1
-                        """.trimIndent(),
-                        ExternalLabel("original", fingerprint.method.getInstruction(read.index + 1)),
-                    )
-                }
-            } else {
-                // 459: central dispatcher (LX/0MJG;->A09). Boolean is inverted (true = hidden).
-                val dispatcher = Fingerprint(
-                    definingClass = "LX/0MJG;",
-                    name = "A09",
-                    returnType = "V",
-                    parameters = listOf("Ljava/lang/Object;"),
-                    filters = filters,
-                ).matchAll(1..2)
-                dispatcher.sortedByDescending { it.instructionMatches[0].index }.forEach { fingerprint ->
-                    val read = fingerprint.instructionMatches[0]
-                    val registers = read.instruction.registersUsed
-                    val ifEqz = fingerprint.instructionMatches[1]
-                    if (registers.isEmpty() || ifEqz.instruction.registersUsed != listOf(registers[0])) {
-                        throw PatchException("Unexpected story share visibility branch")
-                    }
-                    val hidden = registers[0]
-                    fingerprint.method.addInstructions(
-                        read.index + 1,
-                        """
-                        if-eqz v$hidden, :original
-                        $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
-                        move-result v$hidden
-                        """.trimIndent(),
-                        ExternalLabel("original", fingerprint.method.getInstruction(read.index + 1)),
-                    )
-                }
+        }
+        storyStates.sortedByDescending { it.instructionMatches[1].index }.forEach { fingerprint ->
+            val read = fingerprint.instructionMatches[1]
+            val registers = read.instruction.registersUsed
+            if (registers.size != 2 || fingerprint.instructionMatches[2].instruction.registersUsed != listOf(registers[0])) {
+                throw PatchException("Unexpected story share visibility branch")
             }
+            val visible = registers[0]
+            fingerprint.method.addInstructions(
+                read.index + 1,
+                """
+                if-eqz v$visible, :original
+                $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
+                move-result v$visible
+                xor-int/lit8 v$visible, v$visible, 0x1
+                """.trimIndent(),
+                ExternalLabel("original", fingerprint.method.getInstruction(read.index + 1)),
+            )
         }
         enableSettings("hideShareButton")
     }

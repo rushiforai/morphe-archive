@@ -337,6 +337,18 @@ public final class LocketSettingsDialog {
                 })
         ));
 
+        if (LocketSettings.isAppliedId("lk_kx_friend_book")) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(
+                    activity, p,
+                    AuroraGraphics.Icon.GLOBE,
+                    0xFFF59E0B,
+                    vi ? "Đặt tên riêng, xem ảnh gốc" : "Private names, original photos",
+                    vi ? "Biệt danh & avatar" : "Nicknames & avatars",
+                    "›",
+                    v -> LocketFriendBookDialog.show(activity)
+            ));
+        }
+
         if (LocketSettings.isApplied(LocketPatchFeature.APP_LOCK)) {
             boolean hasPin = LocketSettings.hasLockPin();
             bentoTiles.add(AuroraComponents.makeBentoTile(

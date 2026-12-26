@@ -26,13 +26,14 @@ public class GrokHooksTest {
         PhaseAiSettings.init(new FakeStore());
         PhaseAiSettings.reset();
         for (String status : new String[]{"settings", "debugMenu", "watermark",
-                "promotions", "trackers", "sessionReplay"}) {
+                "promotions", "trackers", "sessionReplay", "paywall", "premiumReminders"}) {
             GrokSettingsStatus.setInstalledForTests(status, false);
         }
         GrokSettingsStatus.setInstalledForTests("debugMenu", true);
         GrokSettingsStatus.setInstalledForTests("trackers", true);
         GrokSettingsStatus.setInstalledForTests("sessionReplay", true);
         GrokSettingsStatus.setInstalledForTests("paywall", true);
+        GrokSettingsStatus.setInstalledForTests("premiumReminders", true);
     }
 
     @Test
@@ -74,6 +75,47 @@ public class GrokHooksTest {
         GrokHooks.quickSetup("Stock");
         assertNull(GrokHooks.flagOverride(GrokHooks.DEBUG_FLAG));
         assertFalse(GrokHooks.telemetryDisabled());
+    }
+
+    @Test
+    public void premiumReminderFlagsAreForcedOffOnlyWhenSelectedAndEnabled() {
+        assertEquals(Boolean.FALSE,
+                GrokHooks.flagOverride("ANDROID_SUBSCRIBE_UPSELL_TOOLBAR_PILL_ENABLED"));
+        assertEquals(Boolean.FALSE,
+                GrokHooks.flagOverride("ANDROID_SUPERGROK_SETTINGS_ENABLED"));
+        assertEquals(Boolean.FALSE,
+                GrokHooks.flagOverride("ANDROID_SUPERGROK_MODELSELECTOR_ENABLED"));
+
+        PhaseAiSettings.setBoolean(PhaseAiSettings.GROK_HIDE_PREMIUM_REMINDERS, false);
+        assertNull(GrokHooks.flagOverride("ANDROID_SUBSCRIBE_UPSELL_TOOLBAR_PILL_ENABLED"));
+
+        PhaseAiSettings.setBoolean(PhaseAiSettings.GROK_HIDE_PREMIUM_REMINDERS, true);
+        GrokSettingsStatus.setInstalledForTests("premiumReminders", false);
+        assertNull(GrokHooks.flagOverride("ANDROID_SUBSCRIBE_UPSELL_TOOLBAR_PILL_ENABLED"));
+
+        GrokSettingsStatus.setInstalledForTests("premiumReminders", true);
+        assertTrue(GrokHooks.premiumRemindersHidden());
+        assertFalse(GrokHooks.hidePremiumSuggestion(new FakePremiumSuggestion()));
+        assertFalse(GrokHooks.hidePremiumSuggestion("ordinary suggestion"));
+        assertFalse(GrokHooks.hidePremiumSuggestion(null));
+        java.util.List<Object> suggestions = new java.util.ArrayList<>();
+        suggestions.add(new SuggestionWithText("Make an image"));
+        suggestions.add(new SuggestionWithText("Try Premium"));
+        java.util.List<?> filtered = GrokHooks.filterPremiumSuggestions(suggestions);
+        assertEquals(1, filtered.size());
+        assertEquals("Make an image", ((SuggestionWithText) filtered.get(0)).label);
+        PhaseAiSettings.setPaused(true);
+        assertNull(GrokHooks.flagOverride("ANDROID_SUBSCRIBE_UPSELL_TOOLBAR_PILL_ENABLED"));
+        assertFalse(GrokHooks.premiumRemindersHidden());
+    }
+
+    public static final class FakePremiumSuggestion {
+        // Runtime class name is checked against Grok's zg.a2; this test only exercises the fail-open path.
+    }
+
+    public static final class SuggestionWithText {
+        public final String label;
+        public SuggestionWithText(String label) { this.label = label; }
     }
 
     @Test

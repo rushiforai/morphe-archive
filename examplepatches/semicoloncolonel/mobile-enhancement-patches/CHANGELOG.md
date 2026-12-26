@@ -1,3 +1,17 @@
+## [1.4.3](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.2...v1.4.3) (2026-12-26)
+
+### The Athletic
+
+- **Skip ads** now removes the ads in articles and live blogs, on 13.160.0 through 13.163.0.
+- **Skip ads** removes the ads in the feeds on 13.163.0 again, and no longer leaves empty boxes where the ads were.
+
+### The New York Times
+
+- **Skip ads** now removes the ads in the Home feed and in articles.
+- **Hide upsell pop-ups** now also removes the offer link next to the days left in a free trial.
+
+To get these changes, patch the app again with 1.4.3.
+
 ## [1.4.2](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.1...v1.4.2) (2026-12-23)
 
 

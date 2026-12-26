@@ -57,6 +57,7 @@ public enum PatchFamily {
     HIDE_ADVERTISING_ID(FamilyNames.HIDE_ADVERTISING_ID, "hideAdvertisingId", null, Settings.HIDE_ADVERTISING_ID),
     SANITIZE_SHARING_LINKS(FamilyNames.SANITIZE_SHARING_LINKS, "sanitizeSharingLinks", null,
             Settings.SANITIZE_SHARING_LINKS),
+    STRIP_PHOTO_LOCATION(FamilyNames.STRIP_PHOTO_LOCATION, "stripPhotoLocation", null, Settings.STRIP_PHOTO_LOCATION),
     /** Manifest permissions removed when patching: no switch, so Pause can't reach it. */
     REMOVE_AD_TRACKING_PERMISSIONS(FamilyNames.REMOVE_AD_TRACKING_PERMISSIONS, "removeAdTrackingPermissions",
             "Tumblr's access to the ad ID and Android's ad services is removed"),
@@ -74,11 +75,13 @@ public enum PatchFamily {
     LINE_BETWEEN_POSTS(FamilyNames.LINE_BETWEEN_POSTS, "lineBetweenPosts", null, Settings.LINE_BETWEEN_POSTS),
     PAUSE_ANIMATED_AVATARS(FamilyNames.PAUSE_ANIMATED_AVATARS, "pauseAnimatedAvatars", null,
             Settings.PAUSE_ANIMATED_AVATARS),
+    HIDE_NAME_BADGES(FamilyNames.HIDE_NAME_BADGES, "hideNameBadges", null, Settings.HIDE_NAME_BADGES),
     APP_FONT(FamilyNames.APP_FONT, "appFont", null, Settings.APP_FONT),
     TEXT_SIZE(FamilyNames.TEXT_SIZE, "textSize", null, Settings.TEXT_SIZE),
     MORE_IMAGES_PER_POST(FamilyNames.MORE_IMAGES_PER_POST, "moreImagesPerPost", null, Settings.MORE_IMAGES_PER_POST),
     FIX_HARD_TO_READ_TEXT(FamilyNames.FIX_HARD_TO_READ_TEXT, "fixHardToReadText", null, Settings.FIX_HARD_TO_READ_TEXT),
     PLAIN_POST_TEXT(FamilyNames.PLAIN_POST_TEXT, "plainPostText", null, Settings.PLAIN_POST_TEXT),
+    FILL_READER_NAME(FamilyNames.FILL_READER_NAME, "fillReaderName", null, Settings.FILL_READER_NAME),
     DARK_SEARCH_BAR_AND_FOLLOW(FamilyNames.DARK_SEARCH_BAR_AND_FOLLOW, "darkSearchBarAndFollow", null,
             Settings.DARK_SEARCH_BAR, Settings.HIDE_SEARCH_BAR_LABEL, Settings.DARK_BLOG_FOLLOW_BUTTON),
     TURN_OFF_SCREENSHOT_SHARING(FamilyNames.TURN_OFF_SCREENSHOT_SHARING, "turnOffScreenshotSharing", null,
@@ -116,6 +119,8 @@ public enum PatchFamily {
     HIDE_REPEATED_REBLOGS(FamilyNames.HIDE_REPEATED_REBLOGS, "hideRepeatedReblogs", null,
             Settings.HIDE_REPEATED_REBLOGS, Settings.HIDE_REPEATS_WITH_COMMENTS),
     DIM_SEEN_POSTS(FamilyNames.DIM_SEEN_POSTS, "dimSeenPosts", null, Settings.DIM_SEEN_POSTS, Settings.HIDE_SEEN_POSTS),
+    MARK_REBLOGGED_POSTS(FamilyNames.MARK_REBLOGGED_POSTS, "markRebloggedPosts", null, Settings.MARK_REBLOGGED_POSTS,
+            Settings.HIDE_REBLOGGED_POSTS),
     HIDE_LIKED_POSTS(FamilyNames.HIDE_LIKED_POSTS, "hideLikedPosts", null, Settings.HIDE_LIKED_POSTS),
     HIDE_FOLLOWED_IN_FOR_YOU(FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU, "hideFollowedInForYou", null,
             Settings.HIDE_FOLLOWED_IN_FOR_YOU),
@@ -127,6 +132,7 @@ public enum PatchFamily {
             Settings.WORDS_CURRENT_TEXT, Settings.WORDS_REBLOG_TRAIL, Settings.WORDS_TAGS, Settings.WORDS_SUMMARY,
             Settings.TAG_PRESS_TO_HIDE),
     HIDE_FILTERED_POSTS(FamilyNames.HIDE_FILTERED_POSTS, "hideFilteredPosts", null, Settings.HIDE_FILTERED_POSTS),
+    SHOW_FILTERED_POST_TAGS(FamilyNames.SHOW_FILTERED_POST_TAGS, "showFilteredPostTags", null, Settings.SHOW_FILTERED_POST_TAGS),
     DARK_BACKGROUND(FamilyNames.DARK_BACKGROUND, "darkBackground", null, Settings.DARK_BACKGROUND, Settings.DARK_BACKGROUND_WALLPAPER,
             Settings.HIDE_BLOG_HEADER_IMAGES),
     HIDE_EXPLORE_TAB(FamilyNames.HIDE_EXPLORE_TAB, "hideExploreTab", null, Settings.HIDE_EXPLORE_TAB),
@@ -146,7 +152,7 @@ public enum PatchFamily {
     SHARE_VIDEO_LINKS(FamilyNames.SHARE_VIDEO_LINKS, "shareVideoLinks", null, Settings.SHARE_VIDEO_LINKS),
     SAVE_ALL_PHOTOS(FamilyNames.SAVE_ALL_PHOTOS, "saveAllPhotos", null,
             Settings.SAVE_ALL_PHOTOS, Settings.SAVE_NAMES_BY_POST),
-    QUICK_TAGS(FamilyNames.QUICK_TAGS, "quickTags", null, Settings.QUICK_TAGS),
+    QUICK_TAGS(FamilyNames.QUICK_TAGS, "quickTags", null, Settings.QUICK_TAGS, Settings.QUICK_TAGS_ASKER),
     FIT_FULL_SCREEN_VIDEOS(FamilyNames.FIT_FULL_SCREEN_VIDEOS, "fitFullScreenVideos", null, Settings.FIT_FULL_SCREEN_VIDEOS),
     FULL_SCREEN_STAYS_ON_BLOG(FamilyNames.FULL_SCREEN_STAYS_ON_BLOG, "fullScreenStaysOnBlog", null,
             Settings.FULL_SCREEN_STAYS_ON_BLOG),
@@ -155,7 +161,11 @@ public enum PatchFamily {
     COLLAPSE_LONG_POSTS(FamilyNames.COLLAPSE_LONG_POSTS, "collapseLongPosts", null, Settings.COLLAPSE_LONG_POSTS,
             Settings.LONG_POSTS_SKIP_PHOTOS),
     UNFOLD_LONG_TEXT(FamilyNames.UNFOLD_LONG_TEXT, "unfoldLongText", null, Settings.UNFOLD_LONG_TEXT),
+    SELECT_POST_TEXT(FamilyNames.SELECT_POST_TEXT, "selectPostText", null, Settings.SELECT_POST_TEXT),
     NO_REPLY_KEYBOARD(FamilyNames.NO_REPLY_KEYBOARD, "noReplyKeyboard", null, Settings.NO_REPLY_KEYBOARD),
+    REMEMBER_COMMENT_SORT(FamilyNames.REMEMBER_COMMENT_SORT, "rememberCommentSort", null, Settings.REMEMBER_COMMENT_SORT),
+    OPEN_EXACT_REBLOG(FamilyNames.OPEN_EXACT_REBLOG, "openExactReblog", null, Settings.OPEN_EXACT_REBLOG),
+    RESTORE_DASHBOARD_PLACE(FamilyNames.RESTORE_DASHBOARD_PLACE, "restoreDashboardPlace", null, Settings.RESTORE_DASHBOARD_PLACE),
     MUTE_ROOT_POSTS(FamilyNames.MUTE_ROOT_POSTS, "muteRootPosts", null, Settings.MUTE_ROOT_POSTS),
     SHOW_MUTUAL_MARKERS(FamilyNames.SHOW_MUTUAL_MARKERS, "showMutualMarkers", null, Settings.SHOW_MUTUAL_MARKERS),
     REVEAL_ALLOWED_MATURE_CONTENT(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, "revealAllowedMatureContent", null,
@@ -191,7 +201,7 @@ public enum PatchFamily {
      * patch whose later switches are options of its first, such as Keep Blaze posts under Hide ads.
      */
     public List<BooleanSetting> enablers() {
-        return this == HIDE_ADS || this == HIDE_REBLOGS || this == HIDE_REPEATED_REBLOGS || this == DIM_SEEN_POSTS
+        return this == HIDE_ADS || this == HIDE_REBLOGS || this == HIDE_REPEATED_REBLOGS || this == DIM_SEEN_POSTS || this == MARK_REBLOGGED_POSTS
                 || this == HIDE_POSTS_WITH_WORDS || this == COLLAPSE_LONG_POSTS || this == SAVE_ALL_PHOTOS ? switches.subList(0, 1) : switches;
     }
 
@@ -221,31 +231,33 @@ public enum PatchFamily {
 
     /** The families the Feed page holds. The page and its home row both read this. */
     static final Set<PatchFamily> FEED_PAGE = Collections.unmodifiableSet(EnumSet.of(HIDE_FILTERED_POSTS,
-            HIDE_POSTS_WITH_WORDS, HIDE_TEXT_POSTS, HIDE_PHOTO_POSTS, HIDE_VIDEO_POSTS, HIDE_LIKED_POSTS, HIDE_OWN_REBLOGS,
-            HIDE_REBLOGS_OF_YOURS, HIDE_REPEATED_REBLOGS, DIM_SEEN_POSTS, HIDE_FOLLOWED_IN_FOR_YOU,
+            SHOW_FILTERED_POST_TAGS, HIDE_POSTS_WITH_WORDS, HIDE_TEXT_POSTS, HIDE_PHOTO_POSTS, HIDE_VIDEO_POSTS, HIDE_LIKED_POSTS, HIDE_OWN_REBLOGS,
+            HIDE_REBLOGS_OF_YOURS, HIDE_REPEATED_REBLOGS, DIM_SEEN_POSTS, MARK_REBLOGGED_POSTS, HIDE_FOLLOWED_IN_FOR_YOU,
             HIDE_REBLOGS, HIDE_WATCH_IT_ROWS, HIDE_FEATURED_POSTS,
             HIDE_FOLLOWED_TAGS_ROW, HIDE_SUGGESTED_TAGS, HIDE_SUGGESTED_COMMUNITIES, HIDE_SUGGESTED_BLOGS, HIDE_AD_FREE_BANNER, HIDE_ADS,
             MUTE_ROOT_POSTS));
 
     /** The families the Interface page holds. The page and its home row both read this. */
     static final Set<PatchFamily> INTERFACE_PAGE = Collections.unmodifiableSet(EnumSet.of(REORDER_TABS, START_TAB,
+            RESTORE_DASHBOARD_PLACE,
             HIDE_NOTIFICATIONS_TAB, HIDE_EXPLORE_TAB, HIDE_FOR_YOU_TAB, HIDE_DASHBOARD_TAB_ROW, HIDE_SIDE_MENU, DARK_BACKGROUND,
             HIDE_UNREAD_DOTS, HIDE_TUMBLRMART,
             TURN_OFF_SCREENSHOT_SHARING, SKIP_REVIEW_PROMPTS, HIDE_BLOG_NOTIFICATION_REMINDERS,
             HIDE_GIFT_MESSAGE_POPUPS, HIDE_BLAZE_PROMPTS, HIDE_COMMUNITIES_TAB, HIDE_TUMBLR_TV, LINE_BETWEEN_POSTS, APP_FONT, PAUSE_ANIMATED_AVATARS,
-            FIT_FULL_SCREEN_VIDEOS, FULL_SCREEN_STAYS_ON_BLOG, TAP_TO_PLAY_FEED_VIDEOS, HIDE_MORE_POSTS_LIKE_THIS, TEXT_SIZE,
+            HIDE_NAME_BADGES, FIT_FULL_SCREEN_VIDEOS, FULL_SCREEN_STAYS_ON_BLOG, TAP_TO_PLAY_FEED_VIDEOS, HIDE_MORE_POSTS_LIKE_THIS, TEXT_SIZE,
             MORE_IMAGES_PER_POST,
-            FIX_HARD_TO_READ_TEXT, PLAIN_POST_TEXT, DARK_SEARCH_BAR_AND_FOLLOW));
+            FIX_HARD_TO_READ_TEXT, PLAIN_POST_TEXT, FILL_READER_NAME, DARK_SEARCH_BAR_AND_FOLLOW));
 
     /** The families the Posts page holds. The page and its home row both read this. */
     static final Set<PatchFamily> POSTS_PAGE = Collections.unmodifiableSet(EnumSet.of(HIDE_SAVE_BUTTON,
             HIDE_SHARE_BUTTON, HIDE_COMMENT_BUTTON, HIDE_REBLOG_BUTTON, HIDE_LIKE_BUTTON, HIDE_NOTE_COUNTS, HIDE_FOLLOW_BUTTON,
             HIDE_HASHTAGS, TAG_BLOG_SEARCH, SHOW_POST_TIMESTAMPS, VISIBLE_ALT_TEXT, SHARE_VIDEO_LINKS, SAVE_ALL_PHOTOS, QUICK_TAGS, SHARPER_IMAGES,
-            COLLAPSE_LONG_POSTS, UNFOLD_LONG_TEXT, NO_REPLY_KEYBOARD, REVEAL_ALLOWED_MATURE_CONTENT, SHOW_MUTUAL_MARKERS));
+            COLLAPSE_LONG_POSTS, UNFOLD_LONG_TEXT, SELECT_POST_TEXT, NO_REPLY_KEYBOARD, REMEMBER_COMMENT_SORT, OPEN_EXACT_REBLOG,
+            REVEAL_ALLOWED_MATURE_CONTENT, SHOW_MUTUAL_MARKERS));
 
     /** The families the Privacy page holds. The page and its home row both read this. */
     static final Set<PatchFamily> PRIVACY_PAGE = Collections.unmodifiableSet(EnumSet.of(DISABLE_ANALYTICS,
-            HIDE_ADVERTISING_ID, SANITIZE_SHARING_LINKS, REMOVE_AD_TRACKING_PERMISSIONS, SPOOF_SIGNATURE));
+            HIDE_ADVERTISING_ID, SANITIZE_SHARING_LINKS, STRIP_PHOTO_LOCATION, REMOVE_AD_TRACKING_PERMISSIONS, SPOOF_SIGNATURE));
 
     /** Each independent hook, its owning family and the flag set only after it was inserted. */
     public enum Capability {
@@ -266,7 +278,11 @@ public enum PatchFamily {
         LONG_TRAIL_ROWS(COLLAPSE_LONG_POSTS, "longTrailRows", "long reblog trail entries"),
         LONG_POST_EXPAND(COLLAPSE_LONG_POSTS, "longPostExpand", "opening a cut post in place"),
         LONG_TEXT(UNFOLD_LONG_TEXT, "longText", "Unfold long text"),
+        POST_TEXT_SELECTION(SELECT_POST_TEXT, "postTextSelection", "Select post text"),
         REPLY_KEYBOARD(NO_REPLY_KEYBOARD, "replyKeyboard", "Open replies without the keyboard"),
+        COMMENT_SORT_FLAGS(REMEMBER_COMMENT_SORT, "commentSortFlags", "Remember the comment sort"),
+        EXACT_REBLOG(OPEN_EXACT_REBLOG, "exactReblog", "Open the exact reblog"),
+        DASHBOARD_PLACE(RESTORE_DASHBOARD_PLACE, "dashboardPlace", "Restore the dashboard position"),
         NATIVE_POST_TIMESTAMPS(SHOW_POST_TIMESTAMPS, "nativePostTimestamps", "Show post timestamps"),
         ACTIVITY_NOTIFICATION_LIST(FILTER_ACTIVITY_NOTIFICATIONS, "activityNotificationList", "Filter activity notifications"),
         MUTUAL_ACTIVITY(FILTER_ACTIVITY_NOTIFICATIONS, "mutualActivity", "Activity only from mutuals"),
@@ -276,9 +292,11 @@ public enum PatchFamily {
         EXPLORE_HEADER_AD(HIDE_ADS, "exploreHeaderAd", "Explore's sponsored header"),
         ADVERTISING_ID(HIDE_ADVERTISING_ID, "advertisingId", "Hide advertising ID"),
         SHARE_LINK_TAG(SANITIZE_SHARING_LINKS, "shareLinkTag", "Sanitize sharing links"),
+        PHOTO_UPLOADS(STRIP_PHOTO_LOCATION, "photoUploads", "Strip photo location"),
         ANALYTICS_FLAGS(DISABLE_ANALYTICS, "analyticsFlags", "Disable analytics"),
         LIVERAMP_STARTUP(DISABLE_ANALYTICS, "liveRampStartup", "LiveRamp at launch"),
         CRASH_REPORTS(DISABLE_ANALYTICS, "crashReports", "Crashlytics at launch"),
+        KRAKEN_EVENTS(DISABLE_ANALYTICS, "krakenEvents", "Tumblr's own event log"),
         AD_FREE_BANNER_FLAGS(HIDE_AD_FREE_BANNER, "adFreeBannerFlags", "Hide the ad-free banner"),
         TUMBLR_TV_FLAGS(HIDE_TUMBLR_TV, "tumblrTvFlags", "Hide Tumblr TV"),
         COMMUNITIES_TAB_FLAGS(HIDE_COMMUNITIES_TAB, "communitiesTabFlags", "Hide the Communities tab"),
@@ -290,6 +308,7 @@ public enum PatchFamily {
         GIFT_MESSAGE_POPUP(HIDE_GIFT_MESSAGE_POPUPS, "giftMessagePopup", "Gift purchase popup"),
         POST_LINE(LINE_BETWEEN_POSTS, "postLine", "Line between posts"),
         ANIMATED_AVATAR_FLAGS(PAUSE_ANIMATED_AVATARS, "animatedAvatarFlags", "Pause animated avatars"),
+        NAME_BADGES(HIDE_NAME_BADGES, "nameBadges", "Hide badges beside names"),
         FONT_CHOICE(APP_FONT, "fontChoice", "App font"),
         FONT_SCALE(TEXT_SIZE, "fontScale", "Text size"),
         IMAGE_LIMIT(MORE_IMAGES_PER_POST, "imageLimit", "More images per post"),
@@ -297,6 +316,7 @@ public enum PatchFamily {
         READABLE_COUNTS(FIX_HARD_TO_READ_TEXT, "readableCounts", "counts under a post"),
         READABLE_TABS(FIX_HARD_TO_READ_TEXT, "readableTabs", "tabs across the top"),
         POST_TEXT_STYLE(PLAIN_POST_TEXT, "postTextStyle", "Plain post text"),
+        READER_NAME_TEXT(FILL_READER_NAME, "readerNameText", "Fill in Y/N"),
         DARK_CONTROLS(DARK_SEARCH_BAR_AND_FOLLOW, "darkControls", "Dark search bar and Follow button"),
         SCREENSHOT_SHARING_FLAGS(TURN_OFF_SCREENSHOT_SHARING, "screenshotSharingFlags", "Turn off screenshot sharing"),
         UPDATE_PROMPT_FLAGS(DISABLE_UPDATE_PROMPTS, "updatePromptFlags", "Disable update prompts"),
@@ -328,6 +348,7 @@ public enum PatchFamily {
         REBLOGS_OF_YOURS(HIDE_REBLOGS_OF_YOURS, "reblogsOfYours", "Hide reblogs of your posts"),
         REPEATED_REBLOGS(HIDE_REPEATED_REBLOGS, "repeatedReblogs", "Hide repeated reblogs"),
         SEEN_POSTS(DIM_SEEN_POSTS, "seenPosts", "Dim seen posts"),
+        REBLOGGED_POSTS(MARK_REBLOGGED_POSTS, "rebloggedPosts", "Mark posts you already reblogged"),
         LIKED_POSTS(HIDE_LIKED_POSTS, "likedPosts", "Hide liked posts"),
         FOLLOWED_IN_FOR_YOU(HIDE_FOLLOWED_IN_FOR_YOU, "followedInForYou", "Hide followed blogs in For you"),
         VIDEO_POSTS(HIDE_VIDEO_POSTS, "videoPosts", "Hide video posts"),
@@ -336,6 +357,7 @@ public enum PatchFamily {
         POST_WORDS(HIDE_POSTS_WITH_WORDS, "postWords", "Hide posts with these words"),
         TAG_PRESS(HIDE_POSTS_WITH_WORDS, "tagPress", "Touch and hold a tag to hide it"),
         FILTERED_POSTS(HIDE_FILTERED_POSTS, "filteredPosts", "Hide filtered posts"),
+        FILTERED_COVER_TAGS(SHOW_FILTERED_POST_TAGS, "filteredCoverTags", "Show tags on filtered posts"),
         THEME_BACKGROUND(DARK_BACKGROUND, "themeBackground", "Dark background color"),
         BLOG_HEADER_IMAGES(DARK_BACKGROUND, "blogHeaderImages", "Hide blog header images"),
         EXPLORE_TAB(HIDE_EXPLORE_TAB, "exploreTab", "Hide the Explore tab"),

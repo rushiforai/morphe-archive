@@ -36,10 +36,10 @@ This bundle currently contains **301 patches** across **21 apps**. Only the **ex
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `16` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](docs/PATCHES.md#azota-student-aztazt)** | `5` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261221.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 3 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261223.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
-| 6 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
+| 6 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](docs/PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](docs/PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
@@ -83,7 +83,7 @@ This bundle currently contains **301 patches** across **21 apps**. Only the **ex
 
 ### 1.1.1.1 — Custom SNI applies after restart
 
-**Bypass SNI censorship** adds **WARP Settings → Advanced → Custom SNI** with Save and Reset. Changes take effect the next time WARP starts: a custom hostname loads a patched copy of `libwarp_mobile.so` from the app's private files, while blank or **Reset** uses the default hostname built into the APK. Pinned gateway certificate checks stay intact.
+**Bypass SNI censorship** adds **WARP Settings → Advanced → Custom SNI** with Save and Reset. Changes take effect the next time WARP starts, or immediately from **Save & restart** in the same dialog: a custom hostname loads a patched copy of `libwarp_mobile.so` from the app's private files, while blank or **Reset** uses the default hostname built into the APK. Pinned gateway certificate checks stay intact.
 
 ### Claude — sign-in needs Play Integrity app recognition
 

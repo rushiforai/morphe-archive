@@ -2,8 +2,11 @@ package app.morphe.patches.vk.ad
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.vk.shared.Constants.COMPATIBILITY_VK
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/vk/clips/ClipsAdsFilter;"
 
@@ -19,6 +22,17 @@ internal object ClipsFeedLoadPageActionDelegateFingerprint : Fingerprint(
     custom = { _, classDef -> classDef.sourceFile == "FeedLoadPageActionDelegate.kt" },
     returnType = "V",
     parameters = listOf("L", "L", "Ljava/util/List;", "L", "Z", "L", "Ljava/util/List;")
+)
+
+// Submits the clip list (initial + paginated) to the ViewPager2 adapter (F1 in VK 10.4)
+internal object ClipsOwnerSwipePagerAdapterSubmitListFingerprint : Fingerprint(
+    custom = { method, classDef ->
+        classDef.sourceFile == "ClipsOwnerSwipePagerAdapter.kt" &&
+            !classDef.type.contains("$") &&
+            method.parameterTypes.size == 2 &&
+            method.parameterTypes[0].toString() == "Ljava/util/List;"
+    },
+    returnType = "V"
 )
 
 // Guards ClipsOwnerSwipePagerAdapter$a.onInserted against IndexOutOfBoundsException when scrolling clips with ads
@@ -100,6 +114,81 @@ val clipsAdsPatch = bytecodePatch(
                     move-result-object p7
                 """
             )
+        }
+
+        // Filter out ads right before the list is submitted to the clips ViewPager2 adapter
+        ClipsOwnerSwipePagerAdapterSubmitListFingerprint.method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static { p1 }, $EXTENSION_CLASS->filterFeedItems(Ljava/util/List;)Ljava/util/List;
+                    move-result-object p1
+                """
+            )
+        }
+
+        // Filter out ads right before ClipFeedAdapter (via ClipsLockableAdapter) accepts any item list
+        val lockableAdapterMethods = buildList {
+            classDefForEach { classDef ->
+                if (classDef.sourceFile == "ClipsLockableAdapter.kt" && !classDef.type.contains("$")) {
+                    classDef.methods.forEach { method ->
+                        if (method.returnType == "V" &&
+                            method.parameterTypes.size == 1 &&
+                            method.parameterTypes[0].toString() == "Ljava/util/List;"
+                        ) {
+                            add(mutableClassDefBy(classDef).methods.first {
+                                it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        check(lockableAdapterMethods.isNotEmpty()) { "No ClipsLockableAdapter list setters found" }
+        lockableAdapterMethods.forEach { method ->
+            method.addInstructions(
+                0,
+                """
+                    invoke-static { p1 }, $EXTENSION_CLASS->filterFeedItems(Ljava/util/List;)Ljava/util/List;
+                    move-result-object p1
+                """
+            )
+        }
+
+        // Filter out ads produced by ClipFeedListProducer before they enter any clips feed or DiffUtil
+        val producerMethods = buildList {
+            classDefForEach { classDef ->
+                if (classDef.sourceFile == "ClipFeedListProducer.kt" && !classDef.type.contains("$")) {
+                    classDef.methods.forEach { method ->
+                        if (method.returnType == "Ljava/util/ArrayList;" &&
+                            method.parameterTypes.firstOrNull()?.toString() == "Ljava/util/List;"
+                        ) {
+                            add(mutableClassDefBy(classDef).methods.first {
+                                it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        check(producerMethods.isNotEmpty()) { "No ClipFeedListProducer list builders found" }
+        producerMethods.forEach { method ->
+            val impl = method.implementation ?: return@forEach
+            val returns = impl.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .map { it.index }
+                .sortedDescending()
+            returns.forEach { idx ->
+                val reg = method.getInstruction<OneRegisterInstruction>(idx).registerA
+                method.addInstructions(
+                    idx,
+                    """
+                        invoke-static/range { v$reg .. v$reg }, $EXTENSION_CLASS->filterFeedItems(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$reg
+                        check-cast v$reg, Ljava/util/ArrayList;
+                    """
+                )
+            }
         }
 
         // Prevent IndexOutOfBoundsException crash in ClipsOwnerSwipePagerAdapter when scrolling clips with ads

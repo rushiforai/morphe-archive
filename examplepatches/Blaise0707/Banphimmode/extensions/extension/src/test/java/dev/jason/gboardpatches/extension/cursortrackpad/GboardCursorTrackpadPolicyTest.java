@@ -13,8 +13,18 @@ public final class GboardCursorTrackpadPolicyTest {
     }
 
     @Test
-    public void disabledOrUnrelatedPreservesStock() {
-        Assert.assertSame(Boolean.FALSE, GboardCursorTrackpadPolicy.maybeForceFlag(
+    public void disabledTurnsTheTrackpadOff() {
+        Assert.assertEquals(Boolean.FALSE, GboardCursorTrackpadPolicy.maybeForceFlag(
                 "free_cursor", Boolean.FALSE, false));
+        Assert.assertEquals(Boolean.FALSE, GboardCursorTrackpadPolicy.maybeForceFlag(
+                "free_cursor", Boolean.TRUE, false));
+    }
+
+    @Test
+    public void unrelatedPreservesStock() {
+        Assert.assertEquals(Boolean.TRUE, GboardCursorTrackpadPolicy.maybeForceFlag(
+                "other", Boolean.TRUE, false));
+        Assert.assertEquals("text", GboardCursorTrackpadPolicy.maybeForceFlag(
+                "free_cursor", "text", true));
     }
 }

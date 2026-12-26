@@ -818,4 +818,15 @@ public class LiquidGlassDockTest {
 
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key, false);
     }
+
+    @Test
+    public void enforcesTextureViewWheneverDockIsEnabled() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        assertTrue(LiquidGlassDock.shouldEnforceTextureView());
+
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, false);
+        assertFalse(LiquidGlassDock.shouldEnforceTextureView());
+
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+    }
 }

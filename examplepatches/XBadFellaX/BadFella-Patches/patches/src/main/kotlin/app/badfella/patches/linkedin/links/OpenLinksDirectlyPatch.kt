@@ -13,8 +13,15 @@ import app.morphe.patcher.util.smali.ExternalLabel
 
 private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/OpenLinksDirectlyPatch;"
 
-/** NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, IntStack). */
+/** NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, Presentation.BottomSheet, IntStack) on 4.1.1287+. */
 private object NavigateToUrlActionFingerprint : Fingerprint(
+    definingClass = "Lcom/linkedin/sdui/viewdata/action/NavigateToUrlActionViewData;",
+    name = "<init>",
+    parameters = listOf("Landroid/net/Uri;", "L", "L", "Z", "L", "L"),
+)
+
+/** NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, IntStack) on 4.1.1282.1-4.1.1284. */
+private object NavigateToUrlActionLegacyFingerprint : Fingerprint(
     definingClass = "Lcom/linkedin/sdui/viewdata/action/NavigateToUrlActionViewData;",
     name = "<init>",
     parameters = listOf("Landroid/net/Uri;", "L", "L", "Z", "L"),
@@ -41,7 +48,9 @@ val openLinksDirectlyPatch = bytecodePatch(
         markIncluded("isOpenLinksDirectlyIncluded")
 
         // Replace the Uri parameter before the constructor stores it. Range form because p1 can be above v15.
-        NavigateToUrlActionFingerprint.method.addInstructions(
+        val navigateMethod = NavigateToUrlActionFingerprint.methodOrNull
+            ?: NavigateToUrlActionLegacyFingerprint.method
+        navigateMethod.addInstructions(
             0,
             """
                 invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->unwrap(Landroid/net/Uri;)Landroid/net/Uri;

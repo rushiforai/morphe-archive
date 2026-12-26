@@ -137,7 +137,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
     private static volatile Run stalled;
 
     /** One read, write or import, with what the screen needs to stop waiting for it. */
-    private static final class Run {
+    static final class Run {
         /** Reaches the file's app while it opens the file, for an app that honours it. */
         final CancellationSignal cancel = new CancellationSignal();
         /** The file the worker has open, closed when the screen stops waiting. */
@@ -156,6 +156,22 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             }
             return file;
         }
+
+        /** Cancels the open through the file's app and closes the file. An app can ignore both. */
+        void abandon() {
+            cancel.cancel();
+            Closeable held = open;
+            // Closing can wait on the app too, so not on the main thread.
+            if (held != null) new Thread(() -> closeQuietly(held), "hushpinterest-settings-file").start();
+        }
+    }
+
+    /** What reading a written file back showed. */
+    enum Written {
+        CHECKED,
+        /** The app holding the file took it and won't hand it back. */
+        UNCHECKED,
+        DIFFERENT
     }
 
     /** The rows on the page right now, so a run can take them all out of reach. */
@@ -174,8 +190,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
 
     @Nullable private static SharedPreferences observedStore;
     private static final SharedPreferences.OnSharedPreferenceChangeListener undoListener = (store, key) -> {
-        if (key != null && SettingsBackup.ALLOWLIST.stream().noneMatch(setting -> setting.key.equals(key))
-                && SettingsBackup.TEXTS.stream().noneMatch(setting -> setting.key.equals(key))) return;
+        if (!SettingsBackup.carries(key)) return;
         Utils.runOnMainThread(() -> {
             // Review successful saved revisions after the write and any rollback finish.
             if (OWNER.get() == null) setRowsBusy(0, null);
@@ -229,9 +244,19 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         current.registerOnSharedPreferenceChangeListener(undoListener);
     }
 
-    /** A readable, sortable name for the file, stamped in UTC like the diagnostic report. */
+    /**
+     * A readable name for the file: the HushPinterest and Pinterest versions it was saved from, then
+     * the time in UTC like the diagnostic report.
+     */
     static String suggestedExportName() {
-        return "hushpinterest-settings-" + LogBufferManager.fileTimestamp() + ".json";
+        return "hushpinterest-settings-" + inFileName("", ReleaseCheck.runningVersion())
+                + inFileName("pinterest-", ReleaseCheck.runningPinterest()) + LogBufferManager.fileTimestamp() + ".json";
+    }
+
+    /** [version] after [label] and with nothing a file name can't hold, or nothing for a version nobody knows. */
+    private static String inFileName(String label, @Nullable String version) {
+        String kept = version == null ? "" : version.replaceAll("[^A-Za-z0-9._-]", "");
+        return kept.isEmpty() ? "" : label + kept + "-";
     }
 
     private static void pickFile(HushPinterestPreferenceFragment page, int action) {
@@ -242,8 +267,13 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         } else {
             intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, OPENABLE_TYPES);
         }
+        openPicker(page, intent, action);
+    }
+
+    /** Opens Android's file picker for [request], or says why it didn't open. */
+    static void openPicker(HushPinterestPreferenceFragment page, Intent intent, int request) {
         try {
-            page.startActivityForResult(intent, action);
+            page.startActivityForResult(intent, request);
         } catch (ActivityNotFoundException missing) {
             Logger.printInfo(() -> "No file picker for the settings file");
             Utils.showToastLong(L10n.t("This phone has no file picker, so a file can't be chosen."));
@@ -274,7 +304,11 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             String said = null;
             try {
-                said = write(context.getContentResolver(), uri, SettingsBackup.create().getBytes(StandardCharsets.UTF_8), run);
+                switch (write(context.getContentResolver(), uri, SettingsBackup.create().getBytes(StandardCharsets.UTF_8), run)) {
+                    case CHECKED: said = L10n.t("Settings exported."); break;
+                    case UNCHECKED: said = L10n.t("Settings exported, but the app holding it blocked the check."); break;
+                    default: said = L10n.t("Settings file saved but reads back wrong. Save it as a new file.");
+                }
             } catch (Exception error) {
                 Logger.printInfo(() -> "Settings export failed: " + error.getClass().getSimpleName());
                 said = L10n.t("Couldn't save the settings file. Try again.");
@@ -293,7 +327,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
      * the new end. The read back catches that and anything else that keeps the file from importing.
      * An app that won't hand the file back leaves it unchecked, and the answer says so.
      */
-    private static String write(ContentResolver resolver, Uri uri, byte[] bytes, Run run) throws IOException {
+    static Written write(ContentResolver resolver, Uri uri, byte[] bytes, Run run) throws IOException {
         AssetFileDescriptor file;
         try {
             file = resolver.openAssetFileDescriptor(uri, "wt", run.cancel);
@@ -307,14 +341,12 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         try {
             back = read(resolver, uri, run);
         } catch (SettingsBackup.Rejected refused) {
-            if (refused.reason == SettingsBackup.Reason.UNREADABLE) {
-                return L10n.t("Settings exported, but the app holding it blocked the check.");
-            }
+            if (refused.reason == SettingsBackup.Reason.UNREADABLE) return Written.UNCHECKED;
             back = null;
         }
-        if (new String(bytes, StandardCharsets.UTF_8).equals(back)) return L10n.t("Settings exported.");
-        Logger.printInfo(() -> "Settings export read back differently");
-        return L10n.t("Settings file saved but reads back wrong. Save it as a new file.");
+        if (new String(bytes, StandardCharsets.UTF_8).equals(back)) return Written.CHECKED;
+        Logger.printInfo(() -> "Settings file read back differently");
+        return Written.DIFFERENT;
     }
 
     private static void readForPreview(HushPinterestPreferenceFragment page, Uri uri) {
@@ -507,6 +539,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         if (choice == BoardTabCovers.DIMMING) return L10n.t("Board cover dimming");
         if (choice == PinMenuRows.PICKED) return L10n.t("Pick pin menu rows");
         if (choice == BoardSheet.SIZE) return L10n.t("Board list height");
+        if (choice == LongPressMenuSetting.PICKED) return L10n.t("Long-press menu");
         throw new IllegalArgumentException("Unlisted backup choice");
     }
 
@@ -528,6 +561,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         if (choice == BoardTabCovers.DIMMING) return BoardCoverDimmingPreference.label(saved);
         if (choice == PinMenuRows.PICKED) return rowCount(saved);
         if (choice == BoardSheet.SIZE) return BoardSheetSizePreference.label(saved);
+        if (choice == LongPressMenuSetting.PICKED) return LongPressMenuPreference.label(saved);
         throw new IllegalArgumentException("Unlisted backup choice");
     }
 
@@ -575,6 +609,9 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         if (choice == PinMenuRows.PICKED) {
             return PatchFamily.HIDE_PIN_MENU_ITEMS.inBuild() && PatchFamily.Capability.PIN_MENU_ROWS.installed();
         }
+        if (choice == LongPressMenuSetting.PICKED) {
+            return PatchFamily.LONG_PRESS_DOWNLOAD.inBuild() && PatchFamily.Capability.LONG_PRESS_LIST.installed();
+        }
         return PatchFamily.EXPAND_BOARD_LIST.inBuild();
     }
 
@@ -605,12 +642,15 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_strip_link_tracking": return L10n.t("Strip link tracking");
             case "hushpinterest_plain_pin_links": return L10n.t("Plain pin links");
             case "hushpinterest_hide_ad_id": return L10n.t("Hide advertising ID");
+            case "hushpinterest_hide_recents_preview": return L10n.t("Hide recent apps preview");
             case "hushpinterest_like_comment_history": return L10n.t("Like and comment history");
             case "hushpinterest_download_pins": return L10n.t("Download pins");
             case "hushpinterest_save_in_pinterest_folder": return L10n.t("Save in Pinterest's folder");
             case "hushpinterest_download_unmetered_only": return L10n.t("Download on unmetered networks only");
             case "hushpinterest_download_no_roaming": return L10n.t("No downloads while roaming");
             case "hushpinterest_download_board": return L10n.t("Download board");
+            case "hushpinterest_board_folders": return L10n.t("Board folders");
+            case "hushpinterest_shuffle_boards": return L10n.t("Shuffle boards");
             case "hushpinterest_copy_image": return L10n.t("Copy image");
             case "hushpinterest_share_image": return L10n.t("Share image");
             case "hushpinterest_save_downloaded_pins": return L10n.t("Save pins you download");
@@ -626,11 +666,11 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_long_press_hide_search": return L10n.t("Hide Search image in the long-press menu");
             case "hushpinterest_long_press_hide_send_app": return L10n.t("Hide Send with an app in the long-press menu");
             case "hushpinterest_long_press_hide_see_more": return L10n.t("Hide See more and See less in the long-press menu");
-            case "hushpinterest_long_press_list": return L10n.t("Long-press menu as a list");
             case "hushpinterest_external_browser": return L10n.t("Open links in your browser");
             case "hushpinterest_system_share": return L10n.t("System share sheet");
             case "hushpinterest_hide_screenshot_share": return L10n.t("No screenshot share menu");
             case "hushpinterest_hide_assistant": return L10n.t("Hide Assistant");
+            case "hushpinterest_hide_ai_tips": return L10n.t("Hide AI tips on pins");
             case "hushpinterest_hide_search_history": return L10n.t("Hide search history");
             case "hushpinterest_hide_nav_create": return L10n.t("Hide Create button");
             case "hushpinterest_hide_nav_notifications": return L10n.t("Hide Notifications button");
@@ -638,6 +678,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_blank_search_page": return L10n.t("Blank Search page");
             case "hushpinterest_hide_search_suggestions": return L10n.t("Hide suggested searches");
             case "hushpinterest_hide_home_tabs": return L10n.t("Hide Home tabs");
+            case "hushpinterest_search_bar_top": return L10n.t("Search bar at the top");
             case "hushpinterest_search_tab_keyboard": return L10n.t("Second Search tap opens the keyboard");
             case "hushpinterest_hide_nav_badge": return L10n.t("Hide Notifications dot");
             case "hushpinterest_messages_tab": return L10n.t("Messages tab");
@@ -705,6 +746,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_custom_save_sound": return L10n.t("Custom save sound");
             case "hushpinterest_silent_save_taps": return L10n.t("No tap sound when saving");
             case "hushpinterest_custom_splash_logo": return L10n.t("Custom splash logo");
+            case "hushpinterest_hide_holiday_animation": return L10n.t("Hide holiday animation");
             case "hushpinterest_custom_font": return L10n.t("Custom font");
             case "hushpinterest_hide_board_tab_button": return L10n.t("Hide See board on board tabs");
             case "hushpinterest_hide_board_tab_subtitle": return L10n.t("Hide More ideas for on board tabs");
@@ -716,6 +758,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_suggested_boards": return L10n.t("Hide suggested boards");
             case "hushpinterest_expand_board_list": return L10n.t("Expand board list");
             case "hushpinterest_save_right_away": return L10n.t("Save right away");
+            case "hushpinterest_board_search": return L10n.t("Board search box");
             case "hushpinterest_board_order_when_saving": return L10n.t("Board order when saving");
             case "hushpinterest_always_ask_for_board": return L10n.t("Always ask for a board");
             case "hushpinterest_no_pin_video_autoplay": return L10n.t("Don't autoplay pin videos");
@@ -727,10 +770,19 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         }
     }
 
+    /**
+     * Whether this build does anything with [setting]. A patch whose hooks aren't told apart, such as
+     * Custom font, is there as soon as the build carries it, and so is Custom splash logo, whose one
+     * told-apart hook belongs to the holiday switch alone.
+     */
     private static boolean available(BooleanSetting setting) {
+        if (setting == Settings.HIDE_HOLIDAY_ANIMATION) {
+            return PatchFamily.CUSTOM_SPLASH_LOGO.inBuild() && PatchFamily.Capability.HOLIDAY_LAUNCH.installed();
+        }
         for (PatchFamily family : PatchFamily.values()) {
             if (family.switches.contains(setting)) {
-                return family.inBuild() && !family.installedCapabilities().isEmpty();
+                return family.inBuild() && (setting == Settings.CUSTOM_SPLASH_LOGO
+                        || family.expectedCapabilities().isEmpty() || !family.installedCapabilities().isEmpty());
             }
         }
         return false;
@@ -963,10 +1015,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         Utils.runOnMainThreadDelayed(() -> {
             if (!finish(run)) return;
             if (!run.ended) stalled = run;
-            run.cancel.cancel();
-            Closeable open = run.open;
-            // Closing can wait on the app too, so not on the main thread.
-            if (open != null) new Thread(() -> closeQuietly(open), "hushpinterest-settings-file").start();
+            run.abandon();
             Logger.printInfo(() -> "Settings file: stopped waiting on the app holding it");
             Utils.showToastLong(message);
         }, timeoutMs);

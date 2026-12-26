@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Hardware Button Zoom",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "The idea of volume-button zoom came from a feature list. Related third-party camera zoom code was read while comparing features; no volume-button zoom source was opened."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of the 688 camera controller: range and ratio from the zoom state text, the host setter, release on close.",
+    "third_party_source_viewed": true
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-26",
+    "device": "arm64 Android phone, Locket 2.6.2 (688), rear camera",
+    "result": "Zooms on the camera screen; history, friends, chat, profile and grid keep normal volume control; works again after returning from those pages and the launcher.",
+    "not_checked": "Front camera, video mode, combined use with the volume countdown."
+  }
+}

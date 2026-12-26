@@ -18,7 +18,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * RequiredUpdate screen) and launches the update-check coroutine.
  * No-oping it keeps that screen unreachable for this build.
  */
-private object RequireUpdateFingerprint : Fingerprint(definingClass = "Lg87/b1;", name = "Q",
+private object RequireUpdateFingerprint : Fingerprint(definingClass = "Lg86/b0;", name = "Q",
     parameters = listOf("Ljava/lang/String;"),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 

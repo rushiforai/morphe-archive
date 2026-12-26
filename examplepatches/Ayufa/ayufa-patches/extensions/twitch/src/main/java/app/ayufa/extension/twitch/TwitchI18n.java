@@ -337,7 +337,7 @@ public final class TwitchI18n {
         m.put(OPT_LANGUAGE_DESC, "Automatically follows system language by default.");
         m.put(LANG_SYSTEM_LABEL, "System Default");
         m.put(DIALOG_SERVER_TITLE, "Proxy Server URL");
-        m.put(DIALOG_SERVER_HINT, "https://adblock.muleyo.dev");
+        m.put(DIALOG_SERVER_HINT, "https://as.luminous.dev");
         m.put(DIALOG_SERVER_INVALID, "Enter a valid https:// server address (without path).");
         m.put(DIALOG_BTN_SAVE, "Save");
         m.put(DIALOG_BTN_CANCEL, "Cancel");
@@ -447,7 +447,7 @@ public final class TwitchI18n {
         m.put(OPT_LANGUAGE_DESC, "既定では端末のシステム言語に自動で合わせます。");
         m.put(LANG_SYSTEM_LABEL, "システム設定に従う");
         m.put(DIALOG_SERVER_TITLE, "プロキシサーバー URL");
-        m.put(DIALOG_SERVER_HINT, "https://adblock.muleyo.dev");
+        m.put(DIALOG_SERVER_HINT, "https://as.luminous.dev");
         m.put(DIALOG_SERVER_INVALID, "有効な https:// サーバーURL（パスなし）を入力してください。");
         m.put(DIALOG_BTN_SAVE, "保存");
         m.put(DIALOG_BTN_CANCEL, "キャンセル");

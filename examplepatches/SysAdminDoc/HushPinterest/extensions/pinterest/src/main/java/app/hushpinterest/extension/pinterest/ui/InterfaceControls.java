@@ -978,7 +978,7 @@ public final class InterfaceControls {
             collapse(view, hide);
             // This is construction-time visibility after collapse, before attachment and native
             // menu gating. Only these four patch-supplied constants can enter the census; three
-            // outcomes per key fit within HookStatus's fixed sixteen-counter family limit.
+            // outcomes per key fit within HookStatus's fixed limit for a family.
             if (view != null && ("overflow_menu_add_to_collage".equals(resource)
                     || "overflow_menu_remix_collage".equals(resource)
                     || "contextmenu_visual_search_image".equals(resource)

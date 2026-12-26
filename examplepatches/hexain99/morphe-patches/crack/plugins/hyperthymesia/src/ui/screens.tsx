@@ -62,9 +62,11 @@ import { defineScreen, ScreenPage, useVisits } from '../../../lib/screen.tsx';
 import type { Navigation, ScreenProps } from '../../../lib/screen.tsx';
 import { errorMessage } from '../../../lib/util.ts';
 import { findGraphParts } from '../platform/graph.ts';
+import { Ask } from './ask.tsx';
 import { GraphCanvas } from './graph.tsx';
 import { entityOf, graphOf, layOut } from './graph-layout.ts';
-import { KINDS, ROLE_NAMES } from './words.ts';
+import { currentOf } from './current-state.ts';
+import { KINDS, PHASES, ROLE_NAMES } from './words.ts';
 
 export const UI_TITLE = 'Hyperthymesia';
 /** The title of the screen every chat shares, and of the row in Crack's settings that opens it. */
@@ -126,8 +128,11 @@ const DECIDER_NOTE =
 const DECISION_MODEL_LABEL = '판단 모델';
 const DECISION_MODEL_NOTE = '모든 채팅의 판단 모델 확인이 판단 모델 연결의 이 모델에 묻습니다.';
 const SAME_AS_LEARNING = 'AI 학습 연결과 같음';
+const ASK_TITLE = '기억에 대해 묻기';
+const ASK_WHEN = '물을 때만';
 const COLLECTIONS_TITLE = '규칙 모음';
 const MEMORY_TITLE = '이 채팅이 기억하는 것';
+const CURRENT_LABEL = '지금 상태';
 const GRAPH_TITLE = '기억 그래프';
 const AROUND_ACTION = '그래프에서 보기';
 const CHANGELOG_TITLE = '기억 변경 기록';
@@ -187,6 +192,9 @@ const RESET_TITLE = '이 채팅의 기억 초기화';
 const RESET_EFFECT =
   '이 채팅이 배운 기억과 직접 고친 기억, 변경 기록을 모두 지웁니다. 되돌릴 수 없습니다. 채팅 설정과 사용 중인 규칙 모음, 분기한 채팅을 포함한 다른 채팅의 기억은 그대로입니다.';
 const RESET_NOTE = `${RESET_EFFECT} AI 학습이 켜져 있으면 대화를 처음부터 다시 배웁니다.`;
+const RESET_TO_TITLE = '이 시점으로 초기화';
+const RESET_TO_NOTE =
+  '이 시점 뒤에 배운 기억과 직접 고친 기억, 변경 기록을 모두 지웁니다. 되돌릴 수 없습니다. 그 뒤의 턴은 자동 학습이나 ‘지금 배우기’로 다시 배울 수 있습니다. 대화 메시지와 사용 중인 규칙 모음, 분기한 채팅을 포함한 다른 채팅의 기억은 그대로입니다.';
 const STORED_TITLE = '채팅별 기억 관리';
 const STORED_NOTE =
   '이 기기에 배운 기억이나 그 변경 기록이 있는 채팅입니다. 최근에 바뀐 채팅이 위에 있습니다.';
@@ -901,6 +909,13 @@ function Room(props: RoomParams & { visits: number }) {
           loading={opening}
           onPress={openMemory}
         />
+        {app.asker ? (
+          <LinkRow
+            label={ASK_TITLE}
+            desc="AI가 이 채팅의 기억을 찾아보고 답합니다."
+            onPress={() => askScreen.open({ app, chatId })}
+          />
+        ) : null}
         <LinkRow
           label={GRAPH_TITLE}
           desc={state ? `인물·사물 ${state.entities}개` : undefined}
@@ -1210,7 +1225,6 @@ const ORIGINS: Record<string, string> = {
   scene: '장면에서 확인',
   inferred: '대화에서 추론',
 };
-const PHASES: Record<string, string> = { open: '아직 지키지 않음', due: '지킬 때가 됨' };
 const PREDICATES: Record<string, string> = {
   held_by: '가진 사람',
   located_in: '있는 곳',
@@ -1302,22 +1316,88 @@ interface MemoryParams extends RoomParams {
 
 type MemoryState = Awaited<ReturnType<typeof loadMemory>>;
 
-/** What the room remembers, with the messages each entry cites. */
+/** What the room remembers, with the messages each entry cites and the last message it learned from. */
 async function loadMemory(app: App, chatId: string) {
   await app.ready;
+  const room = await app.graph.room(chatId);
+  const learned = room && (await app.graph.chain(room.head)).find((step) => step.learned);
   const view = await app.view(chatId);
+  const entries = new Set(view.entries.map((entry) => entry.nodeId));
+  /** The promises that were kept or dropped, which are no entries: they open only by themselves. */
+  const closed = view.known
+    .filter((row) => row.kind === 'promise' && !entries.has(row.nodeId))
+    .map(({ revision, nodeId, kind, title, body }): Entry => ({
+      revision,
+      nodeId,
+      kind,
+      title,
+      body,
+      source: LEARNED_SOURCE,
+    }));
   return {
     view,
+    closed,
     cited: await app.cited(
       chatId,
-      view.entries.map((entry) => entry.revision),
+      [...view.entries, ...closed].map((entry) => entry.revision),
     ),
+    learnedThrough: learned?.throughPos ?? 0,
   };
+}
+
+/** How far the chat was learned, as stored, and what keeps the memories from following it now. */
+function LearnedNote(props: RoomParams & { through: number }) {
+  const { app, chatId, through } = props;
+  const owned = useOwned(app, chatId);
+  const { choice, status } = useLearning(app, chatId);
+  const { loaded, credentials } = useCredentials(app);
+  const connected = !loaded || credentials.some((each) => each.id === choice?.credential);
+  const frozen =
+    owned === false
+      ? '이 채팅에서 Hyperthymesia가 꺼져 있어'
+      : !choice
+        ? '대화에서 배우기가 꺼져 있어'
+        : !connected
+          ? '고른 AI 연결이 없어'
+          : status.state === 'paused' || status.state === 'blocked'
+            ? '배우기가 멈춰 있어'
+            : '';
+  const learned = through
+    ? `메시지 ${through}까지 배운 내용입니다.`
+    : '아직 대화에서 배운 내용이 없습니다.';
+  const next = frozen
+    ? `${frozen} 그 뒤의 대화는 반영되지 않습니다.`
+    : status.state === 'working'
+      ? '그 뒤의 대화를 배우는 중입니다.'
+      : status.waiting
+        ? `끝난 턴 ${status.waiting}개는 아직 반영되지 않았습니다.`
+        : '';
+  return <Note text={[learned, next].filter(Boolean).join(' ')} />;
+}
+
+/** The two lists of the memory page, as Crack's own filters look. */
+function MemoryFilter(props: { current: boolean; onChange(current: boolean): void }) {
+  const { Button, Chip = Button, View } = crack();
+  return (
+    <View row gap={8} ph={20} pt={16}>
+      {[false, true].map((current) => (
+        <Chip
+          key={String(current)}
+          label={current ? CURRENT_LABEL : '전체'}
+          variant={current === props.current ? 'primary' : 'outline'}
+          accessibilityRole="button"
+          accessibilityState={{ selected: current === props.current }}
+          onPress={() => props.onChange(current)}
+        />
+      ))}
+    </View>
+  );
 }
 
 /**
  * What the room remembers: the rules of its collections and what it learned, as the composer sees
- * them. Each opens to its details, and to editing them. With `focus`, only that entry shows, open.
+ * them. Each opens to its details, and to editing them. 지금 상태 keeps only what still holds, in
+ * groups. With `focus`, only that entry shows, open.
  */
 function Memory(props: MemoryParams & { navigation: Navigation }) {
   const { app, chatId, navigation } = props;
@@ -1328,13 +1408,13 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
   const [focus, setFocus] = useState(props.focus);
   const [removed, setRemoved] = useState<Entry | null>(null);
   const [query, setQuery] = useState('');
+  const [filtered, setFiltered] = useState(false);
   const [state, reload] = useLoaded(() => loadMemory(app, chatId), props.loaded);
   const { through } = status;
-  useEffect(() => {
-    if (through) {
-      reload();
-    }
-  }, [through]);
+  // A room that does not learn takes up a fork's checkpoint without moving `through`.
+  const prepared = useStored(app.sessions, () => app.sessions.view(chatId));
+  // Also at 0, where a rewind to before the first batch leaves the room.
+  useEffect(reload, [through, prepared]);
   const toggle = (nodeId: string) =>
     setOpen((before) => {
       const next = new Set(before);
@@ -1353,7 +1433,7 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
   const shown =
     state &&
     (focus
-      ? state.view.entries.filter((entry) => entry.nodeId === focus)
+      ? [...state.view.entries, ...state.closed].filter((entry) => entry.nodeId === focus)
       : query.trim()
         ? state.view.find(query)
         : state.view.entries);
@@ -1373,6 +1453,14 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
       () => (setRemoved(null), reload()),
     );
   const searchable = !!state?.view.entries.length && !focus;
+  const current = useMemo(
+    () => (state && filtered && searchable ? currentOf(state.view) : null),
+    [state, filtered, searchable],
+  );
+  const groups = current?.flatMap(({ title, rows }) => {
+    const found = rows.filter(({ entry }) => shown?.includes(entry));
+    return found.length ? [{ title, rows: found }] : [];
+  });
   const header =
     searchable && InputBar ? (
       <NavigationHeader
@@ -1391,9 +1479,61 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
         }
       />
     ) : undefined;
+  const rowOf = (
+    entry: Entry,
+    index: number,
+    about = `${KINDS[entry.kind] || entry.kind} · ${entry.source}`,
+    namesakes: ReadonlyArray<string> = [],
+  ) => {
+    if (!state) {
+      return null;
+    }
+    const expanded = open.has(entry.nodeId);
+    return (
+      <View key={entry.revision} gap={8}>
+        {index ? <Divider /> : null}
+        <LinkRow
+          label={entry.title}
+          desc={[expanded ? about : `${about} · ${entry.body}`, ...namesakes].join('\n')}
+          expanded={expanded}
+          onPress={() => toggle(entry.nodeId)}
+        />
+        {expanded ? (
+          <Fragment>
+            <Details
+              body={entry.body}
+              details={detailsOf(entry, state.view, state.cited.get(entry.revision))}
+            />
+            <ButtonRow>
+              <Button variant="outline" size="small" label="수정" onPress={() => edit(entry)} />
+              {entry.collectionId ? null : (
+                <Button variant="outline" size="small" label="삭제" onPress={() => remove(entry)} />
+              )}
+              {entityOf(state.view, entry) ? (
+                <Button
+                  variant="outline"
+                  size="small"
+                  label={AROUND_ACTION}
+                  onPress={() => graphScreen.open({ app, chatId, focus: entry.nodeId })}
+                />
+              ) : null}
+            </ButtonRow>
+          </Fragment>
+        ) : null}
+      </View>
+    );
+  };
   return (
-    <ScreenPage title={MEMORY_TITLE} navigation={navigation} header={header}>
+    <ScreenPage
+      title={MEMORY_TITLE}
+      navigation={navigation}
+      header={header}
+      banner={searchable ? <MemoryFilter current={filtered} onChange={setFiltered} /> : undefined}
+    >
       <Section>
+        {current && state ? (
+          <LearnedNote app={app} chatId={chatId} through={state.learnedThrough} />
+        ) : null}
         {removed ? (
           <View row items="center" gap={12}>
             <View flex>
@@ -1421,59 +1561,20 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
         {searchable && !InputBar ? (
           <TextRow placeholder="기억 검색" value={query} onChange={setQuery} />
         ) : null}
-        {shown && !shown.length && query.trim() && !focus ? (
+        {(groups || shown)?.length === 0 && query.trim() && !focus ? (
           <Note text="찾는 기억이 없습니다." />
         ) : null}
+        {current && !current.length && !query.trim() ? (
+          <Note text="지금 남아 있는 상태나 약속이 없습니다." />
+        ) : null}
         {shown && !shown.length && focus ? <Note text="이 기억은 이제 없습니다." /> : null}
-        {state &&
-          shown?.map((entry, index) => {
-            const expanded = open.has(entry.nodeId);
-            const about = `${KINDS[entry.kind] || entry.kind} · ${entry.source}`;
-            return (
-              <View key={entry.revision} gap={8}>
-                {index ? <Divider /> : null}
-                <LinkRow
-                  label={entry.title}
-                  desc={expanded ? about : `${about} · ${entry.body}`}
-                  expanded={expanded}
-                  onPress={() => toggle(entry.nodeId)}
-                />
-                {expanded ? (
-                  <Fragment>
-                    <Details
-                      body={entry.body}
-                      details={detailsOf(entry, state.view, state.cited.get(entry.revision))}
-                    />
-                    <ButtonRow>
-                      <Button
-                        variant="outline"
-                        size="small"
-                        label="수정"
-                        onPress={() => edit(entry)}
-                      />
-                      {entry.collectionId ? null : (
-                        <Button
-                          variant="outline"
-                          size="small"
-                          label="삭제"
-                          onPress={() => remove(entry)}
-                        />
-                      )}
-                      {entityOf(state.view, entry) ? (
-                        <Button
-                          variant="outline"
-                          size="small"
-                          label={AROUND_ACTION}
-                          onPress={() => graphScreen.open({ app, chatId, focus: entry.nodeId })}
-                        />
-                      ) : null}
-                    </ButtonRow>
-                  </Fragment>
-                ) : null}
-              </View>
-            );
-          })}
+        {current ? null : shown?.map((entry, index) => rowOf(entry, index))}
       </Section>
+      {groups?.map(({ title, rows }) => (
+        <Section key={title} title={title}>
+          {rows.map(({ entry, about, namesakes }, index) => rowOf(entry, index, about, namesakes))}
+        </Section>
+      ))}
     </ScreenPage>
   );
 }
@@ -1662,6 +1763,16 @@ const memoryEditScreen = defineScreen<MemoryEditParams>('hyperthymesia/memory-ed
 
 const memoryScreen = defineScreen<MemoryParams>('hyperthymesia/memory', (props) => (
   <Memory {...props.route.params} navigation={props.navigation} />
+));
+
+const askScreen = defineScreen<RoomParams>('hyperthymesia/ask', ({ navigation, route }) => (
+  <Ask
+    {...route.params}
+    title={ASK_TITLE}
+    navigation={navigation}
+    onOpen={(nodeId) => memoryScreen.open({ ...route.params, focus: nodeId })}
+    onSettings={() => sharedScreen.open(route.params)}
+  />
 ));
 
 interface GraphParams extends RoomParams {
@@ -1856,11 +1967,14 @@ function ChangeRow(props: { change: EntryChange; present: boolean; onPress: () =
 interface ChangelogParams extends RoomParams {
   /** The one step to show, open, by its checkpoint. */
   focus?: number;
+  /** Whether the list of every chat's memories opened it, where no learning starts. */
+  listed?: boolean;
 }
 
 /**
  * How the room's memory changed, newest first, from its chain. Each step opens to the entries it
- * added, changed, or removed. With `focus`, only that step shows, open.
+ * added, changed, or removed, and to taking the room back to it, but for the step the room is at.
+ * With `focus`, only that step shows, open.
  */
 function Changes(props: ChangelogParams & { visits: number }) {
   const { app, chatId } = props;
@@ -1904,6 +2018,18 @@ function Changes(props: ChangelogParams & { visits: number }) {
       }
       return next;
     });
+  const resetTo = async (item: LogItem) => {
+    const pressed = await crack().showDialog({
+      title: RESET_TO_TITLE,
+      description: `‘${headlineOf(item)}’ (${whenOf(item.at)})\n${RESET_TO_NOTE}`,
+      primaryLabel: '초기화',
+      secondaryLabel: '취소',
+      backdropDismiss: false,
+    });
+    if (pressed === 'primary') {
+      act(() => app.resetTo(chatId, item.checkpoint, !props.listed), retry);
+    }
+  };
   if (!log || (!log.items.length && state !== 'ready')) {
     return (
       <Section>
@@ -1969,6 +2095,9 @@ function Changes(props: ChangelogParams & { visits: number }) {
                     ))}
                   </View>
                 ) : null}
+                {item.checkpoint === log.head ? null : (
+                  <DestructiveButton label={RESET_TO_TITLE} onPress={() => resetTo(item)} />
+                )}
               </View>
             ) : null}
           </View>
@@ -2038,7 +2167,7 @@ function StoredChatRow(props: {
   const newest = memories.slice(-NAMED_MEMORIES).reverse().join(', ');
   const gone = presence === 'gone';
   const title = gone ? REMOVE_TITLE : RESET_TITLE;
-  const openHistory = () => changelogScreen.open({ app, chatId });
+  const openHistory = () => changelogScreen.open({ app, chatId, listed: true });
   const forget = async () => {
     const pressed = await crack().showDialog({
       title,
@@ -2507,12 +2636,14 @@ const SENT_LABELS: FeatureWords['data'] = {
   drafts: '쓰던 메시지',
   memories: '기억',
   replies: '답변',
+  questions: '기억에 대한 질문',
 };
-const SENT = (['turns', 'drafts', 'memories', 'replies'] as const).map(
+const SENT = (['turns', 'drafts', 'memories', 'replies', 'questions'] as const).map(
   (what) => [what, SENT_LABELS[what]] as const,
 );
 const FEATURES: Record<Feature, string> = {
   learn: LEARN_LABEL,
+  ask: ASK_TITLE,
   links: '연결된 기억 확인',
   replies: REPLY_CHECK_LABEL,
   checks: '판단 모델 확인',
@@ -2536,6 +2667,7 @@ function featureOf({ feature, pack, learnersOnly }: Destination): string {
     FEATURES[feature],
     ...(pack ? [pack.title] : []),
     ...(learnersOnly ? ['대화에서 배우는 채팅만'] : []),
+    ...(feature === 'ask' ? [ASK_WHEN] : []),
   ].join(' · ');
 }
 
@@ -2656,7 +2788,7 @@ function Shared(props: SharedParams & { visits: number }) {
     <Fragment>
       <Section title="데이터 전송 대상">
         <Sent sent={sent} />
-        <Note text="기능마다 그 기능을 켠 채팅만 보냅니다. 여기에 없는 것은 이 기기 밖으로 나가지 않습니다." />
+        <Note text="기능마다 그 기능을 켠 채팅만 보내고, 기억에 대한 질문은 물을 때만 보냅니다. 여기에 없는 것은 이 기기 밖으로 나가지 않습니다." />
         {sent.learnerGone ? (
           <Note
             text="대화에서 배우는 AI 연결이 사라져 아무것도 배우지 않습니다. 아래에서 다시 골라 주세요."
@@ -2982,6 +3114,7 @@ export function registerScreens(): () => void {
     libraryScreen.register(),
     learningScreen.register(),
     memoryScreen.register(),
+    askScreen.register(),
     graphScreen.register(),
     changelogScreen.register(),
     memoryEditScreen.register(),

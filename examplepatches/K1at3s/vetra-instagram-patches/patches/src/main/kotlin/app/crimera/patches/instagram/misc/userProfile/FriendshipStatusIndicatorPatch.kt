@@ -36,23 +36,9 @@ private const val FOLLOW_LIST_EXTENSION_CLASS = "$PATCHES_DESCRIPTOR/followList/
 
 internal object BindInternalBadgeFingerprint : Fingerprint(
     filters = listOf(
-        methodCall(name = "getPaddingLeft", parameters = emptyList(), returnType = "I"),
-        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        methodCall(name = "getPaddingRight", parameters = emptyList(), returnType = "I"),
-        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        methodCall(name = "getPaddingBottom", parameters = emptyList(), returnType = "I"),
-        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
-        // Internal badge view (instructionMatches[7]).
-        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-        opcode(Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
-        opcode(Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-        opcode(Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-        opcode(Opcode.IGET_BOOLEAN, location = MatchAfterImmediately()),
-        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
-        methodCall(name = "setVisibility", parameters = listOf("I"), returnType = "V"),
+        string("bindInternalBadges"),
+        // Internal badge view.
+        fieldAccess(opcode = Opcode.IGET_OBJECT),
     ),
 )
 
@@ -129,7 +115,7 @@ val friendshipStatusIndicatorPatch =
                 // Identify the View parameter, which contents all the elements on profile view.
                 val viewParameter = parameterTypes.indexOf(viewType) + thisOffset
 
-                val internalBadgeField = it.instructionMatches[7].fieldReference
+                val internalBadgeField = it.instructionMatches.last().fieldReference
 
                 // Added instructions:
                 // Get the view  and check if its not null

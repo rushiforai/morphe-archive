@@ -2,8 +2,9 @@
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
-import { ART, def, PREF, slid, V } from "../core.js";
-import { navBar, glassNavOn, setNavBar, glassPaint } from "../scenes/nav.js";
+import { ART, def, C } from "../core.js";
+import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape,
+  glassButton } from "../scenes/nav.js";
 import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
@@ -19,9 +20,6 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 // (The match used to look for an older opening tag of the bar, so glass changed nothing in the preview.)
 {
   const base = navBar;
-  let measure = null;
-  const textW = t => { measure = measure || document.createElement("canvas").getContext("2d"); measure.font = "10px Roboto, sans-serif"; return measure.measureText(t).width; };
-  const num = (k, d) => { const key = "morphe_navigation_bar_glass_" + k, v = V(key); return PREF[key] ? slid(key) : v === "" || v == null || !isFinite(Number(v)) ? d : Number(v); };
   // the buttons drawn (a hidden one is drawn collapsed, "off"; one pressed into view is drawn as a ghost and takes its
   // place too, unless it is leaving) and their labels
   // (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
@@ -46,36 +44,26 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
   };
   const fitBar = bar => {
     const tabs = tabsOf(bar), labels = tabs.map(labelOf), n = Math.max(1, tabs.length);
-    const content = Math.ceil(Math.max(24, ...labels.map(t => t ? textW(t) : 0))), W = ($("stage") && $("stage").clientWidth) || 360;
-    if (!bar.classList.contains("glassnav")) { setFit(bar, { "--nfit": Math.min(1, (W - 8) / n / (content + 6)).toFixed(3) }); return; }
-    // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its content
-    // plus Button spacing (at least 48 dp, content + 8 dp to fit)
-    const maxW = Math.max(0, (W - 24) * num("width", 100) / 100), minBtn = Math.max(48, content + 8);
-    const bw = Math.floor(Math.min(Math.max(48, content + num("button_spacing", 48)), maxW / n));
-    setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / minBtn).toFixed(3), width: n * bw + "px" });
+    const W = ($("stage") && $("stage").clientWidth) || 360;
+    if (!bar.classList.contains("glassnav")) { const cell = contentW(labels) + 6; setFit(bar, { "--nw": Math.max(52, cell) + "px", "--nfit": Math.min(1, (W - 8) / n / cell).toFixed(3) }); return; }
+    const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
+    const { bw, min } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
+    setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
   };
   setNavBar(function (plain) {
     const html = base(plain);
     const tpl = document.createElement("template"); tpl.innerHTML = html.trim();
     const bar = tpl.content.firstElementChild; if (!bar) return html;
     if (!glassNavOn()) { fitBar(bar); return bar.outerHTML; }
-    // (GlassNavigationBarLayout.measureButtons: the content of the widest button, icon and label)
-    const anyLabel = tabsOf(bar).map(labelOf).some(Boolean), contentH = anyLabel ? 38 : 24;
     const tabs = tabsOf(bar); if (tabs[0]) tabs[0].classList.add("gsel"); // the selected button (Home) has the indicator
-    // getCapsuleHeight: Glass navigation bar size % of the bar's 52 dp, never less than the content + 4 dp each side
-    const minH = contentH + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * num("height", 100) / 100));
-    const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h;
-    // GlassCapsuleDrawable, dark style: fill = the app background lifted 14% toward white at 0.5 x opacity/50, a soft
-    // white sheen at the top, a rim lit from outside (top 30%, ends 50%, bottom 6%) with a dark line inside it,
-    // a faint shadow; the app's own blurred background shows through (translucent bar, Android 14+)
-    const alpha = Math.min(1, .5 * num("opacity", 20) / 50);
+    const g = glassShape(tabs.map(labelOf).some(Boolean));
     bar.classList.add("glassnav");
-    // Glass navigation bar edge (getRimScale: the light edge drawn, or none) and bottom margin (BOTTOM_MARGIN: room added
-    // under the capsule, so it floats higher; 0 to 48 dp)
-    const rim = V("morphe_navigation_bar_glass_edge") === false ? 0 : 1, lift = Math.max(0, num("bottom_margin", 0));
-    bar.setAttribute("style", `--gr:${r}px;height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${glassPaint(alpha, rim)}`);
+    bar.setAttribute("style", `--gr:${g.r}px;${g.css}`);
+    if (!liquid("navigation_bar")) { fitBar(bar); return bar.outerHTML; }
+    const row = document.createElement("div"); row.className = "lgrow"; row.append(bar);
+    row.insertAdjacentHTML("beforeend", C("liquid_glass_detached_search", searchOrb(g.h)));
     fitBar(bar);
-    return bar.outerHTML;
+    return row.outerHTML;
   });
   // a button pressed into view (ghost) or leaving again: the bar is laid out again, its buttons gliding to their new size
   let navMo = null;
@@ -91,10 +79,11 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     const room = inner - fixed - gap * (btns.length + 1), v = Math.max(.5, Math.min(1, room / (btns.length * 40))).toFixed(3);
     if (row.style.getPropertyValue("--nfit") !== v) row.style.setProperty("--nfit", v);
   });
-  const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
+  const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.className === "lgrow" && !b) bars.add(m.target.previousElementSibling); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
-def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin");
+def("nav", "style", "hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar liquid_glass_tint_opacity");
+def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
   box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons

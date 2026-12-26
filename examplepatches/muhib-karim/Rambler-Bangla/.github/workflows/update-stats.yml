@@ -39,7 +39,7 @@ jobs:
             --out-json docs/stats.json \
             --preserve-timestamp-if-unchanged
       - name: Validate stats card tests
-        run: python3 -m unittest tests.python.test_stats_card -v
+        run: python3 -m unittest discover -s tests/python -p 'test_stats_card.py' -v
       - name: Commit updated stats when changed
         run: |
           if git diff --quiet docs/stats-card.svg docs/stats.json; then

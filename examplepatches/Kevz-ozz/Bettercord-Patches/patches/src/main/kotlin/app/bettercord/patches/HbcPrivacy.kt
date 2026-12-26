@@ -3,15 +3,23 @@ package app.bettercord.patches
 import app.morphe.patcher.patch.PatchException
 import java.io.File
 import java.io.RandomAccessFile
-import java.security.MessageDigest
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 
 /** Exact, inspected HBC98 functions. No eval, runtime hook, remote loader or settings dependency. */
 internal object HbcPrivacy {
-    const val ORIGINAL_SHA256 = "d13445048e91d544a630bd88f2fed60d7785bf2d85ea24eb5b790b358fd16202"
-    data class Target(val id: Int, val name: String, val offset: Int, val size: Int,
-                      val header: String, val sha256: String, val promise: Boolean, val expandedHeaderHash: String)
+    const val ORIGINAL_SHA256 = "6626d0171410cd04ee263e5ca3143c394aa3e9bb02de7149f07f846041c93271"
+    data class Target(
+        val id: Int,
+        val name: String,
+        val offset: Int,
+        val size: Int,
+        val header: String,
+        val sha256: String,
+        val promise: Boolean,
+        val expandedHeaderHash: String,
+    )
     private fun toHex(bytes: ByteArray): String {
         val hex = "0123456789abcdef"
         val out = CharArray(bytes.size * 2)
@@ -22,8 +30,7 @@ internal object HbcPrivacy {
         }
         return String(out)
     }
-    fun digest(bytes: ByteArray, algorithm: String = "SHA-256") =
-        toHex(MessageDigest.getInstance(algorithm).digest(bytes))
+    fun digest(bytes: ByteArray, algorithm: String = "SHA-256") = toHex(MessageDigest.getInstance(algorithm).digest(bytes))
     fun hex(value: String): ByteArray {
         val len = value.length / 2
         val out = ByteArray(len)
@@ -40,17 +47,17 @@ internal object HbcPrivacy {
 
     fun verifyOriginal(bytes: ByteArray) {
         checkSpec(digest(bytes) == ORIGINAL_SHA256) {
-            "Unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
+            "Unsupported Discord JavaScript bundle; use the original 359.24 - Stable APKM"
         }
     }
+
     /** Same check, streamed: never holds the 55 MB bundle in memory on the patching device. */
     fun verifyOriginal(file: File) {
         checkSpec(streamDigest(file, "SHA-256", file.length()) == ORIGINAL_SHA256) {
-            "Unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
+            "Unsupported Discord JavaScript bundle; use the original 359.24 - Stable APKM"
         }
     }
-    private fun streamDigest(file: File, algorithm: String, length: Long): String =
-        toHex(streamDigestBytes(file, algorithm, length))
+    private fun streamDigest(file: File, algorithm: String, length: Long): String = toHex(streamDigestBytes(file, algorithm, length))
     private fun streamDigestBytes(file: File, algorithm: String, length: Long): ByteArray {
         val digest = MessageDigest.getInstance(algorithm)
         file.inputStream().use { input ->
@@ -67,31 +74,51 @@ internal object HbcPrivacy {
     }
 
     // HBC98 opcodes (Hermes 250829098 BytecodeList.def) and the pinned bundle's string IDs.
-    const val OP_NEW_OBJECT = 4; const val OP_GET_GLOBAL = 61; const val OP_GET_BY_ID = 69; const val OP_TRY_GET_BY_ID = 72
-    const val OP_CALL1 = 108; const val OP_CALL2 = 110; const val OP_RET = 118
-    const val OP_LOAD_PARAM = 137; const val OP_LOAD_CONST_STRING = 144; const val OP_LOAD_UNDEFINED = 147; const val OP_LOAD_FALSE = 150
-    /** String table IDs of "Promise", "resolve" and "" in the pinned 357.17 bundle. */
-    const val PROMISE_ID = 29; const val RESOLVE_ID = 202; const val EMPTY_STRING_ID = 255
+    const val OP_NEW_OBJECT = 4
+    const val OP_GET_GLOBAL = 61
+    const val OP_GET_BY_ID = 69
+    const val OP_TRY_GET_BY_ID = 72
+    const val OP_CALL1 = 108
+    const val OP_CALL2 = 110
+    const val OP_RET = 118
+    const val OP_LOAD_PARAM = 137
+    const val OP_LOAD_CONST_STRING = 144
+    const val OP_LOAD_UNDEFINED = 147
+    const val OP_LOAD_FALSE = 150
+
+    /** String table IDs of "Promise", "resolve" and "" in the pinned 358.15 bundle. */
+    const val PROMISE_ID = 29
+    const val RESOLVE_ID = 201
+    const val EMPTY_STRING_ID = 255
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
+
     // GetGlobalObject r6; TryGetById r7,r6,cache0,Promise; GetById r8,r7,cache1,resolve; Call1 r6,r8,r7; Ret r6.
     // r6+ are GC-visible pointer-capable registers in all inspected Promise targets;
     // r0..r5 can be reserved number/non-pointer registers in Hermes V1.
     // Keep the Promise contract of track()/drain()/send(); do not return undefined to .then() callers.
-    val resolvedPromise = bytes(OP_GET_GLOBAL, 6, OP_TRY_GET_BY_ID, 7, 6, 0, PROMISE_ID and 255, PROMISE_ID ushr 8,
-        OP_GET_BY_ID, 8, 7, 1, RESOLVE_ID and 255, RESOLVE_ID ushr 8, OP_CALL1, 6, 8, 7, OP_RET, 6)
+    val resolvedPromise = bytes(
+        OP_GET_GLOBAL, 6, OP_TRY_GET_BY_ID, 7, 6, 0, PROMISE_ID and 255, PROMISE_ID ushr 8,
+        OP_GET_BY_ID, 8, 7, 1, RESOLVE_ID and 255, RESOLVE_ID ushr 8, OP_CALL1, 6, 8, 7, OP_RET, 6,
+    )
+
     // Match Sentry's own empty-envelope branch: Promise.resolve({}), not an undefined response.
     // NewObject is opcode 4. 1.3.6 and earlier wrote 9 (NewFastArray), which made the rest of the stub misdecode.
-    val resolvedEmptyObject = bytes(OP_GET_GLOBAL, 6, OP_TRY_GET_BY_ID, 7, 6, 0, PROMISE_ID and 255, PROMISE_ID ushr 8,
-        OP_GET_BY_ID, 8, 7, 1, RESOLVE_ID and 255, RESOLVE_ID ushr 8, OP_NEW_OBJECT, 9, OP_CALL2, 6, 8, 7, 9, OP_RET, 6)
+    val resolvedEmptyObject = bytes(
+        OP_GET_GLOBAL, 6, OP_TRY_GET_BY_ID, 7, 6, 0, PROMISE_ID and 255, PROMISE_ID ushr 8,
+        OP_GET_BY_ID, 8, 7, 1, RESOLVE_ID and 255, RESOLVE_ID ushr 8, OP_NEW_OBJECT, 9, OP_CALL2, 6, 8, 7, 9, OP_RET, 6,
+    )
     val returnFalse = bytes(OP_LOAD_FALSE, 6, OP_RET, 6)
     val returnEmptyObject = bytes(OP_NEW_OBJECT, 6, OP_RET, 6)
     val returnEmptyString = bytes(OP_LOAD_CONST_STRING, 6, EMPTY_STRING_ID and 255, EMPTY_STRING_ID ushr 8, OP_RET, 6)
+
     // LoadConstUndefined r6; LoadParam r7, 2; Call1 r6, r7, r6; Ret r6 (invokes callback parameter directly).
     val callParam2 = bytes(OP_LOAD_UNDEFINED, 6, OP_LOAD_PARAM, 7, 2, OP_CALL1, 6, 7, 6, OP_RET, 6)
     val returnUndefined = bytes(OP_LOAD_UNDEFINED, 6, OP_RET, 6) // LoadConstUndefined r6; Ret r6.
-    private val falseTargets = setOf("shouldCollectMetrics", "isTracing", "shouldRun", "isZoomedExperimentEnabled",
+    private val falseTargets = setOf(
+        "shouldCollectMetrics", "isTracing", "shouldRun", "isZoomedExperimentEnabled",
         "isJankScreenReportingEnabled", "isNavigationTTIEnabled", "recordComponentSpan",
-        "isClickstreamEnabled", "clickstreamExperimentEnabled")
+        "isClickstreamEnabled", "clickstreamExperimentEnabled",
+    )
     private val emptyObjectTargets = setOf("expandEventProperties", "getLocation", "getReadyPayloadByteSizeAnalytics")
     private val emptyStringTargets = setOf("captureException", "captureCrash")
     fun stub(target: Target) = when {
@@ -108,119 +135,120 @@ internal object HbcPrivacy {
         target.name == "send" -> resolvedEmptyObject
         else -> resolvedPromise
     }
+
     // Hermes shares one body between functions with identical bytecode. Every target here owns its body:
     // trackAppUIViewed2 shared createThread_'s (forum posts, #93), trackHeartbeat shared poll-vote and
     // stage-join code, and the module-2 Set.add and Date.now() closures shared other modules' helpers.
     val analytics = listOf(
-        Target(36181, "increment", 18762298, 94, "741715000080000000000020", "e16970c3eef7bb80231878c5c621c7dc16e9e443c84ca913b45ae2fa0826fb02", false, "eb97809aadf07cf6e93501bd45ad943fc5807d3baac56957f7ffb7e448d441b0"),
-        Target(36182, "distribution", 18762392, 112, "9c1715000080000000000020", "e45b82396cc2b93273430b22b3dc4fba5c18bd2ce89102677499d2fab1911660", false, "e31ed36955ad5f5d353bcc4a525b0c0c4328c127ded93204adc049c560c909c4"),
-        Target(36183, "_flush", 18762504, 181, "c41715000080000000000020", "3f6df30d1ab0679dc36ad8b3b7d9a1bbeb369f4c61259f4b67dfa59505c06dff", false, "94e4b34f158c200338bcd11f021c03dd89162d1a9d243d7ec22e7bad708660b7"),
-        Target(25804, "track", 17530669, 286, "2d7f0b071ec13910170e0006", "1307de3dfccfd441d5aa379baae816fb49cacbf282c88eb2ce1284f85e3c65af", true, ""),
-        Target(81771, "track", 27479552, 539, "004ea3071bc279201d0e0006", "6f0551bd1bb02204a8e0dc00ce8bffb72719c113c23e7686d0fd3150b9bad9e6", true, ""),
-        Target(81775, "drainEventsQueue", 27480243, 248, "4c1b2e000080000000000020", "c73165f8d1969c6b03fc7063d3b303d83df2fa288911e7c61032dc9a6ba23440", true, "eee928f6b0324442f2c1ceba7b1e378c104ae968dd43f7fe7cc2f5020486e515"),
-        Target(81776, "submitEventsImmediately", 27480491, 250, "741b2e000080000000000020", "51065e3fe391037bdb66fb7930fa51ff0ec054932315d6a143369c8223695cad", true, "939cf3c8a7ce4e111e8094b59a29ab48b66f3df01bfad809a19b0ea0ab394682"),
-        Target(81777, "flushQueuedEvents", 27480741, 266, "9c1b2e000080000000000020", "261c0615f0fc13ca2159f79f9c7a51b23e3acf945f84775db9eef4bea3440828", true, "6c64f0e0b21b307bb5b256d1a429cdd440518bb9806887bd3ab86154590e516f"),
-        Target(81778, "sendTelemetryEvent", 27481007, 346, "c41b2e000080000000000020", "f7c7af446dda7b2af33573eda4069a09c0ec89ad8df808c84b267434086f14c9", true, "a0a43c3be5b786725c834563bcccfb8210fc95024c29ac94a6840fa2c9743ea1"),
-        Target(81774, "scheduleDrain", 27480091, 152, "241b2e000080000000000020", "680979d8917b709e720d55396600f119fa32926528394b8d307ec24890880c78", false, "00dae93e7fb24484a5dc8ca94374911751b968c4b82067eb4a5005943784f991"),
-        Target(25807, "startRecordingAnalyticsEvents", 17530991, 13, "e0710f000080000000000020", "645fedb3791434b0327d0906ba36e9092b6011627c08db439b28a0b7415f2037", false, "2a64fd7f038b838273a1f75155f9141c35f27280e8234a039e5de4adb1682d3e"),
-        Target(25739, "addBreadcrumb", 17528908, 84, "b8670f000080000000000020", "5fa55c2448f3d9c4bf490e17e58fdc787c0dce04c68f0771be58d56ff24c067b", false, "44cc1b2171c4616bc61cb485eb77e73c4ee2a0e7affcd807ca9a6cdde24051c9"),
-        Target(25740, "expandEventProperties", 17528992, 710, "e0670f000080000000000020", "7319c5385d84232e7a47e9894f5218b61d0034c7fe756d79fc945734432bf6ef", false, "d2a6bdfde9538e95eedaabf18ef1f37a896574daa00cc0c13f995897f694c7e1"),
-        Target(25741, "debugLogEvent", 17529702, 79, "08680f000080000000000020", "3d3c59df082abf96b8dd91f3405c9a489f4395caeef98ca04838ae87dbe4f261", false, "07744ef87c4399eb4fe94f393f302486f2ac095af0c01f32afcab12f707c99c6"),
-        Target(25812, "trackNetworkAction", 17531098, 135, "a8720f000080000000000020", "bea26e11002e58387938143654c1dce81f5ca70e140688a5e4fe9957e3c05ad5", false, "9c5329bf678a1137918917bfa3972f56607432209a86a17deb6ae77ae63f4c1f"),
-        Target(25815, "setCurrentImpression", 17531267, 52, "f8720f000080000000000020", "e713dc89e2021ff8fc92a631e4a8edab3aa12a30f449ae2f3b2de4167c7c3778", false, "71d3d7855af4266821148fcb7b8d0b53aba66817c652579472f11f7c88770613"),
-        Target(25816, "cleanupImpression", 17531319, 52, "20730f000080000000000020", "3f6c710f7f03af76dd659b4c06f9693b7f968e21da84a36a323428cb09e8a1a4", false, "2c982fc67b398388d65a00154b1a3a5962b44edc29265c0eab36062954a1d5ef"),
-        Target(25817, "setDebugTrackedData", 17531371, 59, "48730f000080000000000020", "ba84f35c7b4e187bb0093d1377a573033352a580977c514a073cdaf630153112", false, "e94f9cbdfd105a809f1ef49f2b6df27a91f998c4ce5fadfa1db24a01fb0d41b1"),
-        Target(25818, "getLocation", 17531430, 51, "70730f000080000000000020", "6e06e66537b13f59b2ad45234c6238f2d71aaf36d4a5a0ea1cc19b0e3f7ce603", false, "0295b7939d1a3a06532a2bf70fb49790c2b896ad23dbd51df84ba50e2c5c8958"),
-        Target(39253, "_trackHeartbeat", 19152267, 61, "34e016000080000000000020", "d14cf51b268445c00d2e53e156379ed065150d904316b822b963ee45b9e3a1a3", false, "f0fb85ad42813255c7d5305f6b094ac963d1b974920fa79d3403ff8737b39a47"),
-        Target(45343, "isClickstreamEnabled", 19945180, 114, "3c5b1a000080000000000020", "8762fffa19a83dfcdde426d1242d9dc364442c6e4f146c4f0edd15529049903c", false, "633b9326000d2afd6a398409b78f14447aaa7e12370a5e6ef6f05c7f80b25cb0"),
-        Target(45346, "clickstreamExperimentEnabled", 19945689, 35, "c45b1a000080000000000020", "fc6e646d0d16414ac56905a8be79898c03a7e2c7ddebeee3d0d63f7cc1dd091d", false, "4d9904a2d362f28c11646abfdaf327007119680936ef54f4ad1512ec41652720"),
-        Target(37989, "trackImpression", 18976216, 397, "582116000080000000000020", "ffb443a5d5688355e3ce403c6f13fe145ff0763ffd235f5882a4c6631e991670", false, "405a4d70cbea790250f6eb81ccf8c479a23310a31e37edfe355d38c0dc293d37"),
-        Target(37990, "useTrackImpression", 18976613, 131, "802116000080000000000020", "7c360f1080152e5658aa717b19b4c67b8e76af2c1249fa581c8909472440f88e", false, "639f3a6f572fa04084c7114b906ae794e2d09581e2e1e11a10e483a0c9e18b6a"),
-        Target(59870, "trackSearchOpened", 22721511, 206, "acb122000080000000000020", "af9ca01637883438e0af0e5cd9ae999bbbc57e7b8a2ebb884b37024099683b47", false, "d362aa36df7100efd3900a1a6bcec78c229b1e2a1a23c8ab035a06fcc55ffe93"),
-        Target(59871, "trackSearchStarted", 22721717, 322, "d4b122000080000000000020", "6b368c14c96cb1e89c57480c66b6cd27c615a5aacba320e3b97ff80f23af9026", false, "44c515ebd83fd285fe0f0bf17afd95445d6fb7d9fdc3adb2174ad3565b06b7c6"),
-        Target(59872, "trackSearchResultClicked", 22722039, 429, "fcb122000080000000000020", "dbfaf3ea4256cf2a6643b85f9ef035ff282d4d87323fef574c198363e920a3ec", false, "3f6d12992c3c3456d0a02944b1c75ed3fd18522e03421e767d83004eb18bb137"),
-        Target(59873, "trackSearchResultReturned", 22722468, 429, "24b222000080000000000020", "7078588d2e3b33371ec1a2718f77b703b25860ec9c63a70a826940d439959359", false, "790a399ea5e36e50a24c5520d00c60e4153d4358de3e223dd9cfb0d6bab514d2"),
-        Target(59874, "trackSearchEmptyResult", 22722897, 300, "4cb222000080000000000020", "101c2885d020b54355de97038c565e5acf3268bc1f21415a1365598a7de611f0", false, "340b49885ea346e17f567cb00bf669daf54f7c8c760f78b75f7247f3cfa9c7bf"),
-        Target(59875, "trackSearchEmptyMessageResult", 22723197, 300, "74b222000080000000000020", "a7bbcef1b9e5a892ad09e0c12b4194a1e23e5f66c50ef4ac5276c5fadcd22fa8", false, "260a814fb3441dfc43d802db593b8b56c1dabe513a6a4fc35050b1f222185736"),
-        Target(59876, "trackSearchClosed", 22723497, 73, "9cb222000080000000000020", "81ecd728c34f886209ea38882a5c8a3d4397eac8d48ff04d9e2c876d79ef2c5f", false, "73207e92cb374624c52f003c6b9b42958f811ec1bdfe3a52825db79df2b7dae2"),
-        Target(59877, "trackSearchIndexing", 22723570, 181, "c4b222000080000000000020", "45bd87575ef3aa84a31b6996fe7245dd1562f9b49398d955390f5c0d80a1a259", false, "341298eea904ef981db16b5c108391290e1efae7bc7d9ea091dd28f7a022cdbe"),
-        Target(59878, "trackSearchHistoryClicked", 22723751, 194, "ecb222000080000000000020", "e7a98b61fa9923729c34124cbab14955552b39a3ca93d29388a94dd345bf6d46", false, "50ad5938d4bcb94491c740b8c883b15838e346e0ec9fad33900995ee12e898cd"),
-        Target(59879, "trackSuggestedSearchClicked", 22723945, 176, "14b322000080000000000020", "c9ab4bd77c941875b08d8ff148854ad187582642472f3fce371f1ef1ef2491ee", false, "a61abb055327213a518a51cdf76bfe5202bd080ee0b7aef97410c5a3839d961e"),
-        Target(59880, "trackSearchFilterAdd", 22724121, 298, "3cb322000080000000000020", "886fb340d8e9190ba3b8f86fb45b11e764fca25061198a97efb14b2fdf064716", false, "a36632d4e0131b42157ade4facd29f863e1c3b3706c790b4676f912fa5349e17"),
-        Target(59881, "trackSearchFilterRemove", 22724419, 299, "64b322000080000000000020", "66cfccd1d11533e870e7bfb21f65c22b61aba606815e9986d1b7f9c34d8cb5b4", false, "7b95cc7e29cbc4f21c36349d9286e388501666d67126d224eb9437107d3530f1"),
-        Target(59882, "trackSearchTabSelected", 22724718, 161, "8cb322000080000000000020", "2759c36fd5402d3df9684fb8409d20d7e601a7a1a0cd1d7907c04335d9cea58d", false, "122eb576151cdea8a3349326fa94c819c5038916870bfd5639b03828fcf176f1"),
-        Target(64544, "logReadyPayloadReceived", 23782111, 509, "643a25000080000000000020", "c4bb8ae4d01ae1c62e7138c29e06cae4ed850d96feb6c90f5e19460dce42702e", false, "aac2287bbc02c5d8a3bb90622ac4cf26d055ba87b86a96506f552d0d61f9baf0"),
-        Target(64546, "getReadyPayloadByteSizeAnalytics", 23782721, 872, "c43a25000080000000000020", "fa2fab97e14db248aee2037699c1638b25dc0213a23d14dba4beadd08c1adc49", false, "17bb087d11e5c0972388accd2fa5c33d09bd21ef83831e06f1e90fb3ca932081"),
-        Target(64547, "logGatewayConnected", 23783593, 150, "ec3a25000080000000000020", "31bb466d6b99a0470c03fe3002b56981ee71cbc2f8e3334dee00aa6ed25ce107", false, "104bbe9c954240f140417e9ae21c296f717386a582f3353dc8603ec81b08df3a"),
-        Target(64549, "logResumeAnalytics", 23783810, 318, "3c3b25000080000000000020", "56b3624417f5b726d2db32fe0739ed15355fa8a190cf7bf06440416b88806cce", false, "b55ad2c0c6f4207a1359eea64112abfab261e382d4dac67036c28f09a7fe7fb8"),
-        Target(74723, "componentDidMount", 26143612, 405, "98e32a000080000000000020", "2586d7fc265eb008bb63a9be848a9c6388c70c65fb4794d4740cbb6828352890", false, "89f9ac05d0dd26feb33171872d3cc9abaebcfb14a29935eb82c4135681441c76"),
-        Target(74724, "componentDidUpdate", 26144017, 1499, "c0e32a000080000000000020", "4e2b0322e7e3b5a96f2d02e17759493ab427767b80255e38215d7cf78c1cb389", false, "f2cb1c711a470c69064460142e61a85f9c46e433a3daddb07ae3de8f63b77a6c"),
-        Target(74726, "_trackWithMetadata", 26145568, 163, "10e42a000080000000000020", "fbc28924a3bf27643e6ece601fada3aef65eea388628a2f814704208f50faf95", false, "619a04777fcebe54e2d7533036deb4ed1a9bbbd429dad9c53f766bf8ee02042f"),
-        Target(76021, "_initialize", 26588511, 103, "08ab2b000080000000000020", "9ee1ad62d574547bf7884f3c15b565b3f0d661c4a5005f540ce5c1e815124d64", false, "019edcfa5f60fb745852ea7eb24a8f76aba07f14110ed7393c6dac2b3f6e4220"),
-        Target(76023, "_trackStartSpeaking", 26588669, 236, "58ab2b000080000000000020", "8185a6d3c867b004286b10ef026aba0efec94cf96dd03ff7bb168917d975dd9e", false, "bd735b6fddc3cf6eb3e34d54a8d94594e2ca383bfbfe27ac4ad2324b82e5b12f"),
-        Target(76024, "_trackStartListening", 26588905, 235, "80ab2b000080000000000020", "01ab03b01a180894fae090c1ea5eebdea384a51c4d1d5af86c6dc418b177e820", false, "3f86ec228a2afce0c426af6ac8e2f5bc41366aeb737ed8a12857a630c15f52bc"),
-        Target(69145, "trackPlayableEvent", 24684233, 143, "00b327000080000000000020", "af67ca9ee368739e13c4126614dfdd3000ac32fac2423e550066c8747e7896f5", false, "bde0df8f7fd7803353ec5c5cefad4adf62797672cb495cd4feccef277caa5f72"),
-        Target(58792, "useCheckpointStartedAnalytics", 22423618, 46, "a41022000080000000000020", "41fde46601f4e79ed912edde2705e9a7da9d64197a64fcc201beb5d3517dae54", false, "6c1b028b65069c3a732b53dd73b47b9d73a1848f1948fc825acd3d091ed41173"),
-        Target(58798, "useCheckpointScreenshotAnalytics", 22423969, 33, "941122000080000000000020", "c7a5e801f7a506d320550e4c50b6321e8a212e9ab1568970d6a1d66865eaa38a", false, "d1761b9ad2e5966f6964a6a9573e3abd8c47329f9b24e839c6e3213f8bbd4882"),
+        Target(39183, "increment", 18979026, 96, "b0501d000080000000000020", "90156b3ecca5521e878ff9d332611d4e09f41094ac456c050d4c3548b90793aa", false, "3470bd56c6d7c2b95c87716561d7b6a96f5fc2a7027df5e809455e334277b789"),
+        Target(39184, "distribution", 18979122, 114, "d8501d000080000000000020", "76858244b2399ad58fde90e2f0b73d1ae73de4ee4df119bcd6cea331223305ad", false, "db83814ea899d9d3e731c238cf522b4c1e87f09e1fab9f4dcdbcdd3626e6cf2d"),
+        Target(39185, "_flush", 18979236, 181, "00511d000080000000000020", "6f27fa5857b646b2a2b06eb23b2db6398eb3b31530d45b82c8732ea71360bdfc", false, "414850e1ee38cc2df5821623e1b7ff888d1ea7c2a760328d1ad49100be9498a1"),
+        Target(26414, "track", 17537846, 286, "369b0b071e813910170e0006", "49f25683aae7625290000b335f02ec8add563e2824308db650c139f27868ee75", true, ""),
+        Target(83675, "track", 27738556, 539, "bc41a7071b8279201d0e0006", "55dd0a64c5e306b9f8b1bf212d615195944878668c00979d6edd8f92828d87e5", true, ""),
+        Target(83679, "drainEventsQueue", 27739247, 248, "68c735000080000000000020", "f17706522c3b25ef194964eb4a23f0bd02d94aaf3a952b65db0a767fc95d0798", true, "0e3b93cdd4117985db5f89452f907457ac25dc4e543aa6f881bce6f36acfe1cc"),
+        Target(83680, "submitEventsImmediately", 27739495, 250, "90c735000080000000000020", "90e1c7856b8d9355256df1aa4894de63a02c681e21e7198407090d6bf9598ddb", true, "87f4fc2c16fea2497b1cb8a4c85ae3354b8d1f45df568cc9193afcb17434694c"),
+        Target(83681, "flushQueuedEvents", 27739745, 266, "b8c735000080000000000020", "d4373100fbfb02c1a73ca6e2e4689b1514a20fb79cd2be4a0e843948782bf782", true, "41d7a92a7dd550e340f620ba2c27eb8d9d8add05ec98cfa5d8c30e6c0182f590"),
+        Target(83682, "sendTelemetryEvent", 27740011, 346, "e0c735000080000000000020", "ac6e58b76b0d31bad2d75fa83b29b6f0c7d2ee8c047eeec8da2d69d9b0d853f7", true, "951f6857e8532464e2a8fddb664f9533aa9ae3a164ee994dce384d5677f8cffd"),
+        Target(83678, "scheduleDrain", 27739095, 152, "40c735000080000000000020", "c21b9e846bbc83aa5cb568ec5d0e9f2d78520d6f6a16144074a9fd24a7533095", false, "0f1ec99b9d06053df74fd8fcc32d33b01ecf1b17d1f4039980734295446aa56f"),
+        Target(26417, "startRecordingAnalyticsEvents", 17538168, 13, "e41c16000080000000000020", "645fedb3791434b0327d0906ba36e9092b6011627c08db439b28a0b7415f2037", false, "3ca6987718dbf4c47fd09498840e546b57563e9b67be1f28b065bcfe81512f91"),
+        Target(26349, "addBreadcrumb", 17536085, 84, "bc1216000080000000000020", "0299c454120b5e78289d0c32eb97143cf8f71af04626966e7af10b11b9e7bd77", false, "d94b3baec206a12e51b06c1a906d45cea072104f40c851256e4d5c26e6fcd750"),
+        Target(26350, "expandEventProperties", 17536169, 710, "e41216000080000000000020", "d8e55dcb07659f812019546a0054d820e9d232773f02bd92461b7b5e9f900d22", false, "8a3cbac4c2c3b5015558eaf972dbebb47e0deb1d82dc6fbc35a12fcd215d1fc3"),
+        Target(26351, "debugLogEvent", 17536879, 79, "0c1316000080000000000020", "1f90f51dc19eb9763f4257940b9561c71fdc92857f7a6188596bd8477ba0b826", false, "54e327029ee81d799d43e6bcf3bd62fce4fa7053ac63ebc6949a1cf27d8272b4"),
+        Target(26422, "trackNetworkAction", 17538284, 135, "ac1d16000080000000000020", "a2b38dbaa5959bd73b9e6c38c51d055be6461fb02ec194d46bad73d031a0e77e", false, "1013c5fdfa649de0646d64f0d011abac5eda37aa9cef86b06872aafceac15d91"),
+        Target(26425, "setCurrentImpression", 17538453, 52, "fc1d16000080000000000020", "5b4cc9a254166882ed8f22face4235ee5368b49fc936493582bc115edf8f2361", false, "696b98fb161833a96056aa046a3ca7fd5d6a07f4645a124903053333dce27ef1"),
+        Target(26426, "cleanupImpression", 17538505, 52, "241e16000080000000000020", "83c0a68ebbc7e29dc31c58844492ae69624fd5ce808bb7547600eb74a8c4dd6c", false, "16d0d916252465e212635b54449a2c8899933c6a614965348cf2592e380f124f"),
+        Target(26427, "setDebugTrackedData", 17538557, 59, "4c1e16000080000000000020", "b3dc778d5fdba18e5530f5d81a897956d2a7fbb50830722d96f8a99117013c64", false, "b29714778f974c11e1dd996cdbfa3481a0266f51e34a94cc6146b6ca68c27dae"),
+        Target(26428, "getLocation", 17538616, 51, "741e16000080000000000020", "fe2a8db37f32845741acecdd3d41590207e2d7705ab813ab852ebdb697469a84", false, "b4410f32863543c19aa2c839277960b98c1c05e9afa58f6311f01640ee0d8a29"),
+        Target(39723, "_trackHeartbeat", 19042420, 61, "a4a01d000080000000000020", "3378017622788d293aa0e6fe811766bf9dd9c90dd5bf49b8503493425f34f76c", false, "4c6bdc97ba73e477bad678b67b02d55b0bb009a6a49144783910a3d0675018c7"),
+        Target(45981, "isClickstreamEnabled", 19944048, 114, "103021000080000000000020", "4ba6c6c824ec81edb021baf0de0c387e9b44864835267dc3e60815694184cf3e", false, "48bea9252bcaa80f2c845f1c9033a8a56b1a31ff35c77e57681db1bc680b6534"),
+        Target(45984, "clickstreamExperimentEnabled", 19944555, 35, "983021000080000000000020", "f9875bb6e989800f451d7eaed866039ae48919390cf82fa956504bc3ff6dde9e", false, "ed2b799e467aacc4251fc399b6b557ac782bed33a36a5ce51640f2c6bb17279c"),
+        Target(37575, "trackImpression", 18746767, 397, "4c641c000080000000000020", "5dde6a6d1286a69766f43036433097c15aac50083b8cbe8d8e2ccf9ffae05dae", false, "4add34612aabac9ff837c2ce1e2cbaf5f2811ae93ff15dd68ff5ea40dc06c6dc"),
+        Target(37576, "useTrackImpression", 18747164, 193, "74641c000080000000000020", "bf7bfb3d566d758125857653b6f8f30d623ae8ece51628fff5eedcd383f41219", false, "de3f6d6eb0538a39c50a4f0579b3c662bde8411c6a399afeec1d01024797ee40"),
+        Target(60234, "trackSearchOpened", 22593457, 206, "c87629000080000000000020", "9c1245b7222b63f541ac113518f4813e8f00ec4f0e87af9eb467448a95e14fe3", false, "5ef0d9a62a4098bec9264364a016d621c9ed02f1e7a93142cc218bd09450c786"),
+        Target(60235, "trackSearchStarted", 22593663, 442, "f07629000080000000000020", "f5becf7ccc60f6274c5344ac8676b371e21dd855b5a910f0140bc4686b215125", false, "cd645bdaa4ba8982293aa0be98754f36cd9432f9b8af65fead4b1d82e9cd963b"),
+        Target(60236, "trackSearchResultClicked", 22594105, 429, "187729000080000000000020", "c91f6703eec20df37823ab21e0ae53c586ccdd147cac3eda66c9e1e37ee531cb", false, "613f45c4d4566ed0e3719bc1e3830e373b6f692d749d36b303078462df49ff50"),
+        Target(60237, "trackSearchResultReturned", 22594534, 429, "407729000080000000000020", "d10bb5d362b20f16cdb7bf124509524f47bbb57a5b3588ee6335c4223979f3e8", false, "02bc2299680288ff093d5b3cc124ce26626110cb6e288190ee15296d2684e4ea"),
+        Target(60238, "trackSearchEmptyResult", 22594963, 300, "687729000080000000000020", "0eeb7b41819d89116057f83501302d58cc5cc3755ef38acf47c1b8f75ee2827a", false, "630161360be9b3ade789ae881557147758303bd876a38ec47efa1e9161ceaf8a"),
+        Target(60239, "trackSearchEmptyMessageResult", 22595263, 300, "907729000080000000000020", "bd1e181a0c503832d4552592824aa2cce19db1e7f0de00f1b9559d400efd1316", false, "b2dc0bacc88af5d3137b73cc78c0ea4aca99286c32f0497f94b0ab4c841054c5"),
+        Target(60240, "trackSearchClosed", 22595563, 73, "b87729000080000000000020", "6d32fdac11f42d534c5ac2c6b9847195f42b0d740fb67cd009aae191d7a7007b", false, "f6859f8c8a6fdaf16da718b466601652b3e7e2911938f64592c086e14e1196ae"),
+        Target(60241, "trackSearchIndexing", 22595636, 181, "e07729000080000000000020", "7f7eea1af48a98e1b7235c9176131a2caee3fb450f8e9b5c8d072a59d1624b0b", false, "cb121837e9612fa7193013ce15c379aee7573df46d8a7a17f1fb994bae830d44"),
+        Target(60242, "trackSearchHistoryClicked", 22595817, 194, "087829000080000000000020", "0892927b2d05a6c176c848898e59ed516be6d6d9527ce9f01e5f1d6391b3dc8b", false, "f8aec650305d9316bb6a1d20cd58ea600cdf2cdf464cd481782fc8251fcda661"),
+        Target(60243, "trackSuggestedSearchClicked", 22596011, 176, "307829000080000000000020", "2106bc6b28c91dc3ff443b052e6d6327da1b2678d501d6d8a7238cc7efc42ce6", false, "b5d107b8f2a3ba6fca7ae498a8eaee98d880415689bf1a1d9896a45387f4548d"),
+        Target(60244, "trackSearchFilterAdd", 22596187, 298, "587829000080000000000020", "b227e4a9a2fb6c3cf6b16cdad596d1ee3425cd56554a6aeee54f291b889d0217", false, "f1510d9bb65bfce7f93c2435aedaceae4507b6ba7cc0466a70e0b284ef73e24c"),
+        Target(60245, "trackSearchFilterRemove", 22596485, 299, "807829000080000000000020", "682bb745b6256fc095ebd1cbbf86e9953d69424a4164f12a64699e793632f288", false, "00ce17797302807deea1a3174ab295df4f67350fe36dba15b80e2a9bec6ead5e"),
+        Target(60246, "trackSearchTabSelected", 22596784, 161, "a87829000080000000000020", "7bb17ff1023c87a0f6dfaf53bdd09383b20d8cc459fcf714efcb3cd6f4d4482d", false, "da95b66ce6e0bbe0d376ec9c65086d18afe59985042ffeb3ef440fcec2f7bdd9"),
+        Target(65826, "logReadyPayloadReceived", 23904762, 509, "60832c000080000000000020", "551ffc77bdad73d351d5819f9a2a753c7d2a538895aa0054c28615d17a6084e3", false, "cec744b9671ca9a8c65676438579a780c6125aadc6467695335f9b508d35d04c"),
+        Target(65828, "getReadyPayloadByteSizeAnalytics", 23905372, 872, "c0832c000080000000000020", "30fd3f040ac86520ba2af72c2b4ac96ad7c90f7e1b2661e98bd58eafc3fc0865", false, "3a2ca4460d82a070535ccd51d711bfbb9ddccd29593defcb06d63a215601267f"),
+        Target(65829, "logGatewayConnected", 23906244, 150, "e8832c000080000000000020", "21d6861c3e409ebcb6d61b3f226adb6cce4c2576c976829a661a2aec8347f7cf", false, "f47fb3ed12e2af16f1973a269b94cf968fbab7308add09fa55d11bb203119ddb"),
+        Target(65831, "logResumeAnalytics", 23906461, 318, "38842c000080000000000020", "b09e0082a168441b2a854f0d00b1c634b62cee2e8eb5e9254f30a7f4ff9d34a5", false, "40974d0839a11390b2e0ce6c8d333c3cfaa7ff9d4e9e8216d71909d67b5d810e"),
+        Target(76542, "componentDidMount", 26388086, 405, "e88232000080000000000020", "1ce06a5af7214aa128ff12a52e74dcd093efdab51e189e1623bd93a19cd381b1", false, "4acf32582400a3a3cab385b5468479bc0c9ee79646c2eacff81af3a9d3897d0b"),
+        Target(76543, "componentDidUpdate", 26388491, 1499, "108332000080000000000020", "a18e38e05d1e14573a63561ea7f84d6d4266cc806ce97f17b55b655114ea5c65", false, "350b15f18d524c9507793f47ce30df1f1970dd0267eeb60f48c3876afd63b6ad"),
+        Target(76545, "_trackWithMetadata", 26390042, 163, "608332000080000000000020", "1f5a7c4caf5a783c1bed7e60165f2d2752368e36011355032fdfea411e97d0b9", false, "0a5148177bb340d2ce407c451b3df29b3d3968950928aa14a1c0cd8a0ca5269c"),
+        Target(77875, "_initialize", 26842380, 103, "b84f33000080000000000020", "b9aade9e4d91b5f564d02def7ba391fde8e5ce8e6dcb1249cf839e6b09a6ca76", false, "8d4638063ce2fff531d44baf98fb78ee6a24b60a6a4d74b14c3e6e04c2d7e893"),
+        Target(77877, "_trackStartSpeaking", 26842538, 238, "085033000080000000000020", "eea00dec5804feabd7ce5ad4fd139b63df9eed031b638297bc7c591a2b1dcedb", false, "e515f8a3d7fa707b45d0331115868dd1c486536896554ed049a99e8e5739b33c"),
+        Target(77878, "_trackStartListening", 26842776, 237, "305033000080000000000020", "55869c0391a3333e507325e298aaf8fa7b554cd92a912aab8ef5af68869822ac", false, "776be6e7fccde6c022c0eb35031cadb375136b88974774861b9e381e4c408988"),
+        Target(70768, "trackPlayableEvent", 24852974, 143, "70342f000080000000000020", "967a31254c2ba4be13ac6bb134f8143b395804ecf788c5577fdfc7e9f155bd98", false, "d4bc1122ab8f5f5beca20dc344f0faa56cfc808ab09348ad5ae0e317a2c5d0ce"),
+        Target(59118, "useCheckpointStartedAnalytics", 22290296, 46, "78d028000080000000000020", "5cfa699afad3a206407924cf4915a476a749497251c44ea5ab1dd3f67e3ae2ab", false, "80460cb4f0c80f4dee0bea1a20d278bdd2426d91915e9763086e0f5c47fca3c0"),
+        Target(59124, "useCheckpointScreenshotAnalytics", 22290647, 33, "68d128000080000000000020", "5ef987146c0ad49b6218db3da8c785cb6fa3553a5289611f8b6fa45edf0abad7", false, "d66b39297fb92a50efb975d53d28db960b0c724263d24f4f05ff86ece252d0a0"),
     )
     val telemetry = listOf(
-        Target(32817, "shouldCollectMetrics", 18294741, 86, "843f13000080000000000020", "8764c9a6e8cf8a7c54372cd647fadc7641111ecb1cd82217997a0349d0c0ac4e", false, "3b2a777ecc92887d4fc6433d67667c770425de5f3920bd86638d750e1d1c67c9"),
-        Target(78018, "installWebsocketTelemetryHook", 27031084, 181, "88dd2c000080000000000020", "e22b435b1766033ac02081b8314c918b0f61857d432d89de3428631b387e31e2", false, "d04b7421ee3bdc37394a4f2f3ab6a2733945717aaccee471830d524613d2684e"),
-        Target(27891, "append", 17880417, 88, "907710000080000000000020", "4e532714839ea353b588adca9b3faa74b73ccacb91bf1775de02d4007c282a88", false, "831deebb6d0117b86ce4781b81c495f9a3c2afd8615d33331ae5abc4f7350856"),
-        Target(27894, "append", 17880567, 52, "087810000080000000000020", "d231a2042e9df306ba3c1d3c1b1003da71c1131470d2075f02e6f69eab75ce11", false, "491cea77e2c3b2d330a0656498a6085daf08d41d494567c5032d284ac886af65"),
-        Target(20687, "isTracing", 16824891, 79, "f0ae0c000080000000000020", "030502836aa76deb4e41da3c4216195b48212ee3198a8f308337582bef1d100a", false, "0497a449b475c329d6fb7d2f068df3445013839a298e90bd9302b2513bc2bbe5"),
-        Target(25656, "_initialize", 17520826, 183, "185a0f000080000000000020", "868607191757ea036d8ac3a7b08fb5de31c5ea385b5d33d4034e8b29cf3208fa", false, "63155f54b694a0768f43e0031ee827f4902540920f4633543b303101ad2d83a7"),
-        Target(27869, "shouldRun", 17879340, 34, "487410000080000000000020", "48c352475d3129f1f4771e841f5a8f7399c1b7cd583e037c171d4758c9bbb5d3", false, "6709e2af3d91878a999522ff7d46fd2fdd66a9661734bd1e8727950caeceab36"),
-        Target(27874, "isZoomedExperimentEnabled", 17879457, 35, "107510000080000000000020", "bfecf34ace7db22d2fa08a6f9e0041710f22cb4fd8cca22a6ab674a653557b4d", false, "146e187d7dcd7247dda26e5af734e63db14aae58bb18a55282f13b6b4abb7989"),
-        Target(27880, "start", 17879718, 102, "a6d2100366c035080f050105", "1e35505324627d80e2c8fe42185c9f4665c4e0c2992041d4d4a11da78776b637", false, ""),
-        Target(27886, "_kick", 17880115, 117, "c87610000080000000000020", "73b32bd550e713a1edd9b44ebc8b62e4262b8d383577b0ffcf2d04344a1dbfcc", true, "e1672d37f55b00f1e02f73ca2124a2d0dbdabcf396577f37b3951e1b92d3f7c0"),
-        Target(45872, "_trackAppUIViewed", 20028443, 61, "f4ab1a000080000000000020", "5864bc3908f728b55b86dcde5dcb89a87caa31848c1b6f833a3f295701a9932b", false, "c70495558592e0f281002654160258cfce1c223398e47463c85b20cf947ad510"),
-        Target(45876, "trackAppOpened", 20028687, 184, "a4ac1a000080000000000020", "7577de656e457c088ca14a731d810b48767f416a74cbed7b992cfca5c74bd375", false, "e39d3a1b2201a5ffb9deb256b6d09a763fb1a569c620ab1caf294a9cf6eb6ba7"),
-        Target(45877, "trackAppUIViewed", 20028871, 106, "ccac1a000080000000000020", "1fc4f448fbe0c7c65ade6bfc7b2f882c4b3ba4c6d266c757b7977fc808d14d0b", false, "ac0a5bace2ad6842d4aab2b5a8f77bcd8b10009064eaf76dba9845535461496e"),
-        Target(45879, "trackAppLaunchCompleted", 20028977, 120, "1cad1a000080000000000020", "37b9b3cec3a27c934699f7f99c61fd09ca0546dcc2c58cea00ea094b117b2689", false, "fb7cf91864a1688f407223569d3f4553e44c409dba451e6a70dd706fe15feaec"),
-        Target(46021, "timeRequire", 20040705, 274, "2cc21a000080000000000020", "c71795d781560a5ad8c95b72bb85a83d234a70512fda21553a1162bdd96c2385", false, "1bd575f168265d864fca1f5dc16ba5ca8c8836e5712fc7a211d5985fc30ed93c"),
-        Target(46760, "ttiRecorded", 20115167, 51, "80361b000080000000000020", "800a6d181c0bd70f5d5d4c85eac79f2ce72646df13de26a8b9476686f9b2c917", false, "9a4911cb9a824afe50661f586b860d78e0c47fff381d51a7c169dca3a35d52a1"),
-        Target(46764, "trackAndroidArtProfileSnapshot", 20115394, 43, "20371b000080000000000020", "3cdf9a160887b87c65ff180205a71741b082884bd8eeb8a661ff787aa731fe44", false, "185a6bf27711958609be1733bcbc90de8f44f1ffea08973f0f28998941bc167c"),
-        Target(67685, "_initialize", 24303379, 30, "e8da26000080000000000020", "9b9981bde838be474f83870472cb3f8f03f57a21c580e5663fa8d190e4487ee2", false, "1cdd11fca307c5d7e1202379e7043e28380668bffb7d85b8f1c94ade075d6325"),
-        Target(71700, "isJankScreenReportingEnabled", 25196591, 140, "303229000080000000000020", "3c25521ef6bd2e7436866dfd24ae141fbd53ed1908cb1e36c95afec6b2acfa77", false, "afc81eee3bf4a95dfbc8bf7178e8e93decfd5fe5056c2d2669a7cad9daa7a170"),
-        Target(73149, "isNavigationTTIEnabled", 25649978, 76, "e0f029000080000000000020", "d678b9dde0bcfd12492083993ac726d2c1c30ef4336f8926ea8a81067da409f3", false, "bf5db876fe166051fbc7bbeea7935ec9baa0d761195357da0e5dd745f9f7cdb9"),
-        Target(58591, "beginNavigation", 22384755, 352, "04f221000080000000000020", "2c2dfe8905cb812deffc794cfdb548d8fcd85a2c98168f5bbdde7a47084af25b", false, "57e08da5260c8aa6d30ade29f3772b1d43c2906d63e88045db20ec4e6d394d6e"),
-        Target(58592, "recordComponentSpan", 22385107, 486, "2cf221000080000000000020", "d1677590d32bdf0a48d9743fdecbde2cedb9902f6102b443a292ab232e03b06c", false, "271ec50d54a47ee2be0fa89ad89c3c39e2dd8f4bb534eb31458f765ee4377de0"),
-        Target(58600, "recordLateComponentLayout", 22386351, 246, "6cf321000080000000000020", "bc68b2dd3b1797adda8c451b3b462e160295bf21ac9c653a2808ea3a09140a14", false, "4f4b5cc7b01035e1be3774e5a7d5ea83cdc4ca27379b55dd51864cf764be670a"),
-        Target(58604, "flush", 22386962, 236, "0cf421000080000000000020", "bb8762238d0d7295f567a20eb08b348fbfeed6ea39bdf5d37d4a620c9d80405e", false, "c0785577e2ae111c6948788adb56af91fefba8b60452ac1317a7182ae4dcc800"),
-        Target(75826, "trackHttpRequest", 26575783, 220, "d08c2b000080000000000020", "05b9cdfa19495bde0bd9510b7bfb2c105262e3e590cb5c3d1d680b910d897789", false, "0255980af9059126edc52678b65c6e1f33ce713ad3a59b09e9be249a7d0f59f1"),
-        Target(76305, "_initialize", 26626853, 71, "0cd82b000080000000000020", "7c86cee25b8a616d0ad69bfcbdd347e32ffff043063244161ec073dda3e9c957", false, "0f079e8a8c420521200286fc84efc2b8401f2253e8ffb9aa4d5f912fe8047837"),
-        Target(76308, "deliverPendingSessions", 26627072, 121, "84d82b000080000000000020", "51e05075afdfc5fb41cebc0ab552a0ef2f1dfe3e7a6f95c3afef529ade6b4768", false, "50a839042550cd5c90588cacf969c64d34fe770812e56a666ababc0f23f09977"),
-        Target(76310, "attach", 26627213, 120, "d4d82b000080000000000020", "da539b6f534e26e127d320f59c8e51dee2a6a1c91b5e678d6a87777690411d9b", false, "55291dea4151fe679d5f062094e750de8dc58c25ea33c8e275bb5bec3edb1844"),
-        Target(76311, "handleDispatch", 26627333, 192, "fcd82b000080000000000020", "346ad5a91d18a155a5938e49ef8edc9c961e03506c3c38e26c53fe785f57d066", false, "0c4cf4e5ffbd8f32ff13bb00e2e5c2bdd73509f57a4cf6da872d1cda9a8237f1"),
-        Target(76312, "handleStateSettled", 26627525, 188, "24d92b000080000000000020", "bae9edbdd06ab6cc618ea37e6eefd1bb089334ca17f07404d9dedfd6cf8b3ba1", false, "58a170b82420d5115bb02e8d21e6730cd0a6e44049a7ffd71ba373d2f629dd17"),
-        Target(76318, "handleAppStateUpdate", 26628640, 119, "14da2b000080000000000020", "1756006a56508c0d937e3b33faf9f42a1376b3401a207ee37245f3a3e7f6f5bc", false, "735b4fe28703a7ca140e6315d7e85419d2f2a5158adda5e89ce3bbcbaa51a232"),
-        Target(76319, "handleConnectionOpenSupplemental", 26628759, 37, "3cda2b000080000000000020", "10b377298be94538d5588fdc149ab8dde7d9a85bb307e2a127d8eed4c0e6dbbb", false, "fbec2577dda98a1a0e4d20983d92f7f4bcd4a8306e2903a7bef8cdecb9234bb6"),
-        Target(76320, "scheduleReport", 26628796, 69, "64da2b000080000000000020", "684a671692ced5d267b1260734431f7e1d5a65be736a21d0238cce11dd9759dd", false, "9cd4dbef00f2b961d998d82a6f2a362d69367894fa242318ff1e4be0286d5fc9"),
-        Target(76321, "sendReport", 26628865, 211, "8cda2b000080000000000020", "5cc7d8b6afa7ad0673ad7cc952673d7cd1e72754b22a91d0fd4299557e076eb9", false, "51d907b3d6a0abf6983c988b1653f4c7cdaff9aa73b61d91b9b132c8d1a70427"),
-        Target(77929, "handleChannelSelect", 27010581, 337, "e4ce2c000080000000000020", "84b61c7c29461d65fa32114d1ba955440575915dbdc775f72119a898b53514ff", false, "bf3394ca79372e96e476aabdc300b58777d056c948deea23d2f7bfa28a75f814"),
-        Target(78058, "flushDelayLogs", 27037515, 162, "04e42c000080000000000020", "66d5feb0606482aa3a7837359bb40e4de53c0f1a436b92ec1d611f85c2d7a65d", false, "6fea7369e50647b95dbaa1ed6d98729b88055775d4edcc4e193ffaed29061958"),
-        Target(78059, "onTimersDelayCallback", 27037677, 245, "2ce42c000080000000000020", "cbf029c365e6b909a4c37143738dcbf978f7f30d88c9a71407f109ac26600914", false, "f6cd709b3b3dd6f092bfe50d380ea42c00b786dd73f62d26ce549f7075cb1f37"),
-        Target(78060, "setupLibdiscoreTimersMonitor", 27037922, 39, "54e42c000080000000000020", "a905b8afeaeffda495c8ed0aaf6ba91619d6949333ba4eca8a6f80454306fc4b", false, "0e85281a40720accb5aff31a6f3b85b3f057b4002f9cf63099d1be42cd3e8c5d"),
-        Target(76301, "trackImageLoadMetric", 26626161, 189, "5cd72b000080000000000020", "be0d48352b0098b52148a7adcab7654f561f66b4e0623541586e3a9304ca29b2", false, "703fb9f3e2e68333e5c2dd4017b6e6f0e6a05f28cbe8f433df56c834ce789ed7"),
-        Target(119548, "handleImageLoadMetricsBatch", 30604407, 33, "48a633000080000000000020", "d5177dfe0b14ab9f77b256206e7374488128b95458a89f9c3f66f410f2fd9301", false, "3914010c009eedd34f88262988b2c560ec32b59b15ca0f02913a4658a5d2a0b2"),
+        Target(33638, "shouldCollectMetrics", 18316341, 86, "e8171a000080000000000020", "866f21b012bf2d29f21b6637071fa0ca9bf03a1884c56ade2fb53b610e8ba43d", false, "b083a966711d036ae4447ec524d24ade5b0622d5fc5f15da5e4350884a891dac"),
+        Target(79913, "installWebsocketTelemetryHook", 27289489, 181, "6c8934000080000000000020", "7f398672f0d40f18b94019dc3ea711ccc3d6cc9dd3abfc38fdf7273e1b35d175", false, "6741aae54d46124e1ca6089a754bd16171adda8156ad956533390074aece968e"),
+        Target(28517, "append", 17889718, 88, "843317000080000000000020", "198cdf72aac05c3d2f3980ac4fabddf7e6fc40e5f4c11cda88e01c0dd216369a", false, "5fd7c194979bdbd19aea2a9eec423abb636c9db71e4cd33787314260d1be2688"),
+        Target(28520, "append", 17889867, 52, "fc3317000080000000000020", "59a4530ae1ba0b00f6458f7b2208395a0d2ae7d65c2b5b1e6884fc05ae4e4aa2", false, "e0579c20ab9a6cca3125e8406eb5c0db24a143932c4582d6b125955df3212893"),
+        Target(21291, "isTracing", 16829031, 79, "4c4213000080000000000020", "457b1701a267803a664a9b53f84124613c33cd9dedfdceb78321f8de15779e4f", false, "4ce63de88eea1399f5e4eb7f4c85c675f176d27fb15d8f2590e5045e9712f59c"),
+        Target(26266, "_initialize", 17528006, 183, "1c0516000080000000000020", "47efa8324249dea803154272d47a571658f0b17bcbf6a9759e7f68fe1bd7acb5", false, "7c28ed11c5a50823d798fc1900ec96000d7db3d717c84b18108a16df6792bc22"),
+        Target(28495, "shouldRun", 17888641, 34, "3c3017000080000000000020", "893a0adc5b3bef5b4f9fc1039e680c5300141ed5f8f7b3e46b2cde1721e339f4", false, "00ebb5f45bb7d5564e24a75c37bf1397f40103fc78de9e5d8d1354a4c7945554"),
+        Target(28500, "isZoomedExperimentEnabled", 17888758, 35, "043117000080000000000020", "c88b87f0d15b56be7d712908438e431b270ec8960ae61f86cf8b0365069b3887", false, "fa44a79ee2887e3c00fcd0dae31b0440eeddb58fa21a89ad83084083ca0c3df8"),
+        Target(28506, "start", 17889019, 102, "fbf61003668035080f050105", "07d00518933d4fe5a7c7b50f27334bd9436415297ec1afc3e1d650ab69361093", false, ""),
+        Target(28512, "_kick", 17889416, 117, "bc3217000080000000000020", "517bfb7a0faf2edf1207bfb2fc95bda99948f7eec54b320a25cfe559f5475600", true, "f8c8511d4764c4eadaae61567d15089dfa958d93b7a405625f5ab6ab8c9d2092"),
+        Target(51602, "_trackAppUIViewed", 20915123, 61, "f47824000080000000000020", "ef93a88c5270f5e86c1bb41040edab9ccc10a971e823d95548ee120f50f341ef", false, "5948e49b83196fdc05330d112fe1cf9f8d85e59c07c8c17ca98b266216ddaad5"),
+        Target(51606, "trackAppOpened", 20915367, 184, "a47924000080000000000020", "189cd067917c7403379b4a45a2c80c275906ac890ccb2091f0746c722d30f427", false, "689d3c7d203c6214cbdf62601cf785dc6a7d8964da1bd9872c12f6d5cb14f677"),
+        Target(51607, "trackAppUIViewed", 20915551, 106, "cc7924000080000000000020", "32e4041500e3ff2f3399a897f4765bb70b36e774b56d54d652783c873480c917", false, "b3fa8a171f793722a2287b4451afa5dba74e6d783b63e91f551451f1a18ceb3f"),
+        Target(51609, "trackAppLaunchCompleted", 20915657, 120, "1c7a24000080000000000020", "ff3ca3041232773d2da8646ea8f411f199607c0f582abd2acbe581e8779ff766", false, "eca50cc71b4f73c67a7a362b98d1242689d69d9230e86ebd7d1d8f1507cde782"),
+        Target(51751, "timeRequire", 20927380, 274, "dc8e24000080000000000020", "505a3fd68f7be531605884de47ed50945f4f8fa3a64d58b24440c60c1dc84056", false, "039ebc1f87c7b59030a0793f61d5c5176ce6312625ec074942ecd1dcc7a172e9"),
+        Target(52338, "ttiRecorded", 20986658, 51, "d0eb24000080000000000020", "62e5a367256bf583f61b3bdc5420b6c38da3424c151f42c445f7a02fd6b8533f", false, "98d9d544b5afc543291469ffdc2a7ec538b9e9c6a9b5662e92bd3d497665fcca"),
+        Target(52342, "trackAndroidArtProfileSnapshot", 20986913, 43, "70ec24000080000000000020", "43e9447719c15a39859e0d41ba28fef996712a4f44763fcd797e5b795dd8151f", false, "84e9af7b3708891e3f96612027ea0400088f9d80b1333aedc11853b206bd0053"),
+        Target(69285, "_initialize", 24471924, 30, "08582e000080000000000020", "bd3a6fc42dde002aa5ecfbcb314ce28650e2fc8cefaf47b9ce0f561327f38052", false, "1b3609c9078f0277e14092b9bf39b6aed0ab16a4636be0055a36682cac6a9cc2"),
+        Target(73362, "isJankScreenReportingEnabled", 25381354, 140, "48b930000080000000000020", "540091a0ecd2ee257e30532904ef1b618195e99c240c0ab5f7fe4fb0f35a9d88", false, "f28275dad7039d3af944875e142bda152b2d278dbcbf2e6c468c13b6b65d6675"),
+        Target(74910, "isNavigationTTIEnabled", 25877530, 76, "d08631000080000000000020", "efca9088ba20037464eea75db6a4a97c95290d899ad2acbe6ef4e47e15fefc39", false, "eccbcae1869db83a80a13a85e088e71bf2ee21f7922eb13c9149a89d3ddb6c94"),
+        Target(58103, "beginNavigation", 22082389, 352, "303528000080000000000020", "c25015c02971f0c0df063728b55d9ea353d212a9349eb1d543a84d5fb8fb750e", false, "c7d473ec1924b3b5dba5d642e6f2dbcbb79277d587f2774f34661098a9cc7d19"),
+        Target(58104, "recordComponentSpan", 22082741, 486, "583528000080000000000020", "49cc682a5791668c3f2dff27a95c260929991cda83315dcd8c2315d6178eef46", false, "7220723856759e93095bb75680e750311a8fc8e572013aa94db97ce65231dc20"),
+        Target(58112, "recordLateComponentLayout", 22083985, 246, "983628000080000000000020", "b7b06fd1fc69b1d047ab24e310958ec675edd2bf0c1620935e504f797e74782d", false, "ba4c42348ebdeb1d49dcda5a00628726215846116f4abde44d4e901e9db328c9"),
+        Target(58116, "flush", 22084596, 236, "383728000080000000000020", "de10bf96b612543e4ac05dfbd6777fcc88f38d93309861c9413afe01aab41b70", false, "04158836deef8a98fcde8989001cee444957d13f67a64294e1f0d58d2fc61eb5"),
+        Target(77674, "trackHttpRequest", 26829296, 220, "903033000080000000000020", "65fec2060881a626726a7e47b092e13f2235c3850d7e9036da496570a612f03a", false, "3f4c1cec3016160100438cee8b48f8f1d10294511606a11d98a544c4b61283e3"),
+        Target(78177, "_initialize", 26882329, 71, "b87f33000080000000000020", "96d0dcf28dae545e243da61a6ce5fb38edbe067ffa3de22855d8d88d264e6290", false, "bf4373d0475a49a9fc661df1a4796034d3e4c7942c78d2b9d0f43e3cc376a229"),
+        Target(78180, "deliverPendingSessions", 26882548, 121, "308033000080000000000020", "dd20f1f9b88c3cc835d4c470e582d22b866283d2f5399a275877ea854254b580", false, "d308c4083d116c81e4d1ba7d1c2bb964b563cdb3c60b67a823022fa573dd9a1c"),
+        Target(78182, "attach", 26882689, 120, "808033000080000000000020", "a593ebda552dad30627d546ed09c52a7f2f3fd1372bc162c76caa30bc6d3c601", false, "5e4889821a88c95f0bbb8ded7fe05b062b0739ec9f7ed38d2ccf868be51a6f25"),
+        Target(78183, "handleDispatch", 26882809, 192, "a88033000080000000000020", "98f92ba62bb5d16a55d60e2356e8ce5daa863513a022c2369b365b0dd4bb9a08", false, "e11d4bec4a465948c19a6e69d7c908cad457a404c4056258a793ae5fc369b2bc"),
+        Target(78184, "handleStateSettled", 26883001, 188, "d08033000080000000000020", "af9f987486bf5b277862625d27f0fb21f2f23ef7e62419ac2ee3c746bedb22ca", false, "f62dd8d120fca2e458d247d5558edc46ac744ab2ca3fe493fe5f76d2b5fa0541"),
+        Target(78190, "handleAppStateUpdate", 26884116, 119, "c08133000080000000000020", "a665615c6071fc4c73906fc12139dca311156a6cad98e349999b2fd9ed20d94b", false, "29ee0a4d54cf9de4cd0d5fe7849a04d3a44678d6c8390d1de3f4c67e373473b9"),
+        Target(78191, "handleConnectionOpenSupplemental", 26884235, 37, "e88133000080000000000020", "7502c5c00c5022f9abfacf1f89357bd20d463ac8af2e881ab5ea6d0dd7a4f1ee", false, "2fcf886d134204aed0a5610a640d0eae54ba9065826b72a2b1b3b21b7837cab2"),
+        Target(78192, "scheduleReport", 26884272, 69, "108233000080000000000020", "0d7ef36cc256cb81e31a754b43dc30dbe5674bcb97fd63642b1ff29039273bef", false, "52e815223f766cb3c58077c8ebcf5483a0e954027c4f095e2a0b7ec2e4ad665f"),
+        Target(78193, "sendReport", 26884341, 211, "388233000080000000000020", "92941e1b73f5e215bf133098b23086f0388c059faca4851b86fd5a0bd256bb1f", false, "b7034c8d9973eb6b9e29785bb91168a1bc27659ad155dbb9839f01ad966ef3b0"),
+        Target(79825, "handleChannelSelect", 27269585, 337, "f07a34000080000000000020", "67ac4d1b045cea162e9c2e071ef9bdb97fb3babffdc39d9727d0075117e80220", false, "896b55408cbd90a9d3e31ca5a93b8a3c3dcfa808572eb70bf9a351b161b405c1"),
+        Target(79954, "flushDelayLogs", 27295943, 162, "109034000080000000000020", "2e375d806188ff2be54e070fe482dac1f084c49357ec650576d49f28ec629235", false, "5ded93b36af7c6d2e802cb2c077c92c181cba8ff76ee75443f3675f4cfa4cc80"),
+        Target(79955, "onTimersDelayCallback", 27296105, 245, "389034000080000000000020", "f348028aa29f0a478d40fc32a5827ea87ecd1afb857714923de94a96fa535c07", false, "4981967120fec4f21dfc3b6552bc0c6d8e3acfefa59b5e47b2999bcaa6f92031"),
+        Target(79956, "setupLibdiscoreTimersMonitor", 27296350, 39, "609034000080000000000020", "e36cc6bd02fd0bbbbcb2a1bfad46011c81a3fa9f627fcd073fc9e17e3c775566", false, "ce370f603d228fdac25a11ccec0db4d7015e9749ff9c97be9b5560025b2505d2"),
+        Target(78173, "trackImageLoadMetric", 26881637, 189, "087f33000080000000000020", "9ba85d92a891cc6bd7a60b1965818b8deee523d2b26e06c2635059a239efffe9", false, "c848de21d5363eb5b051c2f74375c33cde4c8e16d8ed48f7023990b4ad2d7b3f"),
+        Target(122510, "handleImageLoadMetricsBatch", 30935175, 33, "ac6c3b000080000000000020", "6b40d4c3ad21aec84a6e9ecd58473011cb4553d7ef9f2e84f38bf5aa0dc713a6", false, "9e22be25b3df135fb66508d3238a5555a6b9939d5cd04f91b534449b56d7b71a"),
     )
     val crash = listOf(
-        Target(80288, "send", 27304730, 179, "88af2d000080000000000020", "ad7335edf56533291444b12c4e6844289ae64d410985d797c332de40cd003036", true, "38cea19c6db29f8228f0baf8c6920db5c8dafabef36a0422072d3311fce829c3"),
-        Target(25653, "initSentry", 17520531, 73, "a0590f000080000000000020", "c903e07e1eabede7ce6a994f9c064b341ede789d0c9e02750cc2ded446656f33", false, "31e90a4dd26787b067a300607ea8adfbf9df1ce022b13876049c02937a73e9be"),
-        Target(22789, "addSentryBreadcrumb", 17107072, 96, "6cdc0d000080000000000020", "378e7f866ebda7d81f2448cd60dabc28f28314723cff003245e67ea4125d07fb", false, "3d74cbce0ebc625b397b4d0c84303848ac40eee4a50f3d5ecb65164b4dc38493"),
-        Target(25633, "setUser", 17517173, 104, "70560f000080000000000020", "dd11d514a88686bc125ab85ff7b80d6f36ab8dad43db8991aa7952ab5993fc2f", false, "a25b132dc38bbb8864c0dd910087ea0ec22ac885898e3fc8936a78d117d93681"),
-        Target(25634, "clearUser", 17517277, 78, "98560f000080000000000020", "d8ddf57968ab5987f9fcf6374d34c7d995d05554eff26a87997eb11cdfea442a", false, "94c853ed0cd8a6cc41ae77a0a90d06030c375b652646dda9098fc3ee8777c0a7"),
-        Target(25635, "setTags", 17517355, 48, "c0560f000080000000000020", "d04f4a6850b86493f799312ddd1362533fb4df1540f9c6156a8cde242efd9775", false, "e91da29f8372212e55b96bbf2b0b8f50d48f49c808057f03552248f5fa949266"),
-        Target(25636, "setExtra", 17517403, 48, "e8560f000080000000000020", "dfa88effee656475dcbadd335c04695925b9f5df6d40d34d5f02e4fb647727e0", false, "a0fab920762608c0b5a23824f3b1e22c70db06354076661de736cba56ce652e5"),
-        Target(25637, "captureException", 17517451, 87, "10570f000080000000000020", "6b4bf6f1313589e768f7fa16680b7b223ecc0c7ba038edb303206b69037c9a96", false, "b05358d7281363d53accbe434940d8afc79126d58566beb9503d2535c6eb0723"),
-        Target(25638, "captureCrash", 17517538, 161, "38570f000080000000000020", "c13137b1bd056155caf76cc772658fdf5ffac9c08389ed24d1b1279c8ac7708c", false, "be404c16fd050b8752f8019e93b71274c1e4c58cc7ccd8c84a346eae6faacb75"),
-        Target(25639, "captureMessage", 17517699, 90, "60570f000080000000000020", "8188a2a53775645030fffce732d943092091ce0b2008f000989f07b02f8d5bd8", false, "398bbcfc19620438215a614393037770da8bfa246f5a4452447aeef89eefdaa5"),
-        Target(25640, "addFeatureFlag", 17517789, 106, "88570f000080000000000020", "17d757f1ba2469b8723058f9bb784b5880cf192e964f084d3cfd55ffa978cdaf", false, "3b0911ee180133d9bf5bd298355c0d877944b1800000639f20f91121ad183cd9"),
-        Target(25641, "addBreadcrumb", 17517895, 54, "b0570f000080000000000020", "4b3d2bdc2a9fbf1ce0a2fce383d7a5b739b131edad9d1a57435ceb3c10de6d60", false, "2d44fd84e2fa5f2c1f98514f65277abf3c69d78aad1e1eb3fc6d945b71bf0b14"),
-        Target(25647, "getLastCrashReport", 17518196, 35, "b0580f000080000000000020", "379c46f8a3cfb3871b6978ce95e9ff637035b1ba6e9673a520689ea0e07410f2", true, "de1e441d430e930b012026b42159acdd520e0a2dccab34af112086e5e0818067"),
-        Target(25652, "trackCrash", 17519261, 1270, "78590f000080000000000020", "13537fcff5bf05ce257f2c31cb33afa3edaf6c3f02e718268d0f5993e7f17033", false, "368241d065471fec5a940d26d1ba6fe8094f183f12db10fc63176283a1b8e6de"),
-        Target(78061, "init", 27037961, 23, "7ce42c000080000000000020", "268a12403bedf68c882206ffec300dd8a77fd77c373b1efc1e3b6bca7534f2d8", false, "ef5c67798ee9bc07c26c7f68925584add86087b216c52e826b6840af6cadb1fc"),
+        Target(82185, "send", 27563728, 179, "945b35000080000000000020", "2d43c6416c7c2da65107cdb6439ddc60bf442e77814f43246323b58812b8e6c9", true, "ff1745c500027a07f61ac7d15bdaafbd2e1d805655dba52af5704decec42ec07"),
+        Target(26263, "initSentry", 17527711, 73, "a40416000080000000000020", "642cc0d641f5cae88f2d3f84ab0576d6fb8a138fbde506f6b2e49a7e26ddc969", false, "5fb12d9a4317b0c0aecbe76efff8edd6c982090980607de8488c7c68853e62d0"),
+        Target(23393, "addSentryBreadcrumb", 17111218, 96, "786f14000080000000000020", "38bccc600ab700ec8efffaad9f31701c208990f66d78d96f3246c2cf1c866a69", false, "c250f184e7fc654f58dcec68dbcd221f35a5d557c3d0095d6e3f83502d17d009"),
+        Target(26243, "setUser", 17524352, 104, "740116000080000000000020", "14f08f0863d466c3ddf18de1d9e45d25beba31e43550615778ab77f53966fd40", false, "4ac61ad07ad160404c76c4245cbb6e63b187de0a6260365068b2d92ff240dfbc"),
+        Target(26244, "clearUser", 17524456, 78, "9c0116000080000000000020", "12466488c60d661eb3efab972b355bd4830da99d6fe0a6bc3f405b9e054571e5", false, "07c76db58ad03fca3fce50913d823ef536c9cf93c699d1e66d554d15cd629afb"),
+        Target(26245, "setTags", 17524534, 48, "c40116000080000000000020", "71935f337670f2a7550ef4b35862b05d61a413da5bb9ef6cc226045a9556a61a", false, "a548fcdfca2edf4784bf0721265f2919512111edea3ea2cb7571c0a7b36848a4"),
+        Target(26246, "setExtra", 17524582, 48, "ec0116000080000000000020", "e3a0e191225d43ac54b3adffdcafb83bd2513deadf80adf37a28f9f7ca3bbe4d", false, "d01f092320956c570bd99f1894a8f9638135f6b0b2eab53fae31557395da1448"),
+        Target(26247, "captureException", 17524630, 87, "140216000080000000000020", "982fdc078301bcbd461abcf6b4fd623b5ce96937b80d7b86f38ad5ef76e629ba", false, "884399ac63724cb7d4495bdaf9f0b83a3ffcde8dafbd947c8fee508f30f3e342"),
+        Target(26248, "captureCrash", 17524717, 161, "3c0216000080000000000020", "cb425c27c1ea938b6764869f42a64558f97c7d4d8cbe672765d9f5a5af521036", false, "5194b2e08ff0bfe36ca36610982be27e807ba5d0a9dbe8fe4a01652a75848e62"),
+        Target(26249, "captureMessage", 17524878, 90, "640216000080000000000020", "3c8434808f45ac9130b9f3b682f0cb8b4c08924627f6ca5bdb688e215d951415", false, "0b01f6dd9bd1c8cb325a1fef63e984490a06a152973c5991235df086f2c6b1fc"),
+        Target(26250, "addFeatureFlag", 17524968, 106, "8c0216000080000000000020", "49d8e0e9886391766e60ecf201b9138a2023526267b7841baa051ed32cf06ac5", false, "56c24b02dd214391a674004ccbf4a7d3570975921a396d60ee0af1c937692688"),
+        Target(26251, "addBreadcrumb", 17525074, 54, "b40216000080000000000020", "ed2903c8ba6fc87be223c2f7fdbff400fed564a4c4da4b5f1bf5a26ff8ec2d26", false, "e69f919665e3ff45d618234c448a0b213a7877f9ce60cda7e78c3b36f4b0fe75"),
+        Target(26257, "getLastCrashReport", 17525375, 35, "b40316000080000000000020", "6a70d647a2e8a59a872133c3ce915f58a3e11f6805b2f70bd68e99f424fb4a3d", true, "91a73b1dc8e753af3d0174abd57fe7bfcbcb23e59eb1c3a557a6890838601f33"),
+        Target(26262, "trackCrash", 17526440, 1271, "7c0416000080000000000020", "fe4a5c44434f29f1cabc161e8edfd9a5780bfbcb65f87d332f83976520613b72", false, "a24575539725b216a7af12420022c809091e2b941cedfeb8471df5186d4ab159"),
+        Target(79957, "init", 27296389, 23, "889034000080000000000020", "6b4b3ea06c881e4e7d15165fc2074425e56563da2ad1270c39bb3833ee580cd7", false, "b19f95828dbe3f5a0fe584812fec9dd7796a5c6c2efbace17a20f53f35eaabe9"),
     )
 
     fun rewrite(bytes: ByteArray, targets: List<Target>): ByteArray {
@@ -231,8 +259,10 @@ internal object HbcPrivacy {
         checkSpec(inputFooter.contentEquals(bytes.copyOfRange(bytes.size - 20, bytes.size))) { "Invalid HBC footer" }
         // Validate all targets before changing anything; allow previously selected *other* privacy groups.
         for (target in targets) {
-            checkSpec(bytes.copyOfRange(128 + target.id * 12, 140 + target.id * 12)
-                .contentEquals(hex(target.header))) { "HBC header changed: ${target.name} #${target.id}" }
+            checkSpec(
+                bytes.copyOfRange(128 + target.id * 12, 140 + target.id * 12)
+                    .contentEquals(hex(target.header)),
+            ) { "HBC header changed: ${target.name} #${target.id}" }
             val small = 128 + target.id * 12
             if (target.expandedHeaderHash.isNotEmpty()) {
                 val expanded = (((header.getInt(small + 4) ushr 14) and 255) shl 24) or (header.getInt(small) and 0x1ffffff)
@@ -257,6 +287,7 @@ internal object HbcPrivacy {
         footer.copyInto(result, result.size - 20)
         return result
     }
+
     /**
      * Identical result to [rewrite], applied in place: validates every target first, then only
      * the selected function bodies and the SHA-1 footer are written. Streams the footer hashes
@@ -266,7 +297,10 @@ internal object HbcPrivacy {
         RandomAccessFile(file, "rw").use { raf ->
             val length = raf.length()
             checkSpec(length >= 148) { "Truncated Hermes asset" }
-            fun read(offset: Long, size: Int) = ByteArray(size).also { raf.seek(offset); raf.readFully(it) }
+            fun read(offset: Long, size: Int) = ByteArray(size).also {
+                raf.seek(offset)
+                raf.readFully(it)
+            }
             val header = ByteBuffer.wrap(read(0, 128)).order(ByteOrder.LITTLE_ENDIAN)
             checkSpec(header.getInt(8) == 98 && header.getInt(32).toLong() == length) { "Invalid HBC98 file header" }
             checkSpec(streamDigestBytes(file, "SHA-1", length - 20).contentEquals(read(length - 20, 20))) {

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.imdb.shared.Constants.IMDB
 import dev.hyzor.patches.imdb.shared.removeNamed
+import dev.hyzor.patches.shared.gms.GMS_CORE_PACKAGE
 import dev.hyzor.patches.shared.signature.spoofCertificateHeaderPatch
 
 /**
@@ -36,7 +37,7 @@ val removeUnneededPermissionsPatch = patch(
                     // The advertising ID and Android's ad-services APIs: ads and attribution only.
                     "com.google.android.gms.permission.AD_ID",
                     // The same, as GmsCore support renames it when it runs first.
-                    "app.revanced.android.gms.permission.AD_ID",
+                    "$GMS_CORE_PACKAGE.permission.AD_ID",
                     "android.permission.ACCESS_ADSERVICES_AD_ID",
                     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
                     "android.permission.ACCESS_ADSERVICES_TOPICS",

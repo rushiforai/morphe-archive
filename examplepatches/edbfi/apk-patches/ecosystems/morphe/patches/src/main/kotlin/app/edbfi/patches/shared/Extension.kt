@@ -82,7 +82,7 @@ internal fun fillStandIn(
 ) {
     if (standIn.prototype != "()Ljava/lang/String;") throw PatchException("${standIn.smali()} doesn't return an option")
     val filled = filled(standIn, locals = 1, "const-string v0, \"\"\nreturn-object v0")
-    filled.rewriteStrings { value }
+    filled.rewriteStrings(1, "option value") { value }
     filled.putInClass()
 }
 

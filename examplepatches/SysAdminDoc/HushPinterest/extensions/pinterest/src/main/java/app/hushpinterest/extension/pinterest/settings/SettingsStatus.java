@@ -45,6 +45,7 @@ public final class SettingsStatus {
     public static boolean hideShopping() { return false; }
     public static boolean feedShopping() { return false; }
     public static boolean closeupShopping() { return false; }
+    public static boolean dealBoardTab() { return false; }
 
     public static boolean filterFeed() { return false; }
     public static boolean feedVideoPins() { return false; }
@@ -69,6 +70,7 @@ public final class SettingsStatus {
     public static boolean linkTracking() { return false; }
     public static boolean plainPinLinks() { return false; }
     public static boolean hideAdvertisingId() { return false; }
+    public static boolean hideRecentsPreview() { return false; }
     public static boolean advertisingId() { return false; }
     public static boolean browserId() { return false; }
     public static boolean likeCommentHistory() { return false; }
@@ -90,6 +92,7 @@ public final class SettingsStatus {
     public static boolean downloadBoard() { return false; }
     public static boolean boardMenu() { return false; }
     public static boolean boardPins() { return false; }
+    public static boolean boardShuffle() { return false; }
     public static boolean longPressDownload() { return false; }
     public static boolean longPressMenu() { return false; }
     public static boolean longPressChoices() { return false; }
@@ -106,6 +109,7 @@ public final class SettingsStatus {
     public static boolean hideScreenshotShare() { return false; }
     public static boolean hideAssistant() { return false; }
     public static boolean assistantEntries() { return false; }
+    public static boolean aiTips() { return false; }
     public static boolean screenshotShare() { return false; }
     public static boolean hideSearchHistory() { return false; }
     public static boolean searchHistory() { return false; }
@@ -117,6 +121,7 @@ public final class SettingsStatus {
     public static boolean navigationButtons() { return false; }
     public static boolean homeTabs() { return false; }
     public static boolean searchKeyboard() { return false; }
+    public static boolean searchBarTop() { return false; }
     public static boolean navBadge() { return false; }
     public static boolean landingTab() { return false; }
     public static boolean messagesTab() { return false; }
@@ -204,6 +209,7 @@ public final class SettingsStatus {
     public static boolean boardSaveSound() { return false; }
     public static boolean silentSaveTaps() { return false; }
     public static boolean customSplashLogo() { return false; }
+    public static boolean holidayLaunch() { return false; }
     public static boolean customFont() { return false; }
     public static boolean boardTabs() { return false; }
     public static boolean boardTabHeader() { return false; }
@@ -223,6 +229,7 @@ public final class SettingsStatus {
     public static boolean expandBoardList() { return false; }
     public static boolean boardListHeight() { return false; }
     public static boolean boardSavePause() { return false; }
+    public static boolean boardSearch() { return false; }
     public static boolean boardOrderWhenSaving() { return false; }
     public static boolean boardPickerSort() { return false; }
     public static boolean alwaysAskForBoard() { return false; }

@@ -20,7 +20,7 @@ import static app.zaxor.extension.zalo.settings.ConversationTools.label;
 import static app.zaxor.extension.zalo.settings.Wave901.*;
 
 /** Five local slots, never implicitly replacing the user's current draft. */
-final class DraftShelf {
+public final class DraftShelf {
     private final Activity activity;
     private final EditText input;
     private final String ac, id, original, scope;
@@ -36,7 +36,7 @@ final class DraftShelf {
         prefs = a.getSharedPreferences("zaxor_draft_shelf", Context.MODE_PRIVATE);
     }
 
-    private static String conversation(EditText input) {
+    public static String conversation(EditText input) {
         Object chat = Studio.chatOwner(input);
         if (chat == null || ZaloReflectCache.readField(chat, MessageReminders.bakedComposerEditTextField()) != input) return null;
         Object presenter = ZaloReflectCache.readField(chat, MessageReminders.bakedChatPresenterField());

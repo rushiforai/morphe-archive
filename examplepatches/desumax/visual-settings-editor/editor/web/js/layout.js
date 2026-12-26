@@ -11,7 +11,7 @@ import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.j
 import { trial } from "./rehearse.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
-import { snack } from "./interactions.js";
+import { snack, fitSums } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
@@ -27,7 +27,7 @@ function applyTheme() {
   if (theme === "glass") glassTierApply(); else { ph.removeAttribute("data-gt"); liquidSync(); }
   applyAppColors();
   // the designs differ in type size (Original's titles are larger): a list already drawn is fitted again, as on a resize
-  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); });
+  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); fitSums(); }); // (each design has its own text size: a description that fits now loses its fade)
 }
 // Glass adapts to the device, after ntvien/liquid-glass's device tiers: the same design is drawn with as
 // much real glass as the device can afford, so it never stutters. Only small, still things bend what is
@@ -350,10 +350,11 @@ function lensCopyOf(box) {
   c.querySelectorAll("glide-layer, .glayer").forEach(e => e.remove());
   c.classList.add("lenscopy"); c.classList.remove("gliding", "glanding"); c.setAttribute("aria-hidden", "true"); c.inert = true;
   box.after(c);
-  const k = box.getBoundingClientRect().width / (box.offsetWidth || 1) || 1, b = box.getBoundingClientRect(), r = c.getBoundingClientRect();
-  c.style.left = (c.offsetLeft + (b.left - r.left) / k) + "px"; c.style.top = (c.offsetTop + (b.top - r.top) / k) + "px";
-  c.style.width = box.offsetWidth + "px"; c.style.height = box.offsetHeight + "px";
-  c.scrollLeft = box.scrollLeft; c.scrollTop = box.scrollTop; // a scrolled tab row: the copy shows the same part
+  // (all read, then all set: each read after a write laid the page out again, 5 times per copy in the first frame of a press)
+  const b = box.getBoundingClientRect(), r = c.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, k = b.width / (w || 1) || 1;
+  const x = c.offsetLeft + (b.left - r.left) / k, y = c.offsetTop + (b.top - r.top) / k, sx = box.scrollLeft, sy = box.scrollTop;
+  c.style.left = x + "px"; c.style.top = y + "px"; c.style.width = w + "px"; c.style.height = h + "px";
+  if (sx) c.scrollLeft = sx; if (sy) c.scrollTop = sy; // a scrolled tab row: the copy shows the same part
   // the words' colours keep easing in the control (a tab's label turning dark as the white arrives); the copy takes
   // them from there every frame (liquid.js lqDraw), so it never shows a colour the control doesn't
   const own = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
@@ -562,26 +563,39 @@ function lift(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 
 function sink(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.round(v * (1 - amt)))); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
 function mixHex(a, b, t) { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = p(a), y = p(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
 const GLASS_LITE_SINK = .14; // see applyAppColors
-const APP_VARS = ["--m-bg", "--m-surface", "--m-c", "--m-c-high", "--m-c-highest", "--g-bg", "--m-primary", "--m-on-primary", "--m-primary-c", "--m-on-primary-c", "--m-card-edge"];
+const APP_VARS = ["--m-c", "--m-c-high", "--m-c-highest", "--m-primary", "--m-on-primary", "--m-primary-c", "--m-on-primary-c", "--m-card-edge"];
 // The accent: a Material You theme colours the editor's accent (links, selection, the screen titles) from the
 // phone's palette as YouTube does (primary tone 80 dark, 40 light); any other theme keeps the design's own.
 function youAccent(dark, get) {
-  if (typeof mode !== "undefined" && mode === "orig") return null;
   const t = String(get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || "");
   if (!/^MATERIAL_YOU_/.test(t)) return null;
   const h = youHue();
   return dark ? { p: lchHex(80, 36, h), on: lchHex(20, 30, h), c: lchHex(30, 36, h), onc: lchHex(90, 16, h) }
     : { p: lchHex(40, 48, h), on: "#ffffff", c: lchHex(90, 20, h), onc: lchHex(10, 30, h) };
 }
+// The page's own colour is written in a rule that names the few boxes that paint it. Set on the phone, every part of the
+// page took it over and was styled again (Feed 2,400 parts, a quarter of the time of Original / Morphe).
+let pageRule = null;
+function pageRules() {
+  if (!pageRule) {
+    const s = document.head.appendChild(document.createElement("style"));
+    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc, .tut {}"; pageRule = [...s.sheet.cssRules];
+  }
+  return pageRule;
+}
 function applyAppColors() {
   const ph = $("phone"), dark = ytDark(), bg = appBg(), get = k => state[k];
   ph.classList.toggle("lite", !dark);
   document.documentElement.classList.toggle("ytlite", !dark);
   const put = (el, v, c) => { if (el.style.getPropertyValue(v) !== c) el.style.setProperty(v, c); };
-  put(ph, "--app-bg", bg);
+  const [own, down] = pageRules();
+  // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
+  // list behind them ("better contrast specifically between setting pills, aka background of
+  // the settings list. only in the glass design"); YouTube's white page under white cards had none
+  put(own, "--page", theme === "glass" && !dark ? sink(bg, GLASS_LITE_SINK) : bg); put(down, "--m-bg", bg);
   if (INAPP) put(document.documentElement, "--app-bg", bg); // the page behind the phone (app.css)
   // the YouTube pictures in the preview are drawn in YouTube's dark theme, with its dark colour, as before
-  put(ph, "--yt-bg", dark ? bg : themeColor(true, get));
+  put(down, "--yt-bg", themeColor(true));
   // the app's window behind the page (seen while it comes in and goes) takes the same colour
   if (INAPP) { try { window.MorpheApp && MorpheApp.backdrop && MorpheApp.backdrop(bg); } catch { /* older app */ } }
   // (only what differs is written: cleared and set again, the same colours restyled the whole page at every tap)
@@ -593,11 +607,7 @@ function appVars(dark, bg, get) {
   const want = {}, set = (v, c) => { want[v] = c; };
   const acc = youAccent(dark, get);
   if (acc) { set("--m-primary", acc.p); set("--m-on-primary", acc.on); set("--m-primary-c", acc.c); set("--m-on-primary-c", acc.onc); }
-  set("--m-bg", bg); set("--m-surface", bg);
-  // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
-  // list behind them ("better contrast specifically between setting pills, aka background of
-  // the settings list. only in the glass design"); YouTube's white page under white cards had none
-  if (theme === "glass") { set("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return want; }
+  if (theme === "glass") return want;
   const tint = acc ? acc.p : dark ? "#a4c9ff" : "#0061a4"; // (Manager's primary, base.css; no style read here)
   if (theme === "m3") {
     // Morphe Manager's cards: the surface with a little of the accent in it (Manager's cardFill), and its edge
@@ -695,9 +705,10 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
-  youAccent: () => youAccent, applyAppColors: () => applyAppColors, appVars: () => appVars,
-  applyLayout: () => applyLayout, fitSig: () => fitSig, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  youAccent: () => youAccent, pageRule: () => pageRule, pageRules: () => pageRules,
+  applyAppColors: () => applyAppColors, appVars: () => appVars, applyLayout: () => applyLayout, fitSig: () => fitSig,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -715,7 +726,7 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
   ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
   renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
-  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  appVars: v => (appVars = v), applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v),
-  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
-  applyDevice: v => (applyDevice = v) });
+  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), pageRule: v => (pageRule = v),
+  pageRules: v => (pageRules = v), applyAppColors: v => (applyAppColors = v), appVars: v => (appVars = v),
+  applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v), device_: v => (device_ = v),
+  uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

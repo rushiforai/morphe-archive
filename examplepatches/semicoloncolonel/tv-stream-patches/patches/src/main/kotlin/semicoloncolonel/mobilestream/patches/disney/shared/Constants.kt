@@ -4,13 +4,12 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
         name = "Disney+",
         packageName = "com.disney.disneyplus",
-        description = "The Disney+ app. Patch the build with version code 1793662190.",
+        description = "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x113CCF,
         targets = listOf(
@@ -21,7 +20,8 @@ object Constants {
             // it only on a TV. The older +rc2 phone build is pinned below.
             AppTarget("26.20.0+rc3-2026.11.02"),
             AppTarget("26.21.0+rc3-2026.11.17", versionCode = 1794879420),
-            devTarget("26.22.0+rc3-2026.12.02", versionCode = 1796250390),
+            AppTarget("26.22.0+rc3-2026.12.02", versionCode = 1796250390),
+            AppTarget("26.23.1+rc1-2026.12.17", versionCode = 1797547030),
         ),
         formFactor = FormFactor.TV,
     )

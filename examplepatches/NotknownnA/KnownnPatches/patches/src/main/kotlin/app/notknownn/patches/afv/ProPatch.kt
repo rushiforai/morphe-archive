@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 // yl/x is the subscription state enum; a = Unknown, b = Subscribed, c = NotSubscribed,
-// d = Pending. The descriptor and the field names are version-locked to AFV 5.2 and checked
+// d = Pending. The descriptor and the field names are version-locked to AFV 5.2.1 and checked
 // against the class resolved by the "NotSubscribed" literal.
 private const val SUBSCRIPTION_STATUS_ENUM = "Lyl/x;"
 private const val UNKNOWN_FIELD = "a"

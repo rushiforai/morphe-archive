@@ -1,3 +1,55 @@
+## [1.3.1](https://github.com/semicoloncolonel/tv-stream-patches/compare/v1.3.0...v1.3.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* Correct the app descriptions that named an old version code ([fcfdb1b](https://github.com/semicoloncolonel/tv-stream-patches/commit/fcfdb1bbcdb2fa9f9d9d5c0baefaf6fade0f948d))
+* **Pluto TV:** List 17.6.0 for Android TV as well as Fire TV ([e0bd2c3](https://github.com/semicoloncolonel/tv-stream-patches/commit/e0bd2c3dff6d3ce45d4c67a28f5149dacfa873c6))
+
+## [1.3.0](https://github.com/semicoloncolonel/tv-stream-patches/compare/v1.2.2...v1.3.0) (2026-12-26)
+
+This release adds AMC+, for 32 apps in total. It also adds new patches for Tubi, Prime Video, and Peacock, and updates 20 apps to newer versions.
+
+Patches marked *off by default* must be turned on in Morphe Manager. *Experimental* means not yet confirmed on every device.
+
+### Before you update
+
+- **The project has a new name.** TV Morphe Patches is now TV Stream Patches. Links to the old name still work.
+- **YT TV+ installs as a new app.** Uninstall the old copy, install the new one, and sign in again with the code at [tv.youtube.com/start](https://tv.youtube.com/start).
+- **Hide device identifiers** is now one patch for any app, instead of a separate patch in each app. It is still off by default. If you use it, select it again before you patch.
+
+### New app
+
+- **AMC+:** Disable over-the-air updates, Skip ads (experimental). Off by default: Block analytics & tracking (experimental), Disable auto-updates. Skip ads has not been tested on a plan with ads. Subscribe in the official app or on the AMC+ website first, because purchases do not work in a patched app. Patch the full bundle, not a single `.apk`.
+
+### New patches
+
+- **Peacock:** Disable Play Integrity check stops an error screen that Peacock could show in a patched app.
+- **Prime Video:** Auto-skip (experimental, off by default) skips recaps and intros. Choose which in its options.
+- **Tubi:** Three experimental patches, all off by default:
+  - Mask live ad breaks covers live ad breaks with a "We'll be right back!" screen and mutes them.
+  - Skip launch video opens the app without the animated logo and its sound.
+  - Hide video quality survey stops the "How is your video quality?" question during live channels.
+
+### Improvements
+
+- **Apple TV:** Auto-skip works in every language the app supports, not only English.
+- **Fox One** and **The Roku Channel:** Disable Pairip license check works on devices without the Play Store, such as a Fire TV.
+- **Pluto TV:** On a Fire TV, patch the Amazon Appstore build of 17.6.0, so that Continue Watching saves your place.
+- **Prime Video:** Both of the ways Skip ads removes ads work again on 32-bit devices, which include most Android TV devices.
+- **Tubi:** Remove social sign-in also stops the Google account picker from opening.
+
+### Newer app versions
+
+The earlier versions are still supported.
+
+<details>
+<summary>20 apps now have patches for a newer version</summary>
+
+ABC News 11.14.0 · Apple TV 17.0.5 · CNN 26.11.0 · Disney+ 26.23.1+rc1-2026.12.17 · ESPN 6.14.0 · Fandango at Home 10.21.a012 · Fox Local 2.19.3 · Fox One 1.23.0 · HBO Max 22.2.0.77 · JustWatch 26.49.8 · MGM+ 244.0.2026244001 · NBA 1.6.0.20261209170255 · NFL 18.30.0 · PBS 5.28.0 · Plex 2026.24.0 (Android 12L or later) and 2026.23.1 · Pluto TV 17.6.0 · Prime Video 6.24.15 · Starz 6.12.4 · Tubi 10.50.5001 · YT TV+ 8.07.302
+
+</details>
+
 ## [1.2.2](https://github.com/semicoloncolonel/tv-morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-05)
 
 

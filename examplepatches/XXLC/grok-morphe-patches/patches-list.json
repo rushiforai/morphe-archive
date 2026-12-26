@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Auto retry busy generations",
@@ -601,6 +601,48 @@
     {
       "name": "Move usage quota chip",
       "description": "Show the Imagine usage chip (percent left) in the library header and hide it in the media viewer's prompt bar. The library chip uses the usage state of the last Imagine screen that was shown and does not update until one is shown again.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200,
+                "ARMEABI_V7A": 11266200,
+                "X86_64": 11266200,
+                "X86": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enabled",
+          "title": "Enable patch",
+          "description": "Applied by default when the patch is selected; turn off to skip its changes while keeping it selected.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Persistent media zoom",
+      "description": "Keep pinch-to-zoom scale on images and videos in the Imagine media viewer after releasing fingers, support smooth one-finger and two-finger panning within bounds while locking page swipes, and reset zoom on double-tap or Back.",
       "default": true,
       "category": null,
       "compatiblePackages": [

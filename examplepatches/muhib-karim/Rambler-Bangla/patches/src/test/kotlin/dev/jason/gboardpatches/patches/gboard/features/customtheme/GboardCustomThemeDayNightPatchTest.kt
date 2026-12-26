@@ -141,6 +141,26 @@ class GboardCustomThemeDayNightPatchTest {
         assertThrows(PatchException::class.java) { resolveThemeUtilSupportsDarkModeMethodFromClasses(listOf(rmqTarget, rmqTarget), lookup) }
     }
 
+    @Test
+    fun `theme listing current spec hook resolves holder and overrides picker marking`() {
+        val holder = testClassDef("Lkij;", methods = listOf(
+            testMethod("Lkij;", "k", emptyList(), "Ljava/lang/String;", publicFinal, 4, "const-string v0, \"files:user_theme_\"\nconst-string v1, \"files:downloaded_theme_\"\nreturn-object v0"),
+            testMethod("Lkij;", "c", listOf(ctxType), "Lkij;", publicStatic, 4, "const-string v0, \"x\"\ninvoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z\nmove-result v0\nconst/4 v0, 0x0\nreturn-object v0"),
+        ))
+        val resolved = resolveThemeItemSpecCurrentMethodFromClasses(listOf(holder), gboardLookup(listOf(holder)))
+        assertEquals("c", resolved.name)
+        hookThemeListingCurrentSpec(resolved)
+        val insns = resolved.insnsList()
+        val ref = RuntimeAbiCatalog.abi(RuntimeCallId.CUSTOM_THEME_DAY_NIGHT_PICKER_ITEM).reference
+        assertEquals(1, insns.count { it.isMethodReference(ref) })
+        assertTrue(insns.any { it.isOpcode("CHECK_CAST") })
+        assertTrue(insns.any { it.isOpcode("RETURN_OBJECT") })
+        val shape = insns.map { it.semanticShape() }
+        hookThemeListingCurrentSpec(resolved)
+        assertEquals(shape, resolved.insnsList().map { it.semanticShape() })
+        assertThrows(PatchException::class.java) { resolveThemeItemSpecCurrentMethodFromClasses(listOf(holder, holder), gboardLookup(listOf(holder, holder))) }
+    }
+
     private fun buildThemeSpecTargets(editorRegs: Int, contextRegs: Int): ThemeSpecTargets {
         val resolveEditor = testMethod(specType, "v", listOf(ctxType, editorType), specType, publicStatic, editorRegs, "const/4 v0, 0x0\nreturn-object v0")
         val resolveCtx = testMethod(specType, "a", listOf(ctxType), specType, publicStatic, contextRegs, "const/4 v0, 0x0\nreturn-object v0")

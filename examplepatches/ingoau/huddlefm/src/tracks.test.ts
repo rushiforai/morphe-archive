@@ -678,7 +678,7 @@ test("turns down an autoplay pick yt-dlp or the duration limit refuses", async (
   await expect(
     catalog.checkPlayable({ ...song, duration: 5_000 }),
   ).rejects.toThrow(
-    "That track is 1:23:20 long, more than 20 minutes, the limit on this server",
+    "Track length (1:23:20) exceeds the server limit of 20 minutes",
   );
   // Only YouTube songs are extracted to check them.
   await catalog.checkPlayable({
@@ -2313,14 +2313,12 @@ test("video mode allows longer videos and says how long is too long", async () =
   const remember = (track: TrackMetadata) =>
     Reflect.apply(Reflect.get(catalog, "remember"), catalog, [track]) as string;
   await expect(catalog.resolve(remember(long))).rejects.toThrow(
-    "That track is 40:00 long, more than 20 minutes, the limit on this server",
+    "Track length (40:00) exceeds the server limit of 20 minutes",
   );
   expect(await catalog.resolve(remember(long), true)).toEqual(long);
   await expect(
     catalog.resolve(remember({ ...long, duration: 5_400 }), true),
-  ).rejects.toThrow(
-    "That video is longer than 1 hour, the limit on this server",
-  );
+  ).rejects.toThrow("Video exceeds the server limit of 1 hour");
 });
 
 test("names search results' links and titles before resolving them", () => {
@@ -3238,7 +3236,7 @@ test.skipIf(!Bun.which("ffprobe") || !Bun.which("ffmpeg"))(
     try {
       await expect(
         catalog.resolveUrl("http://93.184.216.34/song.opus"),
-      ).rejects.toThrow("more than");
+      ).rejects.toThrow("exceeds the server limit");
       await expect(
         catalog.resolveUrl("http://93.184.216.34/song.mp3"),
       ).rejects.toThrow("normal extractor");

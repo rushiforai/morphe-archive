@@ -58,9 +58,7 @@ final class AppTypes {
         continuationClass = collect.getParameterTypes()[1];
         emitMethod = collectorClass.getMethod("emit", Object.class, continuationClass);
 
-        Class<?> agd = load("com.chess.gamereview.repository.AnalyzedGameData");
-        if (agd == null) agd = load("com.chess.compengine.entities.AnalyzedGameData");
-        if (agd == null) throw new ClassNotFoundException("AnalyzedGameData not found");
+        Class<?> agd = Class.forName("com.chess.compengine.entities.AnalyzedGameData");
         agdPrefix = agd.getName();
         Class<?> depth = Class.forName("com.chess.entities.AnalysisDepth");
         Class<?> perms = Class.forName("com.chess.entities.GameAnalysisPermissions");
@@ -127,7 +125,7 @@ final class AppTypes {
     static synchronized AppTypes get(Class<?> flowClass) throws Exception {
         AppTypes t = cached;
         if (t != null && (flowClass == null || t.flowClass == flowClass)) return t;
-        if (flowClass == null) throw new IllegalStateException("AppTypes not initialised");
+        if (flowClass == null) throw new IllegalStateException("AppTypes not initialized");
         t = new AppTypes(flowClass);
         cached = t;
         Log.i(TAG, "Resolved review types: model=" + t.agdPrefix + " result=" + t.completedCtor.getDeclaringClass().getName()

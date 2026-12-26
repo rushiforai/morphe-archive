@@ -21,9 +21,13 @@ import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
+import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.feed.FeedCardLayoutPatch.FeedCardLayout;
 import app.morphe.extension.youtube.patches.theme.ThemePatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
@@ -40,6 +44,8 @@ public final class NativeFeedCard {
     public interface Single { @Nullable Object rvxSingle(); }
     public interface Unit {
         @Nullable Rect rvxBounds();
+        /** The view or the layer that draws the paint unit. A layer is a paint unit of its own owner. */
+        @Nullable Object rvxOwner();
         void rvxDraw(Canvas canvas);
     }
     public interface Image {}
@@ -53,6 +59,8 @@ public final class NativeFeedCard {
             || ThumbnailQueuePatch.isEnabled() || FeedEngagementCountsPatch.ENABLED
             || GlassThumbnailBadgesPatch.ENABLED;
     private static final Map<Object, Model> models = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, WeakReference<ViewGroup>> roots =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, WeakReference<Object>> processors = new WeakHashMap<>();
     private static final Map<View, NativeFeedCard> cards = new WeakHashMap<>();
 
@@ -63,20 +71,38 @@ public final class NativeFeedCard {
     @Nullable public String durationText;
     private WeakReference<Unit> photo;
     private WeakReference<Unit> timer;
-    private WeakReference<Unit> backdrop;
-    private static final Map<Object, WeakReference<View>> backdrops = new WeakHashMap<>();
-
-    /** The image can belong to a nested paint layer, not to the view that bound it. */
-    public static boolean hideBackdrop(Object image) {
-        if (!THEME_CARDS || backdrops.isEmpty()) return false;
-        WeakReference<View> ref = backdrops.get(image);
-        View root = ref == null ? null : ref.get();
-        if (root == null) return false;
-        NativeFeedCard card = get(root);
-        return card != null && card.backdrop != null && image == card.backdrop.get()
-                && BaseThemeUtils.isDarkModeEnabled();
-    }
     private int photoX, photoY, timerX, timerY;
+
+    /**
+     * Injection point, before an image paint unit draws.
+     * <p>
+     * Modern Home draws an image made from the thumbnail below the title of a video. A layer keeps what its
+     * paint units drew until the app changes them, and a card is bound after the frame that first draws it.
+     * So the image is recognized while it draws, by its place in the card, and not by what was bound.
+     *
+     * @return If the image is the backdrop of a video card, which is not drawn with a custom dark theme.
+     */
+    public static boolean hideBackdrop(Object image) {
+        if (!THEME_CARDS || !(image instanceof Unit unit) || !BaseThemeUtils.isDarkModeEnabled()) return false;
+        Rect bounds = unit.rvxBounds();
+        // Thumbnails, avatars and icons are not as flat.
+        if (bounds == null || bounds.height() > bounds.width() * .3f) return false;
+
+        // The paint units of a layer are placed in the view that draws the layer, like its own paint units.
+        Object owner = unit.rvxOwner();
+        while (owner instanceof Unit layer) owner = layer.rvxOwner();
+        if (!(owner instanceof View view)) return false;
+        int top = bounds.top;
+        while (!processors.containsKey(view)) {
+            if (!(view.getParent() instanceof View parent) || !(parent instanceof Owner)) return false;
+            top += view.getTop();
+            view = parent;
+        }
+        return view instanceof ViewGroup root && model(root) != null
+                && bounds.width() >= root.getWidth() * .85f && bounds.height() >= root.getHeight() * .05f
+                && top >= root.getWidth() * FeedVideoCardsPatch.THUMBNAIL_RATIO
+                && FeedVideoCardsPatch.isVideoShaped(root) && !FeedVideoCardsPatch.hasHorizontalList(root);
+    }
 
     private NativeFeedCard(Model model) {
         this.model = model;
@@ -87,15 +113,41 @@ public final class NativeFeedCard {
         setElement(processor, parsed instanceof Parsed message ? message.rvxEncode() : null);
     }
 
+    /**
+     * Injection point.
+     * <p>
+     * The app also passes the element of a card that is shown, such as the cards of Home when more of the feed
+     * loads. A card that keeps its size is not laid out again, so nothing would bind it to what was passed.
+     */
     public static void setElement(Object processor, @Nullable byte[] bytes) {
         if (!ENABLED) return;
         Model model = ThumbnailQueuePatch.nativeModel(bytes);
-        if (model == null) models.remove(processor);
-        else models.put(processor, model);
+        Model previous = models.get(processor);
+        // A card is bound to its model, which must stay the same object while the app passes the same video.
+        final boolean changed = !Objects.equals(model, previous);
+        if (changed) {
+            if (model == null) models.remove(processor);
+            else models.put(processor, model);
+        }
+
+        WeakReference<ViewGroup> ref = roots.get(processor);
+        ViewGroup root = ref == null ? null : ref.get();
+        // Not shown yet, so the layout of the view binds it.
+        if (root == null || (model == null && previous == null)) return;
+        // The app can draw the card with other paint units too, so the card is bound again without a layout.
+        Utils.runOnMainThreadNowOrLater(() -> {
+            if (!root.isAttachedToWindow()) return;
+            if (model != null) Logger.printDebug(() -> "The app passed a shown card its video again: " + model.id
+                    + (changed ? " (changed)" : ""));
+            FeedVideoCardsPatch.requestUpdate(root);
+        });
     }
 
+    /** Injection point. */
     public static void attach(Object processor, View root) {
-        if (ENABLED) processors.put(root, new WeakReference<>(processor));
+        if (!ENABLED) return;
+        processors.put(root, new WeakReference<>(processor));
+        if (root instanceof ViewGroup group) roots.put(processor, new WeakReference<>(group));
     }
 
     @Nullable
@@ -109,7 +161,11 @@ public final class NativeFeedCard {
     public static NativeFeedCard get(View view) {
         if (!(view instanceof Owner)) return null;
         NativeFeedCard card = cards.get(view);
-        return card != null && card.model == model(view) ? card : null;
+        if (card == null) return null;
+        if (card.model == model(view)) return card;
+        // The processor of the view changed, or its new model is not bound yet.
+        if (view instanceof ViewGroup root) FeedVideoCardsPatch.requestUpdate(root);
+        return null;
     }
 
     @Nullable
@@ -142,15 +198,8 @@ public final class NativeFeedCard {
                 card = null;
             }
         }
-        NativeFeedCard previous = card == null ? cards.remove(root) : cards.put(root, card);
-        Unit before = previous == null || previous.backdrop == null ? null : previous.backdrop.get();
-        Unit after = card == null || card.backdrop == null ? null : card.backdrop.get();
-        if (before != after) {
-            if (before != null) backdrops.remove(before);
-            if (after != null) backdrops.put(after, new WeakReference<>(root));
-            // Binding can complete after the first recorded display list.
-            root.invalidate();
-        }
+        if (card == null) cards.remove(root);
+        else cards.put(root, card);
         String videoId = card == null ? null : card.model.id;
         FeedVideoCardsPatch.bindVideo(root, videoId);
         if (GlassThumbnailBadgesPatch.ENABLED) GlassThumbnailBadgesPatch.bindNative(root, card);
@@ -204,9 +253,6 @@ public final class NativeFeedCard {
             photo = new WeakReference<>(unit);
             photoX = x;
             photoY = y;
-        } else if (THEME_CARDS && width >= root.getWidth() * .85f && height <= width * .3f
-                && height >= root.getHeight() * .05f && top >= root.getWidth() * FeedVideoCardsPatch.THUMBNAIL_RATIO) {
-            backdrop = new WeakReference<>(unit);
         } else if (width >= 16 * density && width <= 72 * density && height >= 16 * density
                 && height <= 72 * density
                 && top >= root.getWidth() * FeedVideoCardsPatch.THUMBNAIL_RATIO - 8 * density) {
@@ -250,6 +296,63 @@ public final class NativeFeedCard {
 
     public boolean hasMenu() {
         return !menu.isEmpty() && menu.centerY() >= thumbnail.bottom;
+    }
+
+    /**
+     * Writes what the card draws to the debug log, so a report shows why a part of the card was not found.
+     */
+    public static void log(ViewGroup root, String reason) {
+        if (!BaseSettings.DEBUG.get()) return;
+        NativeFeedCard card = cards.get(root);
+        Model model = model(root);
+        // Not a video, such as a post or a shelf.
+        if (card == null && model == null) return;
+        Logger.printDebug(() -> reason + ": card " + root.getWidth() + "x" + root.getHeight()
+                + " model " + (model == null ? null : model.id + (model.label.isEmpty() ? " no label"
+                : model.label.charAt(0) == '\u2063' ? " bound label" : " plain label"))
+                + (card == null ? " not bound" : (card.model == model ? " bound" : " bound to " + card.model.id)
+                + " thumbnail " + card.thumbnail.toShortString() + " menu " + card.menu.toShortString()
+                + " duration " + card.duration.toShortString()));
+        logView(root, 0, 0, "");
+    }
+
+    private static void logView(View view, int x, int y, String indent) {
+        Logger.printDebug(() -> indent + view.getClass().getName() + (view instanceof Owner ? " owner " : " view ")
+                + x + "," + y + " " + view.getWidth() + "x" + view.getHeight()
+                + (view.getVisibility() == View.VISIBLE ? "" : " hidden")
+                + (view.isClickable() ? " clickable" : ""));
+        if (view instanceof Owner owner) logUnits(owner, x, y, indent + "  ");
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                logView(child, x + child.getLeft(), y + child.getTop(), indent + "  ");
+            }
+        }
+    }
+
+    private static void logUnits(Owner owner, int x, int y, String indent) {
+        List<?> units = owner.rvxUnits();
+        if (units != null) {
+            for (Object unit : units) {
+                logUnit(unit, x, y, indent);
+                if (unit instanceof Owner layer) logUnits(layer, x, y, indent + "  ");
+            }
+        }
+        if (owner instanceof Single single) logUnit(single.rvxSingle(), x, y, indent);
+    }
+
+    private static void logUnit(@Nullable Object item, int x, int y, String indent) {
+        if (item == null) return;
+        Logger.printDebug(() -> {
+            Rect bounds = item instanceof Unit unit ? unit.rvxBounds() : null;
+            CharSequence text = item instanceof Text unit ? unit.rvxText() : null;
+            return indent + item.getClass().getName()
+                    + (item instanceof Owner ? " layer" : item instanceof Image ? " image"
+                    : item instanceof Text ? " text" : " unit")
+                    + (bounds == null ? "" : " " + (x + bounds.left) + "," + (y + bounds.top)
+                    + " " + bounds.width() + "x" + bounds.height())
+                    + (text == null ? "" : " \"" + (text.length() > 24 ? text.subSequence(0, 24) + "…" : text) + "\"");
+        });
     }
 
     public void openMenu(View root) {

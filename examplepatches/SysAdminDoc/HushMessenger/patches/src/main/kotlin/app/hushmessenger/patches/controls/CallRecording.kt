@@ -155,3 +155,34 @@ internal fun Document.addSpeechQueries() {
     intent.appendChild(createElement("action").also { it.setAttribute("android:name", RECOGNITION_SERVICE) })
     queries.appendChild(intent)
 }
+
+/**
+ * Record the screen too (#411), a choice under Record calls: a see-through screen of the extension's own asks Android for
+ * the screen, and the capture runs in a media projection service, which Android 14 and newer won't start without both the
+ * service type and its permission. Neither is exported. Only Record calls brings them; Live captions shares its hooks and
+ * asks for no screen.
+ */
+internal const val CALL_VIDEO_CONSENT = "app.hushmessenger.extension.CallVideoConsent"
+internal const val CALL_VIDEO_SERVICE = "app.hushmessenger.extension.CallVideoService"
+private const val MEDIA_PROJECTION_PERMISSION = "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+
+internal fun Document.addCallVideo() {
+    val root = documentElement ?: throw PatchException("Messenger controls: the manifest has no root")
+    val application = getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("Messenger controls: expected one application")
+    val asked = (0 until root.childNodes.length).map { root.childNodes.item(it) }.filterIsInstance<Element>()
+        .any { it.tagName == "uses-permission" && it.getAttribute("android:name") == MEDIA_PROJECTION_PERMISSION }
+    if (!asked) root.insertBefore(createElement("uses-permission").also { it.setAttribute("android:name", MEDIA_PROJECTION_PERMISSION) }, application)
+    application.appendChild(createElement("activity").also {
+        it.setAttribute("android:name", CALL_VIDEO_CONSENT)
+        it.setAttribute("android:exported", "false")
+        it.setAttribute("android:excludeFromRecents", "true")
+        it.setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+        it.setAttribute("android:configChanges", "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden")
+    })
+    application.appendChild(createElement("service").also {
+        it.setAttribute("android:name", CALL_VIDEO_SERVICE)
+        it.setAttribute("android:exported", "false")
+        it.setAttribute("android:foregroundServiceType", "mediaProjection")
+    })
+}

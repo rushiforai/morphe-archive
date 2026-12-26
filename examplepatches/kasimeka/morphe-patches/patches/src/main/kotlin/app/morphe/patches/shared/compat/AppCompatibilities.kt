@@ -33,6 +33,7 @@ internal object AppCompatibilities {
         appIconColor = 0xFC3F3C,
         targets = listOf(
             AppTarget("8.3.0.1032258758"),
+            AppTarget("8.4.0.1038368332"),
         ),
     )
 }

@@ -36,7 +36,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDownloadManager;
 import org.robolectric.shadows.ShadowToast;
 
 import java.io.IOException;
@@ -44,6 +46,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -142,6 +146,69 @@ public class PinMenuTest {
         assertTrue(text, text.contains("Size: 736x. Downloads look for the original first."));
         assertFalse(text, text.contains("Pinterest hasn't supplied"));
         assertNoDownload();
+    }
+
+    @Test public void aPinWithSeveralPicturesAsksWhetherToSaveTheOneOnScreenOrAllOfThem() throws Exception {
+        Host host = host(CarouselSlidesTest.carousel("400101"));
+        PinDownloads.attach(host);
+        View row = host.layout.findViewWithTag(PinDownloads.ROW_TAG);
+        assertTrue(row.performClick());
+        AlertDialog choice = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("This picture", choice.getListView().getAdapter().getItem(0));
+        assertEquals("All of them (3)", choice.getListView().getAdapter().getItem(1));
+        assertEquals(2, choice.getListView().getAdapter().getCount());
+        assertTrue(row.performClick());
+        assertSame("a second tap doesn't ask twice", choice, ShadowAlertDialog.getLatestAlertDialog());
+        assertEquals("the menu waits behind the choice", 0, host.dismissed);
+        assertNoDownload();
+        Shadows.shadowOf(choice).clickOnItem(1);
+        assertEquals("400101 slide1 slide2 slide3", queued());
+        assertEquals(1, host.dismissed);
+        assertEquals("Download started. Check Downloads.", ShadowToast.getTextOfLatestToast());
+
+        // The one on screen is a video here, and picking it saves only that slide.
+        View closeup = new View(activity);
+        activity.setContentView(closeup);
+        Host second = host(CarouselSlidesTest.carousel("400102"));
+        CarouselSlides.shown(closeup, second.pin, 1);
+        PinDownloads.attach(second);
+        assertTrue(second.layout.findViewWithTag(PinDownloads.ROW_TAG).performClick());
+        choice = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("This video", choice.getListView().getAdapter().getItem(0));
+        Shadows.shadowOf(choice).clickOnItem(0);
+        assertEquals("400101 slide1 slide2 slide3, 400102 slide2", queued());
+        assertEquals(1, second.dismissed);
+
+        // A pin with one picture still downloads on the tap itself.
+        Host single = host(Map.of("id", "400103", "images", Map.of("orig", Map.of(
+                "url", "https://i.pinimg.com/originals/source.png", "width", 3000, "height", 2000))));
+        PinDownloads.attach(single);
+        assertTrue(single.layout.findViewWithTag(PinDownloads.ROW_TAG).performClick());
+        assertSame(choice, ShadowAlertDialog.getLatestAlertDialog());
+        assertEquals("400101 slide1 slide2 slide3, 400102 slide2, 400103", queued());
+        assertEquals(1, single.dismissed);
+    }
+
+    /** Every file handed to Android's Downloads so far, by pin and slide. */
+    private String queued() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            Utils.awaitBackgroundTasksForTests();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        ShadowDownloadManager downloads = Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE));
+        TreeMap<String, TreeSet<String>> pins = new TreeMap<>();
+        for (long id = 0; id < downloads.getRequestCount(); id++) {
+            ShadowDownloadManager.ShadowRequest request = Shadow.extract(downloads.getRequest(id));
+            String[] name = request.getDestination().getLastPathSegment().split("_");
+            TreeSet<String> slides = pins.computeIfAbsent(name[1], pin -> new TreeSet<>());
+            if (name.length > 3) slides.add(name[2]);
+        }
+        StringBuilder said = new StringBuilder();
+        for (Map.Entry<String, TreeSet<String>> pin : pins.entrySet()) {
+            said.append(said.length() == 0 ? "" : ", ").append(pin.getKey());
+            for (String slide : pin.getValue()) said.append(' ').append(slide);
+        }
+        return said.toString();
     }
 
     @Test public void aSuppliedOriginalIsNamedInTheDetails() {

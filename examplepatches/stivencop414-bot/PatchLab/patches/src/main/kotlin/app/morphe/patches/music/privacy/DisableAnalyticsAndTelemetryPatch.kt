@@ -76,6 +76,31 @@ internal object MusicCopyLinkClipboardFingerprint : Fingerprint(
     ),
 )
 
+internal object MusicElementsCopyClipboardFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    name = "run",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newHtmlText"),
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+        methodCall(definingClass = "Landroid/content/ClipboardManager;", name = "setPrimaryClip"),
+    ),
+)
+
+internal object MusicShareImageTextIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    strings = listOf(
+        "android.intent.action.SEND",
+        "android.intent.extra.STREAM",
+        "android.intent.extra.TEXT",
+    ),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/Intent;", name = "createChooser"),
+    ),
+)
+
 internal object MusicShareSubjectIntentFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/content/Intent;",
@@ -213,8 +238,49 @@ val disableMusicAnalyticsAndTelemetryPatch = patch(
             val idx = match.instructionMatches.first().index
             match.method.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;")
         }
+        MusicElementsCopyClipboardFingerprint.methodOrNull?.let { m ->
+            val insns = m.instructions.toList()
+            val edits = insns.indices.mapNotNull { idx ->
+                val ref = insns[idx].getReference<MethodReference>() ?: return@mapNotNull null
+                if (ref.definingClass != "Landroid/content/ClipData;") return@mapNotNull null
+                when (ref.name) {
+                    "newPlainText" -> idx to {
+                        m.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;")
+                    }
+                    "newHtmlText" -> idx to {
+                        val invokeInsn = m.instructions[idx]
+                        fun argReg(argIndex: Int): Int = when (invokeInsn) {
+                            is RegisterRangeInstruction -> invokeInsn.startRegister + argIndex
+                            is FiveRegisterInstruction -> listOf(
+                                invokeInsn.registerC,
+                                invokeInsn.registerD,
+                                invokeInsn.registerE,
+                                invokeInsn.registerF,
+                                invokeInsn.registerG,
+                            ).take(invokeInsn.registerCount).getOrNull(argIndex)
+                                ?: throw PatchException("Missing arg $argIndex in ${m.definingClass}->${m.name}")
+                            else -> throw PatchException("Unexpected invoke format at $idx in ${m.definingClass}->${m.name}")
+                        }
+                        val textReg = argReg(1)
+                        val htmlReg = argReg(2)
+                        m.addInstructions(
+                            idx,
+                            """
+                                invoke-static/range { v$textReg .. v$textReg }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->sanitizeCharSequence(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                                move-result-object v$textReg
+                                invoke-static/range { v$htmlReg .. v$htmlReg }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->sanitizeShareText(Ljava/lang/String;)Ljava/lang/String;
+                                move-result-object v$htmlReg
+                            """.trimIndent(),
+                        )
+                    }
+                    else -> null
+                }
+            }.sortedByDescending { it.first }
+            for ((_, apply) in edits) apply()
+        }
         MusicShareSubjectIntentFingerprint.method.sanitizeExtraTextPutExtra()
         MusicShareUriHelperFingerprint.methodOrNull?.sanitizeExtraTextPutExtra()
+        MusicShareImageTextIntentFingerprint.methodOrNull?.sanitizeExtraTextPutExtra()
 
         // 4. Strip Advertising ID permissions & deactivate Firebase Analytics collection via binary resourceXml.
         resourceXml("AndroidManifest.xml").use { manifest ->
@@ -235,9 +301,17 @@ val disableMusicAnalyticsAndTelemetryPatch = patch(
                 val metaFlags = mapOf(
                     "firebase_analytics_collection_enabled" to "false",
                     "firebase_analytics_collection_deactivated" to "true",
+                    "firebase_data_collection_default_enabled" to "false",
                     "google_analytics_adid_collection_enabled" to "false",
                     "google_analytics_ssaid_collection_enabled" to "false",
+                    "google_analytics_automatic_screen_reporting_enabled" to "false",
                     "google_analytics_default_allow_ad_personalization_signals" to "false",
+                    "google_analytics_default_allow_ad_storage" to "false",
+                    "google_analytics_default_allow_ad_user_data" to "false",
+                    "google_analytics_default_allow_analytics_storage" to "false",
+                    "google_analytics_deferred_deep_link_enabled" to "false",
+                    "google_analytics_sgtm_upload_enabled" to "false",
+                    "google_analytics_tcf_data_enabled" to "false",
                 )
                 val existing = application.children("meta-data")
                     .mapNotNull { m -> m.attribute("android:name")?.let { it to m } }

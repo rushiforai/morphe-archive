@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-16T17:44:15",
-  "description": "## [1.7.0](https://github.com/HellLord77/media-patches/compare/v1.6.0...v1.7.0) (2026-12-16)\n\n### ✨ New Features\n\n* **DocuBay:** Access premium content ([3074d79](https://github.com/HellLord77/media-patches/commit/3074d79f4c7288afc85b3f3c11d9bf596e09279b))\n* **DOCUBAY:** Port patches to TV ([b968761](https://github.com/HellLord77/media-patches/commit/b9687612dd148b8940d0cbd925b73780b70394ea))\n\n### 🐛 Bug Fixes\n\n* **Bongo:** Partially restore contents ([34526fc](https://github.com/HellLord77/media-patches/commit/34526fc0991f43110230273e8d2aad59c26f4859))\n\n### 🚀 Updated App Support\n\n* **EpicOn:** Update to latest version ([91dc4e3](https://github.com/HellLord77/media-patches/commit/91dc4e3161a5b2695871505e5cf63de0bd576b55))",
-  "download_url": "https://github.com/HellLord77/media-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-25T14:14:30",
+  "description": "## [1.7.1](https://github.com/HellLord77/media-patches/compare/v1.7.0...v1.7.1) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* **Docubay:** Spoof delayed check on player ([9e02312](https://github.com/HellLord77/media-patches/commit/9e023120bc51f37aa03ae5318140a7a0953affde))\n\n### 🚀 Updated App Support\n\n* **DeeptoPlay:** Port patches to newer version ([7534451](https://github.com/HellLord77/media-patches/commit/75344518627a6205c7ffde35309501c515a55974))\n* **DeeptoTV:** Port patches to newer version ([b812eeb](https://github.com/HellLord77/media-patches/commit/b812eeb7505e36d0ea4dbaef3ec1117b67a30b3a))\n* **Kilkk:** Update to new version ([748a489](https://github.com/HellLord77/media-patches/commit/748a489cfd0bd30d2782be7fab32a1ec4ab1e11d))",
+  "download_url": "https://github.com/HellLord77/media-patches/releases/download/v1.7.1/patches-1.7.1.mpp",
   "signature_download_url": "",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "public_key": "GZHEvxUV6QpQwIlITR0pi0/wY8JbK+aPruoWcBokGeA="
 }

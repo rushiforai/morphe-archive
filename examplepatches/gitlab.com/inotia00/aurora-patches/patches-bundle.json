@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-09T10:18:47",
-  "description": "## [1.0.3](https://gitlab.com/inotia00/aurora-patches/compare/v1.0.2...v1.0.3) (2026-12-09)\n\n### 🐛 Bug Fixes\n\n* `download_url` in `patches-bundle.json` is invalid ([fc85fd1](https://gitlab.com/inotia00/aurora-patches/commit/fc85fd1be5979138941d1b22e4b5dd966b7c7546))",
-  "download_url": "https://gitlab.com/inotia00/aurora-patches/-/releases/v1.0.3/downloads/patches-1.0.3.mpp",
+  "created_at": "2026-12-25T08:53:42",
+  "description": "## [1.1.1](https://gitlab.com/inotia00/aurora-patches/compare/v1.1.0...v1.1.1) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* Revert Morphe Patcher dependency ([43dc7cb](https://gitlab.com/inotia00/aurora-patches/commit/43dc7cb8fb085b046071cd368c3c34f080743613))",
+  "download_url": "https://gitlab.com/inotia00/aurora-patches/-/releases/v1.1.1/downloads/patches-1.1.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.3"
+  "version": "1.1.1"
 }

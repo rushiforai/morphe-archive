@@ -177,7 +177,8 @@ export interface Graph {
   /**
    * Starts the room's chain again from the checkpoint `onto`, which another chain may share, or
    * with null from nothing: after a rewrite of the chat, from the last checkpoint the chat still
-   * matches, and for a fork, from the checkpoint it verified. `from` is the head the caller read,
+   * matches, for a fork, from the checkpoint it verified, and when the player takes the room back to
+   * a step of its history, from that step. `from` is the head the caller read,
    * null for a room without one. A room that had a head keeps the releases it used, as one more
    * checkpoint; a room without one uses those of `onto`. The room gets a new history revision and
    * loses its attempt's ticket, so nothing started on the old chain can commit. Nothing is copied

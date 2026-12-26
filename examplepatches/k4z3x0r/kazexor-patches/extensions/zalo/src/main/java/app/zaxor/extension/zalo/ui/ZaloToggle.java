@@ -66,7 +66,8 @@ public final class ZaloToggle extends CompoundButton {
         boolean changed = checked != isChecked();
         super.setChecked(checked);
         if (!changed) return;
-        float target = checked ? 1f : 0f;
+        // A listener may have reverted the value inside super.setChecked.
+        float target = isChecked() ? 1f : 0f;
         if (animator != null) animator.cancel();
         if (!isAttachedToWindow() || AuroraMotion.isReducedMotion(getContext(), palette)) {
             progress = target;

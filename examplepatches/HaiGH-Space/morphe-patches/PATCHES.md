@@ -1,6 +1,6 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.17.0** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.18.0** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
@@ -20,6 +20,17 @@ Patches that apply to any package.
 *Removes Google PairIP license verification checks and prevents startup paywall/error triggers.*
 
 - **Default**: `False`
+
+## Bubble Screen Translate (`com.niven.translator`) <img src="https://play-lh.googleusercontent.com/koTq5bb_ZNHbO9O8VYa9ZROwDNEluTqUQcOoneNG5ArkHCE3Gz-AceUAU91KxEd6McekmzS3t-vTFb2EYkAo=s96-rw" width="28" height="28" alt="com.niven.translator" style="vertical-align: middle;">
+
+**Supported Versions**: `4.5.9`
+
+### Patches
+
+#### Unlock Pro+
+*Unlocks full Pro+ local features, Pro+ monthly/yearly subscription tiers, and ad-free experience for Niven Translator.*
+
+- **Default**: `True`
 
 ## Chess Patterns (`com.chesspatterns.app`) <img src="https://play-lh.googleusercontent.com/pcsb/AEecphYotbrlZx11f9TDO1rMoryNQSgHf16w0SgEn0xQpx31mei2ZDoo3JnoL4lU1dFcDYf2dSpFGhJw7xDy8zvApa4hIQLSVPg=s96-rw" width="28" height="28" alt="com.chesspatterns.app" style="vertical-align: middle;">
 
@@ -244,6 +255,17 @@ Patches that apply to any package.
 
 #### Unlock Premium
 *Unlocks local Premium features (unlimited wallets &amp; budgets, CSV/Excel export, no ads). Online bank sync (Linked Wallet) requires server-side API.*
+
+- **Default**: `True`
+
+## Music Speed Changer (`com.smp.musicspeed`) <img src="https://play-lh.googleusercontent.com/EurNPPjzcsQB20SWlNBUFUi3L6l-5MHNcAQSorO1VxGB6dRnjkf3Gv23U7l5JyqqhY_nhOTx71xEuFyOY_K6kw=s96-rw" width="28" height="28" alt="com.smp.musicspeed" style="vertical-align: middle;">
+
+**Supported Versions**: `14.2.1-pl`
+
+### Patches
+
+#### Unlock Pro
+*Unlocks Pro features, removes ads, and bypasses PairIP integrity and virtualization in Music Speed Changer.*
 
 - **Default**: `True`
 

@@ -373,11 +373,10 @@ final class ZaloCommandStudiosDeck {
         }
 
         // 4. Local Offline AES-256 (.kxv) Vault + Decoy PIN (Featured + Security) — EXCLUSIVE
-        if ((f2 & ZaxorSettingsPage.FEATURE2_BIOMETRIC_APP_LOCK) != 0) {
-            int cnt = ZaloLocalKxvVault.primaryEntryCount(activity);
+        if ((f2 & (ZaxorSettingsPage.FEATURE2_BIOMETRIC_APP_LOCK | ZaxorSettingsPage.FEATURE2_STRIP_PHOTO_EXIF)) != 0) {
             out.add(new StudioTile("kxv",
                 ZaloI18n.hub(activity, "st_kxv"),
-                "\u2066\u200E" + cnt + "\u200E\u2069 " + (vi ? "m\u1ee5c \u2022 PIN chim m\u1ed3i" : "items \u2022 Decoy PIN"),
+                vi ? "Két cục bộ · PIN chim mồi" : "Local vault · Decoy PIN",
                 "amber", "SECURITY", true, AuroraGraphics.Icon.LOCK,
                 () -> ZaloLocalKxvVault.openStudio(activity, darkMode)));
         }

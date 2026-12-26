@@ -23,8 +23,8 @@ private val GREENS = listOf(
 @Suppress("unused")
 val accentPatch = bytecodePatch(
     name = "Accent color",
-    description = "Your own color in place of chess.com's green, chosen in Noam's Patches → " +
-        "Accent color: buttons, highlights, icons and text of the app.",
+    description = "Your own color, or your wallpaper's, in place of chess.com's green, chosen in Noam's " +
+        "Patches → Accent color: buttons, highlights, icons and text of the app.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
@@ -33,7 +33,7 @@ val accentPatch = bytecodePatch(
     execute {
         markFeaturePatched("accentPatched")
 
-        // The design system's colour palette: static colours set in <clinit>.
+        // The design system's color palette: static colors set in <clinit>.
         var palette: ClassDef? = null
         classDefForEach { classDef ->
             if (palette != null || !classDef.type.startsWith("Lcom/chess/designsystem/tokens/")) return@classDefForEach

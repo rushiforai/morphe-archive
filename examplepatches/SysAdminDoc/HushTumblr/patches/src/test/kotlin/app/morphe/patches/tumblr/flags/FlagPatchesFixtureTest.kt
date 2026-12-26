@@ -22,6 +22,7 @@ import app.morphe.patches.tumblr.ui.hideBlazePromptsPatch
 import app.morphe.patches.tumblr.ui.hideCommunitiesTabPatch
 import app.morphe.patches.tumblr.ui.hideTumblrTvPatch
 import app.morphe.patches.tumblr.ui.pauseAnimatedAvatarsPatch
+import app.morphe.patches.tumblr.ui.rememberCommentSortPatch
 import app.morphe.patches.tumblr.ui.turnOffScreenshotSharingPatch
 import app.morphe.patches.tumblr.ui.disableUpdatePromptsPatch
 import app.morphe.patches.tumblr.lookup.methodRef
@@ -59,9 +60,34 @@ class FlagPatchesFixtureTest {
     fun `Pause animated avatars claims a flag Tumblr has and turns its switch on`() =
         check(pauseAnimatedAvatarsPatch, "pauseAnimatedAvatars", "animatedAvatarFlags", "ANIMATED_AVATARS")
 
+    /**
+     * One method reads NON_STICKY_COMMENT_SORT in each declared build, the replies sort's start value,
+     * and its class is the one that keeps the pick under sort_order_key, so with the flag answering
+     * off the last pick is what a post's replies open on. COMMENT_RANKING stays Tumblr's.
+     */
     @Test
-    fun `Hide Tumblr TV claims flags Tumblr has and turns its switch on`() =
-        check(hideTumblrTvPatch, "hideTumblrTv", "tumblrTvFlags", "TUMBLR_TV_MOBILE_NAV", "TUMBLR_TV_ONBOARDING_REDIRECT")
+    fun `Remember the comment sort claims a flag Tumblr has and turns its switch on`() {
+        check(rememberCommentSortPatch, "rememberCommentSort", "commentSortFlags", "NON_STICKY_COMMENT_SORT")
+        assertFalse("Best first's own flag is left to Tumblr", "COMMENT_RANKING" in claimedFlags())
+        for (build in Fixtures.declaredBuilds()) {
+            val feature = featureEnum(build)
+            val readers = FixtureDex.methodsWhere(build, { true }) { method ->
+                method.instructionList().any { instruction ->
+                    instruction.opcode == Opcode.SGET_OBJECT &&
+                        instruction.fieldRef()?.let { it.definingClass == feature.type && it.name == "NON_STICKY_COMMENT_SORT" } == true
+                }
+            }.filter { it.definingClass != feature.type }
+            assertEquals("${build.name}: methods outside the enum that read NON_STICKY_COMMENT_SORT", 1, readers.size)
+            val holder = FixtureDex.classes(build, setOf(readers.single().definingClass)).values.single()
+            assertTrue("${build.name}: ${holder.type} doesn't keep the pick under sort_order_key",
+                holder.methods.any { "sort_order_key" in it.strings() })
+        }
+    }
+
+    /** Tumblr 47.7.0.108 took the Tumblr TV tab and both of its flags out, so there's no flag to look for here. */
+    @Test
+    fun `Hide Tumblr TV turns its switch on`() =
+        check(hideTumblrTvPatch, "hideTumblrTv", "tumblrTvFlags")
 
     /**
      * Only the post editor's tips. The tab's own flag, COMMUNITIES_TAB_BAR_ITEM, is left to Tumblr, and
@@ -90,21 +116,34 @@ class FlagPatchesFixtureTest {
     }
 
     /**
-     * Hide ads stops the full-screen ad Tumblr shows on opening a blog through two flags it claims in
-     * the extension's table. In each declared build, Tumblr's interstitial manager hands each flag to
-     * its feature check, tests the answer at once, and only on false logs the line for that flag and
-     * returns: the first ends the show method before it asks for or shows an ad, the second ends the
-     * route that blog opens from notifications, messages and notes take into it. The cooldown flag is
-     * left to Tumblr, since off it ends the wait between two ads.
+     * Hide ads stops the full-screen ad Tumblr shows on opening a blog or a post through three flags
+     * it claims in the extension's table. In each declared build, Tumblr's interstitial manager hands
+     * each flag to its feature check, tests the answer at once, and only on false logs the line for
+     * that flag and returns: the first ends the show method before it asks for or shows an ad, the
+     * other two end the routes a blog and a post opened from notifications, messages and notes take
+     * into it. The cooldown flag and the cap on a shown ad are left to Tumblr, since off they only
+     * take a limit away, and the show method reads the cap only past its own flag's test.
      */
     @Test
-    fun `Hide ads stops the full-screen ad on opening a blog`() {
+    fun `Hide ads stops the full-screen ad on opening a blog or a post`() {
         val claimed = claimedFlags()
         assertFalse("the cooldown flag is left to Tumblr", "INTERSTITIAL_ADS_CLIENT_COOLDOWN" in claimed)
+        assertFalse("the cap on a shown ad is left to Tumblr", "INTERSTITIAL_ADS_CAP_ON_PRESENTATION" in claimed)
         val gates = mapOf(
             "MAKE_NIMBUS_INTERSTITIAL_CLIENT_AD_REQUESTS" to "Interstitial Ad - Skipping: flag off",
             "INTERSTITIAL_ADS_BLOG_OPENING_TRIGGERS" to "Interstitial Ad - Skipping: blog opening triggers flag off",
+            "INTERSTITIAL_ADS_POST_OPEN_TRIGGER" to "Interstitial Ad - Skipping: post open trigger flag off",
         )
+        for (build in Fixtures.declaredBuilds()) {
+            val feature = featureEnum(build)
+            val manager = FixtureDex.methodsWhere(build, { true }) { "Interstitial Ad - Skipping: flag off" in it.strings() }
+                .single().instructionList()
+            val skipped = manager.indexOfFirst { it.stringRef() == "Interstitial Ad - Skipping: flag off" }
+            val cap = manager.indexOfFirst { instruction ->
+                instruction.fieldRef()?.let { it.definingClass == feature.type && it.name == "INTERSTITIAL_ADS_CAP_ON_PRESENTATION" } == true
+            }
+            assertTrue("${build.name}: the show method reads the cap before its own flag's skip", cap < 0 || cap > skipped)
+        }
         for (build in Fixtures.declaredBuilds()) {
             val feature = featureEnum(build)
             for ((flag, skipped) in gates) {

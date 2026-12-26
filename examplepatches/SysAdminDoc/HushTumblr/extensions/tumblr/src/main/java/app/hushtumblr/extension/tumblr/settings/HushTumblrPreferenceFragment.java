@@ -105,6 +105,7 @@ import app.hushtumblr.extension.shared.settings.preference.LogBufferManager;
 import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMutePreference;
 import app.hushtumblr.extension.tumblr.timeline.PostRules;
+import app.hushtumblr.extension.tumblr.timeline.RebloggedPosts;
 import app.hushtumblr.extension.tumblr.ui.AppFont;
 import app.hushtumblr.extension.tumblr.ui.BottomBarTabs;
 import app.hushtumblr.extension.tumblr.ui.TextSize;
@@ -146,6 +147,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     static final String ALLOWED_WORDS_ROW = "action_allowed_words";
     static final String REBLOG_ALLOWED_BLOGS_ROW = "action_reblog_allowed_blogs";
     static final String TAG_SETS_ROW = "action_tag_sets";
+    /** The Your name for Y/N row's key. The name itself is {@link TextSettings#READER_NAME}. */
+    static final String READER_NAME_ROW = "action_reader_name";
     static final String TAB_ORDER_ROW = "action_tab_order";
     /** The Collapsed post length row's key. What it picked is {@link TextSettings#LONG_POST_SIZE}. */
     static final String LONG_POST_SIZE_ROW = "action_long_post_size";
@@ -153,6 +156,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     static final String START_TAB_ROW = "action_start_tab";
     /** The Clear seen posts row's key. It stores nothing: {@link SeenPosts} keeps the list. */
     static final String CLEAR_SEEN_POSTS = "action_clear_seen_posts";
+    /** The Forget reblogged posts row's key. It stores nothing: {@link RebloggedPosts} keeps the list. */
+    static final String CLEAR_REBLOGGED_POSTS = "action_clear_reblogged_posts";
     /** The Text size row's key. What it picked is {@link TextSettings#TEXT_SIZE_PERCENT}. */
     static final String TEXT_SIZE_ROW = "action_text_size";
     /** The Choose a font file row's key. What it chose is {@link TextSettings#APP_FONT_FILE}. */
@@ -166,6 +171,12 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     /** The folder picker's request, one past {@link #FONT_FILE}. */
     static final int SAVE_FOLDER = 7315;
+
+    /** The Auto-export settings row's key. What it picked is {@link TextSettings#AUTO_EXPORT_FOLDER}. */
+    static final String AUTO_EXPORT_ROW = "action_auto_export";
+
+    /** Its folder picker's request, one past {@link #SAVE_FOLDER}. */
+    static final int AUTO_EXPORT = 7316;
 
     /** Thrown by the next initialize() and then cleared: how a test reaches the recovery page. */
     static volatile RuntimeException failNextInitialization;
@@ -187,7 +198,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     private final WordListEditor wordListEditor = new WordListEditor(this);
     private final AppFontController appFontController = new AppFontController(this);
-    private final SaveFolderController saveFolderController = new SaveFolderController(this);
+    private final SaveFolderController saveFolderController = SaveFolderController.saves(this);
+    private final SaveFolderController autoExportController = SaveFolderController.autoExport(this);
     private final TabOrderEditor tabOrderEditor = new TabOrderEditor(this);
 
     @Nullable static Consumer<Runnable> editWorkerForTests;
@@ -560,7 +572,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         // Picked or cancelled, a screen reader goes back to the row that opened the picker.
         if (navigation != null) {
             navigation.focusOnReturn(requestCode == FONT_FILE ? FONT_FILE_ROW : requestCode == SAVE_FOLDER ? SAVE_FOLDER_ROW
-                    : SettingsBackupPreference.rowFor(requestCode));
+                    : requestCode == AUTO_EXPORT ? AUTO_EXPORT_ROW : SettingsBackupPreference.rowFor(requestCode));
         }
         if (requestCode == FONT_FILE) {
             appFontController.onFontFilePicked(resultCode, data);
@@ -568,6 +580,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         }
         if (requestCode == SAVE_FOLDER) {
             saveFolderController.onFolderPicked(resultCode, data);
+            return;
+        }
+        if (requestCode == AUTO_EXPORT) {
+            autoExportController.onFolderPicked(resultCode, data);
             return;
         }
         SettingsBackupPreference.onResult(this, requestCode, resultCode, data);
@@ -584,6 +600,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (reblogBlogs != null) reblogBlogs.setSummary(WordListEditor.blogSummary(TextSettings.REBLOG_ALLOWED_BLOGS.savedValue()));
         Preference tagSets = findPreference(TAG_SETS_ROW);
         if (tagSets != null) tagSets.setSummary(WordListEditor.tagSetSummary(TextSettings.TAG_SETS.savedValue()));
+        Preference readerName = findPreference(READER_NAME_ROW);
+        if (readerName != null) readerName.setSummary(WordListEditor.readerNameSummary(TextSettings.READER_NAME.savedValue()));
         Preference tabs = findPreference(TAB_ORDER_ROW);
         if (tabs != null) tabs.setSummary(tabOrderSummary(TextSettings.TAB_ORDER.savedValue()));
         Preference startTab = findPreference(START_TAB_ROW);
@@ -594,6 +612,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (textSize != null) textSize.setSummary(textSizeSummary(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
         Preference saveFolder = findPreference(SAVE_FOLDER_ROW);
         if (saveFolder != null) saveFolder.setSummary(SaveFolderController.summary(getContext()));
+        Preference autoExport = findPreference(AUTO_EXPORT_ROW);
+        if (autoExport != null) autoExport.setSummary(SaveFolderController.autoExportSummary(getContext()));
         String font = TextSettings.APP_FONT_FILE.savedValue();
         Preference fontFile = findPreference(FONT_FILE_ROW);
         if (fontFile != null) fontFile.setSummary(AppFontController.fontFileSummary(font));
@@ -720,6 +740,15 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed "
                         + "until you refresh."), SettingsIcons.BLOCK);
             if (build.contains(PatchFamily.DIM_SEEN_POSTS)) feed.addPreference(mark(clearSeenRow(context), SettingsIcons.DELETE));
+            patchToggle(feed, context, build, PatchFamily.MARK_REBLOGGED_POSTS, Settings.MARK_REBLOGGED_POSTS,
+                    L10n.t("Mark posts you already reblogged"),
+                    L10n.t("A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and "
+                        + "TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most."), SettingsIcons.FEED);
+            patchToggle(feed, context, build, PatchFamily.MARK_REBLOGGED_POSTS, Settings.HIDE_REBLOGGED_POSTS,
+                    L10n.t("Hide posts you already reblogged"),
+                    L10n.t("With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. "
+                        + "Your own posts and reblogs stay."), SettingsIcons.BLOCK);
+            if (build.contains(PatchFamily.MARK_REBLOGGED_POSTS)) feed.addPreference(mark(clearRebloggedRow(context), SettingsIcons.DELETE));
             patchToggle(feed, context, build, PatchFamily.HIDE_LIKED_POSTS, Settings.HIDE_LIKED_POSTS,
                     L10n.t("Hide liked posts"), L10n.t("Takes the posts you've already liked out of your dashboard. "
                         + "Your likes and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
@@ -774,6 +803,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(feed, context, build, PatchFamily.HIDE_FILTERED_POSTS, Settings.HIDE_FILTERED_POSTS,
                     L10n.t("Hide filtered posts"), L10n.t("Takes the posts Tumblr covers for your filtered tags "
                         + "and words out of your feeds."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.SHOW_FILTERED_POST_TAGS, Settings.SHOW_FILTERED_POST_TAGS,
+                    L10n.t("Show tags on filtered posts"), L10n.t("Lists a post's tags on the cover Tumblr puts over it for "
+                        + "your filters, the ones that matched first. Works while Hide filtered posts is off."), SettingsIcons.ABOUT);
         }
 
         // Parts of each post card. Tags, the Follow button and the counts are read as each card is drawn,
@@ -804,6 +836,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.QUICK_TAGS, Settings.QUICK_TAGS,
                     L10n.t("Quick tags"),
                     L10n.t("Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it."), SettingsIcons.POSTS);
+            patchToggle(posts, context, build, PatchFamily.QUICK_TAGS, Settings.QUICK_TAGS_ASKER,
+                    L10n.t("Tag the asker"),
+                    L10n.t("When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing."),
+                    SettingsIcons.POSTS);
             if (build.contains(PatchFamily.QUICK_TAGS)) posts.addPreference(mark(wordListEditor.tagSetsRow(context), SettingsIcons.POSTS));
             patchToggle(posts, context, build, PatchFamily.SHARPER_IMAGES, Settings.SHARPER_IMAGES,
                     L10n.t("Sharper images"),
@@ -826,10 +862,24 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Unfold long text"),
                     L10n.t("Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews."),
                     SettingsIcons.POSTS);
+            // Read on each long press (SelectableText), so it needs no restart.
+            patchToggle(posts, context, build, PatchFamily.SELECT_POST_TEXT, Settings.SELECT_POST_TEXT,
+                    L10n.t("Select post text"),
+                    L10n.t("Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text."),
+                    SettingsIcons.POSTS);
             // Read as each notes screen opens (ReplyKeyboard), so it needs no restart.
             patchToggle(posts, context, build, PatchFamily.NO_REPLY_KEYBOARD, Settings.NO_REPLY_KEYBOARD,
                     L10n.t("Open replies without the keyboard"),
                     L10n.t("Opens a post's replies with the keyboard down. Tap the reply box when you want to type."),
+                    SettingsIcons.POSTS);
+            // Answers one of Tumblr's feature flags, read once a run, so it gets the page's restart line.
+            patchToggle(posts, context, build, PatchFamily.REMEMBER_COMMENT_SORT, Settings.REMEMBER_COMMENT_SORT,
+                    L10n.t("Remember the comment sort"),
+                    L10n.t("Opens every post's replies sorted the way you picked last, instead of Best first each time."),
+                    SettingsIcons.POSTS);
+            patchToggle(posts, context, build, PatchFamily.OPEN_EXACT_REBLOG, Settings.OPEN_EXACT_REBLOG,
+                    L10n.t("Open the exact reblog"),
+                    L10n.t("Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts."),
                     SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.REVEAL_ALLOWED_MATURE_CONTENT,
                     Settings.REVEAL_ALLOWED_MATURE_CONTENT, L10n.t("Reveal allowed mature content"),
@@ -912,6 +962,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open "
                         + "where they lead."), SettingsIcons.INTERFACE);
             if (build.contains(PatchFamily.START_TAB)) ui.addPreference(mark(startTabRow(context), SettingsIcons.INTERFACE));
+            patchToggle(ui, context, build, PatchFamily.RESTORE_DASHBOARD_PLACE, Settings.RESTORE_DASHBOARD_PLACE,
+                    L10n.t("Restore the dashboard position"),
+                    L10n.t("After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. "
+                        + "Only that post's id is kept, on your phone."), SettingsIcons.INTERFACE);
             // One patch, a switch per tab's badge. Read each time Tumblr's unread counts come in
             // (BottomBar), so they need no restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_UNREAD_DOTS, Settings.HIDE_DASHBOARD_COUNT,
@@ -973,6 +1027,11 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(ui, context, build, PatchFamily.PAUSE_ANIMATED_AVATARS, Settings.PAUSE_ANIMATED_AVATARS,
                     L10n.t("Pause animated avatars"),
                     L10n.t("Shows a still picture for blogs with a moving avatar."), SettingsIcons.INTERFACE);
+            // Read each time a name is drawn (NameBadges), so it needs no restart.
+            patchToggle(ui, context, build, PatchFamily.HIDE_NAME_BADGES, Settings.HIDE_NAME_BADGES,
+                    L10n.t("Hide badges beside names"),
+                    L10n.t("Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges."),
+                    SettingsIcons.INTERFACE);
             patchToggle(ui, context, build, PatchFamily.APP_FONT, Settings.APP_FONT, L10n.t("App font"),
                     L10n.t("Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are."),
                     SettingsIcons.INTERFACE);
@@ -996,6 +1055,11 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Plain post text"),
                     L10n.t("Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its "
                         + "author picked. Links and code stay as they are."), SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.FILL_READER_NAME, Settings.FILL_READER_NAME,
+                    L10n.t("Fill in Y/N"),
+                    L10n.t("Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, "
+                        + "reblog or edit keeps Y/N."), SettingsIcons.INTERFACE);
+            if (build.contains(PatchFamily.FILL_READER_NAME)) ui.addPreference(mark(wordListEditor.readerNameRow(context), SettingsIcons.INTERFACE));
             // Explore keeps its screen, so the two bar switches show after a restart. A blog reads its switch as it opens.
             patchToggle(ui, context, build, PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, Settings.DARK_SEARCH_BAR,
                     L10n.t("Dark search bar"), L10n.t("Turns the white search bar on Explore dark."),
@@ -1046,6 +1110,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(privacy, context, build, PatchFamily.SANITIZE_SHARING_LINKS, Settings.SANITIZE_SHARING_LINKS,
                     L10n.t("Sanitize sharing links"), L10n.t("Links you share or copy leave out the share tag "
                         + "Tumblr adds to them. They still open the same post."), SettingsIcons.LINKS);
+            patchToggle(privacy, context, build, PatchFamily.STRIP_PHOTO_LOCATION, Settings.STRIP_PHOTO_LOCATION,
+                    L10n.t("Strip photo location"), L10n.t("JPEG photos you post go up without where they were "
+                        + "taken, the camera's serial numbers or its maker notes. They keep their rotation, and the "
+                        + "copy on your phone stays as it is."), SettingsIcons.BLOCK);
             if (build.contains(PatchFamily.REMOVE_AD_TRACKING_PERMISSIONS)) {
                 privacy.addPreference(info(context, L10n.t("Remove ad tracking permissions"),
                         L10n.t("Tumblr can no longer use Google's ad ID permission or Android's ad services. "
@@ -1054,7 +1122,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             if (build.contains(PatchFamily.SPOOF_SIGNATURE)) {
                 privacy.addPreference(info(context, L10n.t("Spoof signature for Google sign-in"),
                         L10n.t("Tells Android this is the original Tumblr, so Google sign-in can work with "
-                            + "microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. "
+                            + "Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. "
                             + "This was set when you patched. Patch again without it to take it out.")));
             }
         }
@@ -1150,6 +1218,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         hushtumblr.addPreference(mark(new BackupRow(this, context, SettingsBackupPreference.UNDO,
                 L10n.t("Undo import"),
                 L10n.t("There's no import to undo.")), SettingsIcons.UPDATES));
+        hushtumblr.addPreference(mark(autoExportController.row(context), SettingsIcons.EXPORT));
         // Debug logging also fills the exported report and turns on error toasts (Logger).
         hushtumblr.addPreference(mark(toggle(context, BaseSettings.DEBUG, L10n.t("Debug logging"),
                 L10n.t("Record patch activity and show errors for a bug report. Leave off during normal use.")), SettingsIcons.BUG));
@@ -1680,6 +1749,30 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         boolean back = SeenPosts.canPutBack();
         row.setSummary(back ? L10n.t("Seen posts cleared. Tap again to put them back.") : count == 0 ? L10n.t("Nothing to clear yet.")
                 : L10n.f("Forgets the %1$s posts this phone has marked as seen.", NumberFormat.getIntegerInstance().format(count)));
+        row.setEnabled(back || count > 0);
+    }
+
+    /** Empties the list Mark posts you already reblogged keeps, at once. Until another reblog, the next tap brings it back. */
+    private static Preference clearRebloggedRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CLEAR_REBLOGGED_POSTS);
+        row.setTitle(L10n.t("Forget reblogged posts"));
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        showReblogged(row);
+        row.setOnPreferenceClickListener(p -> {
+            RebloggedPosts.clearOrPutBack();
+            showReblogged(row);
+            return true;
+        });
+        return row;
+    }
+
+    private static void showReblogged(Preference row) {
+        int count = RebloggedPosts.remembered();
+        boolean back = RebloggedPosts.canPutBack();
+        row.setSummary(back ? L10n.t("Reblogged posts forgotten. Tap again to put them back.") : count == 0 ? L10n.t("Nothing to clear yet.")
+                : L10n.f("Forgets the %1$s posts this phone has marked as reblogged.", NumberFormat.getIntegerInstance().format(count)));
         row.setEnabled(back || count > 0);
     }
 

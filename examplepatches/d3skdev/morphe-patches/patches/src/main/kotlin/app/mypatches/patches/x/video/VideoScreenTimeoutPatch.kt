@@ -13,11 +13,16 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION_CLASS = "Lapp/mypatches/extension/x/VideoScreenTimeout;"
+private const val MODIFIER = "Landroidx/compose/ui/Modifier;"
+private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
 
 /**
  * Compose `KeepScreenOnNode.onAttach()` (from `Modifier.keepScreenOn()`):
@@ -49,6 +54,7 @@ private object KeepScreenOnNodeAttachFingerprint : Fingerprint(
  * Gate that flag on real playback: Media3 `ExoPlayerImpl.updatePlaybackInfo` reports each player's
  * state to the extension, and Compose's keep-screen-on node asks the extension before holding the
  * screen. With nothing playing the flag is released and the OS screen timeout applies.
+ * Only players shown on screen count, so a hidden or closed player can never keep the screen on.
  */
 @Suppress("unused")
 val videoScreenTimeoutPatch =
@@ -62,24 +68,28 @@ val videoScreenTimeoutPatch =
         extendWith(X_EXTENSION)
 
         execute {
-            // region Media3 ExoPlayerImpl.updatePlaybackInfo(PlaybackInfo, int, boolean, int, long, int, boolean)
+            // region Media3 ExoPlayerImpl: updatePlaybackInfo and release
 
             val media3 = resolveMedia3Player()
-            val updateMethod = media3.updatePlaybackInfo
-            val playbackStateField = media3.playbackStateField
-            val playWhenReadyField = media3.playWhenReadyField
-
-            // Nothing is live at index 0 except the parameters, so low registers are free.
-            val (player, info, state) = listOf(0, 1, 2)
-            updateMethod.addInstructions(
-                0,
+            val index = media3.playbackInfoAssignedIndex()
+            val (player, item, playing) = media3.freeRegistersAt(index, 3).map { "v$it" }
+            media3.updatePlaybackInfo.addInstructions(
+                index,
                 """
-                move-object/from16 v$player, p0
-                move-object/from16 v$info, p1
-                iget v$state, v$info, $playbackStateField
-                iget-boolean v$info, v$info, $playWhenReadyField
-                invoke-static {v$player, v$state, v$info}, $EXTENSION_CLASS->onPlaybackInfoChanged(Ljava/lang/Object;IZ)V
+                move-object/from16 $item, p1
+                invoke-virtual {$item}, ${media3.isPlaying}
+                move-result $playing
+                move-object/from16 $player, p0
+                invoke-virtual {$player}, ${media3.getCurrentMediaItem}
+                move-result-object $item
+                invoke-static {$player, $item, $playing}, $EXTENSION_CLASS->onPlaybackInfoChanged(Ljava/lang/Object;Ljava/lang/Object;Z)V
                 """.trimIndent(),
+            )
+
+            // release() assigns the final state itself, so updatePlaybackInfo never reports it.
+            media3.release.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onPlayerReleased(Ljava/lang/Object;)V",
             )
 
             // endregion
@@ -110,6 +120,58 @@ val videoScreenTimeoutPatch =
             }
             if (hooked < 2) {
                 throw PatchException("X KeepScreenOnNode: expected attach+detach hooks, found $hooked")
+            }
+
+            // endregion
+
+            // region X player composables: which players are on screen
+
+            // Modifier.keepScreenOn() = this then KeepScreenOnElement; the element creates the node.
+            val nodeType = nodeClass.type
+            val elementType =
+                Fingerprint(
+                    definingClass = "Landroidx/compose/ui/",
+                    parameters = emptyList(),
+                    custom = { method, _ ->
+                        method.implementation?.instructions?.any {
+                            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == nodeType
+                        } == true
+                    },
+                ).method.definingClass
+            val keepScreenOnModifier =
+                Fingerprint(
+                    definingClass = "Landroidx/compose/ui/",
+                    returnType = MODIFIER,
+                    parameters = listOf(MODIFIER),
+                    custom = { method, _ ->
+                        method.implementation?.instructions?.any {
+                            it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.type == elementType
+                        } == true
+                    },
+                ).method
+
+            // Static composables taking the ExoPlayer first and applying keepScreenOn() to it:
+            // X's video player and its live broadcast player.
+            val playerComposables =
+                Fingerprint(
+                    returnType = "V",
+                    custom = { method, _ ->
+                        AccessFlags.STATIC.isSet(method.accessFlags) &&
+                            method.parameterTypes.firstOrNull()?.toString() == EXO_PLAYER &&
+                            method.implementation?.instructions?.any { instruction ->
+                                instruction.getReference<MethodReference>()?.let {
+                                    it.definingClass == keepScreenOnModifier.definingClass &&
+                                        it.name == keepScreenOnModifier.name &&
+                                        it.parameterTypes.map { type -> type.toString() } == listOf(MODIFIER)
+                                } == true
+                            } == true
+                    },
+                ).matchAll()
+            playerComposables.forEach { match ->
+                match.method.addInstructions(
+                    0,
+                    "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onPlayerShown(Ljava/lang/Object;)V",
+                )
             }
 
             // endregion

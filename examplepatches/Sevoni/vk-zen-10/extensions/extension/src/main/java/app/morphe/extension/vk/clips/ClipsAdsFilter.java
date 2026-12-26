@@ -5,22 +5,49 @@ import android.util.Log;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ClipsAdsFilter {
     private static final String TAG = "MorpheClipsAds";
+    private static final Map<Class<?>, List<Method>> AD_INFO_GETTERS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, List<Field>> AD_INFO_FIELDS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, List<Field>> MY_TARGET_FIELDS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Method> IS_AD_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Method> GET_VIDEO_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final Method NO_METHOD;
+
+    static {
+        try {
+            NO_METHOD = Object.class.getDeclaredMethod("toString");
+        } catch (NoSuchMethodException e) {
+            throw new AssertionError(e);
+        }
+    }
 
     /**
-     * Filters list of FeedItems in clips feed reducer (cbu.i).
+     * Filters list of FeedItems in clips feed reducer (xsna.lbx.i in VK 10.4).
      */
     public static List<?> filterFeedItems(List<?> items) {
         if (items == null) return null;
         ArrayList<Object> result = new ArrayList<>(items.size());
-        for (Object item : items) {
-            if (item == null || isClipAd(item)) {
+        int dropped = 0;
+        for (int i = 0; i < items.size(); i++) {
+            Object item = items.get(i);
+            boolean ad = (item == null) || isClipAd(item);
+            if (ad) {
+                dropped++;
+                if (item != null) {
+                    Log.d(TAG, "Dropped clip ad: " + item.getClass().getName());
+                }
                 continue;
             }
             result.add(item);
+        }
+        if (dropped > 0) {
+            Log.d(TAG, "filterFeedItems: in=" + items.size() + " dropped=" + dropped + " out=" + result.size());
         }
         return result;
     }
@@ -303,8 +330,10 @@ public class ClipsAdsFilter {
                 || className.endsWith(".FeedItem$h") // Market ads
                 || className.endsWith(".FeedItem$k") // Static ads
                 || className.endsWith(".FeedItem$b") // Ads controls
-                || className.endsWith(".ubu") // Shops grid block
-                || className.endsWith(".tbu")) { // NPS condition popup
+                || className.endsWith(".ubu") // Shops grid block (VK 8.x)
+                || className.endsWith(".tbu") // NPS condition popup (VK 8.x)
+                || className.endsWith(".sdx") // Shops grid block (VK 10.3)
+                || className.endsWith(".rdx")) { // NPS condition popup (VK 10.3)
             return true;
         }
 
@@ -328,17 +357,23 @@ public class ClipsAdsFilter {
             }
         } catch (Throwable ignored) {}
 
-        // 3. Check k4() method on FeedItem
-        try {
-            Method mK4 = item.getClass().getMethod("k4");
-            Object res = mK4.invoke(item);
-            if (Boolean.TRUE.equals(res)) {
-                return true;
-            }
-        } catch (Throwable ignored) {}
+        // 3. Check isAd method on FeedItem (k4() in VK 8.x, r4() in VK 10.3)
+        if (invokeIsAdMethod(item)) {
+            return true;
+        }
 
-        // 4. Check associated video for ad info (b1() != null or p1() != null)
+        // 4. Check associated video for ad info (SdkVideoAdInfo / SdkOrdAdsInfo)
         if (hasAdVideo(item)) {
+            return true;
+        }
+
+        // 4b. Check for embedded MyTarget ad facade on FeedItem$e (regular clip wrapper)
+        if (hasMyTargetFacade(item)) {
+            return true;
+        }
+
+        // 4c. Check for synthetic/placeholder owner IDs (0 or >= 2,000,000,000) on FeedItem$e
+        if (hasSyntheticOwnerId(item)) {
             return true;
         }
 
@@ -351,7 +386,10 @@ public class ClipsAdsFilter {
                     || repr.contains("isad=true")
                     || repr.contains("market_ads")
                     || repr.contains("static_ads")
-                    || repr.contains("shops_grid_block")) {
+                    || repr.contains("shops_grid_block")
+                    || repr.startsWith("shops(")
+                    || repr.startsWith("externalnps(")
+                    || (repr.contains("mytargetfacade=") && !repr.contains("mytargetfacade=null"))) {
                 return true;
             }
         } catch (Throwable ignored) {}
@@ -359,7 +397,126 @@ public class ClipsAdsFilter {
         return false;
     }
 
+    private static boolean hasMyTargetFacade(Object item) {
+        Class<?> clazz = item.getClass();
+        // FeedItem.j exposes getMyTargetFacade(); the name is kept across VK 10.x builds.
+        try {
+            Method getFacade = clazz.getMethod("getMyTargetFacade");
+            if (getFacade.getParameterTypes().length == 0 && getFacade.invoke(item) != null) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        List<Field> fields = MY_TARGET_FIELDS_CACHE.get(clazz);
+        if (fields == null) {
+            List<Field> found = new ArrayList<>();
+            Class<?> c = clazz;
+            while (c != null && c != Object.class) {
+                for (Field f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    String typeName = f.getType().getName();
+                    // wdg0/deg0 are the VK 10.3 facade types, nhg0 is the VK 10.4 MyTargetFacade class.
+                    if (typeName.endsWith(".wdg0")
+                            || typeName.endsWith(".deg0")
+                            || typeName.endsWith(".nhg0")
+                            || typeName.endsWith(".m6g0")
+                            || typeName.contains("MyTargetFacade")) {
+                        f.setAccessible(true);
+                        found.add(f);
+                    }
+                }
+                c = c.getSuperclass();
+            }
+            fields = found.isEmpty() ? Collections.emptyList() : found;
+            MY_TARGET_FIELDS_CACHE.put(clazz, fields);
+        }
+        for (Field f : fields) {
+            try {
+                if (f.get(item) != null) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    private static boolean hasSyntheticOwnerId(Object item) {
+        if (!item.getClass().getName().endsWith(".FeedItem$e")) {
+            return false;
+        }
+        try {
+            Field f = item.getClass().getDeclaredField("l");
+            f.setAccessible(true);
+            Object val = f.get(item);
+            if (!(val instanceof String)) {
+                return false;
+            }
+            String key = (String) val;
+            int sep = key.indexOf('_');
+            if (sep <= 0) {
+                return false;
+            }
+            long ownerId = Long.parseLong(key.substring(0, sep));
+            if (ownerId == 0L || ownerId >= 2_000_000_000L) {
+                Log.d(TAG, "Matched synthetic ownerId=" + ownerId + " key=" + key);
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean invokeIsAdMethod(Object item) {
+        Class<?> clazz = item.getClass();
+        Method cached = IS_AD_METHOD_CACHE.get(clazz);
+        if (cached == NO_METHOD) {
+            return false;
+        }
+        if (cached == null) {
+            Method found = null;
+            for (String name : new String[]{"r4", "k4"}) {
+                try {
+                    Method m = clazz.getMethod(name);
+                    if (m.getParameterTypes().length == 0 && m.getReturnType() == boolean.class) {
+                        found = m;
+                        break;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            cached = found != null ? found : NO_METHOD;
+            IS_AD_METHOD_CACHE.put(clazz, cached);
+            if (cached == NO_METHOD) {
+                return false;
+            }
+        }
+        try {
+            return Boolean.TRUE.equals(cached.invoke(item));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static boolean hasAdVideo(Object item) {
+        // Check getVideo() first if present on FeedItem$d / FeedItem$j
+        try {
+            Class<?> clazz = item.getClass();
+            Method getVideo = GET_VIDEO_METHOD_CACHE.get(clazz);
+            if (getVideo == null) {
+                try {
+                    Method m = clazz.getMethod("getVideo");
+                    getVideo = m.getParameterTypes().length == 0 ? m : NO_METHOD;
+                } catch (Throwable ignored) {
+                    getVideo = NO_METHOD;
+                }
+                GET_VIDEO_METHOD_CACHE.put(clazz, getVideo);
+            }
+            if (getVideo != NO_METHOD) {
+                Object video = getVideo.invoke(item);
+                if (video != null && videoHasAdInfo(video)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // Fallback: scan declared fields for video objects
         try {
             Class<?> clazz = item.getClass();
             while (clazz != null && clazz != Object.class) {
@@ -369,26 +526,69 @@ public class ClipsAdsFilter {
                     if (val == null) continue;
                     String valClass = val.getClass().getName();
                     if (valClass.contains("SdkClipVideoFile") || valClass.contains("SdkVideoFile") || valClass.contains("VideoFile")) {
-                        // Check b1() (SdkVideoAdInfo)
-                        try {
-                            Method mB1 = val.getClass().getMethod("b1");
-                            if (mB1.invoke(val) != null) {
-                                return true;
-                            }
-                        } catch (Throwable ignored) {}
-
-                        // Check p1() (SdkOrdAdsInfo)
-                        try {
-                            Method mP1 = val.getClass().getMethod("p1");
-                            if (mP1.invoke(val) != null) {
-                                return true;
-                            }
-                        } catch (Throwable ignored) {}
+                        if (videoHasAdInfo(val)) {
+                            return true;
+                        }
                     }
                 }
                 clazz = clazz.getSuperclass();
             }
         } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean videoHasAdInfo(Object video) {
+        Class<?> clazz = video.getClass();
+
+        // Check cached 0-arg getters returning SdkVideoAdInfo or SdkOrdAdsInfo
+        List<Method> getters = AD_INFO_GETTERS_CACHE.get(clazz);
+        if (getters == null) {
+            List<Method> found = new ArrayList<>();
+            for (Method m : clazz.getMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                String retName = m.getReturnType().getName();
+                if (retName.endsWith("SdkVideoAdInfo") || retName.endsWith("SdkOrdAdsInfo")) {
+                    m.setAccessible(true);
+                    found.add(m);
+                }
+            }
+            getters = found.isEmpty() ? Collections.emptyList() : found;
+            AD_INFO_GETTERS_CACHE.put(clazz, getters);
+        }
+        for (Method m : getters) {
+            try {
+                if (m.invoke(video) != null) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        // Check cached fields typed as SdkVideoAdInfo or SdkOrdAdsInfo
+        List<Field> fields = AD_INFO_FIELDS_CACHE.get(clazz);
+        if (fields == null) {
+            List<Field> found = new ArrayList<>();
+            Class<?> c = clazz;
+            while (c != null && c != Object.class) {
+                for (Field f : c.getDeclaredFields()) {
+                    String typeName = f.getType().getName();
+                    if (typeName.endsWith("SdkVideoAdInfo") || typeName.endsWith("SdkOrdAdsInfo")) {
+                        f.setAccessible(true);
+                        found.add(f);
+                    }
+                }
+                c = c.getSuperclass();
+            }
+            fields = found.isEmpty() ? Collections.emptyList() : found;
+            AD_INFO_FIELDS_CACHE.put(clazz, fields);
+        }
+        for (Field f : fields) {
+            try {
+                if (f.get(video) != null) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+
         return false;
     }
 }

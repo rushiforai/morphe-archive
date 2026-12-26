@@ -1,3 +1,34 @@
+## [1.26.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1...v1.26.0) (2026-12-26)
+
+### ✨ New Features
+
+* **chesscom:** add GmsCore support for Google sign-in ([b96d29f](https://github.com/hyzor/hyzor-morphe-patches/commit/b96d29f0f72b17d80dabff1aebedae3fba23c681))
+* **duolingo:** add GmsCore support for Google sign-in ([97b0c1d](https://github.com/hyzor/hyzor-morphe-patches/commit/97b0c1dd77b5b49b2990a105e973540be06b6a7d))
+* **snorelab:** add GmsCore support for Google sign-in ([5148619](https://github.com/hyzor/hyzor-morphe-patches/commit/51486198ef1bd9049ffbb3d344941682b90bfd93))
+
+### 🐛 Bug Fixes
+
+* **imdb:** use Morphe MicroG 8 for Google sign-in and notifications ([b382e0a](https://github.com/hyzor/hyzor-morphe-patches/commit/b382e0a60a0ebb8e97248b9a8d8e2fd18e743089)), closes [#212](https://github.com/hyzor/hyzor-morphe-patches/issues/212)
+
+## [1.26.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.26.0-dev.1...v1.26.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* **duolingo:** add GmsCore support for Google sign-in ([97b0c1d](https://github.com/hyzor/hyzor-morphe-patches/commit/97b0c1dd77b5b49b2990a105e973540be06b6a7d))
+* **snorelab:** add GmsCore support for Google sign-in ([5148619](https://github.com/hyzor/hyzor-morphe-patches/commit/51486198ef1bd9049ffbb3d344941682b90bfd93))
+
+## [1.26.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.2-dev.1...v1.26.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* **chesscom:** add GmsCore support for Google sign-in ([b96d29f](https://github.com/hyzor/hyzor-morphe-patches/commit/b96d29f0f72b17d80dabff1aebedae3fba23c681))
+
+## [1.25.2-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1...v1.25.2-dev.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **imdb:** use Morphe MicroG 8 for Google sign-in and notifications ([b382e0a](https://github.com/hyzor/hyzor-morphe-patches/commit/b382e0a60a0ebb8e97248b9a8d8e2fd18e743089)), closes [#212](https://github.com/hyzor/hyzor-morphe-patches/issues/212)
+
 ## [1.25.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-24)
 
 ### 🐛 Bug Fixes

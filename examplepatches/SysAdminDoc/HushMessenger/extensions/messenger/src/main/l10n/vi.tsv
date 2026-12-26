@@ -24,7 +24,7 @@ settings	Cài đặt HushMessenger
 preview_title	Xem trước giao diện HushMessenger
 preview_notice	Xem trước giao diện. Các điều khiển này sẽ không làm thay đổi Messenger.
 mounted_build_mismatch	Bản này được vá từ Messenger %1$d, nhưng Android đang cài bản %2$d. Hãy vá bản %2$d để dùng Root Mount, nếu không bong bóng chat và các màn hình khác có thể bị lỗi.
-gmscore_without_microg	Bản này đã vá GmsCore support, nhưng microG-RE chưa được cài hoặc đang bị tắt. Vì vậy Messenger không nhận được thông báo qua dịch vụ đẩy của Google. Hãy cài microG-RE, hoặc vá lại mà không chọn GmsCore support.
+gmscore_without_microg	Bản này đã vá GmsCore support, nhưng %1$s chưa được cài hoặc đang bị tắt. Vì vậy Messenger không nhận được thông báo qua dịch vụ đẩy của Google. Hãy cài %1$s, hoặc vá lại mà không chọn GmsCore support.
 open_messenger	Mở Messenger
 back	Quay lại
 page_up	Lên một trang
@@ -165,6 +165,9 @@ call_recording_notify	Thông báo khi lưu xong cuộc gọi
 call_recording_notify_help	Một thông báo ngay khi bản ghi được ghi xuống, kèm tên tệp. Nhấn để nghe, chọn Gửi vào một đoạn chat để cất vào đoạn chat của chính bạn, hoặc Chia sẻ để gửi đi nơi khác.
 call_recording_hide_buttons	Ẩn Tạm dừng và Dừng khi đang ghi
 call_recording_hide_buttons_help	Tạm dừng và Dừng không hiện trên màn hình cuộc gọi khi cuộc gọi đang được ghi âm. Dừng ghi từ thông báo ghi âm hoặc bằng cách gác máy. Nếu Messenger không thể hiện thông báo, hoặc bạn vuốt bỏ thông báo đó, các nút sẽ hiện lại.
+call_recording_video	Ghi cả màn hình
+call_recording_video_help	Khi bắt đầu ghi, Android cũng được yêu cầu ghi màn hình. Nếu bạn đồng ý, cuộc gọi được lưu thành một video duy nhất có âm thanh của cả hai bên, trong Movies/Messenger Calls hoặc thư mục bạn đã chọn, thay cho tệp âm thanh. Android hỏi mỗi lần, và từ Android 14 không gì có thể bỏ qua câu hỏi đó. Nếu bạn từ chối, hoặc không tạo được video, bạn vẫn nhận tệp âm thanh như thường lệ. Mọi thứ trên màn hình đều được ghi, kể cả thông báo. Cuộc gọi tự ghi khi Messenger đang chạy nền chỉ lưu âm thanh.
+call_recording_video_on	Đang ghi màn hình
 call_recording_saved_channel	Bản ghi âm cuộc gọi đã lưu
 call_recording_saved_title	Đã lưu bản ghi âm cuộc gọi
 call_recording_share	Chia sẻ
@@ -210,7 +213,7 @@ copy_transcript_failed	Không sao chép được bản chép lời
 local_pin_kept	Đã ghim trên điện thoại này
 local_pin_removed	Đã bỏ ghim
 pinned_chats_by_activity	Sắp xếp cuộc trò chuyện đã ghim theo tin nhắn mới nhất
-pinned_chats_by_activity_help	Xếp các cuộc trò chuyện đã ghim theo tin nhắn mới nhất, mới nhất lên đầu, cả những cuộc Messenger giữ lẫn những cuộc ghim trên điện thoại này. Các cuộc trò chuyện khác vẫn ở nguyên chỗ.
+pinned_chats_by_activity_help	Xếp các cuộc trò chuyện đã ghim theo tin nhắn mới nhất, mới nhất lên đầu, cả những cuộc Messenger giữ lẫn những cuộc ghim trên điện thoại này. Các cuộc trò chuyện khác vẫn ở nguyên chỗ. Tính năng này vẫn chạy khi Ghim nhiều cuộc trò chuyện hơn đang tắt, và khi đó xếp những cuộc Messenger giữ.
 hidden_chats_hide	Ẩn khỏi danh sách trò chuyện
 hidden_chats_show	Hiện trong danh sách trò chuyện
 hidden_chats_hidden	Đã ẩn khỏi danh sách trò chuyện
@@ -310,6 +313,81 @@ chat_export_header	Xuất lúc %1$s từ các tin nhắn Messenger đã lưu tr�
 chat_export_cut	Tệp này chỉ chứa %1$d tin nhắn mới nhất.
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	Đoạn chat
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Đưa vào thư mục
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Đổi thư mục
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Thư mục cho %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Chưa có thư mục nào. Hãy tạo ở đây, hoặc nhấn giữ một phòng chat trong danh sách trò chuyện rồi chọn Đưa vào thư mục.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Chưa có thư mục nào. Đặt tên cho một thư mục bên dưới và phòng chat này sẽ vào đó.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Tên thư mục, như Gia đình hay Công việc
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Thư mục mới
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Đã tạo thư mục
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d phòng chat
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d phòng chat
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d phòng chat, đang hiện trong danh sách trò chuyện
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d phòng chat, đang hiện trong danh sách trò chuyện
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Hiện
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Hiện tất cả phòng chat
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Phòng chat
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Các phòng chat trong thư mục này. Phòng chat bỏ ra khỏi đây vẫn ở trong các thư mục khác của bạn.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Thư mục này chưa có phòng chat nào. Nhấn giữ một phòng chat trong danh sách trò chuyện rồi chọn Đưa vào thư mục.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Bỏ ra
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Đổi tên
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Đổi tên thư mục
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Xóa
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Đã xóa %1$s
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Lưu
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Hủy
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Xong
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Hiện trong danh sách trò chuyện
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Chọn một thư mục, hoặc Tất cả phòng chat để xem lại mọi thứ.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Tất cả phòng chat
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (đang hiện)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Cài đặt HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Đang hiện %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Đang hiện tất cả phòng chat
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Hãy nhập tên cho thư mục
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Đã có thư mục mang tên này
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Bạn đã có số thư mục tối đa
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Không lưu được. Hãy mở danh sách trò chuyện trước.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Thư mục phòng chat
+chat_folders.description	Thêm mục Đưa vào thư mục vào menu hiện ra khi bạn nhấn giữ một phòng chat, để bạn xếp các phòng chat vào thư mục của riêng mình, như Gia đình hay Công việc. Nhấn giữ logo Messenger ở đầu danh sách trò chuyện để hiện một thư mục, và tên thư mục sẽ thế chỗ logo cho đến khi bạn chọn Tất cả phòng chat. Thư mục chỉ lưu trên điện thoại này, còn tìm kiếm và thông báo vẫn áp dụng cho mọi phòng chat. Tạo, đổi tên và xóa thư mục ở bên dưới.
 message_actions_sent	Tin nhắn bạn gửi
 message_actions_got	Tin nhắn bạn nhận
 message_actions_empty_sent	Nhấn giữ một tin nhắn bạn gửi, các thao tác của nó sẽ hiện ở đây.
@@ -775,7 +853,7 @@ message_log_restore_failed	Không thể khôi phục nhật ký tin nhắn
 message_log_now	Vừa xong
 message_log_ago	Cách đây %s
 message_log_quiet_chats	Ghi lại các đoạn chat không thông báo
-message_log_quiet_chats_help	Ghi lại cả tin nhắn từ các đoạn chat đã tắt thông báo và các đoạn chat bạn đã hạn chế, mà không báo cho bạn. Đoạn chat mã hóa bạn đã hạn chế không gửi gì đến điện thoại, nên chỉ thấy được khi bạn tìm tên người đó.
+message_log_quiet_chats_help	Ghi lại cả tin nhắn từ các đoạn chat đã tắt thông báo và các đoạn chat bạn đã hạn chế, mà không báo cho bạn. Khi thông báo của Messenger bị tắt trong cài đặt Android, nó báo với Facebook là đang bật, nên tin nhắn vẫn đến điện thoại để ghi lại, còn Android vẫn không hiện gì. Đoạn chat mã hóa bạn đã hạn chế không gửi gì đến điện thoại, nên chỉ thấy được khi bạn tìm tên người đó.
 message_log_save_expiring	Lưu tin nhắn trước khi bị xóa
 message_log_save_expiring_help	Ngay trước khi nhật ký xóa một tin nhắn, tin nhắn đó được thêm vào một tệp văn bản trong Download/Messenger, mỗi tháng một tệp. Tệp này không được mã hóa nên các ứng dụng đọc được tệp của bạn cũng đọc được nó.
 message_log_search	Tìm tin nhắn và tên

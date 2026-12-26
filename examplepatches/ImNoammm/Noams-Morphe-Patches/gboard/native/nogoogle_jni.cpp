@@ -102,20 +102,20 @@ struct WhisperHandle {
 
 bool abort_cb(void *user) { return static_cast<WhisperHandle *>(user)->abort; }
 
-// Reads "dec-depth: N" from the YAML config Marian embeds in the model file.
-size_t decoder_depth(const std::string &model_path) {
-  std::ifstream in(model_path, std::ios::binary);
-  std::vector<char> head(1 << 20);
-  in.read(head.data(), head.size());
-  std::string text(head.data(), in.gcount());
-  auto pos = text.find("dec-depth: ");
-  if (pos == std::string::npos) return 2;
-  return std::strtoul(text.c_str() + pos + 11, nullptr, 10);
+// Mozilla's models have 2 or 4 decoder layers: counted in the tensor names ("decoder_l1_..."), which a model file starts with.
+size_t decoder_layers(const std::string &model_path) {
+  std::string names(1 << 16, '\0');
+  std::ifstream(model_path, std::ios::binary).read(names.data(), names.size());
+  size_t n = 0;
+  while (names.find("decoder_l" + std::to_string(n + 1) + "_") != std::string::npos) n++;
+  return n;
 }
 
 struct TranslatorHandle {
   std::shared_ptr<slimt::Model> model;
-  std::unique_ptr<slimt::Blocking> service;
+  // With a thread of its own: slimt keeps what it prepared of a model per thread, by address, and never clears it. On a thread that
+  // outlives the model, the next one at the same address would be mixed up with it.
+  std::unique_ptr<slimt::Async> service;
   std::mutex lock;
 };
 
@@ -268,21 +268,23 @@ Java_app_nogoogle_gboard_voice_NativeEngine_whisperFree(JNIEnv *, jclass, jlong 
 
 JNIEXPORT jlong JNICALL
 Java_app_nogoogle_gboard_voice_NativeEngine_translatorInit(JNIEnv *env, jclass, jstring model,
-                                                           jstring vocab, jstring shortlist) {
+                                                           jstring vocab, jstring target_vocab,
+                                                           jstring shortlist) {
   try {
     slimt::Package<std::string> package{
         .model = str(env, model),
         .vocabulary = str(env, vocab),
+        .target_vocabulary = str(env, target_vocab),
         .shortlist = str(env, shortlist),
         .ssplit = "",
     };
     slimt::Model::Config config;
-    config.decoder_layers = decoder_depth(package.model);
+    config.decoder_layers = decoder_layers(package.model);
     auto *h = new TranslatorHandle();
     h->model = std::make_shared<slimt::Model>(config, package);
     slimt::Config service_config;
-    h->service = std::make_unique<slimt::Blocking>(service_config);
-    LOGI("translator loaded %s (dec-depth %zu)", package.model.c_str(), config.decoder_layers);
+    h->service = std::make_unique<slimt::Async>(service_config);
+    LOGI("translator loaded %s (%zu decoder layers)", package.model.c_str(), config.decoder_layers);
     return reinterpret_cast<jlong>(h);
   } catch (const std::exception &e) {
     LOGE("translator init failed: %s", e.what());
@@ -297,9 +299,8 @@ Java_app_nogoogle_gboard_voice_NativeEngine_translate(JNIEnv *env, jclass, jlong
   if (!h) return nullptr;
   try {
     std::lock_guard<std::mutex> g(h->lock);
-    slimt::Options opts{.alignment = false, .html = false};
-    auto responses = h->service->translate(h->model, {str(env, text)}, opts);
-    return jstr(env, responses.empty() ? "" : responses[0].target.text);
+    slimt::Options opts{.alignment = false};
+    return jstr(env, h->service->translate(h->model, str(env, text), opts).future().get().target.text);
   } catch (const std::exception &e) {
     LOGE("translate failed: %s", e.what());
     return nullptr;

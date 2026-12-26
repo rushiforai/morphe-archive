@@ -13,7 +13,6 @@
 // While the player edits a stored message of theirs, the chips are what the next reroll of its
 // reply would be given, and the button that confirms the edit is its plugins' to hold.
 import type { Chip, Draft, Room } from './api.ts';
-import { size } from './compose.ts';
 import type { Coordinator, Plan, PlannedChip, Problem } from './coordinator.ts';
 import {
   AboveChatInput,
@@ -137,7 +136,7 @@ export function installComposerUi(deps: ComposerUiDeps): () => void {
       warn(`${pluginId} could not say where its block goes: ${errorMessage(error)}`);
     }
     if (chip.text) {
-      details.push({ label: '크기', value: `${size(chip.text)}자` });
+      details.push({ label: '크기', value: `${chip.text.length}자` });
     }
     const cleanup = plan.cleanup.get(pluginId);
     if (cleanup) {

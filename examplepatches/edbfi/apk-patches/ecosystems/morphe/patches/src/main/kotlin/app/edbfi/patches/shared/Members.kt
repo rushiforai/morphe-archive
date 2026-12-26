@@ -14,21 +14,21 @@ import com.android.tools.smali.dexlib2.iface.Method
 /** The app's method, checked to be the one meant. */
 internal fun AppMethod.find(): Method {
     val type = classDefByOrNull(owner)
-    val method = type?.methods?.singleOrNull { it.smali() == toString() } ?: throw PatchException("The app has no $this")
+    val method = type?.methods?.singleOrNull { it.name == name && it.definingClass == owner && it.prototype == prototype }
+        ?: throw PatchException("The app has no $this")
     val problem = problem(
         object : AppMethod.Code {
             override fun sourceFile() = type.sourceFile
 
-            override fun literals() = method.literals()
-
-            override fun classLiterals() = type.methods.flatMap { it.literals() }
+            override fun literals(inClass: Boolean) = (if (inClass) type.methods.asSequence() else sequenceOf(method))
+                .flatMap { it.literals() }.asIterable()
         },
     )
     if (problem != null) throw PatchException(problem)
     return method
 }
 
-private fun Method.literals() = implementation?.instructions?.mapNotNull { it.string }.orEmpty()
+private fun Method.literals() = implementation?.instructions?.asSequence()?.mapNotNull { it.string }.orEmpty()
 
 /** The app's method to change, checked to be the one meant. */
 internal fun AppMethod.mutable(): MutableMethod = find().getMutableMethod()
@@ -41,6 +41,7 @@ internal fun callOf(method: AppMethod): InstructionFilter = methodCall(method.sm
 
 /** The field as smali names it in a read or write, once checked to be there. */
 internal fun AppField.smali(): String {
-    if (classDefByOrNull(owner)?.fields?.any { it.smali() == toString() } != true) throw PatchException("The app has no $this")
+    val fields = classDefByOrNull(owner)?.fields
+    if (fields?.any { it.name == name && it.type == type && it.definingClass == owner } != true) throw PatchException("The app has no $this")
     return toString()
 }

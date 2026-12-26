@@ -2,6 +2,7 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.ComponentName;
 import android.content.Context;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Handler;
@@ -986,17 +987,32 @@ public final class RamblerEnhancementsSettings {
         return ok;
     }
 
-    /** Returns the active voice mode after applying opt-in per-language routing (defaults to global mode). */
-    public static String readEffectiveVoiceTypingMode(Context ctx) {
-        String saved = readVoiceTypingMode(ctx);
-        if (!com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.hasExplicitActiveKeyboard()) return saved;
-        int layout = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3();
-        String override = switch (layout) {
+    private static String voiceOverride(Context ctx, int layout) {
+        return switch (layout) {
             case 1 -> readVoiceModeOverrideBangla(ctx);
             case 2 -> readVoiceModeOverrideMixed(ctx);
             case 3 -> readVoiceModeOverrideEnglish(ctx);
             default -> VOICE_MODE_OVERRIDE_DEFAULT;
         };
+    }
+
+    // A mic-wheel change should affect the keyboard the user is looking at, not other keyboards.
+    static boolean writeActiveVoiceTypingMode(Context ctx, String mode) {
+        int layout = GboardRamblerScriptFix.activeVoiceKeyboard();
+        if (voiceOverride(ctx, layout).isEmpty()) return writeVoiceTypingMode(ctx, mode);
+        return switch (layout) {
+            case 1 -> writeVoiceModeOverrideBangla(ctx, mode);
+            case 2 -> writeVoiceModeOverrideMixed(ctx, mode);
+            case 3 -> writeVoiceModeOverrideEnglish(ctx, mode);
+            default -> false;
+        };
+    }
+
+    /** Returns the active voice mode after applying opt-in per-language routing (defaults to global mode). */
+    public static String readEffectiveVoiceTypingMode(Context ctx) {
+        String saved = readVoiceTypingMode(ctx);
+        int layout = GboardRamblerScriptFix.activeVoiceKeyboard();
+        String override = voiceOverride(ctx, layout);
         if (!override.isEmpty()) return override;
         if (VOICE_MODE_RAMBLER_PLUS.equals(saved) && readBanglaKeyboardStandardVoice(ctx) && (layout == 1 || layout == 2)) {
             return VOICE_MODE_STANDARD;
@@ -1009,6 +1025,11 @@ public final class RamblerEnhancementsSettings {
     public static void applyEffectiveVoiceBackend(Context ctx, boolean force) {
         if (ctx == null) return;
         String effectiveMode = readEffectiveVoiceTypingMode(ctx);
+        // Before the first override changes Gboard's backend, preserve the implicit global selection.
+        if (!hasExplicitVoiceTypingMode(ctx)) {
+            String global = readVoiceTypingMode(ctx);
+            if (!global.equals(effectiveMode) && !putStr(ctx, PREF_KEY_VOICE_TYPING_MODE, global)) return;
+        }
         boolean isStandard = VOICE_MODE_STANDARD.equals(effectiveMode);
         try {
             SharedPreferences gb = ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);

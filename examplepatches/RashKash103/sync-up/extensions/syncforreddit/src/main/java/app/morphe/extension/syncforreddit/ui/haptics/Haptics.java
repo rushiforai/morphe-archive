@@ -447,10 +447,19 @@ public final class Haptics {
         perform(view, POST_OPENED, POSTS_OPENING);
     }
 
-    /** One of Sync's sheets given its view, which is the sheet coming up. */
+    /**
+     * One of Sync's sheets given its view, which is the sheet coming up. Not where a button has
+     * just been felt opening it: the button's own tap is what the reader pressed, and a swell on
+     * top of it made the buttons that open a sheet feel unlike the ones that do not (issue #87).
+     */
     public static void sheetShown(View view) {
+        if (SystemClock.uptimeMillis() - buttonAt < AFTER_A_BUTTON_MS) return;
         felt(SHEET_UP, SHEETS);
     }
+
+    /** When a button was last felt, and how long a sheet it opens is taken to be its doing. */
+    private static long buttonAt = Long.MIN_VALUE / 2;
+    private static final long AFTER_A_BUTTON_MS = 700;
 
     /** One of the viewer's play, pause, or volume buttons pressed. */
     public static void videoButton() {
@@ -513,6 +522,41 @@ public final class Haptics {
 
     /** A button on the bottom bar or the rail. */
     public static void navigated() {
-        felt(TICK, BAR);
+        button(null);
     }
+
+    /**
+     * A button pressed on any of the bars: the bottom bar, the side bar, the floating button
+     * and what stands beside it, and the comment navigation bar. Each is felt alike, whatever
+     * it goes on to do.
+     */
+    public static void button(@Nullable View view) {
+        buttonAt = SystemClock.uptimeMillis();
+        if (view != null) perform(view, TICK, BAR);
+        else felt(TICK, BAR);
+    }
+
+    /**
+     * Has a button felt as {@link #button} as it is tapped, leaving its tap to whatever handles
+     * it. Through a touch listener rather than its click listener, which belongs to Sync.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    public static void feltAsAButton(@Nullable View view) {
+        if (view == null || BUTTONS.containsKey(view)) return;
+        BUTTONS.put(view, Boolean.TRUE);
+        view.setOnTouchListener((touched, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                    && event.getX() >= 0 && event.getY() >= 0
+                    && event.getX() <= touched.getWidth() && event.getY() <= touched.getHeight()
+                    && event.getEventTime() - event.getDownTime()
+                            < android.view.ViewConfiguration.getLongPressTimeout()
+                    && touched.isEnabled()) {
+                button(touched);
+            }
+            return false;
+        });
+    }
+
+    private static final java.util.Map<View, Boolean> BUTTONS =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 }

@@ -81,7 +81,8 @@ public enum Patch {
     GROUP_NOTIFICATIONS_BY_CONVERSATION("group-notifications-by-conversation", "chat.GroupNotifications"),
     COLLAPSE_CHAT_HEADER_BUTTONS("collapse-chat-header-buttons", "chat.ChatHeaderCollapse"),
     CONVERSATION_NOTES("conversation-notes", "notes."),
-    CUSTOM_AUTO_REPLIES("custom-auto-replies", "autoreply.");
+    CUSTOM_AUTO_REPLIES("custom-auto-replies", "autoreply."),
+    TRANSLATE_MESSAGES_WITH_GOOGLE("translate-messages-with-google", "translate.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

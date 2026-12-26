@@ -25,7 +25,7 @@ private const val SCREEN_NUMBER = 8000
 private const val THE_XML = "sync_up_all"
 
 /** How many grouped screens the extension carries, which it must not be asked to exceed. */
-private const val MOST_GROUPS = 8
+private const val MOST_GROUPS = 12
 
 /** What marks a row as one of this bundle's, which is the whole of how this screen is built. */
 private const val OURS = "sync_up_"

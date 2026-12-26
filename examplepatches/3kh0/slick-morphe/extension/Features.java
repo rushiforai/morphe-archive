@@ -23,14 +23,52 @@ public final class Features {
     return Settings.enabled("amoled");
   }
 
-  private static final class PronounSuffix {}
+  private static final class HeaderSuffix implements Runnable, View.OnAttachStateChangeListener {
+    final TextView view;
+    final Runnable refresh;
 
-  public static void timestampPronouns(Object views, Object metadata, Object bindingMetadata) {
+    HeaderSuffix(TextView view, Runnable refresh) {
+      this.view = view;
+      this.refresh = refresh;
+    }
+
+    void start() {
+      view.addOnAttachStateChangeListener(this);
+      if (view.isAttachedToWindow()) schedule();
+    }
+
+    void stop() {
+      view.removeOnAttachStateChangeListener(this);
+      view.removeCallbacks(this);
+    }
+
+    private void schedule() {
+      view.postDelayed(this, 60000 - System.currentTimeMillis() % 60000);
+    }
+
+    public void onViewDetachedFromWindow(View v) {
+      view.removeCallbacks(this);
+    }
+
+    public void onViewAttachedToWindow(View v) {
+      view.post(this);
+    }
+
+    public void run() {
+      stop();
+      if (view.getText() instanceof Spanned && ((Spanned) view.getText()).getSpanStart(this) >= 0)
+        refresh.run();
+    }
+  }
+
+  public static void header(Object views, Object metadata, Object bindingMetadata) {
     try {
       TextView time = (TextView) Host.get(views, "messageTime");
+      MessageActions.reset(time);
       SpannableStringBuilder text = new SpannableStringBuilder(time.getText());
-      for (PronounSuffix m : text.getSpans(0, text.length(), PronounSuffix.class)) {
+      for (HeaderSuffix m : text.getSpans(0, text.length(), HeaderSuffix.class)) {
         int start = text.getSpanStart(m), end = text.getSpanEnd(m);
+        m.stop();
         text.removeSpan(m);
         text.delete(start, end);
       }
@@ -38,17 +76,40 @@ public final class Features {
           && text.length() > 0
           && !Boolean.TRUE.equals(Host.get(metadata, "isHidden"))
           && !Boolean.TRUE.equals(Host.get(metadata, "isPendingEdit"))) {
-        String suffix = pronouns("", Host.get(bindingMetadata, "user"));
+        Object user = Host.get(bindingMetadata, "user");
+        HeaderSuffix marker =
+            new HeaderSuffix(time, () -> header(views, metadata, bindingMetadata));
+        String suffix =
+            MessageActions.bind(time, metadata, bindingMetadata, user) + pronouns("", user);
+        if (Settings.enabled("local_time")
+            && user != null
+            && !Boolean.TRUE.equals(Host.get(user, "isBotOrSlackBot"))) {
+          String zone = Host.string(user, "tz");
+          try {
+            java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
+            java.time.ZonedDateTime remote = now.withZoneSameInstant(java.time.ZoneId.of(zone));
+            if (!now.getOffset().equals(remote.getOffset())) {
+              String pattern =
+                  android.text.format.DateFormat.is24HourFormat(time.getContext())
+                      ? "HH:mm"
+                      : "h:mm a";
+              marker.start();
+              suffix +=
+                  " · " + remote.format(java.time.format.DateTimeFormatter.ofPattern(pattern));
+            }
+          } catch (java.time.DateTimeException ignored) {
+          }
+        }
         if (!suffix.isEmpty()) {
           int start = text.length();
           text.append(suffix);
-          text.setSpan(new PronounSuffix(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+          text.setSpan(marker, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
       }
       // Inherit Slack's timestamp font, size and color; never alter sender text.
       time.setText(text);
     } catch (ReflectiveOperationException | RuntimeException e) {
-      Log.e("Slick", "Timestamp pronoun hook failed", e);
+      Log.e("Slick", "Message header hook failed", e);
     }
   }
 

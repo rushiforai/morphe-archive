@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -245,8 +246,9 @@ internal fun newMethod(
     val registers = locals + MethodUtil.getParameterRegisterCount(parameters, AccessFlags.STATIC.isSet(accessFlags))
     val types = parameters.map { ImmutableMethodParameter(it, null, null) }
     return ImmutableMethod(type, name, types, returnType, accessFlags, null, null, MutableMethodImplementation(registers)).toMutable().apply {
-        assemble(code)
-        addInstructions(0, code)
+        val body = assemble(code)
+        // Only the smali overload binds branch targets to the new method.
+        if (body.any { it is OffsetInstruction }) addInstructions(0, code) else addInstructions(0, body)
     }
 }
 

@@ -5,7 +5,7 @@ Morphe patches for apps I use.
 ## 📦 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.10](https://github.com/RoundSalmon4/morphe-patches-template/releases/tag/v1.0.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v1.0.11](https://github.com/RoundSalmon4/morphe-patches-template/releases/tag/v1.0.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
 <details open>
 <summary>📦 SeriesGuide&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

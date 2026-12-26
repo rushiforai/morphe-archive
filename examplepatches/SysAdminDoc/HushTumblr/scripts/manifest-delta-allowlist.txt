@@ -35,7 +35,7 @@ permission-removed android.permission.ACCESS_ADSERVICES_TOPICS
 component-removed {"owner":"application","declaration":{"tag":"property","attributes":{"android:name":"android.adservices.AD_SERVICES_CONFIG"},"children":[]}}
 
 # Two application metadata entries are added, naming Tumblr's own signing certificate for
-# signature spoofing: its SHA-1 for microG-RE and the whole DER certificate in hex for modules such
+# signature spoofing: its SHA-1 for Morphe MicroG and the whole DER certificate in hex for modules such
 # as XSpoofSignatures. No permission is added or requested, FAKE_PACKAGE_SIGNATURE included.
 [Spoof signature for Google sign-in]
 metadata-added {"owner":"application","declaration":{"tag":"meta-data","attributes":{"android:name":"app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE","android:value":"cd177dd4057daf3af7eca430825ee7dc08ad56fa"},"children":[]}}

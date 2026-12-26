@@ -21,6 +21,10 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.IntConsumer;
+
 import dev.jason.gboardpatches.extension.cursortrackpad.GboardCursorTrackpadSettings;
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
@@ -81,21 +85,31 @@ public final class GboardVietExtrasSettingsActivity extends Activity {
             toggle("Tự sửa ưo thành ươ: đưojc ra được", ExtrasSettings.KEY_HORN, true);
             toggle("Kéo dài chữ vẫn giữ dấu: bawngggg ra bănggggg", ExtrasSettings.KEY_TAILS, true);
         }
-        if (language) {
-            toggle("Giữ phím phẩy để đổi ngôn ngữ, thay nút emoji",
-                    ExtrasSettings.KEY_LANGUAGE_KEY, true);
-        }
-        SharedPreferences gboard = trackpad
-                ? GboardFlagRuntimeContext.preferencesOrNull(this) : null;
-        if (gboard != null) {
-            GboardCursorTrackpadSettings.ensureDefault(gboard);
-            toggle(gboard, "Giữ phím cách để di con trỏ",
-                    GboardCursorTrackpadSettings.PREF_KEY_ENABLED,
-                    GboardCursorTrackpadSettings.DEFAULT_ENABLED);
-        }
-        if (language || gboard != null) {
-            note("Hai mục cuối đổi xong thì đóng bàn phím rồi mở lại.");
-        }
+        if (language) addCommaKey();
+        if (trackpad) addSpaceBar();
+    }
+
+    private void addCommaKey() {
+        label("Giữ phím phẩy");
+        String[] names = {"Đổi ngôn ngữ", "Mở sticker của bạn", "Mở emoji như Gboard gốc"};
+        List<Integer> modes = KeyboardHost.has(this, ExtrasSettings.FEATURE_STICKERS)
+                ? Arrays.asList(LanguageKey.LANGUAGE, LanguageKey.STICKERS, LanguageKey.EMOJI)
+                : Arrays.asList(LanguageKey.LANGUAGE, LanguageKey.EMOJI);
+        choices(names, modes, LanguageKey.wanted(this), mode -> {
+            prefs.edit().putInt(ExtrasSettings.KEY_COMMA, mode).apply();
+            LanguageKey.refresh();
+        });
+    }
+
+    private void addSpaceBar() {
+        SharedPreferences gboard = GboardFlagRuntimeContext.preferencesOrNull(this);
+        if (gboard == null) return;
+        GboardCursorTrackpadSettings.ensureDefault(gboard);
+        label("Giữ phím cách");
+        String[] names = {"Di con trỏ", "Đổi ngôn ngữ", "Không làm gì"};
+        choices(names, Arrays.asList(SpaceBar.CURSOR, SpaceBar.LANGUAGES, SpaceBar.NOTHING),
+                SpaceBar.mode(this), mode -> SpaceBar.setMode(this, mode));
+        note("Đổi xong thì đóng bàn phím rồi mở lại.");
     }
 
     private void addSwipe() {
@@ -103,19 +117,8 @@ public final class GboardVietExtrasSettingsActivity extends Activity {
         note("Vuốt qua đủ các phím Telex: nhuw ra như, nguowif ra người. "
                 + "Vuốt sai thì bấm phím xoá một lần là xoá cả từ, vuốt lại sẽ ra từ khác.");
         String[] names = {"Tự động, chỉ khi gõ tiếng Việt", "Luôn bật", "Tắt"};
-        RadioGroup group = new RadioGroup(this);
-        for (int mode = 0; mode < names.length; mode++) {
-            RadioButton choice = new RadioButton(this);
-            choice.setId(mode + 1);
-            choice.setText(names[mode]);
-            choice.setTextColor(theme.text);
-            choice.setButtonTintList(ColorStateList.valueOf(theme.accent));
-            group.addView(choice);
-        }
-        group.check(ExtrasSettings.swipeMode(this) + 1);
-        group.setOnCheckedChangeListener((view, id) ->
-                prefs.edit().putInt(ExtrasSettings.KEY_SWIPE_MODE, id - 1).apply());
-        page.addView(group);
+        choices(names, Arrays.asList(0, 1, 2), ExtrasSettings.swipeMode(this), mode ->
+                prefs.edit().putInt(ExtrasSettings.KEY_SWIPE_MODE, mode).apply());
         toggle("Hiện các từ gần đúng sau khi vuốt", ExtrasSettings.KEY_SWIPE_CHOICES, false);
         button("Quên các từ đã học từ lần sửa", v -> {
             ExtrasSettings.forgetPicks(this);
@@ -190,13 +193,36 @@ public final class GboardVietExtrasSettingsActivity extends Activity {
         page.addView(view);
     }
 
-    @SuppressWarnings("UseSwitchCompatOrMaterialCode")
-    private void toggle(String text, String key, boolean fallback) {
-        toggle(prefs, text, key, fallback);
+    private void label(String text) {
+        note(text);
+        TextView view = (TextView) page.getChildAt(page.getChildCount() - 1);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setPadding(0, dp(12), 0, 0);
+    }
+
+    /** One of these modes; {@code names} are for all modes from 0 on. */
+    private void choices(String[] names, List<Integer> modes, int current, IntConsumer picked) {
+        RadioGroup group = new RadioGroup(this);
+        for (int mode : modes) {
+            RadioButton choice = new RadioButton(this);
+            choice.setId(mode + 1);
+            // Other groups have the same ids, so turning the phone would mix them up.
+            choice.setSaveEnabled(false);
+            choice.setText(names[mode]);
+            choice.setMinHeight(dp(44));
+            choice.setTextColor(theme.text);
+            choice.setButtonTintList(ColorStateList.valueOf(theme.accent));
+            group.addView(choice);
+        }
+        group.check(current + 1);
+        group.setOnCheckedChangeListener((view, id) -> {
+            if (id > 0) picked.accept(id - 1);
+        });
+        page.addView(group);
     }
 
     @SuppressWarnings("UseSwitchCompatOrMaterialCode")
-    private void toggle(SharedPreferences prefs, String text, String key, boolean fallback) {
+    private void toggle(String text, String key, boolean fallback) {
         Switch view = new Switch(this);
         view.setText(text);
         view.setMinHeight(dp(48));

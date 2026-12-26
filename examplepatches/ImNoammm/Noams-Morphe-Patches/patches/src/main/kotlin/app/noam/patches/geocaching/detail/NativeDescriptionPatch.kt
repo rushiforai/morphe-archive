@@ -9,12 +9,12 @@ import app.noam.patches.geocaching.misc.extension.extensionHookPatch
 import app.noam.patches.geocaching.shared.Constants
 import app.noam.patches.geocaching.shared.enableFeature
 
-/** The description dialog's state handler (r64.y); its loaded state carries the short and long html. */
+/** The description dialog's state handler (ol4.z); its loaded state carries the short and long html. */
 internal object DescriptionStateFingerprint : Fingerprint(
-    definingClass = "Lr64;",
-    name = "y",
+    definingClass = "Lol4;",
+    name = "z",
     returnType = "V",
-    parameters = listOf("Lx64;"),
+    parameters = listOf("Lul4;"),
 )
 
 internal val nativeDescriptionPatch = bytecodePatch(

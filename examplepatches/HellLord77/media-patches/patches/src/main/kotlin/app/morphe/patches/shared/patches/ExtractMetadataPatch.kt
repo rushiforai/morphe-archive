@@ -9,11 +9,12 @@ import kotlin.properties.Delegates
 var cpuArchitectures: List<CpuArchitecture> by Delegates.notNull()
     private set
 
+@Deprecated("")
 val extractMetadataPatch =
     patch {
         execute {
             cpuArchitectures =
-                resourceFile(NATIVE_LIBRARY_DIRECTORY, copy = false)
+                resourceFile(NATIVE_LIBRARY_DIRECTORY)
                     .listFiles()
                     ?.filter { it.isDirectory }
                     ?.mapNotNull { CpuArchitecture.valueOfOrNull(it.name) } ?: emptyList()

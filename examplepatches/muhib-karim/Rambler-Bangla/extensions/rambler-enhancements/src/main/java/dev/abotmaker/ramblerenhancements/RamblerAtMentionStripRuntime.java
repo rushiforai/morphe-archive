@@ -12,6 +12,7 @@ import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.Toast;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerPayloadCodec;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.text.Normalizer;
@@ -30,7 +31,7 @@ public final class RamblerAtMentionStripRuntime {
     private static final String CASE_NATIVE_KEY_PREFIX = "case-native|";
     private static final Object MISSING_FIELD = new Object();
 
-    static final class NativeMentionTag {
+    static class NativeMentionTag {
         final String token, commitText, shortcutTrigger, rawExpansionTemplate, aiTone;
         final boolean emailDomainContext, isShortcut, noTrailingSpace, stripCase, pinned,
                 isDynamicMacro, isTranslationUndo, isSmartReply, isContextSuggestion, isAiRewriteUndo;
@@ -67,6 +68,15 @@ public final class RamblerAtMentionStripRuntime {
         static NativeMentionTag slashSnippet(String trigger, String expandedValue, String rawTemplate, boolean pinned, boolean noTrailingSpace) { return new NativeMentionTag(trigger, expandedValue, false, false, null, noTrailingSpace, false, 0, 0, RamblerSwiftKeyStripCase.CASE_NONE, pinned, false, false, rawTemplate, 0, false, false, false, null); }
         static NativeMentionTag dynamicMacro(String trigger, String evaluatedValue) { return new NativeMentionTag(trigger, evaluatedValue, false, false, null, false, false, 0, 0, RamblerSwiftKeyStripCase.CASE_NONE, false, true, false, null, 0, false, false, false, null); }
         static NativeMentionTag shortcut(String expansion, String trigger, boolean noTrailingSpace, boolean pinned) { return new NativeMentionTag(expansion, expansion, false, true, trigger, noTrailingSpace, false, 0, 0, RamblerSwiftKeyStripCase.CASE_NONE, pinned, false, false, null, 0, false, false, false, null); }
+    }
+
+    /** English completions only append the missing suffix; never carry the editor's typed prefix. */
+    private static final class EnglishPhraseTag extends NativeMentionTag {
+        EnglishPhraseTag(RamblerBanglaContextSuggester.ContextSuggestion phrase) {
+            super(phrase.label, phrase.commitText.substring(phrase.deleteCount), false, false, null,
+                    false, false, 0, 0, RamblerSwiftKeyStripCase.CASE_NONE, false, false, false, null,
+                    0, false, true, false, null);
+        }
     }
 
     static final class ResolvedCandidates {
@@ -154,7 +164,8 @@ public final class RamblerAtMentionStripRuntime {
     private static volatile ClassLoader cachedFailedHandlesLoader;
     private static volatile String cachedFailedCandidateClass, cachedFailedBuilderClass;
     private static volatile Method cachedSwiftKeyReadEnabled, cachedSwiftKeyReadTypingStats, cachedSwiftKeyReadAutoSpace,
-            cachedSwiftKeyOnSuggestionAccepted, cachedSwiftKeyReadShiftCase, cachedSwiftKeyReadQuickPredict;
+            cachedSwiftKeyOnSuggestionAccepted, cachedSwiftKeyReadShiftCase, cachedSwiftKeyReadQuickPredict,
+            cachedSwiftKeyNoteNativeSuggestion, cachedSwiftKeyNoteStripCommit;
     private static final MonoField SLOT_EVT_KEY_DATA = new MonoField(), SLOT_KEY_CODE = new MonoField(),
             SLOT_KEY_PAYLOAD = new MonoField(), SLOT_WRAPPER_CAND = new MonoField();
     private static volatile Method cachedTextCandidatesUpdatedMethod, cachedImeActiveBundleMethod;
@@ -191,6 +202,7 @@ public final class RamblerAtMentionStripRuntime {
     public static void onInputViewStarted(Object receiver, EditorInfo info) {
         try {
             Context fieldCtx = receiver instanceof Context ctx ? ctx : null;
+            RamblerVoiceOrbLanguageBridge.onGboardInputViewStarted(fieldCtx);
             RamblerHiddenFlagOverrideRuntime.ensurePostUnlockMigrationIfNeeded(fieldCtx);
             RamblerLearnedFixesTracker.onFieldChanged(fieldCtx, info);
             RamblerVoiceOrbRuntime.onInputViewStarted(receiver, info);
@@ -239,6 +251,7 @@ public final class RamblerAtMentionStripRuntime {
         try {
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || !(receiver instanceof InputMethodService service)) return;
             boolean collapsed = selectionStart >= 0 && selectionStart == selectionEnd;
+            boolean selectedTranslation = !collapsed && selectionStart >= 0 && selectionEnd >= 0 && hasSelectedTranslation(service);
             PendingSuggestionUndo undo = pendingSuggestionUndo;
             if (undo != null) {
                 if (!collapsed || (undo.settledCursor >= 0 && selectionStart != undo.settledCursor)) pendingSuggestionUndo = null;
@@ -255,13 +268,14 @@ public final class RamblerAtMentionStripRuntime {
                 shouldStop = noSuggestSession || !collapsed;
             }
             if (!collapsed) {
-                dismissActiveUndoChips(service, false);
+                if (selectedTranslation) activeAiRewriteUndo = null;
+                else dismissActiveUndoChips(service, false);
                 armedStripCaseContextKey = null; RamblerSwiftKeyStripRecase.setHasMutations(false);
                 if (clearShiftCase) RamblerSwiftKeyStripCase.setShiftCaseMode(service, RamblerSwiftKeyStripCase.CASE_NONE, false, false);
             }
             if (shouldStop || !isStripFeatureActive(service)) {
                 if (!shouldStop) synchronized (LOCK) { shouldClearStrip = clearActiveStripLocked(true); }
-                if (shouldClearStrip) postToMain(() -> triggerNativeStripUpdate(service, false));
+                if (shouldClearStrip || selectedTranslation) postToMain(() -> triggerNativeStripUpdate(service, selectedTranslation));
                 return;
             }
             latestSelectionStart = selectionStart;
@@ -305,7 +319,8 @@ public final class RamblerAtMentionStripRuntime {
                     if (!hasCandidates) { activeStripSnapshot = null; RamblerSwiftKeyStripRecase.setHasMutations(false); }
                 }
             }
-            if (!stripRender && !selfTrigger && hasCandidates && (activeTranslationUndo != null || activeAiRewriteUndo != null)) {
+            if (!stripRender && !selfTrigger && hasCandidates && (activeTranslationUndo != null || activeAiRewriteUndo != null)
+                    && !hasSelectedTranslation(service)) {
                 dismissActiveUndoChips(service, false);
             }
             if (stripRender || hasCandidates || noSuggest || service == null || !isStripFeatureActive(service)) return hasCandidates;
@@ -490,6 +505,7 @@ public final class RamblerAtMentionStripRuntime {
                 NativeMentionTag tag = extractMentionTag(SLOT_KEY_PAYLOAD.resolvePublic(kd.getClass(), "e").get(kd), service.getClassLoader());
                 if (tag == null) {
                     if (keyCode == KEYCODE_SELECT_TEXT_CANDIDATE) {
+                        noteSwiftKeyNativeSuggestionAccepted();
                         dismissActiveUndoChips(service, false);
                         recordSwiftKeySuggestionAccepted(service);
                     }
@@ -499,6 +515,7 @@ public final class RamblerAtMentionStripRuntime {
                 else {
                     if (!tag.isTranslationUndo && !tag.isAiRewriteUndo) dismissActiveUndoChips(service, false);
                     handleNativeSelect(service, tag);
+                    noteSwiftKeyStripCommit(service);
                 }
                 return true;
             }
@@ -571,6 +588,7 @@ public final class RamblerAtMentionStripRuntime {
                 }
                 return;
             }
+            if (tag instanceof EnglishPhraseTag phrase) { if (ic != null) handleEnglishPhraseSelect(service, ic, phrase); return; }
             if (tag.isContextSuggestion) { if (ic != null) handleContextSuggestionSelect(service, ic, tag, noLearn); return; }
 
             boolean committed = false; CharSequence beforeCursor = null; int deleteCount = -1, deleteAfter = 0;
@@ -607,6 +625,26 @@ public final class RamblerAtMentionStripRuntime {
         } finally {
             synchronized (LOCK) { clearPendingLocked(); clearActiveStripLocked(false); }
             if (!committedStripCase) triggerNativeStripUpdate(service, false);
+        }
+    }
+
+    private static void handleEnglishPhraseSelect(InputMethodService service, InputConnection ic, EnglishPhraseTag tag) {
+        synchronized (LOCK) { if (noSuggestSession || phoneFieldSession || activeService.get() != service) return; }
+        if (!allowEnglishPhrases(service) || hasActiveSelection(ic)) return;
+        CharSequence before = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0), after = ic.getTextAfterCursor(1, 0);
+        if (after == null || (after.length() > 0 && (isContextWordChar(after.charAt(0)) || after.charAt(0) == '\'' || after.charAt(0) == '\u2019'))) return;
+        // A stale tap must still match the live trigger and the exact untyped portion.
+        for (var phrase : RamblerEnglishPhraseSuggester.suggest(before, 3)) {
+            if (!tag.token.equals(phrase.label) || !tag.commitText.equals(phrase.commitText.substring(phrase.deleteCount))) continue;
+            String commit = computeCommitText(tag, after, isAutoSpaceEnabled(service), RamblerStripMacroResolver.activeClock());
+            if (after.length() > 0 && ".,;:!?".indexOf(after.charAt(0)) >= 0 && (commit.endsWith(".") || commit.endsWith("?"))) {
+                commit = commit.substring(0, commit.length() - 1);
+            }
+            if (!commit.isEmpty() && batchReplace(ic, true, 0, 0, false, commit)) {
+                pendingSuggestionUndo = new PendingSuggestionUndo("", commit, SystemClock.uptimeMillis());
+                recordSwiftKeySuggestionAccepted(service);
+            }
+            return;
         }
     }
 
@@ -729,6 +767,8 @@ public final class RamblerAtMentionStripRuntime {
             cachedSwiftKeyReadShiftCase = s.getMethod("readShiftCaseEnabled", Context.class);
             cachedSwiftKeyReadQuickPredict = s.getMethod("readQuickPredictSpaceEnabled", Context.class);
             try { cachedSwiftKeyOnSuggestionAccepted = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyTypingStats").getMethod("onSuggestionAccepted", Context.class); } catch (Throwable ignored) {}
+            try { cachedSwiftKeyNoteNativeSuggestion = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime").getMethod("noteNativeSuggestionAccepted"); } catch (Throwable ignored) {}
+            try { cachedSwiftKeyNoteStripCommit = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime").getMethod("noteSuggestionCommitted", boolean.class); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {} finally { swiftKeyReflectionProbed = true; }
     }
 
@@ -758,6 +798,28 @@ public final class RamblerAtMentionStripRuntime {
                     RamblerTextPipeline.isManualIncognitoActive(), readSwiftKeyBool(cachedSwiftKeyReadEnabled, context), readSwiftKeyBool(cachedSwiftKeyReadTypingStats, context))) {
                 cachedSwiftKeyOnSuggestionAccepted.invoke(null, context);
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /** Gboard accepted one of its own suggestions; let Gboard trim its tracked auto-space on punctuation. */
+    private static void noteSwiftKeyNativeSuggestionAccepted() {
+        try {
+            ensureSwiftKeyReflection();
+            if (cachedSwiftKeyNoteNativeSuggestion != null) cachedSwiftKeyNoteNativeSuggestion.invoke(null);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Our own strip commit may have added a trailing space that Gboard does not know about. */
+    private static void noteSwiftKeyStripCommit(InputMethodService service) {
+        boolean trailingSpace = false;
+        try {
+            InputConnection ic = service.getCurrentInputConnection();
+            CharSequence before = ic != null ? ic.getTextBeforeCursor(1, 0) : null;
+            trailingSpace = before != null && before.length() == 1 && before.charAt(0) == ' ';
+        } catch (Throwable ignored) {}
+        try {
+            ensureSwiftKeyReflection();
+            if (cachedSwiftKeyNoteStripCommit != null) cachedSwiftKeyNoteStripCommit.invoke(null, trailingSpace);
         } catch (Throwable ignored) {}
     }
 
@@ -956,6 +1018,16 @@ public final class RamblerAtMentionStripRuntime {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static boolean hasSelectedTranslation(InputMethodService service) {
+        var undo = activeTranslationUndo;
+        if (undo == null || service == null || isLiveEditorSensitiveOrIncognito(service)) return false;
+        synchronized (LOCK) { if (noSuggestSession || activeService.get() != service) return false; }
+        try {
+            InputConnection ic = service.getCurrentInputConnection();
+            return ic != null && RamblerVoiceTranslateRuntime.matchesSelectedTranslation(ic.getSelectedText(0), undo.translatedText);
+        } catch (Throwable ignored) { return false; }
     }
 
     private static boolean isUndoStillValidForLiveEditor(InputMethodService service, String committedText, boolean allowTrailingSpace) {
@@ -1278,7 +1350,7 @@ public final class RamblerAtMentionStripRuntime {
             List<RamblerSwiftKeyShortcutsStore.Shortcut> shortcuts = RamblerSwiftKeyShortcutsStore.readShortcuts(context);
             if (!shortcuts.isEmpty() && RamblerSwiftKeyShortcutsStore.matchBeforeCursor(shortcuts, beforeCursor, 1) != null) return true;
         }
-        if (!phoneField && englishPhraseSuggestionsActive() && beforeCursor != null
+        if (!phoneField && allowEnglishPhrases(context)
                 && !RamblerEnglishPhraseSuggester.suggest(beforeCursor, 1).isEmpty()) return true;
         return !phoneField && context != null && RamblerBanglaAiSettings.readContextSuggestionsEnabled(context)
                 && RamblerBanglaContextSuggester.hasTriggerContext(beforeCursor);
@@ -1463,6 +1535,7 @@ public final class RamblerAtMentionStripRuntime {
         swiftKeyStripCacheReadMs = 0L; cachedSwiftKeyStripOrQuickPredict = false; swiftKeyReflectionProbed = false;
         cachedSwiftKeyReadEnabled = cachedSwiftKeyReadTypingStats = cachedSwiftKeyReadAutoSpace =
                 cachedSwiftKeyReadShiftCase = cachedSwiftKeyReadQuickPredict = cachedSwiftKeyOnSuggestionAccepted = null;
+        cachedSwiftKeyNoteNativeSuggestion = cachedSwiftKeyNoteStripCommit = null;
         cachedHandles = null; cachedFailedHandlesLoader = null; cachedFailedCandidateClass = cachedFailedBuilderClass = null;
         cachedTextCandidatesUpdatedMethod = cachedImeActiveBundleMethod = null; cachedTextCandidatesUpdatedOwner = cachedImeActiveBundleOwner = null;
         DELEGATE_BUNDLE_FIELDS.clear();
@@ -1634,8 +1707,15 @@ public final class RamblerAtMentionStripRuntime {
     }
 
     static boolean englishPhraseSuggestionsActive() {
-        return com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.hasExplicitActiveKeyboard()
-                && com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3() == 3;
+        return GboardRamblerScriptFix.isEnglishUsKeyboard();
+    }
+
+    private static boolean allowEnglishPhrases(Context context) {
+        if (!englishPhraseSuggestionsActive()) return false;
+        if (!(context instanceof InputMethodService service)) return true;
+        EditorInfo info = service.getCurrentInputEditorInfo();
+        return info != null && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                && (info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0 && !isNonChatEditorForEmptyReplies(info);
     }
 
     static ResolvedCandidates resolveBanglaAiStripCandidates(Context context, CharSequence beforeCursor, int limit, boolean phoneField) {
@@ -1647,13 +1727,15 @@ public final class RamblerAtMentionStripRuntime {
         if (context instanceof InputMethodService ims && isLiveEditorSensitiveOrIncognito(ims)) return null;
         RamblerBanglaAiSettings.Snapshot ai = RamblerBanglaAiSettings.snapshot(context);
         int cap = Math.min(3, limit);
-        if (ai.smartRepliesEnabled && isEmptyOrQuotedPrompt(beforeCursor)) {
+        boolean banglaLayout = isBanglaLayoutForAiChips();
+        if (ai.smartRepliesEnabled && banglaLayout && isEmptyOrQuotedPrompt(beforeCursor)) {
             EditorInfo info = null;
             if (context instanceof InputMethodService ims) try { info = ims.getCurrentInputEditorInfo(); } catch (Throwable ignored) {}
             RamblerBanglaSmartReplyEngine.ContextSource ctxSource = RamblerBanglaSmartReplyEngine.resolveBestIncomingContext(
                     context, info, beforeCursor == null ? "" : beforeCursor.toString());
             String quoted = (ctxSource != null && ctxSource.text != null) ? ctxSource.text : "";
-            List<RamblerBanglaSmartReplyEngine.ReplySuggestion> replies = (quoted.isEmpty() && isNonChatEditorForEmptyReplies(info))
+            List<RamblerBanglaSmartReplyEngine.ReplySuggestion> replies = (quoted.isEmpty()
+                    && (isNonChatEditorForEmptyReplies(info) || isBrowserEditor(info)))
                     ? null : RamblerBanglaSmartReplyEngine.generateReplies(context, quoted);
             if (replies != null && !replies.isEmpty()) {
                 List<CandidateSpec> specs = new ArrayList<>(cap); StringBuilder key = new StringBuilder("bnai-reply");
@@ -1667,22 +1749,19 @@ public final class RamblerAtMentionStripRuntime {
                 if (!specs.isEmpty()) return new ResolvedCandidates(key.toString(), 0, specs);
             }
         }
-        if (beforeCursor != null && beforeCursor.length() > 0 && englishPhraseSuggestionsActive()) {
+        if (beforeCursor != null && beforeCursor.length() > 0 && allowEnglishPhrases(context)) {
             List<RamblerBanglaContextSuggester.ContextSuggestion> phrases = RamblerEnglishPhraseSuggester.suggest(beforeCursor, cap);
-            if (phrases != null && !phrases.isEmpty()) {
+            if (!phrases.isEmpty()) {
                 List<CandidateSpec> specs = new ArrayList<>(cap); StringBuilder key = new StringBuilder("en-phrase");
                 for (RamblerBanglaContextSuggester.ContextSuggestion cand : phrases) {
-                    if (specs.size() >= cap || cand == null) continue;
-                    String chipLabel = (cand.label != null && !cand.label.isEmpty()) ? cand.label : cand.commitText;
-                    String commit = (cand.commitText != null && !cand.commitText.isEmpty()) ? cand.commitText : chipLabel;
-                    if (chipLabel == null || chipLabel.isEmpty() || commit == null || commit.isEmpty()) continue;
-                    specs.add(new CandidateSpec(chipLabel, NativeMentionTag.contextSuggestion(chipLabel, commit, cand.deleteCount), false));
-                    key.append('|').append(commit);
+                    EnglishPhraseTag tag = new EnglishPhraseTag(cand);
+                    specs.add(new CandidateSpec(cand.label, tag, false));
+                    key.append('|').append(tag.token).append(':').append(tag.commitText);
                 }
-                if (!specs.isEmpty()) return new ResolvedCandidates(key.toString(), 0, specs);
+                return new ResolvedCandidates(key.toString(), 0, specs);
             }
         }
-        if (ai.contextSuggestionsEnabled && beforeCursor != null && beforeCursor.length() > 0 && RamblerBanglaContextSuggester.hasTriggerContext(beforeCursor)) {
+        if (ai.contextSuggestionsEnabled && banglaLayout && beforeCursor != null && beforeCursor.length() > 0 && RamblerBanglaContextSuggester.hasTriggerContext(beforeCursor)) {
             List<RamblerBanglaContextSuggester.ContextSuggestion> ctxSugs = RamblerBanglaContextSuggester.suggest(context, beforeCursor, cap);
             if (ctxSugs != null && !ctxSugs.isEmpty()) {
                 List<CandidateSpec> specs = new ArrayList<>(cap); StringBuilder key = new StringBuilder("bnai-ctx");
@@ -1698,6 +1777,20 @@ public final class RamblerAtMentionStripRuntime {
             }
         }
         return null;
+    }
+
+    /** Generic smart replies without quoted context belong to chat editors; skip browser form fields. */
+    private static boolean isBrowserEditor(EditorInfo info) {
+        if (info == null || info.packageName == null) return false;
+        String p = info.packageName.toLowerCase(Locale.ROOT);
+        return p.contains("chrome") || p.contains("firefox") || p.contains("ironfox") || p.contains("mozilla")
+                || p.contains("browser") || p.contains("brave") || p.contains("opera") || p.contains("vivaldi")
+                || p.contains("microsoft.emmx") || p.contains("microsoft.edge");
+    }
+
+    /** Bangla AI smart replies / context chips belong to Bangla and mixed keyboards, never the English layout. */
+    private static boolean isBanglaLayoutForAiChips() {
+        try { return GboardRamblerScriptFix.currentLayout3() != 3; } catch (Throwable ignored) { return true; }
     }
 
     private static boolean isNonChatEditorForEmptyReplies(EditorInfo info) {

@@ -7,8 +7,8 @@ import androidx.core.util.c;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.MoreComments;
 import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
+import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.runtime.reddit.api.CommentPages;
-import app.edbfi.runtime.reddit.api.RedditApi;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -65,7 +65,10 @@ public final class CommentRequest {
         return wanted == null ? form : null;
     }
 
-    /** rif's engine sends each request, retries included, with this token to this URI. */
+    /**
+     * rif's engine sends each request, retries included, with this token to this URI. It has a token only for requests
+     * it moved to https://oauth.reddit.com, so the token goes nowhere else.
+     */
     public void sending(String token, Uri uri) {
         sending(token, origin(uri));
     }
@@ -87,7 +90,7 @@ public final class CommentRequest {
         if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
         try {
             return new ByteArrayInputStream(CommentPages.answer(Http.NETWORK, wanted, origin, null,
-                    Http.read(body, RedditApi.MAX_BYTES), headers, canceled));
+                    Http.read(body, PostPage.MAX_BYTES), headers, canceled));
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             throw new IOException("More comments canceled", error);

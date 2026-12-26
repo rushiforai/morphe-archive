@@ -56,18 +56,22 @@ private fun Method.videoPassthroughSite(): Int {
         ?: throw PatchException("Original video: expected 1 size check, found ${sites.size}")
     val cmp = code[c] as ThreeRegisterInstruction
     val size = cmp.registerB
+    val margin = cmp.registerC
     val result = cmp.registerA
     val constant = constantMargin(c)
     val bytesField = code[if (constant) c - 9 else c - 11].field()
     val durationField = code[if (constant) c - 6 else c - 8].field()
     val bytes = code[if (constant) c - 9 else c - 11] as? TwoRegisterInstruction
-    if (bytes == null || bytes.registerA != size ||
-        bytesField?.type != "J" || durationField?.type != "J" ||
-        bytesField.definingClass != durationField.definingClass
-    ) {
+    val inlineMetadataOk = bytes != null && bytes.registerA == size &&
+        bytesField?.type == "J" && durationField?.type == "J" &&
+        bytesField.definingClass == durationField.definingClass
+    // Messenger 591.x hoists the video byte-size iget-wide earlier and keeps it in v16/v17.
+    val hoistedMetadataOk = durationField?.type == "J" &&
+        margin <= 14 && margin != result && margin + 1 != result
+    if (!inlineMetadataOk && !hoistedMetadataOk) {
         throw PatchException("Original video: unexpected metadata reads")
     }
-    if (result > 15 || size + 1 > 15 || result == size || result == size + 1) {
+    if (result > 15 || result == size || result == size + 1 || (size + 1 > 15 && !hoistedMetadataOk)) {
         throw PatchException("Original video: registers out of range")
     }
     if ((code[c + 1] as OneRegisterInstruction).registerA != result || (c + 1) in jumpTargets()) {
@@ -93,13 +97,21 @@ val messengerOriginalVideoPatch = patch(
         val cmp = method.implementation!!.instructions.elementAt(c) as ThreeRegisterInstruction
         val result = cmp.registerA
         val size = cmp.registerB
-        method.addInstructions(
-            c + 1,
+        val margin = cmp.registerC
+        val callSmali = if (size + 1 <= 15) {
             """
                 invoke-static {v$result, v$size, v${size + 1}}, $MESSENGER_PRIVACY->videoPassthrough(IJ)I
                 move-result v$result
-            """.trimIndent(),
-        )
+            """.trimIndent()
+        } else {
+            // Copy wide file-size register into the dead margin pair so invoke-static stays in v0..v15.
+            """
+                move-wide/from16 v$margin, v$size
+                invoke-static {v$result, v$margin, v${margin + 1}}, $MESSENGER_PRIVACY->videoPassthrough(IJ)I
+                move-result v$result
+            """.trimIndent()
+        }
+        method.addInstructions(c + 1, callSmali)
 
         ensureMessengerEnvInit()
         attachMessengerSettings("attachOriginalVideo")

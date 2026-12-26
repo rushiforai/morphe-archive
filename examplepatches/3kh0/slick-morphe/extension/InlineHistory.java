@@ -114,7 +114,7 @@ public final class InlineHistory {
   }
 
   private static Object obj(Object model) throws ReflectiveOperationException {
-    return Host.get(Host.get(model, "pmo"), "obj");
+    return Host.persisted(Host.get(model, "pmo"));
   }
 
   private static String ts(Object model) throws ReflectiveOperationException {
@@ -209,47 +209,15 @@ public final class InlineHistory {
             .getClass()
             .getMethod("updateData", String.class, List.class)
             .invoke(owner, screen.anchor, screen.original);
-      InlineEdits.refresh();
+
     } catch (ReflectiveOperationException | RuntimeException e) {
       Archive.failed(e);
     }
   }
 
-  static List<String> editTexts(Object model) throws ReflectiveOperationException {
-    if (!Settings.enabled("message_logger")) return Collections.emptyList();
-    for (Screen screen : new ArrayList<>(screens.values())) {
-      Object source = screen.groupedOriginals.getOrDefault(model, model);
-      if (screen.original == null || screen.original.stream().noneMatch(row -> row == source))
-        continue;
-      Object owner = screen.owner.get();
-      if (owner == null || !current(screen, owner)) continue;
-      String ts = ts(model);
-      for (Object row : screen.original) {
-        if (ts.equals(ts(row))) {
-          if (row != source) return Collections.emptyList();
-          break;
-        }
-      }
-      Archive.Entry entry = rows(screen.entries, screen.thread).get(ts);
-      if (entry != null && !entry.status.equals("Deleted")) {
-        List<String> texts = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        String text = Host.string(obj(source), "text");
-        seen.add(text.substring(0, Math.min(4000, text.length())));
-        for (Archive.Entry v : screen.entries)
-          if (v.ts.equals(ts)
-              && Objects.equals(v.thread, entry.thread)
-              && v.status.equals("Before edit")
-              && seen.add(v.text)) texts.add(v.text);
-        return texts;
-      }
-      return Collections.emptyList();
-    }
-    return null;
-  }
-
   static void invalidate(String scope, String channel) {
     main.post(() -> {
+      InlineEdits.refresh(scope, channel);
       for (Screen screen : new ArrayList<>(screens.values())) {
         if (screen.scope == null || (scope != null && !scope.equals(screen.scope))) continue;
         try {
@@ -281,29 +249,14 @@ public final class InlineHistory {
 
   static Map<String, Archive.Entry> rows(List<Archive.Entry> entries, String thread) {
     Map<String, Archive.Entry> latest = new LinkedHashMap<>();
-    Map<String, StringBuilder> edits = new LinkedHashMap<>();
     for (Archive.Entry entry : entries) {
       if (entry.thread == null) continue;
       if (thread == null
           ? (!entry.thread.isEmpty() && !entry.thread.equals(entry.ts))
           : (!thread.equals(entry.thread) && !thread.equals(entry.ts))) continue;
       latest.put(entry.ts, entry);
-      if (entry.status.equals("Before edit"))
-        edits
-            .computeIfAbsent(entry.ts, k -> new StringBuilder())
-            .append('\n')
-            .append(entry.text)
-            .append('\n');
     }
-    Map<String, Archive.Entry> rows = new LinkedHashMap<>();
-    for (Archive.Entry entry : latest.values()) {
-      boolean deleted = entry.status.equals("Deleted");
-      StringBuilder history = edits.get(entry.ts);
-      if (!deleted && history == null) continue;
-      String text = deleted ? entry.text : "Previously (saved locally):" + history;
-      rows.put(entry.ts, new Archive.Entry(entry.ts, entry.user, text, entry.status, entry.thread));
-    }
-    return rows;
+    return latest;
   }
 
   private static List<?> merge(Object owner, Screen screen, List<?> original)
@@ -420,21 +373,15 @@ public final class InlineHistory {
     }
     args[0] = message;
     args[1] = entry.ts;
-    // Slack retains 27 arguments before the Kotlin default masks. Only override ts.
-    Arrays.fill(args, 27, args.length, -1);
-    args[27] = ~16;
+    // R8 changes the argument count before the trailing Kotlin masks. Only override ts.
+    int masks = types.length;
+    while (types[masks - 1] == int.class) masks--;
+    Arrays.fill(args, masks, args.length, -1);
+    args[masks] = ~16;
     message = copy.invoke(null, args);
     Object state = Host.messageState(message);
     Class<?> pmoType = Class.forName("slack.model.PersistedMessageObj");
-    Object pmo =
-        Class.forName("slack.model.PersistedModelObj")
-            .getMethod(
-                "from",
-                messageType,
-                String.class,
-                Class.forName("slack.model.MessageState"),
-                String.class)
-            .invoke(null, message, "slick-history:" + entry.ts, state, channel);
+    Object pmo = persistedMessage(message, "slick-history:" + entry.ts, state, channel);
     return factory
         .getClass()
         .getMethod(
@@ -443,5 +390,28 @@ public final class InlineHistory {
             pmoType,
             Class.forName("slack.messagerendering.model.ChannelMetadata"))
         .invoke(factory, pmo, null, metadata);
+  }
+
+  private static Object persistedMessage(
+      Object message, String localId, Object state, String channel)
+      throws ReflectiveOperationException {
+    Class<?> messageType = Class.forName("slack.model.Message"),
+        stateType = Class.forName("slack.model.MessageState");
+    try {
+      return Class.forName("slack.model.PersistedMessageObj")
+          .getConstructor(
+              messageType,
+              String.class,
+              stateType,
+              String.class,
+              boolean.class,
+              Long.class,
+              String.class)
+          .newInstance(message, localId, state, channel, false, null, null);
+    } catch (NoSuchMethodException legacy) {
+      return Class.forName("slack.model.PersistedModelObj")
+          .getMethod("from", messageType, String.class, stateType, String.class)
+          .invoke(null, message, localId, state, channel);
+    }
   }
 }

@@ -170,6 +170,13 @@ public final class ZaloSlashSnippets {
     }
 
     /** Expands dynamic template variables {@code {ngay}}, {@code {gio}}, {@code {thu}}, {@code {nam}}. */
+    public static String expandVariables(String template, long epochMs, TimeZone tz, boolean vi, String name) {
+        // Name goes last so braces inside a contact's name are never expanded.
+        String text = expandVariables(template, epochMs, tz, vi);
+        String safe = name == null ? "" : name;
+        return text.replace("{name}", safe).replace("{ten}", safe);
+    }
+
     public static String expandVariables(String template, long epochMs, TimeZone tz, boolean vi) {
         if (template == null || template.isEmpty()) return "";
         if (template.indexOf('{') < 0) return template;

@@ -138,9 +138,9 @@ final class CaptionSecondLine {
         }
         routedSelection = NativeCaptionBridge.selection();
         var setting = preferences.secondaryLanguage();
-        if (visit.sourceOnly || !setting.enabled() || setting.language().isEmpty()
+        if (preferences.snapshot() == null || !setting.enabled() || setting.language().isEmpty()
                 || "off".equalsIgnoreCase(setting.language())) {
-            disable(visit.sourceOnly ? "source_only" : "off", "");
+            disable("off", "");
             return;
         }
         CaptionTracks.Snapshot catalog = CaptionTracks.snapshot(visit.video);
@@ -151,13 +151,15 @@ final class CaptionSecondLine {
             default -> Locale.forLanguageTag(setting.language()).toLanguageTag();
         };
         if (language.isEmpty() || "und".equals(language)
-                || SourceSelection.sameWritingLanguage(language, visit.primary)) {
+                || matches(language, visit.primary)) {
             disable(language.isEmpty() ? "waiting_language" : "single_language", language);
             return;
         }
         var selected = NativeCaptionBridge.selection();
-        boolean units = sourceUnits != null && !sourceUnits.units().isEmpty();
-        String source = units ? sourceUnits.sourceLanguage()
+        boolean units = sourceUnits != null && validWindow != null && validWindow.getAsBoolean()
+                && !sourceUnits.units().isEmpty();
+        // A translated carrier may point at a different language than the adopted manual track.
+        String source = visit.sourceOnly ? visit.primary : units ? sourceUnits.sourceLanguage()
                 : selected.request != null ? selected.request.language() : "";
         var decision = CaptionSecondaryRouter.decide(language, source, original, units,
                 catalog.complete, catalog.tracks, failedTrack);
@@ -172,7 +174,8 @@ final class CaptionSecondLine {
             load = new Load(choice, decision.track());
             switchEvent(sessionState + ";dual=" + tag(language) + ";path=" + mode.path);
             // Even a same-language change of provider or track retires the preceding cues.
-            CaptionOverlay.setAuxiliaryCues(language, List.of(), load.visible);
+            boolean available = mode != Mode.WAIT && mode != Mode.UNAVAILABLE;
+            CaptionOverlay.setAuxiliaryCues(available ? language : "", List.of(), load.visible);
         }
         var sample = CaptionPlayer.clock(visit.video);
         load.advance(sample.available ? sample.positionMs() : lastAt);
@@ -204,6 +207,7 @@ final class CaptionSecondLine {
 
     static void onSourceUnits(CaptionSourceUnits units, long timeMs, java.util.function.BooleanSupplier valid) {
         if (!ownsVisit() || units.ownerEpoch() != visit.epoch || !units.video().equals(visit.video)) return;
+        if (visit.sourceOnly && !matches(units.sourceLanguage(), visit.primary)) return;
         validWindow = valid;
         sourceUnits = units;
         lastAt = timeMs;
@@ -211,7 +215,7 @@ final class CaptionSecondLine {
     }
 
     static boolean matches(String track, String target) {
-        return SourceSelection.sameWritingLanguage(track, target);
+        return track.equalsIgnoreCase(target) || SourceSelection.sameWritingLanguage(track, target);
     }
 
     private static String originalLanguage(String video, List<SourceSelection> tracks) {

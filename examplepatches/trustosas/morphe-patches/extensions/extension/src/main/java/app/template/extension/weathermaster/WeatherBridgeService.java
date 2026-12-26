@@ -35,8 +35,10 @@ public class WeatherBridgeService extends Service {
             enforceCaller();
             long started = System.currentTimeMillis();
             String result = WeatherMasterBridge.refreshIfStale(WeatherBridgeService.this, minAgeMillis);
-            BridgeLog.log("refresh request answered after "
-                + (System.currentTimeMillis() - started) + " ms");
+            if (BridgeLog.enabled()) {
+                BridgeLog.log("refresh request answered after "
+                    + (System.currentTimeMillis() - started) + " ms");
+            }
             return result;
         }
     };

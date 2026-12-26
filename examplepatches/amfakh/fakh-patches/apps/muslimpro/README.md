@@ -12,7 +12,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Ads | Hide Alipay+ Rewards | Removes the Alipay+ Rewards card and the cube icon in the header. |
 | Feature | Disable Play license check | Stops the Google Play license check from blocking the patched app with a "Get this app from Play" screen. |
 | Feature | Disable Ummah swipe | Removes the "Swipe up to Ummah" hint at the bottom of the Today feed and stops the swipe from jumping to the Ummah tab. |
-| Feature | GmsCore support | Makes "Continue with Google" work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account, and a toast says so when "Continue with Google" is tapped without it. |
+| Feature | GmsCore support | Makes "Continue with Google" work by signing in through [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) (GmsCore) instead of Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account, and a toast says so when "Continue with Google" is tapped without it. |
 | Feature | Hide Guest Pass | Removes the gift icon in the header and the invite section and row in the profile. |
 | Premium | Premium unlock | Unlocks Premium on the device: no ads, no upgrade banners and the Premium-only features that do not need the server. |
 | Privacy | Disable analytics | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, and stops the Facebook SDK from logging app events and collecting the advertising id. |

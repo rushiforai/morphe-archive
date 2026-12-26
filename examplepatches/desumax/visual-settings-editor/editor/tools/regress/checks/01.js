@@ -968,19 +968,21 @@ module.exports = [
         setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 700));
         const out = [];
         for (const w of document.querySelectorAll("#list .wheel")) {
-          const row = w.closest(".row"), ttl = row.querySelector(".ttl"), ctl = w.closest(".ctl");
+          if (!w.offsetWidth) continue; // (a locked card folded away: Liquid glass's Tint)
+          const row = w.closest(".row"), said = !!row.querySelector(".sum"), ttl = row.querySelector(".ttl"), ctl = w.closest(".ctl");
           // the card without the wheel, its words kept at the width they have beside the wheel: a long title (or one
           // with a New tag) wraps beside a wheel as beside a switch, which is not the wheel making the card taller
           // (the wheel sits inside the words' column, so each line of words keeps its own width)
           const words = [...ttl.parentElement.children].filter(x => x !== ctl), ws = words.map(x => x.style.width);
           const h = row.offsetHeight; const wd = words.map(x => x.getBoundingClientRect().width); words.forEach((x, i) => (x.style.width = wd[i] + "px")); ctl.style.display = "none"; const bare = row.offsetHeight; ctl.style.display = ""; words.forEach((x, i) => (x.style.width = ws[i]));
           const wb = w.getBoundingClientRect(), tb = ttl.getBoundingClientRect();
-          out.push({ k: w.dataset.wheel, beside: wb.left >= tb.right - 1 && wb.top < tb.bottom, taller: h - bare, fill: +(wb.height / h).toFixed(2), upright: wb.height > wb.width });
+          out.push({ k: w.dataset.wheel, said, beside: wb.left >= tb.right - 1 && wb.top < tb.bottom, taller: h - bare, fill: +(wb.height / h).toFixed(2), upright: wb.height > wb.width });
         }
         return { out, ratio: wheelPx({ n: 50 }) / wheelPx({ n: 100 }) };
       });
       ok(r.out.length >= 2, `no wheels in Navigation: ${JSON.stringify(r)}`);
-      for (const w of r.out) ok(w.beside && w.upright && w.taller <= 1 && w.fill >= .7, `${w.k}: ${JSON.stringify(w)}`);
+      for (const w of r.out) ok(w.beside && (!w.said || (w.upright && w.taller <= 1 && w.fill >= .7)), // (a title alone, as Height of the glass bar, is lower than a wheel can be)
+         `${w.k}: ${JSON.stringify(w)}`);
       ok(Math.abs(r.ratio - 2) < .01, `a 0-50 wheel isn't half as fast as a 0-100 one (${r.ratio})`);
       await ctx.close();
     },

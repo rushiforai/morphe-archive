@@ -101,8 +101,8 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
 
   // Cover
   const coverLede = st.pick(
-    `${first}, this is what played in your huddles ${rangePhrase}.`,
-    `${first}, here's your HuddleFM, ${rangePhrase}.`,
+    `${first}, here’s what you heard ${rangePhrase}.`,
+    `${first}, here’s what played ${rangePhrase}.`,
   );
   const yearText = String(d.year);
   const avatar = duo(await im.avatar(u, 512), "avatar big");
@@ -166,17 +166,17 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
     ms: 7000,
     label: "Minutes",
     html: `${figure}<div class="stack low">
-      <p class="lede">${st.pick("You heard", "You spent")}</p>${fit(n(t.minutes), "wide")}
-      <p class="lede">${st.pick("minutes of music in huddles.", "minutes listening in huddles.")}${approx}</p>
+      <p class="lede">${st.pick("You heard", "You logged")}</p>${fit(n(t.minutes), "wide")}
+      <p class="lede">${st.pick("minutes of music.", "minutes of music in huddles.")}${approx}</p>
       <p class="aside">${rankLine}</p></div>`,
   });
 
   // Huddles and totals
   const facts: [string, string][] = [
-    [n(t.plays), "songs played while you were there"],
+    [n(t.plays), "songs you heard"],
     [n(t.distinctSongs), "different songs"],
     [n(t.artists), "different artists"],
-    [n(t.added), "songs you added yourself"],
+    [n(t.added), "songs you queued"],
   ];
   const roundedHours = Math.round(t.huddleHours);
   const roundedMinutes = Math.max(1, Math.round(t.huddleHours * 60));
@@ -202,7 +202,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 7000,
       label: "Top artist",
       html: `<div class="cover-art">${duo(await im.remote(topArtist.artwork), "art big")}</div>
-        <div class="stack low"><p class="lede">${st.pick("The artist you added most was", "Nobody got queued by you more than")}</p>
+        <div class="stack low"><p class="lede">${st.pick("Your most queued artist", "The artist you queued most")}</p>
         ${fit(topArtist.name, head)}<p class="lede">You queued their songs ${times(topArtist.adds)}.</p></div>`,
     });
     const rows: string[] = [];
@@ -215,7 +215,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       paper: "b",
       ms: 8000,
       label: "Top artists",
-      html: `<div class="stack">${fit("Top artists", head)}<p class="aside">The artists you added to the queue most.</p></div>
+      html: `<div class="stack">${fit("Top artists", head)}<p class="aside">By songs you queued.</p></div>
         <ol class="ranks ${st.lists}">${rows.join("")}</ol>`,
     });
   }
@@ -230,7 +230,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       paper: "a",
       ms: 8500,
       label: "Top songs",
-      html: `<div class="stack">${fit("Top songs", head)}<p class="aside">The songs you added to the queue most.</p></div>
+      html: `<div class="stack">${fit("Top songs", head)}<p class="aside">By how often you queued them.</p></div>
         <ol class="ranks ${st.lists}">${rows.join("")}</ol>`,
     });
   }
@@ -302,11 +302,11 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
         .join("");
     const monthLine = busiestMonth ? monthName(busiestMonth) : "";
     const hoursSummary = monthLine
-      ? `${dayNames[busiestDay]}s were your biggest day, and ${monthLine} your biggest month, with ${n(busiestMinutes)} minutes.`
-      : `${dayNames[busiestDay]}s were your biggest day.`;
+      ? `You listened most on ${dayNames[busiestDay]}s. ${monthLine} led with ${n(busiestMinutes)} minutes.`
+      : `You listened most on ${dayNames[busiestDay]}s.`;
     const weekSummary = monthLine
-      ? `Things got busiest around ${hourLabel(peak)}, and ${monthLine} was your biggest month, with ${n(busiestMinutes)} minutes.`
-      : `Things got busiest around ${hourLabel(peak)}.`;
+      ? `Your peak hour was ${hourLabel(peak)}. ${monthLine} led with ${n(busiestMinutes)} minutes.`
+      : `You listened most around ${hourLabel(peak)}.`;
     out.push({
       paper: "b",
       ms: 9000,
@@ -318,7 +318,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
             <div class="bars">${bars(hours, Math.max(...hours), peak, (v) => `${n(Math.round(v))} min`)}</div>
           <div class="ticks"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span></div></figure>
           <div class="stack"><p class="lede">${hoursSummary}</p>${lateLine}</div>`
-          : `<div class="stack"><p class="lede">Your biggest day was</p>${fit(dayNames[busiestDay]!, head)}</div>
+          : `<div class="stack"><p class="lede">Your busiest day was</p>${fit(dayNames[busiestDay]!, head)}</div>
           <figure class="clock week" aria-label="Minutes listened by day of the week, peaking on ${dayNames[busiestDay]}">
             <div class="bars">${bars(weekdays, Math.max(...weekdays), busiestDay, (v) => `${n(Math.round(v))} min`)}</div>
             <div class="ticks">${dayNames.map((day) => `<span>${day.slice(0, 3)}</span>`).join("")}</div></figure>
@@ -335,11 +335,11 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 8000,
       label: "Human vs algorithm",
       html: `<div class="stack">${fit(`${algo}%`, "wide")}
-        <p class="lede">of what you heard was picked by autoplay.${algo < 50 ? " People picked the rest." : ""}</p></div>
+        <p class="lede">of your music came from autoplay.</p></div>
         <div class="split" role="img" aria-label="${100 - algo}% picked by people, ${algo}% by autoplay">
           <span class="hum" style="--w:${100 - algo}%"></span><span class="alg" style="--w:${algo}%"></span></div>
         <div class="legend"><span><i class="hum"></i>People, ${n(hv.human)} songs</span><span><i class="alg"></i>Autoplay, ${n(hv.algorithm)} songs</span></div>
-        <p class="aside">${n(hv.yours)} of the people-picked songs were yours.</p>`,
+        <p class="aside">You picked ${n(hv.yours)} of the songs you heard.</p>`,
     });
   }
 
@@ -362,7 +362,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 8000,
       label: "Skipped",
       html: `<div class="stack">${fit(n(sk.count), "wide")}
-        <p class="lede">of the ${n(sk.ofPlayed)} songs you queued were skipped by someone else. That's ${Math.round((sk.count / sk.ofPlayed) * 100)}%.</p></div>
+        <p class="lede">of your ${n(sk.ofPlayed)} requests that played were skipped by others (${Math.round((sk.count / sk.ofPlayed) * 100)}%).</p></div>
         ${who}<div class="stack"><p class="aside">You skipped your own songs ${times(sk.self)}.</p>
         ${ms ? `<p class="aside">Most skipped: ${esc(ms.title)} by ${esc(ms.artist)}, ${times(ms.count)}.</p>` : ""}</div>`,
     });
@@ -435,7 +435,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       label: "Communism",
       html: cm.you
         ? `<div class="stack low"><p class="lede">You started communism mode</p>${fit(times(cm.you), head)}
-          <p class="lede">Everyone in the huddle could do everything, and nobody could take over as host.</p>
+          <p class="lede">Everyone had full control. Nobody could take over as host.</p>
           <p class="aside">${
             cm.rank === 1
               ? "Nobody started it more."
@@ -458,7 +458,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 9000,
       label: "Denied",
       html: `<div class="stack"><p class="lede">HuddleFM said no to you</p>${fit(times(deniedTotal), head)}
-        <p class="lede">Here's what you tried to do:</p></div>
+        </div>
         <ul class="hbars">${d.denied
           .map(
             ([key, v]) =>
@@ -474,7 +474,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 7000,
       label: "Denied",
       html: `<div class="stack low"><p class="lede">Times HuddleFM said no to you</p>${fit("0", "wide")}
-        <p class="lede">Everyone else was told no ${n(all)} times. Most of it was over ${esc(CAPABILITIES[key] ?? key)}: ${n(v)} times.</p></div>`,
+        <p class="lede">Everyone else heard it ${n(all)} times. The top reason was ${esc(CAPABILITIES[key] ?? key)} (${n(v)}).</p></div>`,
     });
   }
 
@@ -485,8 +485,8 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
     const djLine = !dj
       ? ""
       : dj.id !== buddy.id
-        ? `<p class="aside">${esc(short(dj))} added more of the songs you heard than anyone else: ${n(dj.count ?? 0)}.</p>`
-        : `<p class="aside">They also added more of the songs you heard than anyone else: ${n(dj.count ?? 0)}.</p>`;
+        ? `<p class="aside">Your top DJ was ${esc(short(dj))} with ${n(dj.count ?? 0)} songs.</p>`
+        : `<p class="aside">They were also your top DJ with ${n(dj.count ?? 0)} songs.</p>`;
     const crew: string[] = [];
     for (const person of regulars.slice(0, 4))
       crew.push(
@@ -497,7 +497,7 @@ async function pages(d: UserStats, im: Images, st: Style): Promise<Page[]> {
       ms: 9000,
       label: "People",
       html: `<div class="cover-art">${duo(await im.avatar(buddy, 512), "avatar big")}</div>
-        <div class="stack low"><p class="lede">${st.pick("You shared the most huddles with", "Your most regular huddle buddy was")}</p>
+        <div class="stack low"><p class="lede">${st.pick("You shared the most huddles with", "Your top huddle buddy was")}</p>
         ${fit(short(buddy), head)}<p class="lede">${buddy.count} ${buddy.count === 1 ? "huddle" : "huddles"} together.</p>${djLine}</div>
         ${crew.length ? `<div class="crew-wrap"><p class="aside">Your other regulars:</p><ul class="crew">${crew.join("")}</ul></div>` : ""}`,
     });
@@ -582,7 +582,7 @@ export async function buildWrapped(stats: UserStats, options: BuildOptions) {
     paper: list.at(-1)!.paper === "a" ? "d" : "a",
     ms: 0,
     label: "Your card",
-    html: `<div class="stack">${fit("That's a wrap", st.head)}<p class="lede">Save or copy your card and post it in the huddle thread.</p></div>
+    html: `<div class="stack">${fit("That's a wrap", st.head)}<p class="lede">Share your card in the huddle thread.</p></div>
       <div class="card-img" role="img" aria-label="${esc(first)}'s HuddleFM Wrapped card: ${n(d.totals.minutes)} minutes${
         d.topArtists[0] ? `, top artist ${esc(d.topArtists[0].name)}` : ""
       }">${shareCard}</div>

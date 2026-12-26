@@ -1,9 +1,11 @@
 package duskdream
 
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
@@ -29,9 +31,9 @@ private fun renamed(string: String): String? = STRINGS[string] ?: GMS_AUTHORITIE
     ?.let { string.replace("content://$it", "content://${it.toVendor()}") }
 
 /** Tells MicroG RE which identity the re-signed app has, as Morphe's YouTube patches do. */
-internal fun microGManifestPatch(packageName: String, stockSignatureSha1: String) = resourcePatch {
+internal fun microGManifestPatch(packageName: String, stockSignatureSha1: String) = patch {
     execute {
-        val manifest = get("AndroidManifest.xml")
+        val manifest = resourceFile("AndroidManifest.xml")
         val text = manifest.readText()
         val close = text.lastIndexOf("</application>")
         if (close < 0) throw PatchException("AndroidManifest.xml has no application tag")
@@ -50,7 +52,7 @@ internal fun microGManifestPatch(packageName: String, stockSignatureSha1: String
  * Points every Play services name in the code at MicroG RE. The client library's own availability
  * check also verifies Play services' signature, which MicroG RE's can't satisfy, so it reports success.
  */
-internal fun BytecodePatchContext.useMicroG(markedCheck: Boolean = true) {
+internal fun useMicroG(markedCheck: Boolean = true) {
     val targets = ArrayList<ClassDef>()
     val availability = ArrayList<ClassDef>()
     classDefForEach { cls ->

@@ -154,11 +154,13 @@ Disable analytics	Désactiver les statistiques d'utilisation
 Firebase and Google Analytics collection is turned off	La collecte de Firebase et de Google Analytics est désactivée
 Hide advertising ID	Masquer l'identifiant publicitaire
 Sanitize sharing links	Nettoyer les liens de partage
+# context: the Privacy page switch that blanks a photo's location and camera details before it's posted.
+Strip photo location	Retirer la position des photos
 Remove ad tracking permissions	Retirer les autorisations de suivi publicitaire
 Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr ne peut plus utiliser l'autorisation d'identifiant publicitaire de Google ni les services publicitaires d'Android. Cela a été choisi lors du patch. Patchez à nouveau sans ce patch pour les rétablir.
 Tumblr's access to the ad ID and Android's ad services is removed	L'accès de Tumblr à l'identifiant publicitaire et aux services publicitaires d'Android est retiré
 Spoof signature for Google sign-in	Simuler la signature pour la connexion Google
-Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Indique à Android que c'est le Tumblr d'origine, pour que la connexion Google puisse marcher avec microG-RE ou le module XSpoofSignatures. Les services Google Play standard n'en tiennent pas compte. Cela a été choisi lors du patch. Patchez à nouveau sans ce patch pour l'enlever.
+Tells Android this is the original Tumblr, so Google sign-in can work with Morphe MicroG or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Indique à Android que c'est le Tumblr d'origine, pour que la connexion Google puisse marcher avec Morphe MicroG ou le module XSpoofSignatures. Les services Google Play standard n'en tiennent pas compte. Cela a été choisi lors du patch. Patchez à nouveau sans ce patch pour l'enlever.
 Tumblr's original signature is added to the app	La signature d'origine de Tumblr est ajoutée à l'appli
 %1$s (%2$s to %3$s)	%1$s (de %2$s à %3$s)
 Your choice is saved, but this build doesn't include the patch for it.	Votre choix est enregistré, mais cette version de l'appli ne contient pas le patch correspondant.
@@ -217,6 +219,8 @@ Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't cha
 Push alerts	Alertes push
 Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr et les régies publicitaires qu'il contient voient un identifiant publicitaire vide avec suivi limité, comme si vous aviez supprimé votre identifiant publicitaire dans les paramètres Android.
 Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	Les liens que vous partagez ou copiez n'ont plus le marqueur de partage que Tumblr leur ajoute. Ils ouvrent toujours le même billet.
+# context: summary under the Strip photo location switch on the Privacy page.
+JPEG photos you post go up without where they were taken, the camera's serial numbers or its maker notes. They keep their rotation, and the copy on your phone stays as it is.	Les photos JPEG que vous publiez sont envoyées sans le lieu de prise de vue, sans les numéros de série de l'appareil et sans les notes du fabricant. Elles gardent leur orientation, et la copie sur votre téléphone reste telle quelle.
 Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Utilisez l'adresse e-mail de votre compte Tumblr et un mot de passe Tumblr. La connexion Google risque de ne pas marcher, car cette appli patchée est signée avec une autre clé. Les notifications push n'ont pas été testées.
 # context: the Feed page and its Hide ads switch.
 Feed	Flux
@@ -252,6 +256,9 @@ Draws a thin line in the gap between posts, so it's easier to see where one ends
 # context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
 Pause animated avatars	Figer les avatars animés
 Shows a still picture for blogs with a moving avatar.	Affiche une image fixe pour les blogs qui ont un avatar animé.
+# context: the Hide badges beside names switch on the Interface page, and its summary. Badges are the small pictures Tumblr shows after a blog's name; use Tumblr's own word for them (its user_badges string: Abzeichen, distintivos, badges, lencana, バッジ, 배지, odznaki, selos, значки, rozetler, 徽章).
+Hide badges beside names	Masquer les badges à côté des noms
+Leaves the badges out after blog names in posts, replies and messages. A blog's own page still shows its badges.	Retire les badges après les noms de blog dans les billets, les réponses et les messages. La page d'un blog affiche toujours ses badges.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Taille du texte
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Agrandit ou réduit le texte de Tumblr par rapport à la taille de police de votre téléphone. Choisissez la taille ci-dessous.
@@ -266,6 +273,24 @@ Fix hard-to-read text	Corriger les textes difficiles à lire
 Plain post text	Texte des billets sans mise en forme
 # context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
 Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Affiche le texte des billets avec la police et la couleur de l'appli, au lieu des polices manuscrite, à empattements et machine à écrire, et des couleurs choisies par l'auteur. Les liens et le code ne changent pas.
+# context: a switch on the Interface page. Y/N (your name) is what reader-insert fan fiction writes where the reader's own name goes. Keep Y/N as it is.
+Fill in Y/N	Remplacer Y/N
+# context: the Fill in Y/N switch. Reader-insert fics are fan fiction where the reader is the main character.
+Shows Y/N in reader-insert fics as the name you set below. Only the screen changes: what you copy, reblog or edit keeps Y/N.	Affiche Y/N dans les fics « reader insert » sous le nom que vous indiquez ci-dessous. Seul l'affichage change : ce que vous copiez, rebloguez ou modifiez garde Y/N.
+# context: the row under Fill in Y/N that opens a box for the name. Also how a settings file preview names that value.
+Your name for Y/N	Votre nom pour Y/N
+# context: the label over the box where you type your name for Y/N. A person's first name.
+Name	Nom
+# context: the line over the name box. Keep Y/N, y/n and (Y/N) as they are.
+Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.	Y/N, y/n et (Y/N) isolés dans le texte d'un billet s'affichent sous ce nom. Laissez vide pour désactiver.
+# context: why Save didn't keep the name for Y/N.
+Use one line of up to 40 characters.	Utilisez une seule ligne de 40 caractères au plus.
+# context: the Your name for Y/N row while no name is saved.
+No name set, so Y/N stays as it is. Tap to set one.	Aucun nom défini, Y/N reste donc tel quel. Touchez pour en choisir un.
+# context: the Your name for Y/N row with a name saved. %1$s is that name.
+Y/N shows as %1$s	Y/N s'affiche comme %1$s
+# context: a toast after the name for Y/N is saved.
+Name saved	Nom enregistré
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
 Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Fait tenir les tags associés sous un sujet tendance quand le texte est agrandi, là où Tumblr les coupe en deux, et garde les compteurs sous un billet sur une seule ligne, un peu plus petits s'il manque de place, pour que leurs derniers chiffres ne passent pas à la ligne. Assombrit aussi le champ de saisie quand vous cherchez dans un blog, pour que les mots ressortent sur un en-tête clair. La rangée d'onglets en haut d'un écran s'agrandit quand leurs noms ne tiennent pas.
 Dark search bar and Follow button	Barre de recherche et bouton S'abonner sombres
@@ -370,6 +395,10 @@ Hide posts with these words	Masquer les billets contenant ces mots
 Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Retire de vos flux les billets où un mot à masquer correspond à l'un des champs sélectionnés ci-dessous.
 Hide filtered posts	Masquer les billets filtrés
 Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Retire de vos flux les billets que Tumblr recouvre à cause de vos tags et mots filtrés.
+# context: the Show tags on filtered posts switch on the Feed page, its summary, and what TalkBack reads for the list it puts on the cover Tumblr shows over a filtered post (%s is the post's tags, already joined). Use the same words as the Hide filtered posts row above it.
+Show tags on filtered posts	Afficher les tags des billets filtrés
+Lists a post's tags on the cover Tumblr puts over it for your filters, the ones that matched first. Works while Hide filtered posts is off.	Affiche les tags d'un billet sur le cache que Tumblr pose dessus à cause de vos filtres, ceux qui correspondent en premier. Fonctionne tant que Masquer les billets filtrés est désactivé.
+Tags on this post: %s	Tags de ce billet : %s
 Words to hide	Mots à masquer
 One word or phrase a line	Un mot ou une expression par ligne
 Changes are saved only when you tap Save.	Les modifications ne sont enregistrées que si vous appuyez sur Enregistrer.
@@ -394,6 +423,10 @@ Reorder the bottom bar	Réorganiser la barre du bas
 Puts the bottom bar's tabs in the order set below.	Range les onglets de la barre du bas dans l'ordre défini ci-dessous.
 Start on another tab	Démarrer sur un autre onglet
 Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Ouvre Tumblr sur l'onglet choisi ci-dessous quand vous le lancez depuis son icône. Les liens et les notifications s'ouvrent toujours au bon endroit.
+# context: a switch on the Interface page and the toast it shows. Following is the dashboard tab; use the name the For you rows above give it. A force stop is Android's Force stop button in app info.
+Restore the dashboard position	Restaurer la position du dashboard
+After Android or a force stop ends Tumblr, Following opens at the post you were reading instead of the top. Only that post's id is kept, on your phone.	Quand Android ou un arrêt forcé ferme Tumblr, Abonnements s'ouvre sur le billet que vous lisiez au lieu du haut. Seul l'identifiant de ce billet est gardé, sur votre téléphone.
+Couldn't find your place, so Following starts at the top.	Impossible de retrouver où vous en étiez, Abonnements reprend en haut.
 Start tab	Onglet de démarrage
 Couldn't save the tab. Try again.	Impossible d'enregistrer l'onglet. Réessayez.
 Tab order	Ordre des onglets
@@ -467,6 +500,18 @@ Nothing to clear yet.	Rien à effacer pour l'instant.
 # context: %1$s is a number, like 1,204.
 Forgets the %1$s posts this phone has marked as seen.	Oublie les billets que ce téléphone a marqués comme vus (%1$s).
 Seen posts cleared. Tap again to put them back.	Billets déjà vus effacés. Appuyez à nouveau pour les rétablir.
+# context: a switch on the Feed page and the one under it. A reblogged post is one you reblogged from this phone; another reblog of the same post counts too.
+Mark posts you already reblogged	Marquer les billets déjà reblogués
+A post you reblogged from this phone, and any other reblog of it, shows its reblog button lit, and TalkBack reads it as reblogged before. The list stays on this phone, 5,000 posts at most.	Un billet que vous avez reblogué depuis ce téléphone, et tout autre reblog de ce billet, affiche son bouton de reblog en surbrillance, et TalkBack l'annonce comme déjà reblogué. La liste reste sur ce téléphone, 5 000 billets au plus.
+Hide posts you already reblogged	Masquer les billets déjà reblogués
+With Mark posts you already reblogged on, they're left out of your dashboard the next time it loads. Your own posts and reblogs stay.	Quand « Marquer les billets déjà reblogués » est activé, ils sont retirés de votre tableau de bord au prochain chargement. Vos propres billets et reblogs restent.
+# context: a row under the switch above. It empties the list of posts you reblogged, not your reblogs.
+Forget reblogged posts	Oublier les billets reblogués
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as reblogged.	Oublie les billets que ce téléphone a marqués comme reblogués (%1$s).
+Reblogged posts forgotten. Tap again to put them back.	Billets reblogués oubliés. Appuyez à nouveau pour les rétablir.
+# context: TalkBack reads this right after the reblog button's own label, as in "Reblog, reblogged before".
+reblogged before	déjà reblogué
 Hide liked posts	Masquer les billets aimés
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Retire de votre tableau de bord les billets que vous avez déjà aimés. Ils restent visibles dans vos coups de cœur et dans le reste de Tumblr.
 Hide followed blogs in For you	Masquer les blogs suivis dans Pour vous
@@ -595,6 +640,9 @@ Couldn't save the length. Try again.	Impossible d'enregistrer la longueur. Rées
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Déplier les longs textes
 Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Affiche les billets entiers au lieu de « Afficher davantage » ou « Voir le billet », ainsi que le texte complet des descriptions de blogs, des légendes de Tumblr TV et des aperçus de commentaires.
+# context: the Select post text switch on the Posts page, and its summary. Copy, share and translate are the buttons on Android's own text selection toolbar; the handles are the two markers at the ends of a selection.
+Select post text	Sélectionner le texte des billets
+Touch and hold a word in a post to select it, then drag the handles and copy, share or translate the text.	Appuyez longuement sur un mot d'un billet pour le sélectionner, puis faites glisser les poignées pour copier, partager ou traduire le texte.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Partager le lien de la vidéo
 Copy video link	Copier le lien de la vidéo
@@ -610,6 +658,12 @@ Download all photos	Télécharger toutes les photos
 Quick tags	Tags rapides
 # context: the switch above.
 Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Ajoute une rangée de vos propres groupes de tags à l'écran où vous taguez un billet. Un seul appui ajoute tout un groupe.
+# context: a switch on the Posts page under Quick tags. The asker is the blog that sent the ask (Tumblr's question feature) being answered.
+Tag the asker	Taguer l'auteur de la question
+# context: the Tag the asker switch. Quick tags is the switch above, an ask is Tumblr's question feature.
+When you answer an ask, the Quick tags row also offers the asker's blog name as a tag. Anonymous asks offer nothing.	Quand vous répondez à une question, la rangée de Tags rapides propose aussi comme tag le nom du blog de son auteur. Les questions anonymes ne proposent rien.
+# context: what a screen reader says for the asker's button on Tumblr's tag screen. %1$s is the asker's blog name.
+Tag the asker, %1$s	Taguer l'auteur de la question : %1$s
 # context: the row under Quick tags that opens the list of sets.
 Your tag sets	Vos groupes de tags
 # context: that row's summary with nothing in it.
@@ -660,6 +714,18 @@ your folder	votre dossier
 This phone has no folder picker, so files keep going to Downloads.	Ce téléphone n'a pas de sélecteur de dossiers, les fichiers continuent donc d'aller dans Téléchargements.
 Couldn't open the folder picker. Try again.	Impossible d'ouvrir le sélecteur de dossiers. Réessayez.
 Couldn't use that folder. Try another one.	Impossible d'utiliser ce dossier. Essayez-en un autre.
+# context: a row title in Pause, backup and diagnostics, and the title of its list: a copy of the settings file kept in a folder the person picks, updated after each change.
+Auto-export settings	Exporter les réglages automatiquement
+# context: the Auto-export settings row while it's off.
+Keeps a copy of your settings in a folder you pick and updates it after every change, so they survive an uninstall. Tap to pick a folder.	Garde une copie de vos réglages dans le dossier de votre choix et la met à jour après chaque changement, pour qu'ils survivent à une désinstallation. Appuyez pour choisir un dossier.
+# context: %1$s is a folder's name, %2$s the copy's file name, hushtumblr-settings-auto.json.
+Your settings are copied to %1$s as %2$s after every change. Tap to change.	Vos réglages sont copiés dans %1$s sous le nom %2$s après chaque changement. Appuyez pour changer.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't write to %1$s anymore, so your settings aren't being copied. Tap to pick a folder again.	Tumblr ne peut plus écrire dans %1$s, vos réglages ne sont donc pas copiés. Appuyez pour choisir à nouveau un dossier.
+# context: %1$s is a folder's name. The last automatic copy of the settings file couldn't be written there.
+The last copy to %1$s didn't save. Check the folder is still there, or tap to pick another.	La dernière copie dans %1$s n'a pas été enregistrée. Vérifiez que le dossier existe toujours, ou appuyez pour en choisir un autre.
+# context: the Auto-export settings row, on a phone without Android's folder picker.
+This phone has no folder picker, so there's no folder to copy your settings to.	Ce téléphone n'a pas de sélecteur de dossiers, il n'y a donc aucun dossier où copier vos réglages.
 # context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
 Download all %1$d photos	Télécharger les %1$d photos
 # context: %1$s is a folder's name.
@@ -688,6 +754,8 @@ tabs across the top	les onglets en haut de l'écran
 opening a cut post in place	l'ouverture sur place d'un billet coupé
 LiveRamp at launch	LiveRamp au lancement
 Crashlytics at launch	Crashlytics au lancement
+# context: a part of Disable analytics named in "This build handles %1$s. It's missing the parts for %2$s."; the record of what you view and tap that Tumblr keeps and sends to its own servers
+Tumblr's own event log	le journal d'événements de Tumblr
 # context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
 Try it on a post	Essayer sur un billet
 Nothing you type here is saved.	Rien de ce que vous saisissez ici n'est enregistré.
@@ -773,6 +841,13 @@ Don't count photos	Ne pas compter les photos
 When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Quand les longs billets sont réduits, les photos ne comptent pas dans la longueur, un billet n'est donc coupé que pour son texte.
 Open replies without the keyboard	Ouvrir les commentaires sans le clavier
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Ouvre les commentaires d'un billet avec le clavier fermé. Appuyez sur le champ de commentaire quand vous voulez écrire.
+# context: the Remember the comment sort switch on the Posts page. A post's replies have a sort dropdown (Best first, Oldest first, Newest first) that opens on Best first on every post; with this on it opens on the last pick.
+Remember the comment sort	Mémoriser le tri des commentaires
+# context: description of the Remember the comment sort switch. Best first is Tumblr's own label for that sort (reply_notes_sort_order_best_v2); use that language's label from Tumblr.
+Opens every post's replies sorted the way you picked last, instead of Best first each time.	Ouvre les commentaires de chaque billet avec le dernier tri choisi, au lieu de « Meilleurs en premier » à chaque fois.
+# context: a switch on the Posts page. The blog a post was reblogged from is the name next to the reblog icon in the post's header.
+Open the exact reblog	Ouvrir le reblog exact
+Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts.	Appuyer sur le blog d'où un billet a été reblogué, dans son en-tête, ouvre ce reblog au lieu des derniers billets du blog.
 Hide the For you tab	Masquer l'onglet Pour vous
 Takes For you out of the tabs at the top of your dashboard.	Retire Pour vous des onglets en haut de votre tableau de bord.
 # context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.

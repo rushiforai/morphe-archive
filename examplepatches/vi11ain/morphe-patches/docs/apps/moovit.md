@@ -4,7 +4,7 @@ Use the original Moovit 5.207.1.1819 APKM. Version 1.0.0 keeps the Android packa
 
 ## Default selection
 
-The default build enables Block Telemetry & Trackers, GmsCore support, Remove Rate Us Prompts, Unlock Moovit+, Use Android location provider and Use Places API (New). Change app name and Change app icon are optional. Both keep the original package ID.
+The default build enables Block Telemetry & Trackers, GmsCore support, Remove Rate Us Prompts, Unlock Moovit+, Use Android location provider and Use Places API (New). Branding and Spoof Signature are also enabled by default. Under Branding, check each switch independently. Verify that Change app name sets the launcher label to Moovit Morphe and Change app icon replaces the launcher icons. With Change splash screen enabled, cold start in light and dark mode and check for the blue and teal pin and white wordmark on black. Both keep the original package ID.
 
 ## Device checks
 
@@ -16,7 +16,9 @@ The default build enables Block Telemetry & Trackers, GmsCore support, Remove Ra
 
 ## GmsCore and map rendering
 
-Maps-only mode uses the MicroG-RE renderer when its signing certificate matches the tested 7.6.2 installation. Otherwise it falls back to the original Maps loader. Full service redirection is available by turning off maps-only mode. Its location setting affects the fused client only when the Android location patch is off.
+Under **GmsCore support**, set **MicroG package name** to match the installed package before patching. Both modes default to `app.morphe.android.gms` (8.x). Select `app.revanced.android.gms` for 7.x. Repatch Moovit if you switch package names.
+
+**Use MicroG-RE for maps only** keeps other services on Google Play services. If the selected renderer is unavailable or its signing certificate does not match the official MicroG-RE certificate, Moovit falls back to the original Maps loader. Turn off maps-only mode for full redirection. Its location setting affects the fused client only when the Android location patch is off.
 
 The native crash in [MicroG-RE issue 440](https://github.com/MorpheApp/MicroG-RE/issues/440) matches five captured Moovit traces. Both map type and style changes can trigger the same annotation layer lookup. Custom styles remain enabled. The Moovit bundle does not modify MicroG-RE.
 

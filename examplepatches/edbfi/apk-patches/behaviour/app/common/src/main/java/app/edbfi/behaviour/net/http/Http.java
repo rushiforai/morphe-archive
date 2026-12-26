@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -28,8 +27,6 @@ public final class Http {
         public final byte[] body;
         /** The first value of each header, by case-insensitive name. */
         public final Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        // Every value of each header as received, for those that may repeat; empty for a reply made by hand.
-        private final Map<String, List<String>> fields = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
         /** A reply made by hand; a null body is an empty one. */
         public Reply(int status, byte[] body, Map<String, String> headers) {
@@ -38,18 +35,14 @@ public final class Http {
             this.headers.putAll(headers);
         }
 
-        /** A reply with every value of each header, {@code fields}, as the HTTP client lists them. */
+        /** A reply with its headers as the HTTP client lists them. */
         public static Reply received(int status, byte[] body, Map<String, List<String>> fields) {
             Reply reply = new Reply(status, body, Collections.emptyMap());
             for (Map.Entry<String, List<String>> field : fields.entrySet()) {
                 String name = field.getKey();
                 // HttpURLConnection lists the status line under a null name.
-                if (name == null || field.getValue().isEmpty()) continue;
-                if (!reply.headers.containsKey(name)) reply.headers.put(name, field.getValue().get(0));
-                // The JDK keeps a name sent in two casings apart: one header all the same.
-                List<String> values = reply.fields.get(name);
-                if (values == null) reply.fields.put(name, values = new ArrayList<>());
-                values.addAll(field.getValue());
+                if (name == null || field.getValue().isEmpty() || reply.headers.containsKey(name)) continue;
+                reply.headers.put(name, field.getValue().get(0));
             }
             return reply;
         }
@@ -57,14 +50,6 @@ public final class Http {
         /** The header's first value, or null. */
         public String header(String name) {
             return headers.get(name);
-        }
-
-        /** Every value of the header, in order: {@link #headers} holds only the first. */
-        public List<String> headers(String name) {
-            List<String> values = fields.get(name);
-            if (values != null) return values;
-            String value = headers.get(name);
-            return value == null ? Collections.<String>emptyList() : Collections.singletonList(value);
         }
     }
 
@@ -78,61 +63,27 @@ public final class Http {
     /** Sends one request: {@link #NETWORK} or an app's own client on the phone, a fake in tests. */
     public interface Transport {
         /**
-         * The reply, whatever its status. A redirect that isn't followed and names a Location comes back as the reply,
-         * without its body, and so does any reply when {@code maxBytes} is 0. Throws IOException when there is none,
-         * such as a lost connection, and {@link TooLarge} for a body over {@code maxBytes}.
+         * The reply, whatever its status: a redirect is one too, and never followed. A null {@code body} sends none. Each
+         * read waits {@code timeoutMs}, and connecting no longer than that. Only a 200's body is read, up to
+         * {@code maxBytes} and not at all for 0: any other reply comes back without its own, so a slow or large error page
+         * can't hold the caller. Throws IOException when there is no reply, such as for a lost connection, and
+         * {@link TooLarge} for a body over {@code maxBytes}.
          */
-        Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
-                int timeoutMs, int maxBytes) throws IOException;
+        Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs, int maxBytes)
+                throws IOException;
     }
 
     /** The network, through {@link HttpURLConnection} and the system's proxy. */
-    public static final Transport NETWORK = new Transport() {
-        @Override
-        public Reply send(String method, String url, Map<String, String> headers, byte[] body,
-                boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
-            return Http.send(method, url, headers, body, followRedirects, timeoutMs, maxBytes);
-        }
-    };
+    public static final Transport NETWORK = Http::send;
 
     private Http() {}
 
-    /**
-     * Sends one request over the network. A null body sends none. {@code timeoutMs} applies to the connection and to
-     * each read; a body over {@code maxBytes} throws {@link TooLarge}, and with 0 none is read. A redirect that isn't
-     * followed and names a Location is never read past its headers.
-     */
-    public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
-            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
-        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, false);
-    }
-
-    /**
-     * As {@link #send(String, String, Map, byte[], boolean, int, int)}; with {@code okBodyOnly}, a reply whose status
-     * isn't 200 is never read past its headers and comes back without its body, so a slow error page can't hold the
-     * caller.
-     */
-    public static Reply send(String method, String url, Map<String, String> headers, byte[] body,
-            boolean followRedirects, int timeoutMs, int maxBytes, boolean okBodyOnly) throws IOException {
-        return send(method, url, headers, body, followRedirects, timeoutMs, maxBytes, maxBytes > 0, maxBytes > 0 && !okBodyOnly);
-    }
-
-    /**
-     * The status and headers of one GET that doesn't follow redirects. No reply is read past its headers, whatever its
-     * status, so each comes back without its body.
-     */
-    public static Reply headersOnly(String url, Map<String, String> headers, int timeoutMs) throws IOException {
-        return send("GET", url, headers, null, false, timeoutMs, 0);
-    }
-
-    /** One request that reads a 200's body only with {@code okBody}, and any other's only with {@code otherBody}. */
-    private static Reply send(String method, String url, Map<String, String> headers, byte[] body,
-            boolean followRedirects, int timeoutMs, int maxBytes, boolean okBody, boolean otherBody)
-            throws IOException {
+    private static Reply send(String method, String url, Map<String, String> headers, byte[] body, int timeoutMs,
+            int maxBytes) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
-            connection.setInstanceFollowRedirects(followRedirects);
+            connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(timeoutMs);
             connection.setReadTimeout(timeoutMs);
             connection.setUseCaches(false);
@@ -149,13 +100,11 @@ public final class Http {
             // Before the body, which may end in trailers.
             Map<String, List<String>> fields = connection.getHeaderFields();
             byte[] content = null;
-            if (!(status == HttpURLConnection.HTTP_OK ? okBody : otherBody)
-                    || (!followRedirects && Redirects.isRedirect(status) && connection.getHeaderField("Location") != null)) {
+            if (status == HttpURLConnection.HTTP_OK && maxBytes > 0) {
+                content = read(connection.getInputStream(), maxBytes);
+            } else {
                 // Its body is never used: closed unread, so a gzip stream's inflater goes with it.
                 closeUnread(connection, status);
-            } else {
-                InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-                if (in != null) content = read(in, maxBytes);
             }
             return Reply.received(status, content, fields);
         } finally {
@@ -169,9 +118,9 @@ public final class Http {
      * an IllegalStateException caused by {@link TooLarge}.
      */
     public static Reply answer(Transport transport, String method, String url, Map<String, String> headers,
-            boolean followRedirects, int timeoutMs, int maxBytes) throws IOException {
+            int timeoutMs, int maxBytes) throws IOException {
         try {
-            return transport.send(method, url, headers, null, followRedirects, timeoutMs, maxBytes);
+            return transport.send(method, url, headers, null, timeoutMs, maxBytes);
         } catch (TooLarge tooLarge) {
             throw new IllegalStateException(tooLarge.getMessage(), tooLarge);
         }

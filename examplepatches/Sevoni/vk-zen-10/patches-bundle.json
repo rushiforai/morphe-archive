@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T07:52:30",
-  "description": "## [1.0.1](https://github.com/Sevoni/vk-zen-10/compare/v1.0.0...v1.0.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* grant issues and pull-requests permissions for semantic-release success hook ([1c66ce0](https://github.com/Sevoni/vk-zen-10/commit/1c66ce07591222bfe1e5eb221e903823d18e43f6))",
-  "download_url": "https://github.com/Sevoni/vk-zen-10/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-25T09:27:42",
+  "description": "## [1.1.0](https://github.com/Sevoni/vk-zen-10/compare/v1.0.1...v1.1.0) (2026-12-25)\n\n### ✨ New Features\n\n* adapt patches to VK 10.4, remove upload fixes and add Hide VK Donut ([a92b662](https://github.com/Sevoni/vk-zen-10/commit/a92b662d88d5a2291b222a0d3a1ae3de72ca401c))\n\n### 🐛 Bug Fixes\n\n* limit filename shortening to very long names and verify content length reset ([cc614d8](https://github.com/Sevoni/vk-zen-10/commit/cc614d8781e05274fa87c1c12dc4858be96e592a))\n* shorten long multipart filenames and keep HTTP/2 for large uploads ([f1e7d19](https://github.com/Sevoni/vk-zen-10/commit/f1e7d1912c8622c07ce13ebb5c620eaffdeca73d))",
+  "download_url": "https://github.com/Sevoni/vk-zen-10/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

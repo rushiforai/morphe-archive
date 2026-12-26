@@ -13,8 +13,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val SETTINGS_ROW_METHOD =
-    "Lv7g;->c(Lq6g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
-        "Ljava/lang/String;JZZLgo6;II)V"
+    "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
+        "Ljava/lang/String;JZZLso6;II)V"
 
 internal fun registerLocketSetting(flagMethodName: String) {
     val settingsClass = mutableClassDefBy(LOCKET_SETTINGS)
@@ -97,14 +97,14 @@ internal val locketSettingsCorePatch = bytecodePatch(
             var mapRegister = -1
             for ((index, insn) in insns.withIndex()) {
                 val ref = (insn as? ReferenceInstruction)?.reference?.toString() ?: continue
-                if (ref.contains("Lx95;-><init>(JLjava/util/Map;)V")) {
+                if (ref.contains("Lla5;-><init>(JLjava/util/Map;)V")) {
                     constructorIndex = index
                     mapRegister = (insn as FiveRegisterInstruction).registerF
                     break
                 }
             }
             if (constructorIndex < 0) {
-                throw PatchException("Could not locate Lx95.<init>(J, Map) in config snapshot.")
+                throw PatchException("Could not locate Lla5.<init>(J, Map) in config snapshot.")
             }
             configMethod.addInstruction(
                 constructorIndex,
@@ -129,8 +129,8 @@ internal val locketSettingsCorePatch = bytecodePatch(
             supportMethod.addInstructions(
                 rowCall + 1,
                 """
-                    sget-object v8, Lq6g;->H0:Lq6g;
-                    const v9, 0x7f070180
+                    sget-object v8, Lc9g;->C0:Lc9g;
+                    const v9, 0x7f0701c1
                     const v10, 0x41a347ae
                     const v11, 0x41a347ae
                     invoke-static {}, $menuActionCall
@@ -143,7 +143,7 @@ internal val locketSettingsCorePatch = bytecodePatch(
                     move-object/from16 v19, v0
                     const/16 v20, 0xd86
                     const/16 v21, 0x3e0
-                    invoke-static/range {v8 .. v21}, Lv7g;->c(Lq6g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLgo6;II)V
+                    invoke-static/range {v8 .. v21}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
                 """.trimIndent(),
             )
         }

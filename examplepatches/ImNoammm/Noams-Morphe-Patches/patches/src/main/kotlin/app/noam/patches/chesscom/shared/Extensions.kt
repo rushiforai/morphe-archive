@@ -1,5 +1,6 @@
 package app.noam.patches.chesscom.shared
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -71,8 +72,12 @@ private fun Instruction.appends() = methodReference?.let {
     it.definingClass == "Ljava/lang/StringBuilder;" && (it.name == "append" || (it.name == "<init>" && it.parameterTypes.size == 1))
 } == true
 
+/** Finds a data class by the [text] its toString() starts with: R8 renames the class, not what it prints. */
+internal fun printing(text: String) =
+    Fingerprint(name = "toString", returnType = "Ljava/lang/String;", parameters = listOf(), strings = listOf(text))
+
 /**
- * The [fieldType] field a data class's toString() prints after [label] (", mode=" and the like).
+ * The [fieldType] field (any type when null) a data class's toString() prints after [label] (", mode=" and the like).
  * The label goes either into StringBuilder.append, with the value in the next append (or first in
  * a helper R8 outlined the next appends to, given the builder), or into such a helper itself,
  * whose own appends tell which of its arguments follows the label; the value was read from the
@@ -80,7 +85,7 @@ private fun Instruction.appends() = methodReference?.let {
  * stored.
  */
 context(context: BytecodePatchContext)
-internal fun ClassDef.fieldForLabel(label: String, fieldType: String): FieldReference {
+internal fun ClassDef.fieldForLabel(label: String, fieldType: String? = null): FieldReference {
     val code = methods.single { it.name == "toString" }.instructionList()
     val constant = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label }
     if (constant < 0) throw PatchException("$type has no $label")
@@ -95,30 +100,35 @@ internal fun ClassDef.fieldForLabel(label: String, fieldType: String): FieldRefe
         }
         return method.implementation!!.registerCount - code[call].arguments().size to method.instructionList()
     }
-    val (valueCall, valueRegister) = if (code[use].appends()) {
-        val builder = code[use].arguments()[0]
-        val next = (use + 1 until code.size).firstOrNull { builder in code[it].arguments() }
+    // What the builder prints next: in the method itself, or first in a helper.
+    fun printedNext(after: Int, builder: Int): Pair<Int, Int?> {
+        val next = (after + 1 until code.size).firstOrNull { builder in code[it].arguments() }
             ?: throw PatchException("$type prints nothing after $label")
-        if (code[next].appends()) {
-            next to code[next].arguments()[1]
-        } else {
-            val arguments = code[next].arguments()
-            val (first, body) = helper(next)
-            val printed = body.firstOrNull { it.appends() && it.arguments()[0] == first + arguments.indexOf(builder) }
-                ?: throw PatchException("${code[next].methodReference} prints nothing after $label")
-            next to arguments.getOrNull(printed.arguments()[1] - first)
-        }
+        if (code[next].appends()) return next to code[next].arguments()[1]
+        val arguments = code[next].arguments()
+        val (first, body) = helper(next)
+        val printed = body.firstOrNull { it.appends() && it.arguments()[0] == first + arguments.indexOf(builder) }
+            ?: throw PatchException("${code[next].methodReference} prints nothing after $label")
+        return next to arguments.getOrNull(printed.arguments()[1] - first)
+    }
+    val (valueCall, valueRegister) = if (code[use].appends()) {
+        printedNext(use, code[use].arguments()[0])
     } else {
         val arguments = code[use].arguments()
         val (first, body) = helper(use)
         val printed = body.indexOfFirst { it.appends() && it.arguments()[1] == first + arguments.indexOf(labelRegister) }
-        val next = (printed + 1 until body.size).firstOrNull { body[it].appends() }.takeIf { printed >= 0 }
-            ?: throw PatchException("${code[use].methodReference} prints nothing after $label")
-        use to arguments.getOrNull(body[next].arguments()[1] - first)
+        if (printed < 0) throw PatchException("${code[use].methodReference} never prints $label")
+        val next = (printed + 1 until body.size).firstOrNull { body[it].appends() }
+        if (next != null) {
+            use to arguments.getOrNull(body[next].arguments()[1] - first)
+        } else {
+            // The helper prints the label last, so its value follows the call.
+            printedNext(use, arguments[body[printed].arguments()[0] - first])
+        }
     }
     return (valueCall - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == valueRegister }
-        ?.let { code[it].fieldReference }?.takeIf { it.definingClass == type && it.type == fieldType }
-        ?: throw PatchException("$type's $label is not a $fieldType field")
+        ?.let { code[it].fieldReference }?.takeIf { it.definingClass == type && (fieldType == null || it.type == fieldType) }
+        ?: throw PatchException("$type's $label is not a ${fieldType.orEmpty()} field")
 }
 
 /**

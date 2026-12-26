@@ -17,6 +17,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1399FF,
         targets = listOf(
+            AppTarget("6.24.15+v16.0.1.422-allAbis"),
             AppTarget("6.24.13+v16.0.1.93-allAbis"),
         ),
         formFactor = FormFactor.TV,

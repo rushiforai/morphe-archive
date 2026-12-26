@@ -50,6 +50,12 @@ final class InterfacePage {
                     L10n.t("Hide Assistant"),
                     L10n.t("Takes Pinterest's AI Assistant out of search, boards and pins. Search works as usual. "
                         + "The change shows the next time the screen updates."), SettingsIcons.BLOCK);
+            // A Pinterest experiment its lookup answers: a build where it wasn't found has no row for it.
+            if (build.contains(PatchFamily.HIDE_ASSISTANT) && PatchFamily.Capability.AI_TIPS.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_AI_TIPS, L10n.t("Hide AI tips on pins"),
+                        L10n.t("Leaves out the box marked AI tip that Pinterest's AI writes on some pins you open. Only "
+                            + "some accounts get it. The change shows on the next pin you open.")), SettingsIcons.BLOCK));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_SEARCH_HISTORY, Settings.HIDE_SEARCH_HISTORY,
                     L10n.t("Hide search history"),
                     L10n.t("Hides your recent searches. It doesn't delete your account's search history. The change "
@@ -83,6 +89,13 @@ final class InterfacePage {
                 ui.addPreference(mark(toggle(context, Settings.HIDE_HOME_TABS, L10n.t("Hide Home tabs"),
                         L10n.t("Takes the row of tabs, All and your board names, off the top of Home. The change "
                             + "shows the next time Home updates.")), SettingsIcons.BLOCK));
+            }
+            // Pinterest's experiments for the bottom layout, answered in its lookup: no row where none was found.
+            if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.SEARCH_BAR_TOP.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.SEARCH_BAR_TOP, L10n.t("Search bar at the top"),
+                        L10n.t("Some accounts have the search bar at the bottom of the screen, where the keyboard can "
+                            + "cover it. This puts it back at the top and brings back the usual bottom bar. Restart "
+                            + "Pinterest to see the change.")), SettingsIcons.SEARCH));
             }
             if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.SEARCH_KEYBOARD.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.SEARCH_TAB_KEYBOARD, L10n.t("Second Search tap opens the keyboard"),
@@ -289,8 +302,8 @@ final class InterfacePage {
             }
             patchToggle(ui, context, build, PatchFamily.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE,
                     L10n.t("Show image size"),
-                    L10n.t("Shows a picture's size under it when you open a pin, beside the posted date when that's "
-                        + "on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, "
+                    L10n.t("Shows a picture's size and file type under it when you open a pin, beside the posted date "
+                        + "when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, "
                         + "which can be smaller than the original upload, unless you pick the original a download "
                         + "saves. Videos show nothing. The change shows on the next pin you open."), SettingsIcons.TOOLS);
             if (build.contains(PatchFamily.SHOW_IMAGE_SIZE) && PatchFamily.Capability.IMAGE_SIZE.installed()) {
@@ -403,15 +416,25 @@ final class InterfacePage {
                             + "to. A sound you picked above still plays. The change shows on the next pins and "
                             + "boards that load.")), SettingsIcons.BELL));
             }
-            patchToggle(ui, context, build, PatchFamily.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO,
-                    L10n.t("Custom splash logo"),
-                    SplashLogo.pickedWhenPatching(context)
-                        ? L10n.t("Shows the logo you picked when patching on the screen you see while Pinterest starts. "
-                            + "It's part of this build, so it can show with this off too. To get Pinterest's logo "
-                            + "back, patch again without picking one.")
-                        : L10n.t("Shows the logo picked when patching on the screen you see while Pinterest starts, "
-                        + "instead of Pinterest's. Android 13 and newer. It shows from the next start."),
-                    SettingsIcons.OPENING);
+            if (build.contains(PatchFamily.CUSTOM_SPLASH_LOGO)) {
+                // Not a patchToggle: the logo works whole without the holiday hook, so its row has no part to miss.
+                ui.addPreference(mark(toggle(context, Settings.CUSTOM_SPLASH_LOGO, L10n.t("Custom splash logo"),
+                        SplashLogo.pickedWhenPatching(context)
+                            ? L10n.t("Shows the logo you picked when patching on the screen you see while Pinterest starts. "
+                                + "It's part of this build, so it can show with this off too. To get Pinterest's logo "
+                                + "back, patch again without picking one.")
+                            : L10n.t("Shows the logo picked when patching on the screen you see while Pinterest starts, "
+                                + "instead of Pinterest's. Android 13 and newer. It shows from the next start.")),
+                        SettingsIcons.OPENING));
+                // Its own hook, on Pinterest's check for the animation: no row where that wasn't found.
+                if (PatchFamily.Capability.HOLIDAY_LAUNCH.installed()) {
+                    ui.addPreference(mark(toggle(context, Settings.HIDE_HOLIDAY_ANIMATION,
+                            L10n.t("Hide holiday animation"),
+                            L10n.t("Skips the seasonal animation Pinterest plays when it opens, so the app goes "
+                                + "straight to Home. Pinterest's own logo stays. The change shows the next time "
+                                + "Pinterest starts.")), SettingsIcons.OPENING));
+                }
+            }
             patchToggle(ui, context, build, PatchFamily.CUSTOM_FONT, Settings.CUSTOM_FONT,
                     L10n.t("Custom font"),
                     L10n.t("Shows Pinterest's text in the font you pick below, the system font or a font file. "
@@ -539,6 +562,13 @@ final class InterfacePage {
                         L10n.t("When you save from a pin you opened, Pinterest waits a moment after you tap a board "
                             + "before it saves. With this on, it saves and closes the sheet at once. A save that "
                             + "fails still tells you.")), SettingsIcons.FEED));
+            }
+            // Its own experiment: no row where Pinterest no longer reads it.
+            if (build.contains(PatchFamily.EXPAND_BOARD_LIST) && PatchFamily.Capability.BOARD_SEARCH.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.BOARD_SEARCH, L10n.t("Board search box"),
+                        L10n.t("Adds Pinterest's own search box to the Save to sheet, so you can find a board by "
+                            + "typing its name. Pinterest shows it once you have more than 10 boards. The change "
+                            + "shows the next time you save a pin.")), SettingsIcons.FEED));
             }
             patchToggle(ui, context, build, PatchFamily.BOARD_ORDER_WHEN_SAVING, Settings.BOARD_ORDER_WHEN_SAVING,
                     L10n.t("Board order when saving"),

@@ -1,0 +1,16 @@
+{
+  "name": "sf-bridge",
+  "version": "1.2.0",
+  "private": true,
+  "description": "High-speed Stockfish UCI over TCP bridge (warm pool, LRU cache, UCI compaction, batch 1) for Showshin's Patches",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-tcp.mjs",
+    "bench": "node bench-tcp.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "GPL-3.0"
+}

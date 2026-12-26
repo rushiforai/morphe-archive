@@ -266,9 +266,7 @@ export class WrappedService {
         distinctId: userId,
         properties: { year, source, outcome: "in_flight" },
       });
-      await send(
-        `Still building your ${year} HuddleFM Wrapped — it’ll be ready in a moment.`,
-      );
+      await send(`Still building your ${year} HuddleFM Wrapped…`);
       return;
     }
 
@@ -353,7 +351,7 @@ export class WrappedService {
           properties: { year, source, outcome: "insufficient_history" },
         });
         await send(
-          `You don’t have enough ${year} huddle listening history for a Wrapped yet. Listen to a few songs in a huddle and try again.`,
+          `Not enough music for your ${year} Wrapped yet. Listen in a huddle and try again.`,
         );
         return;
       }
@@ -428,12 +426,10 @@ export class WrappedService {
       if (existing) {
         const url = this.urlFor(year, existing.slug);
         await send(
-          `I couldn’t refresh your ${year} HuddleFM Wrapped right now, but your previous link still works: <${url}|Open your Wrapped>`,
+          `Couldn’t refresh your ${year} Wrapped. <${url}|Open the previous version>`,
         );
       } else {
-        await send(
-          `I couldn’t build your ${year} HuddleFM Wrapped right now. Please try again in a moment.`,
-        );
+        await send(`Couldn’t build your ${year} Wrapped. Try again shortly.`);
       }
     }
   }

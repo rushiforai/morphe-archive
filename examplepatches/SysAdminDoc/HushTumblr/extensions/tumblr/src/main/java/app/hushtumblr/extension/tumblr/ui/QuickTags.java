@@ -22,10 +22,16 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.hushtumblr.extension.shared.L10n;
 import app.hushtumblr.extension.shared.Utils;
@@ -41,8 +47,26 @@ import app.hushtumblr.extension.tumblr.settings.TagSets;
  * work as if they had been typed.
  */
 public final class QuickTags {
-    static final String ROW = "hushtumblr_quick_tags", SAVE = "hushtumblr_save_tags";
+    static final String ROW = "hushtumblr_quick_tags", SAVE = "hushtumblr_save_tags", ASKER = "hushtumblr_tag_the_asker";
     static final String ADDED = "tag set added";
+    private static final String ASKER_STEP = "asker";
+    /** The class Tumblr keeps an ask in while it's answered. Kept by name for its parcel. */
+    static final String ASK = "com.tumblr.posts.postform.blocks.AskWrapper";
+
+    /** The asker of the ask each open tag screen's box is tagging, by box. */
+    private static final Map<EditText, String> ASKERS = new WeakHashMap<>();
+    /** The row and the tags beside each box the row was put on, so a late asker can fill it again. */
+    private static final Map<EditText, Bound> ROWS = new WeakHashMap<>();
+
+    private static final class Bound {
+        final HorizontalScrollView row;
+        final ViewGroup tags;
+
+        Bound(HorizontalScrollView row, ViewGroup tags) {
+            this.row = row;
+            this.tags = tags;
+        }
+    }
 
     private QuickTags() {}
 
@@ -72,9 +96,88 @@ public final class QuickTags {
             fill(row, box, tags);
             screen.addView(row, screen.indexOfChild(suggestions), new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            ROWS.put(box, new Bound(row, tags));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.QUICK_TAGS, "tag screen", failure);
         }
+    }
+
+    /**
+     * Called when Tumblr hands its tag [screen] the [post] being tagged, which it does before the
+     * screen's views are set up on the full page and after on the sheet. An ask being answered
+     * carries its asker, whose blog name is kept for the screen's box, and the row is filled again
+     * once the views are there.
+     */
+    public static void post(Object screen, Object post) {
+        try {
+            if (!wanted() || !Settings.QUICK_TAGS_ASKER.get()) return;
+            String asker = asker(post);
+            Utils.runOnMainThread(() -> offer(screen, asker));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.QUICK_TAGS, ASKER_STEP, failure);
+        }
+    }
+
+    private static void offer(Object screen, @Nullable String asker) {
+        try {
+            EditText box = box(screen);
+            if (box == null) return;
+            if (asker == null) ASKERS.remove(box);
+            else ASKERS.put(box, asker);
+            Bound bound = ROWS.get(box);
+            if (bound != null) press(bound.row, () -> fill(bound.row, box, bound.tags));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.QUICK_TAGS, ASKER_STEP, failure);
+        }
+    }
+
+    /**
+     * The blog name of the ask [post] answers, or null for an anonymous ask or any other post. The
+     * post keeps the ask in its one field of {@link #ASK}'s type, whose one public method that answers
+     * a String gives the asker's name. R8 renames both, so they're found by their shapes, and the
+     * patch checks those shapes.
+     */
+    @Nullable
+    static String asker(@Nullable Object post) throws ReflectiveOperationException {
+        if (post == null) return null;
+        Object ask = null;
+        for (Class<?> type = post.getClass(); type != null && type != Object.class && ask == null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !field.getType().getName().equals(ASK)) continue;
+                field.setAccessible(true);
+                ask = field.get(post);
+                break;
+            }
+        }
+        if (ask == null) return null;
+        Method name = null;
+        for (Method method : ask.getClass().getDeclaredMethods()) {
+            if (Modifier.isStatic(method.getModifiers()) || !Modifier.isPublic(method.getModifiers())
+                    || method.getParameterTypes().length != 0 || method.getReturnType() != String.class
+                    || method.getName().equals("toString")) continue;
+            if (name != null) return null;
+            name = method;
+        }
+        if (name == null) return null;
+        Object asker = name.invoke(ask);
+        if (!(asker instanceof String)) return null;
+        String blog = ((String) asker).trim();
+        // Tumblr names every anonymous asker this, in any case.
+        return blog.isEmpty() || blog.equalsIgnoreCase("Anonymous") ? null : blog;
+    }
+
+    /** The screen's one box, which it keeps as its views are set up. */
+    @Nullable
+    private static EditText box(Object screen) throws IllegalAccessException {
+        for (Class<?> type = screen.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !EditText.class.isAssignableFrom(field.getType())) continue;
+                field.setAccessible(true);
+                Object box = field.get(screen);
+                return box instanceof EditText ? (EditText) box : null;
+            }
+        }
+        return null;
     }
 
     static boolean wanted() {
@@ -86,10 +189,19 @@ public final class QuickTags {
     private static void fill(HorizontalScrollView row, EditText box, ViewGroup tags) {
         LinearLayout sets = (LinearLayout) row.getChildAt(0);
         sets.removeAllViews();
+        String asker = Settings.QUICK_TAGS_ASKER.get() ? ASKERS.get(box) : null;
+        if (asker != null) {
+            Button button = button(box, asker);
+            button.setTag(ASKER);
+            button.setContentDescription(L10n.f("Tag the asker, %1$s", L10n.isolate(asker)));
+            List<String> one = Collections.singletonList(asker);
+            button.setOnClickListener(view -> press(row, () -> add(box, tags, one)));
+            sets.addView(button);
+        }
         for (TagSets.TagSet set : TagSets.all()) {
             Button button = button(box, set.name);
             button.setContentDescription(L10n.f("Add the tags in %1$s", L10n.isolate(set.name)));
-            button.setOnClickListener(view -> press(row, () -> add(box, tags, set)));
+            button.setOnClickListener(view -> press(row, () -> add(box, tags, set.tags)));
             sets.addView(button);
         }
         Button save = button(box, L10n.t("Save these tags"));
@@ -108,13 +220,13 @@ public final class QuickTags {
         }
     }
 
-    private static void add(EditText box, ViewGroup tags, TagSets.TagSet set) {
+    private static void add(EditText box, ViewGroup tags, List<String> set) {
         String draft = box.getText().toString();
         Set<String> there = new HashSet<>();
         for (String tag : onPost(tags, box)) there.add(TagSets.key(tag));
         int added = 0;
         boolean full = false;
-        for (String tag : set.tags) {
+        for (String tag : set) {
             if (there.contains(TagSets.key(tag))) continue;
             // Tumblr takes its box away once a post has all the tags it can have.
             if (box.getVisibility() != View.VISIBLE) {

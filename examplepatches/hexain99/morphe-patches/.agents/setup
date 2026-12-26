@@ -55,6 +55,8 @@ install_android_sdk() {
   else
     echo "Android SDK packages already installed"
   fi
+
+  echo "sdk.dir=$android_home" > "$repo_root/local.properties"
 }
 
 install_rust() {
@@ -74,8 +76,7 @@ persist_environment() {
   cat >> "$HOME/.bash_profile" <<'EOF'
 
 # morphe-patches orb environment
-export ANDROID_HOME="$HOME/android-sdk"
-export PATH="$HOME/.cargo/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/android-sdk/cmdline-tools/latest/bin:$HOME/android-sdk/platform-tools:$PATH"
 EOF
 }
 
@@ -134,7 +135,7 @@ warm_gradle() {
       :extensions:inject:patchRustCrates
     )
   fi
-  ANDROID_HOME="$android_home" PATH="$HOME/.cargo/bin:$PATH" \
+  PATH="$HOME/.cargo/bin:$PATH" \
     ./gradlew "${tasks[@]}" --no-daemon --console=plain
 
   local rust_crate="$repo_root/extensions/inject/src/main/rust/embed"

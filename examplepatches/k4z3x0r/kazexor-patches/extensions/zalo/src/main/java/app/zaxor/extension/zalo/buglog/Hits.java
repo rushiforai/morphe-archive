@@ -419,6 +419,10 @@ public final class Hits {
         ZaxorLog.hit(Patch.RESTORE_DEV_TOOLS_MENU);
     }
 
+    public static void hideOnlineDots() {
+        ZaxorLog.hit(Patch.HIDE_ONLINE_DOTS);
+    }
+
     public static void hideDiscoveryRedDots() {
         ZaxorLog.hit(Patch.HIDE_DISCOVERY_RED_DOTS);
     }
@@ -465,6 +469,14 @@ public final class Hits {
 
     public static void changeAppName() {
         ZaxorLog.hit(Patch.CHANGE_APP_NAME);
+    }
+
+    public static void personalMapsSdkCredential() {
+        ZaxorLog.hit(Patch.PERSONAL_MAPS_SDK_CREDENTIAL);
+    }
+
+    public static void visibleProfileImageExport() {
+        ZaxorLog.hit(Patch.VISIBLE_PROFILE_IMAGE_EXPORT);
     }
 
     public static void fastNotifications() {
@@ -601,6 +613,14 @@ public final class Hits {
 
     public static void compactInboxLayout() {
         ZaxorLog.hit(Patch.COMPACT_INBOX_LAYOUT);
+    }
+
+    public static void highlightedChatFilter() {
+        ZaxorLog.hit(Patch.HIGHLIGHTED_CHAT_FILTER);
+    }
+
+    public static void localOaTimedMute() {
+        ZaxorLog.hit(Patch.LOCAL_OA_TIMED_MUTE);
     }
 
     public static void hideQuickMediaButtons() {

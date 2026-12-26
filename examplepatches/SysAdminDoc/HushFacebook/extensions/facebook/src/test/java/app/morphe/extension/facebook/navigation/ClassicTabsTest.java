@@ -4,7 +4,10 @@
  */
 package app.morphe.extension.facebook.navigation;
 
+import app.morphe.extension.facebook.settings.FamilyNames;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -25,10 +28,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -69,6 +74,7 @@ public class ClassicTabsTest {
     public void restore() {
         ClassicTabs.inBuildForTests = null;
         HiddenTabs.inBuildForTests = null;
+        ClassicTabs.resetMenuButtonForTests();
         TabOrder.clearForTests();
         PauseForTests.resume();
         Settings.CLASSIC_TABS.resetToDefault();
@@ -121,6 +127,47 @@ public class ClassicTabsTest {
                 TabOrder.order(newer));
     }
 
+    /**
+     * #724 follow-up: older accounts keep the profile as the last tab and Menu as a button in the
+     * top bar, beside the logo. With Keep the profile tab on, Home still goes first and Reels
+     * second, but the profile keeps its place and no Menu tab goes on the bar, which is what makes
+     * Facebook keep its Menu button in the top bar. A Menu tab Facebook put on the bar itself
+     * stays, and the choice does nothing without Classic Home and Menu tabs.
+     */
+    @Test
+    public void keepingTheProfileTabLeavesMenuAsTheTopBarsButton() {
+        Settings.CLASSIC_TABS.save(true);
+        Settings.CLASSIC_TABS_KEEP_PROFILE.save(true);
+        try {
+            assertEquals(Arrays.asList(home, video, friends, marketplace, notifications, profile), TabOrder.order(newer));
+            assertEquals("no profile tab, and still no Menu tab", Arrays.asList(home, video, friends),
+                    TabOrder.order(Arrays.asList(video, friends, home)));
+            Object menu = new BookmarkTab();
+            assertEquals("Facebook's own Menu tab stays", Arrays.asList(home, video, friends, profile, menu),
+                    TabOrder.order(Arrays.asList(video, home, friends, profile, menu)));
+
+            Settings.CLASSIC_TABS.save(false);
+            assertSame("on its own it does nothing", newer, TabOrder.order(newer));
+
+            Settings.CLASSIC_TABS.save(true);
+            Settings.CLASSIC_TABS_KEEP_PROFILE.save(false);
+            assertEquals("off, Menu takes the profile's place again",
+                    Arrays.asList(home, video, friends, marketplace, notifications, BookmarkTab.KEPT), TabOrder.order(newer));
+        } finally {
+            Settings.CLASSIC_TABS_KEEP_PROFILE.resetToDefault();
+        }
+    }
+
+    @Test
+    public void keepTheProfileTabStartsOffWaitsForARestartAndSitsUnderClassicTabs() {
+        assertFalse(Settings.CLASSIC_TABS_KEEP_PROFILE.defaultValue);
+        assertTrue("Facebook builds the bar as the main screen starts", Settings.CLASSIC_TABS_KEEP_PROFILE.rebootApp);
+        assertTrue(PatchFamily.BOTTOM_TAB_BAR.switches.contains(Settings.CLASSIC_TABS_KEEP_PROFILE));
+        assertEquals("right after Classic Home and Menu tabs in its family", 1,
+                PatchFamily.BOTTOM_TAB_BAR.switches.indexOf(Settings.CLASSIC_TABS_KEEP_PROFILE)
+                        - PatchFamily.BOTTOM_TAB_BAR.switches.indexOf(Settings.CLASSIC_TABS));
+    }
+
     @Test
     public void offPausedOrOutOfTheBuildTheBarIsFacebooks() {
         assertSame("the switch starts on", newer, TabOrder.order(newer));
@@ -163,5 +210,90 @@ public class ClassicTabsTest {
         assertNull(ClassicTabs.keptTab(bar, NoneKept.class.getName()));
         assertNull(ClassicTabs.keptTab(bar, "com.facebook.bookmark.tab.NoSuchTab"));
         assertNull(ClassicTabs.keptTab(Collections.singletonList(null), FacebookTabs.MENU_CLASS));
+    }
+
+    /** #724: the tab bar this account got, in the words the report uses, with Classic tabs off as well. */
+    @Test
+    public void theReportSaysWhichTabBarThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            assertFalse(Settings.CLASSIC_TABS.get());
+            TabOrder.order(Arrays.asList(friends, home));
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            TabOrder.order(newer);
+            assertEquals("reels first", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            TabOrder.order(Arrays.asList(home, video, friends, profile, new BookmarkTab()));
+            assertEquals("reels first, classic", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
+
+    /**
+     * #724 follow-up (591, Classic tabs on, Tab bar at the top on and off): the Menu button left of
+     * "Reels" in the Reels tab's header did nothing. Facebook hands its Menu buttons the sliding Menu panel's
+     * opener only as it sets that panel up, and it sets it up only while no Menu tab is on the bar.
+     * With Menu back on the bar the button's runnable stayed null, so its tap ran nothing. The hook
+     * hands it an opener of the Menu tab instead, through Facebook's own switch to a tab by its id.
+     */
+    @Test
+    public void aMenuButtonFacebookLeftNothingToRunOpensTheMenuTab() {
+        Settings.CLASSIC_TABS.save(true);
+        List<Object> asked = new ArrayList<>();
+        ClassicTabs.tabShows = (controllers, id) -> {
+            asked.add(controllers);
+            asked.add(id);
+            return true;
+        };
+        Object controllers = new Object();
+        ClassicTabs.controllers(controllers);
+
+        Runnable button = ClassicTabs.menuButton(null);
+        assertNotNull("the Reels header's Menu button still has nothing to run", button);
+        button.run();
+        assertEquals(Arrays.<Object>asList(controllers, FacebookTabs.MENU_ID), asked);
+        String counts = String.join("\n", HookStatus.report());
+        assertTrue(counts, counts.contains(ClassicTabs.MENU_OPENED + " 1"));
+
+        // Where Facebook set its panel up, its own opener stays.
+        Runnable facebooks = () -> { };
+        assertSame(facebooks, ClassicTabs.menuButton(facebooks));
+    }
+
+    @Test
+    public void aMenuButtonTappedBeforeTheMainScreenOrWithNoMenuTabDoesNothing() {
+        Settings.CLASSIC_TABS.save(true);
+        BaseSettings.DEBUG.save(true);
+        List<Object> asked = new ArrayList<>();
+        ClassicTabs.tabShows = (controllers, id) -> asked.add(id) && false;
+        Runnable button = ClassicTabs.menuButton(null);
+        assertNotNull(button);
+        button.run();
+        assertTrue("asked for a tab with no main screen", asked.isEmpty());
+
+        ClassicTabs.controllers(new Object());
+        LogBufferManager.clearLogBuffer();
+        button.run();
+        assertEquals(Collections.<Object>singletonList(FacebookTabs.MENU_ID), asked);
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("Classic tabs: the top bar's Menu button found no Menu tab to open"));
+
+        ClassicTabs.tabShows = (controllers, id) -> {
+            throw new IllegalStateException("moved");
+        };
+        button.run();
+    }
+
+    @Test
+    public void offPausedOrOutOfTheBuildTheMenuButtonIsFacebooks() {
+        assertNull("the switch starts off", ClassicTabs.menuButton(null));
+        Settings.CLASSIC_TABS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertNull(ClassicTabs.menuButton(null));
+        PauseForTests.resume();
+        ClassicTabs.inBuildForTests = Boolean.FALSE;
+        assertNull(ClassicTabs.menuButton(null));
+        ClassicTabs.inBuildForTests = Boolean.TRUE;
+        assertNotNull(ClassicTabs.menuButton(null));
     }
 }

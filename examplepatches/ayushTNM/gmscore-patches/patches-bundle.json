@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-25T01:31:28",
+  "description": "First public beta of patches that turn the official microG Services app into the companion for Morphe YouTube and YouTube Music.\n\n**What works** on the one phone it was tested on:\n\n- Signing in once in microG and using that account in YouTube and YouTube Music\n- Playback in both apps\n- Registration for push notifications\n\n**Supported microG files:** 0.3.19 (`com.google.android.gms-252432038.apk`, recommended) and 0.3.18 (`com.google.android.gms-252432036.apk`).\n\n**Good to know**\n\n- Uninstall any other microG that uses the same package name first, such as MicroG-RE. That removes the accounts stored in it.\n- Patch microG, YouTube and YouTube Music in the same Morphe Manager, so they get the same signing key.\n- Casting doesn't work.\n- Huawei sign-in is an optional patch and hasn't been tested on a Huawei phone.\n- We haven't yet confirmed that a push notification arrives.\n\nTo install, add `github.com/ayushTNM/gmscore-patches` as a source in Morphe Manager. The [README](https://github.com/ayushTNM/gmscore-patches#install) has the steps.\n\nUnofficial: not made or supported by microG, Morphe, Google or ReVanced.",
+  "download_url": "https://github.com/ayushTNM/gmscore-patches/releases/download/v1.0.0-beta.1/patches-1.0.0-beta.1.mpp",
+  "signature_download_url": "",
+  "version": "1.0.0-beta.1"
+}

@@ -1,0 +1,34 @@
+{
+  "00_core.js": {
+    "sub12": 6,
+    "darkHex": 5
+  },
+  "10_ui_and_quests.js": {
+    "sub12": 5,
+    "darkHex": 13
+  },
+  "20_social_voice_emoji.js": {
+    "sub12": 2,
+    "darkHex": 13
+  },
+  "30_themes_shop.js": {
+    "sub12": 18,
+    "darkHex": 10
+  },
+  "40_features_a.js": {
+    "sub12": 12,
+    "darkHex": 14
+  },
+  "50_features_b.js": {
+    "sub12": 12,
+    "darkHex": 6
+  },
+  "60_hub_ai_notify.js": {
+    "sub12": 25,
+    "darkHex": 10
+  },
+  "70_activate_init.js": {
+    "sub12": 0,
+    "darkHex": 0
+  }
+}

@@ -23,4 +23,9 @@ public final class GcFeatures {
     public static boolean linksInApp() {
         return false;
     }
+
+    /** Local lists have an Export GPX button. */
+    public static boolean gpxExport() {
+        return false;
+    }
 }

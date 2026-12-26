@@ -96,7 +96,7 @@ test("leaves out users who turned controls channels off", async () => {
   // They are still in the huddle, so they may stay if they are in it.
   expect(removed).toEqual(["stale"]);
   const hostNotice =
-    "host:You’ve turned off being added to controls channels, so I haven’t added you to <#companion>, where the player for your huddle is. Mention me in the huddle’s thread to control the music, or with nothing else to be added for that huddle.";
+    "host:You’ve opted out of controls channels. Mention me in the huddle thread with a command, or without one to join <#companion> for this huddle.";
   expect(dms).toEqual([
     hostNotice,
     "friend:You joined a huddle in <#source>, so I've added you to <#companion> to control the music.",
@@ -159,7 +159,7 @@ test("continues when companion posting restrictions fail", async () => {
   expect(await manager.prepare("source", "host")).toBe("companion");
   expect(invited).toEqual(["host"]);
   expect(dms).toEqual([
-    "host:I couldn’t restrict posting in <#companion>, so anyone in it can post there. You can change this in the channel’s settings.",
+    "host:I couldn’t restrict posting in <#companion>. Anyone there can post. You can change this in channel settings.",
     "host:You invited me to a huddle in <#source>, so I've added you to <#companion> to control the music.",
   ]);
   store.close();

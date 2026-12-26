@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/dieroboter/morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
+> **[v1.8.0](https://github.com/dieroboter/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -31,12 +31,12 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Hide premium section in settings](#hide-premium-section-in-settings) | Hides the Premium entry at the top of the Settings screen by setting it invisible whenever the settings screen refreshes. The Premium header and the Theme setting under it stay visible, premium stays unlocked, and the payment screen remains reachable from the main menu. |  |
 | [Remove ad and tracking components](#remove-ad-and-tracking-components) | Removes from the manifest: the AdMob and Firebase auto-init providers and Firebase's measurement and sessions components, so those SDKs do not start at app start; and the ad-tracking permissions (AD_ID, the Ad Services permissions and the install referrer permission). |  |
 | [Unlock premium](#unlock-premium) | Reports a valid Premium Basic license to the app: the license manager's verdict methods are made to answer yes, so premium features unlock and ads stop (the app serves no ads to licensed users). The billing code itself is untouched - nothing is purchased. |  |
-| [microG support](#microg-support) | Routes Google Play services calls to MicroG-RE so Google Drive sign-in works in the re-signed build. Only enable this if MicroG-RE is installed and signed in to your Google account; without it, Google sign-in will not work at all. If the consent screen repeats when adding another Drive account, force-quit MicroG-RE and try again. |  |
+| [microG support](#microg-support) | Routes Google Play services calls to Morphe MicroG so Google Drive sign-in works in the re-signed build. Only enable this if Morphe MicroG is installed and signed in to your Google account; without it, Google sign-in will not work at all. If the consent screen repeats when adding another Drive account, force-quit Morphe MicroG and try again. |  |
 
 </details>
 
 <details>
-<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
 
 **Supported versions:**
@@ -55,6 +55,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Modern audio behavior](#modern-audio-behavior) | Tags the sound effects as game audio and plays them at 40% while another app is playing media. |  |
 | [Modernize manifest and resources](#modernize-manifest-and-resources) | Makes the game activity the launcher and removes the splash screen and AdMob activity, drops the INTERNET and ACCESS_NETWORK_STATE permissions, raises the SDK levels to the port's min 14 / target 34 (current Android refuses to install the stock target 15), adds an adaptive launcher icon, removes the dead Google sign-in resources, and replaces the sound effects with re-encoded versions. |  |
 | [Remove ads and Google services hooks](#remove-ads-and-google-services-hooks) | Hides the AdMob banner and removes the ad request so no ad is ever loaded, disconnects the Google Play Games activity hook, and removes the port-removed tap-zone handler and scene trigger tied to the old services UI. |  |
+| [iOS graphics](#ios-graphics) | Replaces the sprite atlas and legacy launcher icons with the iOS build's graphics. The adaptive icon is kept as is. |  |
 
 </details>
 

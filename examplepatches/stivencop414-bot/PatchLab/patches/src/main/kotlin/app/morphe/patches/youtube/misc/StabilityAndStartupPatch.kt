@@ -205,8 +205,16 @@ val stabilityAndStartupPatch = patch(
         ForcedUpgradeRoutingFingerprint.method.apply {
             val stringIndex = indexOfFirstStringInstructionOrThrow("show_force_upgrade")
             val branchIndex = indexOfFirstInstructionOrThrow(stringIndex) { opcode == Opcode.IF_GEZ }
-            if (branchIndex - stringIndex > 2) {
-                throw PatchException("Unexpected code after the forced upgrade version check in $definingClass->$name")
+            val insns = instructions.toList()
+            val distance = branchIndex - stringIndex
+            val launchesUpgradeActivity = (branchIndex + 1..minOf(insns.size - 1, branchIndex + 6)).any { idx ->
+                insns[idx].getReference<com.android.tools.smali.dexlib2.iface.reference.TypeReference>()?.type ==
+                    "Lcom/google/android/apps/youtube/app/application/upgrade/NewVersionAvailableActivity;"
+            }
+            if (distance !in 1..16 || !launchesUpgradeActivity) {
+                throw PatchException(
+                    "Unexpected code after the forced upgrade version check in $definingClass->$name (distance=$distance, launchesUpgrade=$launchesUpgradeActivity)",
+                )
             }
             val upToDate = getInstruction<BuilderOffsetInstruction>(branchIndex).target
             replaceInstruction(branchIndex, BuilderInstruction30t(Opcode.GOTO_32, upToDate))

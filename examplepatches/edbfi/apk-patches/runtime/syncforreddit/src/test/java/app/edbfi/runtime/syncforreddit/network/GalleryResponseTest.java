@@ -7,7 +7,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import app.edbfi.behaviour.net.http.Http;
-import app.edbfi.runtime.reddit.media.ImageProbe;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.nio.charset.StandardCharsets;
@@ -30,11 +29,11 @@ public final class GalleryResponseTest {
 
     private final List<String> asked = new ArrayList<>();
     private int status = 200;
-    private final GalleryResponse gallery = new GalleryResponse(new ImageProbe(
-            (method, url, headers, body, followRedirects, timeoutMs, maxBytes) -> {
+    private final GalleryResponse gallery = new GalleryResponse(
+            (method, url, headers, body, timeoutMs, maxBytes) -> {
                 asked.add(url);
                 return new Http.Reply(status, new byte[0], Collections.emptyMap());
-            }, 1, true));
+            });
 
     private static Request<?> request(String url) {
         return new Request<Object>() {

@@ -83,6 +83,8 @@ final class HtmlPreview {
         title.setTextSize(18);
         title.setSingleLine(true);
         TextView scripts = button(activity, I18n.tr("Run scripts"), text, density);
+        boolean svg = file.name().toLowerCase(Locale.ROOT).endsWith(".svg");
+        if (svg) scripts.setVisibility(View.GONE);
         scripts.setTextSize(14);
         scripts.setOnClickListener(v -> new AlertDialog.Builder(activity)
                 .setTitle(I18n.tr("Run scripts"))
@@ -127,7 +129,16 @@ final class HtmlPreview {
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                 | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if (controller != null) controller.setSystemBarsAppearance(night ? 0 : light, light);
-        web.loadUrl(new Uri.Builder().scheme("https").authority(host).path(file.path).toString());
+        String url = new Uri.Builder().scheme("https").authority(host).path(file.path).toString();
+        if (svg) {
+            web.loadDataWithBaseURL("https://" + host + "/", "<!doctype html>"
+                    + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                    + "<style>html,body{margin:0;width:100%;height:100%;background:white}"
+                    + "img{width:100%;height:100%;object-fit:contain}</style>"
+                    + "<img src='" + android.text.TextUtils.htmlEncode(url) + "'>", "text/html", "UTF-8", null);
+        } else {
+            web.loadUrl(url);
+        }
     }
 
     /** A text button of the top bar. */
@@ -158,7 +169,8 @@ final class HtmlPreview {
             String path = url.getPath().substring(1);
             String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
             // The map of the system lacks scripts and some web files.
-            String mime = extension.equals("js") || extension.equals("mjs") ? "text/javascript"
+            String mime = extension.equals("svg") ? "image/svg+xml"
+                    : extension.equals("js") || extension.equals("mjs") ? "text/javascript"
                     : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
             try {
                 Uri source = file.api(path);

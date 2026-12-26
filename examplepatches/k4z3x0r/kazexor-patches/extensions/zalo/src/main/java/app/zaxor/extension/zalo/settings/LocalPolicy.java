@@ -22,6 +22,7 @@ import static app.zaxor.extension.zalo.settings.ConversationTools.label;
 /** Local policies only. Native send and notification paths retain final control. */
 public final class LocalPolicy {
     static final String P="lab901e_";
+    static final String PRIVACY_HOURS=P+"night";
     static boolean onHere(Context c,String name){return on(c,P+name);}
     static String hintOption(String key) {
         return switch (key) {
@@ -52,7 +53,7 @@ public final class LocalPolicy {
         return start<end?h>=start&&h<end:h>=start||h<end;
     }
     static boolean scheduled(Context c){
-        if(!onHere(c,"night"))return false;
+        if(!on(c,PRIVACY_HOURS))return false;
         SharedPreferences p=ZaxorPrefs.of(c);
         return hours(Calendar.getInstance().get(Calendar.HOUR_OF_DAY),p.getInt(P+"from",22),p.getInt(P+"to",7));
     }

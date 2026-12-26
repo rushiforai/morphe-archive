@@ -16,7 +16,6 @@ area = "ads"
 name = "Disable ads"
 description = "Removes ads and the ad consent form, and keeps the ad SDKs from starting."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.ads.disableads.disableAds"
 
 [[patch]]
@@ -25,7 +24,6 @@ area = "layout"
 name = "Disable Sync for Lemmy bottom sheet"
 description = "Removes the Sync for Lemmy promotion that shows at every start."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.layout.lemmysheet.disableSyncForLemmyBottomSheet"
 
 [[patch]]
@@ -34,7 +32,6 @@ area = "features"
 name = "Enable Sync Ultra"
 description = "Enables the Sync Ultra features that work without Sync's servers, loads website previews on the device, and hides the cloud features that need them."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.features.ultra.syncUltra"
 
 [[patch]]
@@ -43,7 +40,6 @@ area = "links"
 name = "Fix /s/ links"
 description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.links.sharelinks.fixShareLinks"
 
 [[patch]]
@@ -52,7 +48,6 @@ area = "media"
 name = "Fix galleries"
 description = "Fixes Reddit galleries failing to open."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.galleries.fixGalleries"
 
 [[patch]]
@@ -61,23 +56,18 @@ area = "media"
 name = "Fix Imgur"
 description = "Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.imgur.fixImgur"
+options_text = """
+`Imgur client ID` sets the Imgur client the app uses. Change it only if Imgur stops accepting RedReader's public one,
+whose quota every RedReader user shares too.
+"""
 
 [[patch.option]]
 id = "imgurclientid"
 title = "Imgur client ID"
 description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's."
-type = "string"
 default = "c3713d9e7674477"
-required = true
 keys = { morphe = "Imgur client ID", reseam = "imgurClientId" }
-
-[patch.options_text]
-all = """
-`Imgur client ID` sets the Imgur client the app uses. Change it only if Imgur stops accepting RedReader's public one,
-whose quota every RedReader user shares too.
-"""
 
 [[patch]]
 id = "medialinks"
@@ -85,7 +75,6 @@ area = "links"
 name = "Fix media links"
 description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.links.medialinks.fixMediaLinks"
 
 [[patch]]
@@ -94,7 +83,6 @@ area = "api"
 name = "Fix Other discussions"
 description = 'Fixes "Other discussions" failing to load, by searching Reddit for the link instead.'
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.api.otherdiscussions.fixOtherDiscussions"
 
 [[patch]]
@@ -103,7 +91,6 @@ area = "media"
 name = "Fix post thumbnails"
 description = "Fixes post thumbnails not loading."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.thumbnails.fixPostThumbnails"
 
 [[patch]]
@@ -112,7 +99,6 @@ area = "media"
 name = "Fix Redgifs"
 description = "Fixes Redgifs videos not loading, Enhanced autoplay's included."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.redgifs.fixRedgifs"
 
 [[patch]]
@@ -121,7 +107,6 @@ area = "media"
 name = "Fix Tenor previews"
 description = "Fixes previews of Tenor links in comments and posts staying blank."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.tenor.fixTenorPreviews"
 
 [[patch]]
@@ -130,7 +115,6 @@ area = "media"
 name = "Fix video downloads"
 description = "Fixes downloaded Reddit videos having only audio."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.media.videodownloads.fixVideoDownloads"
 
 [[patch]]
@@ -139,7 +123,6 @@ area = "api"
 name = "Fix View more comments"
 description = 'Fixes "View more" not loading further comments.'
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.api.morecomments.fixViewMoreComments"
 
 [[patch]]
@@ -148,7 +131,6 @@ area = "layout"
 name = "Hide Gfycat link previews"
 description = "Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.layout.gfycat.hideGfycatLinkPreviews"
 
 [[patch]]
@@ -157,38 +139,8 @@ area = "api"
 name = "Spoof client"
 description = "Restores login and browsing by using another app's Reddit OAuth client."
 default = true
-ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.syncforreddit.api.spoofclient.spoofClient"
-
-[[patch.option]]
-id = "clientid"
-title = "OAuth client ID"
-description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
-type = "string"
-default = "yH0aTnJEt6qUgGn835B4vg"
-required = true
-keys = { morphe = "OAuth client ID", reseam = "clientId" }
-
-[[patch.option]]
-id = "redirecturi"
-title = "Redirect URI"
-description = "The redirect URI registered for the client ID, without characters that need URL encoding."
-type = "string"
-default = "redreader://rr_oauth_redir"
-required = true
-keys = { morphe = "Redirect URI", reseam = "redirectUri" }
-
-[[patch.option]]
-id = "useragent"
-title = "User-Agent"
-description = "The User-Agent sent to Reddit: that of the app the client ID belongs to."
-type = "string"
-default = "org.quantumbadger.redreader/1.27"
-required = true
-keys = { morphe = "User-Agent", reseam = "userAgent" }
-
-[patch.options_text]
-all = """
+options_text = """
 `OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
 Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
 RedReader user shares:
@@ -197,11 +149,31 @@ RedReader user shares:
    User-Agent that app sends.
 2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
 
-After a client change, the app keeps its old logged-out token for up to an hour.
+After a client change, the app gets a new logged-out token by itself.
 """
 
+[[patch.option]]
+id = "clientid"
+title = "OAuth client ID"
+description = "The Reddit OAuth client ID of an installed app. The default is RedReader's. Change the redirect URI and User-Agent with it."
+default = "yH0aTnJEt6qUgGn835B4vg"
+keys = { morphe = "OAuth client ID", reseam = "clientId" }
+
+[[patch.option]]
+id = "redirecturi"
+title = "Redirect URI"
+description = "The redirect URI registered for the client ID, without characters that need URL encoding."
+default = "redreader://rr_oauth_redir"
+keys = { morphe = "Redirect URI", reseam = "redirectUri" }
+
+[[patch.option]]
+id = "useragent"
+title = "User-Agent"
+description = "The User-Agent sent to Reddit: that of the app the client ID belongs to."
+default = "org.quantumbadger.redreader/1.27"
+keys = { morphe = "User-Agent", reseam = "userAgent" }
+
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Imgur"
 text = """
 A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
@@ -209,7 +181,6 @@ draft.
 """
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Sync Ultra"
 text = """
 **Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings. Sync Ultra's settings
@@ -220,14 +191,12 @@ rows a screen hides.
 """
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Imgur post covers"
 text = """
 A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
 """
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Website previews"
 text = """
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
@@ -238,7 +207,6 @@ for 5 minutes. YouTube links show the video's thumbnail from YouTube.
 """
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Translation"
 text = """
 **Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
@@ -250,7 +218,6 @@ translations".
 """
 
 [[note]]
-ecosystems = ["morphe", "reseam"]
 title = "Extract text"
 text = """
 **Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
@@ -258,47 +225,39 @@ says why and closes, also when the image fails to load.
 """
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = '"Other discussions" can miss a post of the same link, or show a post of a different one.'
 cause = "It searches Reddit for the link."
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Website previews make your phone load every linked page they show."
 cause = """Once you turn **Website previews** on, each linked site sees your IP address when a link scrolls into view, much as \
 if you opened it. They used to be on by default, and Sync saved that as your choice if you opened Sync Ultra's settings or searched the \
 settings: check the switch after updating."""
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Paints and tags stay on the device."
 cause = """Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and \
 cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time."""
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Settings cloud backup is gone."
 cause = "It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works."
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Restore comment is gone."
 cause = "It read removed comments from Pushshift, which no longer serves apps."
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Paint user needs a connection."
 cause = """Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the \
 profile doesn't load."""
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Translate can't detect the language, and Extract text doesn't work, without Google Play services."
 cause = """They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to \
 choose the language; Extract text says so and closes."""
 
 [[known_issue]]
-ecosystems = ["morphe", "reseam"]
 symptom = "Translate spins the first time for each language."
 cause = """Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet \
 doesn't stop it: the translation appears once the model has downloaded."""

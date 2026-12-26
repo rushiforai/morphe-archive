@@ -57,6 +57,8 @@ final class MetaSees {
             Settings.APPEAR_OFFLINE,
             // Your own posts deleted one after another, a run Meta's servers see as it happens.
             Settings.DELETE_OWN_POSTS,
+            // The same deletes on a schedule, once a day without a tap.
+            Settings.DELETE_OLD_POSTS,
             // Uploads and reports held back: analytics, camera roll processing, motion, screenshots,
             // link history and saved searches.
             Settings.HOLD_ANALYTICS_UPLOADS,
@@ -65,12 +67,14 @@ final class MetaSees {
             Settings.BLOCK_SCREENSHOT_DETECTION,
             Settings.HOLD_LINK_HISTORY,
             Settings.DONT_SAVE_SEARCH_HISTORY,
+            Settings.DONT_SAVE_PROFILE_VISITS,
             // The chat connection opened without calls, ad requests held back or answered as watched.
             Settings.LEAVE_CALLS_AND_CHATS_TO_MESSENGER,
             Settings.BLOCK_GAME_ADS,
             Settings.ANSWER_REWARDED_GAME_ADS,
             // Uploads sent larger than Facebook asks for.
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_STORY_PHOTOS_IN_HD,
             Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
             // A bigger copy of a photo asked for than Facebook asks for.

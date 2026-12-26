@@ -121,13 +121,13 @@ public class HookStatusTest {
                 HookStatus.report(" (paused)"));
     }
 
-    /** A family keeps sixteen names at most, so a caller that passes varying text can't grow the report. */
+    /** A family keeps sixty-four names at most, so a caller that passes varying text can't grow the report. */
     @Test
-    public void aFamilyCountsSixteenNamesAtMost() {
-        for (int i = 0; i < 40; i++) HookStatus.counted("Hide ads", "kind " + i);
+    public void aFamilyCountsSixtyFourNamesAtMost() {
+        for (int i = 0; i < 90; i++) HookStatus.counted("Hide ads", "kind " + i);
         String line = HookStatus.report().get(0);
-        assertTrue(line, line.contains("kind 15 1"));
-        assertTrue(line, !line.contains("kind 16"));
+        assertTrue(line, line.contains("kind 63 1"));
+        assertTrue(line, !line.contains("kind 64"));
     }
 
     @Test

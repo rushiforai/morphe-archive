@@ -104,6 +104,7 @@ final class Sketches {
         toggle(Settings.HIDE_SHARE_BUTTON, (p, on) -> hideButton(p, on, SHARE));
         toggle(Settings.HIDE_SAVE_BUTTON, (p, on) -> hideButton(p, on, SAVE));
         toggle(Settings.QUICK_TAGS, Sketches::quickTags);
+        toggle(Settings.QUICK_TAGS_ASKER, Sketches::tagTheAsker);
         // Interface: the bottom bar.
         toggle(Settings.HIDE_TUMBLR_TV, (p, on) -> hideTab(p, on, TV));
         toggle(Settings.HIDE_COMMUNITIES_TAB, (p, on) -> hideTab(p, on, COMMUNITIES));
@@ -123,9 +124,12 @@ final class Sketches {
         toggle(Settings.FIT_FULL_SCREEN_VIDEOS, Sketches::fitFullScreenVideos);
         toggle(Settings.HIDE_MORE_POSTS_LIKE_THIS, Sketches::hideMorePostsLikeThis);
         toggle(Settings.LINE_BETWEEN_POSTS, Sketches::lineBetweenPosts);
-        // Feed: the one filter that leaves the posts where they are.
+        // Feed: the switches that leave the posts where they are.
         toggle(Settings.DIM_SEEN_POSTS, Sketches::dimSeenPosts);
+        toggle(Settings.SHOW_FILTERED_POST_TAGS, Sketches::filteredPostTags);
+        toggle(Settings.MARK_REBLOGGED_POSTS, Sketches::markRebloggedPosts);
         toggle(Settings.PAUSE_ANIMATED_AVATARS, Sketches::pauseAnimatedAvatars);
+        toggle(Settings.HIDE_NAME_BADGES, Sketches::hideNameBadges);
         // Interface: text and colors.
         toggle(Settings.TEXT_SIZE, Sketches::biggerText);
         BY_KEY.put(HushTumblrPreferenceFragment.TEXT_SIZE_ROW, new Sketch(Sketches::textSizeRange,
@@ -134,6 +138,7 @@ final class Sketches {
                         TextSettings.TEXT_SIZES.get(TextSettings.TEXT_SIZES.size() - 1))));
         toggle(Settings.FIX_HARD_TO_READ_TEXT, Sketches::fixHardToReadText);
         toggle(Settings.PLAIN_POST_TEXT, Sketches::plainPostText);
+        toggle(Settings.FILL_READER_NAME, Sketches::fillReaderName);
         toggle(Settings.DARK_SEARCH_BAR, Sketches::darkSearchBar);
         toggle(Settings.HIDE_SEARCH_BAR_LABEL, Sketches::hideSearchBarLabel);
         toggle(Settings.DARK_BLOG_FOLLOW_BUTTON, Sketches::darkFollowButton);
@@ -513,6 +518,13 @@ final class Sketches {
     }
 
     /** Three posts, then the first two dimmed, with the one that's new in the accent. */
+    /** A reblog of a post you reblogged before, its reblog button plain, then lit in the accent. */
+    private static void markRebloggedPosts(Phone p, boolean on) {
+        Post post = p.post();
+        if (on) post.reblog = p.accent;
+        dashboardWith(p, post);
+    }
+
     private static void dimSeenPosts(Phone p, boolean on) {
         p.statusBar();
         float top = p.header(STATUS, 0, 0) + 2, at = top, seen = top;
@@ -529,6 +541,32 @@ final class Sketches {
         p.navigationBar();
     }
 
+    /**
+     * The cover Tumblr puts over a filtered post: its line, the tag that matched and View post. Then
+     * the post's tags under the matched one, in the accent, the cover grown to hold them.
+     */
+    private static void filteredPostTags(Phone p, boolean on) {
+        p.statusBar();
+        float top = p.header(STATUS, 0, 0) + 2, middle = WIDTH / 2f;
+        float bottom = top + (on ? 58 : 46);
+        p.rect(2, top, WIDTH - 2, bottom, 2, p.block);
+        float at = top + 9;
+        p.text(middle - 22, at, 44, p.line);
+        at += 7;
+        p.outline(middle - 12, at, middle + 12, at + 8, 4, 0.6f, p.line);
+        p.text(middle - 7, at + 4, 14, p.line);
+        at += 12;
+        if (on) {
+            p.text(middle - 26, at, 52, p.accent);
+            p.text(middle - 17, at + 5, 34, p.accent);
+            at += 12;
+        }
+        p.outline(middle - 11, at, middle + 11, at + 8, 4, 0.6f, p.line);
+        p.feed(bottom + 4, TABS_TOP);
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
+    }
+
     /** A blog's avatar with the marks of a moving picture around it, then the same avatar still, in the accent. */
     private static void pauseAnimatedAvatars(Phone p, boolean on) {
         Post post = p.post();
@@ -539,6 +577,16 @@ final class Sketches {
         for (int i = 1; i <= 2; i++) {
             p.outline(4 - i * 1.4f, middle - 3.5f - i * 1.4f, 11 + i * 1.4f, middle + 3.5f + i * 1.4f, 2.4f, 0.6f, p.accent);
         }
+    }
+
+    /** A badge after the blog's name in the post's header, in the accent, then the name alone in its place. */
+    private static void hideNameBadges(Phone p, boolean on) {
+        Post post = p.post();
+        post.follow = 0;
+        dashboardWith(p, post);
+        if (on) return;
+        float middle = STATUS + Phone.HEADER + 2 + 6;
+        p.shape(p.accent, 37.5f, middle - 2.6f, 40.1f, middle, 37.5f, middle + 2.6f, 34.9f, middle);
     }
 
     /** The screen that tags a post: its tags and suggestions, then a row of whole sets in the accent between them. */
@@ -555,6 +603,25 @@ final class Sketches {
             p.rect(53, at, WIDTH - 4, at + 9, 4.5f, p.accent);
             at += 15;
         }
+        for (int n = 0; at < TABS_TOP; n++, at += 11) p.rect(4, at, n % 2 == 0 ? 46 : 34, at + 3, 1.5f, p.line);
+        p.navigationBar();
+    }
+
+    /** The same screen answering an ask: the row of sets, then the asker's name first in it, in the accent. */
+    private static void tagTheAsker(Phone p, boolean on) {
+        p.statusBar();
+        float at = STATUS + 6;
+        p.rect(4, at, 30, at + 6, 3, p.soft);
+        p.rect(33, at + 2, 52, at + 4, 1, p.line);
+        at += 12;
+        float x = 4;
+        if (on) {
+            p.rect(x, at, x + 26, at + 9, 4.5f, p.accent);
+            x += 29;
+        }
+        p.rect(x, at, x + 20, at + 9, 4.5f, p.block);
+        p.rect(x + 23, at, Math.min(x + 43, WIDTH - 4), at + 9, 4.5f, p.block);
+        at += 15;
         for (int n = 0; at < TABS_TOP; n++, at += 11) p.rect(4, at, n % 2 == 0 ? 46 : 34, at + 3, 1.5f, p.line);
         p.navigationBar();
     }
@@ -606,6 +673,24 @@ final class Sketches {
             post.lineThick = n % 2 == 0 ? 3.4f : 1.2f;
             post.text = n % 2 == 0 ? p.accent : p.soft;
             at = p.draw(post, at) + 4;
+        }
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
+    }
+
+    /** A fic's lines with a short Y/N in some of them, then the longer name there, in the accent. */
+    private static void fillReaderName(Phone p, boolean on) {
+        p.statusBar();
+        float at = p.header(STATUS, 0, 0) + 6;
+        for (int n = 0; at < TABS_TOP - 4; n++, at += 7) {
+            if (n % 3 != 1) {
+                p.rect(4, at, n % 3 == 0 ? WIDTH - 4 : WIDTH - 14, at + 2.2f, 1.1f, p.line);
+                continue;
+            }
+            float word = on ? 14 : 7;
+            p.rect(4, at, 16, at + 2.2f, 1.1f, p.line);
+            p.rect(18, at, 18 + word, at + 2.2f, 1.1f, on ? p.accent : p.soft);
+            p.rect(20 + word, at, WIDTH - 4, at + 2.2f, 1.1f, p.line);
         }
         p.tabBar(ALL_TABS, -1, 0, -1, 0);
         p.navigationBar();

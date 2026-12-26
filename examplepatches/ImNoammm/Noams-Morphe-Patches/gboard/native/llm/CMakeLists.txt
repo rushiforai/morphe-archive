@@ -5,7 +5,7 @@ project(nogoogle_llm C CXX)
 # libnogoogle_jni.so so each library carries its own private ggml.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(DEPS $ENV{HOME}/gb)
+set(DEPS "" CACHE PATH "the folder with llama.cpp (build.sh)")
 
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)

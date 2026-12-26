@@ -61,7 +61,8 @@ internal object DirectItemJsonParserFingerprint : Fingerprint(
         string("voice_media"),
         string("raven_media"),
         string("xma_media_share"),
-        // 459 parses scalar keys inline; 458 delegated to a base parser.
+        // The base parser handles scalar keys. Save deleted messages captures the item at the final return.
+        methodCall(parameters = listOf("L", "L", "Ljava/lang/String;"), returnType = "V", opcode = Opcode.INVOKE_STATIC),
         opcode(Opcode.RETURN_OBJECT),
     ),
 )

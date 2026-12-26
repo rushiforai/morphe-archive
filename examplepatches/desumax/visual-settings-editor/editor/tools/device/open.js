@@ -4,7 +4,7 @@
 // The device needs the editor on its screen in a WebView open to DevTools (README.md), adb on the computer, Node 22.
 //
 //   python app/build_app_web.py /tmp/new                       the page as the app carries it, one folder for each version
-//   node tools/device/open.js <adb serial> <rounds> old=/tmp/old new=/tmp/new [film=<folder>] [trace=<folder>] [theme=glass|original]
+//   node tools/device/open.js <adb serial> <rounds> old=/tmp/old new=/tmp/new [film=<folder>] [trace=<folder>] [theme=glass|morphe|original]
 //
 // first: ms from the finger's lift to the first frame the opening moves in. gap: the longest time between two frames of
 // the page in the 700 ms after the lift. work: ms of script, style and layout in that time; a slow screen (an emulator without
@@ -13,8 +13,8 @@
 "use strict";
 const cp = require("child_process"), fs = require("fs"), path = require("path");
 const [serial, rounds, ...rest] = process.argv.slice(2), opts = rest.map(a => a.split(/=(.*)/s)), film = opts.find(o => o[0] === "film")?.[1], trace = opts.find(o => o[0] === "trace")?.[1];
-const theme = opts.find(o => o[0] === "theme")?.[1] || "glass", builds = opts.filter(o => !["film", "trace", "theme"].includes(o[0]));
-if (!builds.length) { console.log("usage: open.js <adb serial> <rounds> name=<page folder> [name=<page folder> ...] [film=<folder>] [trace=<folder>] [theme=glass|original]"); process.exit(1); }
+const theme = { original: "yt", morphe: "m3" }[opts.find(o => o[0] === "theme")?.[1]] || opts.find(o => o[0] === "theme")?.[1] || "glass", builds = opts.filter(o => !["film", "trace", "theme"].includes(o[0]));
+if (!builds.length) { console.log("usage: open.js <adb serial> <rounds> name=<page folder> [name=<page folder> ...] [film=<folder>] [trace=<folder>] [theme=glass|morphe|original]"); process.exit(1); }
 const adb = (...a) => cp.execFileSync("adb", ["-s", serial, ...a], { maxBuffer: 1 << 28 }).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms)), median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const loadPage = require("./page.js");
@@ -107,7 +107,7 @@ const until = async (ev, code, what) => { for (let i = 0; i < 60; i++) { if (awa
   close();
   for (const key in R) for (const [name] of builds) {
     const a = R[key][name] || [], list = k => a.map(x => x[k] === null ? "-" : x[k].toFixed(0));
-    console.log(`${key.padEnd(12)} ${name.padEnd(6)} work ${String(median(a.map(x => x.work))?.toFixed(0)).padStart(4)} [${list("work")}]  first ${String(median(a.map(x => x.first ?? 0))?.toFixed(0)).padStart(5)} [${list("first")}]  gap ${String(median(a.map(x => x.gap))?.toFixed(0)).padStart(5)} [${list("gap")}]  frames ${median(a.map(x => x.frames))} [${list("frames")}]`);
+    console.log(`${key.padEnd(12)} ${name.padEnd(6)} work ${String(median(a.map(x => x.work))?.toFixed(0)).padStart(4)} [${list("work")}]  first ${String(median(a.map(x => x.first).filter(x => x !== null))?.toFixed(0) ?? "-").padStart(5)} [${list("first")}]  gap ${String(median(a.map(x => x.gap))?.toFixed(0)).padStart(5)} [${list("gap")}]  frames ${median(a.map(x => x.frames))} [${list("frames")}]`);
   }
   process.exit(0);
 })().catch(e => { console.log("FAILED " + e.message); process.exit(1); });

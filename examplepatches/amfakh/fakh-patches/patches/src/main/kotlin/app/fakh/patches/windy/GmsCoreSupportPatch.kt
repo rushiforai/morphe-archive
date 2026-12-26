@@ -5,6 +5,7 @@
 
 package app.fakh.patches.windy
 
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.mutableClass
 import app.fakh.patches.shared.gms.redirectToGmsCore
@@ -38,15 +39,16 @@ private object PlayServicesAvailabilityFingerprint : Fingerprint(
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Log in with Google\" work by signing in through microG RE (GmsCore) instead of Google " +
-        "Play services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes \"Log in with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google " +
+        "Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WINDY)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(WINDY_PACKAGE, WINDY_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(WINDY_PACKAGE, WINDY_SIGNATURE, provider))
 
     execute {
         // GmsCore passes the check up to the version from which Credential Manager uses the Identity Credentials API
@@ -64,7 +66,7 @@ val gmsCoreSupportPatch = patch(
                 return v0
             """,
         )
-        redirectToGmsCore(WINDY_SIGNATURE, patchPlayServicesUtil = false)
+        redirectToGmsCore(WINDY_SIGNATURE, provider, patchPlayServicesUtil = false)
 
         // The system Credential Manager (Android 14+) asks the real Play services, which reject the patched app's
         // signature. Without it, the app's Play services provider is used, which goes through GmsCore.

@@ -1,8 +1,10 @@
 // Writes patches-list.json for a .mpp file, in the same format as the official Morphe patches repos.
-// Usage: java -cp morphe-cli.jar:tools/out PatchesListKt <bundle.mpp> <version> <output.json>
+// Usage: java -cp <patcher jars>:tools/out PatchesListKt <bundle.mpp> <version> <output.json>
 
 import app.morphe.patcher.patch.PatchLoader
 import java.io.File
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
 
 private fun q(s: String?): String = if (s == null) "null" else buildString {
     append('"')
@@ -34,6 +36,14 @@ private fun obj(indent: String, vararg fields: Pair<String, String>): String =
 private fun list(indent: String, items: List<String>): String =
     if (items.isEmpty()) "[]" else items.joinToString(",\n", "[\n", "\n$indent]") { "$indent  $it" }
 
+// Same text as KType.toString() with kotlin-reflect (kotlin.String, kotlin.collections.List<kotlin.String>),
+// which the patcher does not ship.
+private fun typeName(t: KType): String {
+    val base = (t.classifier as? KClass<*>)?.qualifiedName ?: return t.toString()
+    val args = if (t.arguments.isEmpty()) "" else t.arguments.joinToString(", ", "<", ">") { a -> a.type?.let(::typeName) ?: "*" }
+    return base + args + if (t.isMarkedNullable) "?" else ""
+}
+
 fun main(args: Array<String>) {
     val (mpp, version, out) = args
     val patches = PatchLoader.Jar(setOf(File(mpp))).filter { it.name != null }.sortedBy { it.name }
@@ -55,6 +65,7 @@ fun main(args: Array<String>) {
                 "apkFileType" to value(c.apkFileType?.name),
                 "appIconColor" to value(c.appIconColor?.let { "#%06X".format(it and 0xFFFFFF) }),
                 "signatures" to value(c.signatures),
+                "formFactor" to value(c.formFactor?.name),
                 "targets" to list("$i      ", targets))
         }
         val options = p.options.values.map { o ->
@@ -63,7 +74,7 @@ fun main(args: Array<String>) {
                 "title" to q(o.title),
                 "description" to q(o.description),
                 "required" to o.required.toString(),
-                "type" to q(o.type.toString()),
+                "type" to q(typeName(o.type)),
                 "default" to value(o.default),
                 "values" to value(o.values))
         }

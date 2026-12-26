@@ -108,7 +108,7 @@ public final class GcMapView {
     }
 
     private static View mapView(Object fragment) throws Exception {
-        Object binding = field(fragment, "J");
+        Object binding = field(fragment, "O");
         return binding == null ? null : (View) field(binding, "D");
     }
 

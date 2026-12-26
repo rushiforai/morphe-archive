@@ -27,7 +27,7 @@ private const val SPACE_HOST_ROW_CLASS = "Lapp/template/extension/xswipe/SpaceHo
 val hostRowPatch = patch(
     name = "Hosts on their own row",
     description = "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
-    default = false
+    default = true
 ) {
     category("Spaces")
     compatibleWith(COMPATIBILITY_X)

@@ -11,7 +11,7 @@ body:
     id: versions
     attributes:
       label: Bettercord & Discord version
-      placeholder: "e.g. v0.0.14-beta.2 · Discord 357.17 - Stable"
+      placeholder: "e.g. v0.0.14 · Discord 359.24 - Stable"
     validations:
       required: true
   - type: input

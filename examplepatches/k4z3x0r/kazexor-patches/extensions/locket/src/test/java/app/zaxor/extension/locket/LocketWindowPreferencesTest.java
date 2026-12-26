@@ -521,7 +521,7 @@ public class LocketWindowPreferencesTest {
             count++;
             LocketSettings.setEnabled(f, true);
         }
-        assertEquals(53, count);
+        assertEquals(55, count);
         java.lang.reflect.Field cache = LocketSettings.class.getDeclaredField("MEM_BOOLS");
         cache.setAccessible(true);
         for (boolean enabled : new boolean[]{true, false}) {
@@ -1151,5 +1151,31 @@ public class LocketWindowPreferencesTest {
         assertFalse(LocketHooks.throttleWidget(1, true, 900102));
         LocketSettings.setMasterPaused(true);
         assertFalse(LocketHooks.throttleWidget(2, true, 101));
+    }
+
+    public static final class FakeCamera {
+        float ratio;
+        public void p(float next, boolean snap) { ratio = next; }
+    }
+
+    @Test public void volumeKeysZoomOnlyWithAnAttachedCamera() {
+        LocketSettings.markApplied(LocketPatchFeature.VOLUME_ZOOM.id);
+        LocketSettings.setEnabled(LocketPatchFeature.VOLUME_ZOOM, true);
+        Activity activity = Robolectric.buildActivity(Activity.class).get();
+        android.view.KeyEvent up = new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_UP);
+        org.junit.Assert.assertFalse(LocketHooks.onDispatchKeyEvent(activity, up));
+
+        FakeCamera camera = new FakeCamera();
+        LocketHooks.attachZoomCamera(camera, "p");
+        LocketHooks.zoomState("CameraZoom(minimum=0.6, maximum=2.0, ratio=1.0)");
+        org.junit.Assert.assertTrue(LocketHooks.onDispatchKeyEvent(activity, up));
+        assertEquals(1.15f, camera.ratio, 0.001f);
+        for (int i = 0; i < 10; i++) LocketHooks.onDispatchKeyEvent(activity, up);
+        assertEquals(2f, camera.ratio, 0.001f);
+
+        LocketHooks.detachZoomCamera();
+        org.junit.Assert.assertFalse(LocketHooks.onDispatchKeyEvent(activity, up));
+        LocketSettings.setEnabled(LocketPatchFeature.VOLUME_ZOOM, false);
     }
 }

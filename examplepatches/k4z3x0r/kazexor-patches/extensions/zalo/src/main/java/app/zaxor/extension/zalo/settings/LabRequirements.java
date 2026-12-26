@@ -18,7 +18,6 @@ final class LabRequirements {
             case "lab901_only_marked" -> ids.contains("compact-inbox-layout") && ids.contains("inbox-filter-chips");
             case "lab901_text_attachment", "lab901d_undo" -> ids.contains("confirm-send-guard") && ids.contains("local-message-reminders");
             case "lab901_watch" -> ids.contains("call-recording");
-            case "lab901_watch_audio" -> ids.contains("fix-video-call-volume") && ids.contains("call-recording");
             case "lab901_oa", "lab901d_quiet" -> ids.contains("hide-oa-accounts-in-messages");
             case "lab901d_shelf" -> ids.contains("rich-text-formatting") && ids.contains("local-message-reminders");
             case "lab901d_toolbar", "lab901e_copy" -> ids.contains("rich-text-formatting");

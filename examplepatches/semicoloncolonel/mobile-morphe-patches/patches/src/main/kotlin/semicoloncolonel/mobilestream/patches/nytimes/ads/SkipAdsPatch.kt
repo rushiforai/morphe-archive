@@ -7,11 +7,13 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.MethodParameter
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import semicoloncolonel.mobilestream.patches.nytimes.shared.Constants
 
 // NYT phone 11.98.0 and 11.99.0. Every native ad slot (section fronts, the
@@ -48,15 +50,52 @@ internal object AdRepositoryFetchFingerprint : Fingerprint(
     },
 )
 
+// The Home feed and articles are web pages that load their own ads, so the ad
+// repository never sees them. The app gives every page a HybridConfig, and the
+// page reads two switches from it: a test toggle that disables its ad slots,
+// and the privacy setting that decides whether Google's ad script loads. Moshi
+// needs the JSON names, so the constructor's parameters keep them.
+private const val PAGE_ADS = "Lsemicoloncolonel/mobilestream/extension/nytimes/ads/PageAds;"
+private const val MAP = "Ljava/util/Map;"
+
+private fun MethodParameter.jsonName() = annotations.flatMap { it.elements }
+    .firstNotNullOfOrNull { (it.value as? StringEncodedValue)?.value }
+
+internal object PageConfigFingerprint : Fingerprint(
+    definingClass = "Lcom/nytimes/android/hybrid/HybridConfig;",
+    name = "<init>",
+    custom = { method, _ -> method.parameters.any { it.jsonName() == "AbraConfig" } },
+)
+
 @Suppress("unused")
 val skipAdsPatch = bytecodePatch(
     name = "Skip ads",
-    description = "Removes the ads from the app's sections, feeds, and slideshows.",
+    description = "Removes the ads from the Home feed, articles, sections, and slideshows.",
 ) {
     category("Ads")
     compatibleWith(Constants.COMPATIBILITY)
 
+    extendWith("extensions/extension.mpe")
+
     execute {
+        PageConfigFingerprint.method.apply {
+            fun changeMap(jsonName: String, change: String) {
+                val index = parameters.indexOfFirst { it.jsonName() == jsonName && it.type == MAP }
+                if (index < 0) throw PatchException("Page setting $jsonName not found")
+                // p0 is `this`, and a long or double takes two registers.
+                val register = 1 + parameterTypes.take(index).sumOf { if (it.toString() in setOf("J", "D")) 2L else 1L }
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p$register .. p$register }, $PAGE_ADS->$change($MAP)$MAP
+                        move-result-object p$register
+                    """,
+                )
+            }
+            changeMap("AbraConfig", "disableSlots")
+            changeMap("PurrDirectives", "noAds")
+        }
+
         // 11.98.0
         AdRepositoryFetchLegacyFingerprint.methodOrNull?.apply {
             val instructions = implementation!!.instructions.toList()

@@ -31,7 +31,10 @@ import org.robolectric.annotation.*;
 public abstract class CaptionViewportFixture {
     static final String ANCHOR = "yydarlinker.ai.caption.anchor";
     static final String TEXT = "yydarlinker.ai.caption.overlay";
-    static final CaptionOverlay.RenderGuard OWNER = () -> true;
+    static final CaptionOverlay.RenderGuard OWNER = new CaptionOverlay.RenderGuard() {
+        public boolean isValid() { return true; }
+        public boolean onDrawn() { return true; } // Isolated viewport, no native renderer.
+    };
     static final int WIDTH = 1264, HEIGHT = 1800;
     Activity activity;
     FrameLayout host;
@@ -74,6 +77,7 @@ public abstract class CaptionViewportFixture {
         host = activity.findViewById(android.R.id.content);
         AiCaptionConfig.saveCaptionSizeTier(activity, 2);
         CaptionOverlay.setActivity(activity);
+        CaptionOverlay.setPlayerType("WATCH_WHILE_MAXIMIZED");
         layout();
     }
 

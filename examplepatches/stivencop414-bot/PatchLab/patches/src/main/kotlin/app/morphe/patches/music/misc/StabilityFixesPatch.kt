@@ -43,7 +43,7 @@ internal object MusicComponentTreeStateLoopFingerprint : Fingerprint(
 val musicStabilityFixesPatch = patch(
     name = "Stability and startup fixes",
     description = "Fixes ContentProvider null-map ConcurrentMap.putAll crashes on startup (critical with " +
-        "MicroG-RE) and prevents Litho layout state-update loop crashes.",
+        "Morphe MicroG) and prevents Litho layout state-update loop crashes.",
     default = true,
 ) {
     category("Misc")

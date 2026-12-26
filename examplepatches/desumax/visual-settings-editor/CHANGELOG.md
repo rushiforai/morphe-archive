@@ -1,3 +1,34 @@
+## [0.1.48](https://github.com/desumax/visual-settings-editor/compare/v0.1.47...v0.1.48) (2026-12-25)
+
+### ✨ New Features
+
+* Liquid glass is set in the redesign's own cards and shown in its live preview ([8270895](https://github.com/desumax/visual-settings-editor/commit/82708951e5088c34db856218d873927ca804c750))
+* the redesign knows Morphe 2.8's settings, the Liquid glass ones included ([9868701](https://github.com/desumax/visual-settings-editor/commit/98687011cdcbd04a360ab947a5c54285cee975c0))
+* the tutorial has a page about the New tab ([fbe51bb](https://github.com/desumax/visual-settings-editor/commit/fbe51bbe9e197ff558d1aca83cff20bde01fe09a))
+
+### 🔧 Improvements
+
+* the first opening of the redesign after YouTube starts no longer freezes the screen ([4e0ae1b](https://github.com/desumax/visual-settings-editor/commit/4e0ae1b57174a07453778e431b21bb81e0d05b11))
+
+### 🐛 Bug Fixes
+
+* a description that fits after a change of UI design is no longer faded; the Shorts seekbar row sits in Shorts ([cb7d040](https://github.com/desumax/visual-settings-editor/commit/cb7d0405d7fd38f2364a9d1b215a632d91a2b782))
+* Group screens into tabs and other settings move into place instead of jumping ([bb7c264](https://github.com/desumax/visual-settings-editor/commit/bb7c26450a9dc83cd61b2628e2ed4d7b61e81ba2))
+* Original / Morphe changes only the live preview, never the settings below it ([6241857](https://github.com/desumax/visual-settings-editor/commit/6241857df3736a1c56a7a3e570534450ae28267d))
+* the live preview follows every navigation bar setting ([2a0fe01](https://github.com/desumax/visual-settings-editor/commit/2a0fe011e0ae5aa3f6428c7ed3a20f203a6bb9fb))
+* the tutorial matches the editor again and is readable in YouTube's light theme ([8453c17](https://github.com/desumax/visual-settings-editor/commit/8453c171ba7e59b1e381a3ba78ae04833f3862c3))
+
+## [0.1.47](https://github.com/desumax/visual-settings-editor/compare/v0.1.46...v0.1.47) (2026-12-25)
+
+### 🔧 Improvements
+
+* Original / Morphe answers sooner in the Glass design ([ad11cf9](https://github.com/desumax/visual-settings-editor/commit/ad11cf9815e1a794349e95f7639fe2fa26c3d712))
+* taps on toggles and choices do less work ([65edac0](https://github.com/desumax/visual-settings-editor/commit/65edac0db3a98e006b0df23d9b76e6c46f7e49d6))
+
+### 🐛 Bug Fixes
+
+* the first taps after opening are smooth on displays faster than 60 Hz too ([6b2f274](https://github.com/desumax/visual-settings-editor/commit/6b2f274a94cab7874ba2615697858ce1685829f4))
+
 ## [0.1.46](https://github.com/desumax/visual-settings-editor/compare/v0.1.45...v0.1.46) (2026-12-25)
 
 ### 🐛 Bug Fixes

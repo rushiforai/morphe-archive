@@ -243,7 +243,6 @@ public class BassBandTest {
     @Test
     public void aPresetMixPlaysTheBandAndAutoTheShelf() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 180, 0.9);
         Planner.Plan wave = plan(s, a, b, MixOverride.fromJson(Json.parse("{\"preset\":\"wave\"}")));
         Mix m = Mix.blend(wave, "a", "b", 200);

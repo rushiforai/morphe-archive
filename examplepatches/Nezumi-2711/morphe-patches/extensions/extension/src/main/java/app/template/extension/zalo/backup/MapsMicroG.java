@@ -48,7 +48,7 @@ public final class MapsMicroG {
                 // the only path that empties it is Zalo's UnsatisfiedLinkError recovery, which retries
                 // with a fresh load: let that load use Google Play services.
                 failed = true;
-                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG,
+                NezumiLog.w(Patch.CORE, TAG,
                     "microG maps module failed to initialize, using Google Play services for this session");
                 return null;
             }
@@ -60,11 +60,11 @@ public final class MapsMicroG {
             handedOut = true;
             Context app = context.getApplicationContext();
             hostContext = app != null ? app : context;
-            NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Maps module loaded from microG");
+            NezumiLog.i(Patch.CORE, TAG, "Maps module loaded from microG");
             return microGContext;
         } catch (Throwable failure) {
             failed = true;
-            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG maps redirect failed, using Google Play services", failure);
+            NezumiLog.w(Patch.CORE, TAG, "microG maps redirect failed, using Google Play services", failure);
             return null;
         }
     }
@@ -81,9 +81,9 @@ public final class MapsMicroG {
     private static Context loadMicroG(Context context) {
         String unusable;
         try {
-            ApplicationInfo info = context.getPackageManager().getApplicationInfo(ZaloMicroGSupport.PACKAGE, 0);
+            ApplicationInfo info = context.getPackageManager().getApplicationInfo(MicroG.packageName(), 0);
             if (info.enabled) {
-                Context microG = context.createPackageContext(ZaloMicroGSupport.PACKAGE,
+                Context microG = context.createPackageContext(MicroG.packageName(),
                     Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
                 try {
                     microG.getClassLoader().loadClass(CREATOR);
@@ -98,8 +98,8 @@ public final class MapsMicroG {
         } catch (PackageManager.NameNotFoundException missing) {
             unusable = "is not installed";
         }
-        NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG,
-            "microG (" + ZaloMicroGSupport.PACKAGE + ") " + unusable + ", maps use Google Play services");
+        NezumiLog.w(Patch.CORE, TAG,
+            "microG (" + MicroG.packageName() + ") " + unusable + ", maps use Google Play services");
         return null;
     }
 

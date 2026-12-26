@@ -5,8 +5,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.reddit.api.MoreComments;
+import app.edbfi.behaviour.reddit.api.PostPage;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Objects;
@@ -33,20 +33,17 @@ public final class CommentPages {
      */
     public static byte[] answer(Http.Transport transport, MoreComments.Wanted wanted, String origin, String flags,
             byte[] firstPage, Map<String, String> headers, MoreComments.Canceled canceled) throws Exception {
-        String host = URI.create(origin).getHost();
         JSONArray first = firstPage == null ? null : new JSONArray(new String(firstPage, StandardCharsets.UTF_8));
         // Tells accounts apart without keeping their tokens.
         int account = Objects.hashCode(headers.get("Authorization"));
-        return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, host, headers), account,
+        return MoreComments.answer(wanted, origin, flags, first, url -> page(transport, url, headers), account,
                 SystemClock::elapsedRealtime, canceled, POOL, MoreComments.ANSWER_DEADLINE_MS)
                 .toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    /** One comment page, following redirects only on {@code host} ({@link RedditApi}). */
-    private static Http.Reply page(Http.Transport transport, String url, String host,
-            Map<String, String> headers) throws IOException {
+    private static Http.Reply page(Http.Transport transport, String url, Map<String, String> headers) throws IOException {
         try {
-            Http.Reply reply = RedditApi.get(transport, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
+            Http.Reply reply = transport.send("GET", url, headers, null, MoreComments.PAGE_TIMEOUT_MS, PostPage.MAX_BYTES);
             if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
             return reply;
         } catch (IOException error) {

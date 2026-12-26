@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.purchases
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.patchGameLibrary
@@ -10,7 +10,7 @@ private const val NOP = 0xd503201f.toInt()
 private const val RET = 0xd65f03c0.toInt()
 
 @Suppress("unused")
-val removePurchasesPatch = resourcePatch(
+val removePurchasesPatch = patch(
     name = "Remove purchases and ads",
     description = "Removes ads, the store, promotional pop-ups and the paid continue offers after a game over."
 ) {

@@ -1,0 +1,47 @@
+name: Community requests
+
+# Fetches the Morphe patch site's community requests feed a few times a day,
+# keeps the open requests for apps this repository already patches, and records
+# them in one tracking issue, "Community requests for supported apps". The feed
+# is a public URL, so this runs on a GitHub-hosted runner with no secrets; the
+# only token is the built-in one, used to write the issue.
+
+on:
+  schedule:
+    # Every six hours. The feed holds only its fifty most recent items and
+    # turns over in roughly half a day, so a wider gap could miss a request.
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: request-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check community requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # The script and the supported-app list are kept on dev, as with the
+      # update check; main's copy of this file starts the run, but the work
+      # reads dev.
+      - name: Checkout dev
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Check the feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/request_check.py --repo . --issues

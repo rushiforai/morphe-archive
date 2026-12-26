@@ -781,6 +781,49 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * A reel's side column draws many times (#525). The report counts each reel's first draw as with
+     * or before its feedback state, and once more when a column first drawn before it gets it. A
+     * draw with no story id, or before the settings are ready, counts nothing.
+     */
+    @Test
+    public void eachReelsSideColumnIsCountedOnceAsDrawnWithOrBeforeItsFeedback() {
+        Object feedback = new Object();
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+        assertFalse(report, report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE));
+        assertFalse(report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK));
+
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        report = HookStatus.report().toString();
+        assertTrue("the feedback state's coming wasn't counted once: " + report,
+                report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE + " 1"));
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+        assertFalse("a later draw was counted as a first one: " + report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK));
+
+        ReelDeclutter.sideColumnDrawn("next reel", feedback);
+        ReelDeclutter.sideColumnDrawn("next reel", null);
+        ReelDeclutter.sideColumnDrawn("next reel", feedback);
+        ReelDeclutter.sideColumnDrawn(null, null);
+        SettingsContextRule.withoutContext(() -> ReelDeclutter.sideColumnDrawn("early reel", null));
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK + " 1"));
+        assertTrue("a column drawn with its state was counted again: " + report,
+                report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE + " 1"));
+        assertTrue("a draw without a story or before the settings were counted: " + report,
+                report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+
+        for (int reel = 0; reel <= ReelDeclutter.COLUMNS_MAX; reel++) ReelDeclutter.sideColumnDrawn("reel " + reel, feedback);
+        ReelDeclutter.sideColumnDrawn("reel 0", feedback);
+        assertTrue("the oldest reel wasn't let go: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.COLUMN_WITH_FEEDBACK + " " + (ReelDeclutter.COLUMNS_MAX + 3)));
+    }
+
+    /**
      * A reel's post date (#296) keeps the server's no until the switch is on, then shows, and the no
      * comes back paused, before the settings are ready, once the switch is off again and when it
      * can't be read. A yes stays yes throughout.
@@ -1792,6 +1835,48 @@ public class ReelDeclutterTest {
         assertEquals("turning the switch off didn't bring the count back", "1.2K", ReelDeclutter.countText("1.2K"));
     }
 
+    /**
+     * Short counts on reels (#721): a whole number Facebook writes, grouped or not, reads 43.8K, or
+     * 43K with the decimal dropped, which also cuts the decimal off a count Facebook shortened
+     * itself. Words, small counts and odd texts stay, and Hide counts on reels wins.
+     */
+    @Test
+    public void aReelsWholeNumbersReadShortWithTheSwitch() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            assertEquals("43,878", ReelDeclutter.countText("43,878"));
+            Settings.SHORT_REEL_COUNTS.save(true);
+            assertEquals("43.8K", ReelDeclutter.countText("43,878"));
+            assertEquals("43.8K", ReelDeclutter.countText("43878"));
+            assertEquals("a German grouping", "43.8K", ReelDeclutter.countText("43.878"));
+            assertEquals("a narrow space grouping", "1.2M", ReelDeclutter.countText("1\u202F234\u202F567"));
+            assertEquals("Eastern Arabic digits", "43.8K", ReelDeclutter.countText("\u0664\u0663\u0668\u0667\u0668"));
+            assertEquals("Facebook's own short count changed", "43.8K", ReelDeclutter.countText("43.8K"));
+            assertEquals("a small count changed", "999", ReelDeclutter.countText("999"));
+            assertEquals("a word changed", "Share", ReelDeclutter.countText("Share"));
+            assertEquals("not a grouping", "4,38", ReelDeclutter.countText("4,38"));
+            assertNull(ReelDeclutter.countText(null));
+
+            Settings.SHORT_REEL_COUNTS_WHOLE.save(true);
+            assertEquals("43K", ReelDeclutter.countText("43,878"));
+            assertEquals("Facebook's decimal kept", "43K", ReelDeclutter.countText("43.8K"));
+            assertEquals("Facebook's spaced decimal kept", "43 K", ReelDeclutter.countText("43,8 K"));
+            assertEquals("a count with no decimal changed", "43K", ReelDeclutter.countText("43K"));
+
+            Settings.HIDE_REEL_COUNTS.save(true);
+            assertEquals("Hide counts on reels didn't win", ReelDeclutter.NO_COUNT, ReelDeclutter.countText("43,878"));
+            Settings.HIDE_REEL_COUNTS.save(false);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, the count was shortened", "43,878", ReelDeclutter.countText("43,878"));
+            PauseForTests.resume();
+            Settings.SHORT_REEL_COUNTS.save(false);
+            assertEquals("the decimal switch alone shortened it", "43,878", ReelDeclutter.countText("43,878"));
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
     @Test
     public void pausedOrNotReadyTheReelCountsStay() {
         Settings.HIDE_REEL_COUNTS.save(true);
@@ -2350,6 +2435,33 @@ public class ReelDeclutterTest {
                 + ReelDeclutter.SOCIAL_BUBBLES + " 1, " + ReelDeclutter.HOT_COMMENT + " 1. Kinds: "
                 + ReelDeclutter.CAPTION_COMMENT + " 2, " + ReelDeclutter.SOCIAL_BUBBLES + " 2, "
                 + ReelDeclutter.HOT_COMMENT + " 2", line(ReelDeclutter.FOOTER_ROUTE));
+    }
+
+    /**
+     * #778: a reels query can bring each reel's hot comment back with the reels, and the first
+     * reels Facebook prefetches at start then show it with no footer query to skip. While the
+     * switch is on, every reels query asks for none, as a boolean or a Boolean; off, Facebook's
+     * value goes out as it was, and a null Boolean stays null either way.
+     */
+    @Test
+    public void reelsQueriesAskForNoHotCommentWhileTheSwitchIsOn() {
+        assertFalse("asked for the hot comment", ReelDeclutter.hotCommentInReels(true));
+        assertFalse(ReelDeclutter.hotCommentInReels(false));
+        assertTrue("didn't skip the hot comment", ReelDeclutter.hotCommentSkippedInReels(false));
+        assertEquals(Boolean.FALSE, ReelDeclutter.hotCommentInReels(Boolean.TRUE));
+        assertEquals(Boolean.TRUE, ReelDeclutter.hotCommentSkippedInReels(Boolean.FALSE));
+        assertNull(ReelDeclutter.hotCommentInReels((Boolean) null));
+        assertNull(ReelDeclutter.hotCommentSkippedInReels((Boolean) null));
+        assertEquals(ReelDeclutter.FOOTER_ROUTE + ": 4 lists, 4 items, 4 removed. Last reason: "
+                + ReelDeclutter.HOT_COMMENT_IN_REELS + ". Removed: " + ReelDeclutter.HOT_COMMENT_IN_REELS + " 4. Kinds: "
+                + ReelDeclutter.HOT_COMMENT_IN_REELS + " 4", line(ReelDeclutter.FOOTER_ROUTE));
+
+        Settings.HIDE_REEL_SOCIAL_FOOTER.save(false);
+        assertTrue(ReelDeclutter.hotCommentInReels(true));
+        assertFalse(ReelDeclutter.hotCommentSkippedInReels(false));
+        assertTrue(ReelDeclutter.hotCommentSkippedInReels(true));
+        assertEquals(Boolean.TRUE, ReelDeclutter.hotCommentInReels(Boolean.TRUE));
+        assertEquals(Boolean.FALSE, ReelDeclutter.hotCommentSkippedInReels(Boolean.FALSE));
     }
 
     /** One switch never answers for another. */

@@ -166,6 +166,7 @@ import {
   videoAutoplaySelected,
   withoutUserForm,
   yourDataView,
+  type ActiveSessionView,
   type FormState,
   type SettingsTab,
 } from "./settings-view.ts";
@@ -207,8 +208,8 @@ type SkipVote = {
 function voteText(vote: SkipVote) {
   const count = `${vote.votes} of ${vote.needed} votes`;
   return vote.already
-    ? `You’ve already voted to skip this song. ${count} so far.`
-    : `Voted to skip. ${count} so far.`;
+    ? `You’ve already voted to skip. ${count}.`
+    : `Voted to skip. ${count}.`;
 }
 
 type SettingsChange = {
@@ -366,12 +367,12 @@ function throwIfAborted(signal?: AbortSignal) {
 
 // What the person who pressed the like button hears back. Nobody else sees it,
 // so it says what the like is for rather than announcing it to the room.
-const likedNotice = "This will be recommended to you more";
+const likedNotice = "I’ll recommend this song more often.";
 // Shown once to each host, the first time they start a session after
 // everyone could skip, pause and change the volume by default.
 const openControlsNotice = "open-controls-v1";
 const openControlsNoticeText =
-  "Heads up: everyone in the huddle can now skip, pause and change the volume by default, not just the host. You can change this under Settings › Host › Permissions.";
+  "Everyone can now skip, pause and adjust the volume by default. Change this in Settings › Host › Permissions.";
 const openControlsCapabilities = ["skip", "pause", "volume"];
 // What each permission lets someone do, for saying who may when they can't.
 const abilities: Record<string, string> = {
@@ -388,8 +389,7 @@ const abilities: Record<string, string> = {
   "end-session": "end the session",
 };
 
-const communismHostNotice =
-  "Communism mode is on, so nobody can take over as host.";
+const communismHostNotice = "Nobody can take over as host in Communism mode.";
 
 // Hosts Squigly can match to other streaming services. Of the sources the
 // bot plays, that is YouTube and SoundCloud.
@@ -1314,7 +1314,7 @@ export class Coordinator {
       notifyInviter &&
         this.notice(
           notifyInviter,
-          "I couldn't finish joining the huddle. If it's still active, invite me again.",
+          "I couldn’t join. If the huddle’s still active, invite me again.",
         ),
     ]);
   }
@@ -1849,7 +1849,7 @@ export class Coordinator {
       if (this.stalePlayer(interaction))
         return this.settingsNotice(
           interaction.userId,
-          "That player is stale; use the newest one.",
+          "Use the latest player.",
           loading,
         );
       return dialog();
@@ -1884,7 +1884,7 @@ export class Coordinator {
       if (this.stalePlayer(interaction))
         return this.settingsNotice(
           interaction.userId,
-          "That player is stale; use the newest one.",
+          "Use the latest player.",
           loading,
         );
       const handlers: Record<string, () => Promise<void> | void> = {
@@ -2124,7 +2124,7 @@ export class Coordinator {
     );
     this.rejoinFrom = this.state;
     await this.suspend(Date.now() + rejoinResumeMs, {
-      notice: "Lost the huddle connection, rejoining…",
+      notice: "Lost connection. Rejoining…",
       reason: "auto_rejoin",
     });
     // Outside the queue: the rejoin restores the session into a new one.
@@ -2238,8 +2238,7 @@ export class Coordinator {
     this.sessionChanged();
     this.rejoinHuddle?.retired?.();
     if (!this.uiTs) return;
-    const text =
-      "Session ended: a new HuddleFM session is playing in this huddle";
+    const text = "Session ended. A new session is playing in this huddle.";
     await this.slack
       .update(this.room.uiChannelId, this.uiTs, text, [section(text)])
       .catch((error) =>
@@ -2544,12 +2543,12 @@ export class Coordinator {
       } else if (!this.hostId)
         return {
           ok: false as const,
-          error: "There is no host to ask for video mode.",
+          error: "There’s no host to approve video mode.",
         };
       else if (Date.now() < this.videoRequestsPausedUntil)
         return {
           ok: false as const,
-          error: "The host said not now; nobody can ask again for a while.",
+          error: "The host declined. Video requests are paused for now.",
         };
       else askHost = true;
     }
@@ -2904,7 +2903,7 @@ export class Coordinator {
       if (!shuffled)
         return {
           ok: false as const,
-          error: "There are not enough queued songs to shuffle.",
+          error: "Queue at least two songs to shuffle.",
         };
       return { ok: true as const, shuffled };
     });
@@ -3008,7 +3007,7 @@ export class Coordinator {
       if (this.current.live)
         return {
           ok: false as const,
-          error: "A live stream can't be seeked; it plays where it is now.",
+          error: "You can’t seek in a live stream.",
         };
       if (!Number.isFinite(seconds))
         return { ok: false as const, error: "Seconds must be a number." };
@@ -3033,7 +3032,7 @@ export class Coordinator {
       if (current.live)
         return {
           ok: false as const,
-          error: "A live stream can't be seeked; it plays where it is now.",
+          error: "You can’t seek in a live stream.",
         };
       let seconds = target.position;
       if (target.chapter !== undefined) {
@@ -3058,7 +3057,7 @@ export class Coordinator {
       if (current.duration && seconds >= current.duration)
         return {
           ok: false as const,
-          error: `That is past the end; it runs ${formatClock(current.duration)}.`,
+          error: `That’s past the end (${formatClock(current.duration)}).`,
         };
       const previous = this.playbackSeconds;
       this.playbackSeconds = seconds;
@@ -3187,7 +3186,7 @@ export class Coordinator {
       if (patch.mode !== undefined && !this.settingsAdmin(userId))
         return {
           ok: false as const,
-          error: "Only the host can switch between music and video mode.",
+          error: "Only the host can switch modes.",
         };
       // Autoplay in video mode is its related videos, on or off, including
       // when this switches to video mode.
@@ -3224,7 +3223,7 @@ export class Coordinator {
         return {
           ok: false as const,
           error:
-            "Communism mode is on: everyone can already do everything, and nobody can take over as host.",
+            "Everyone has full control in Communism mode. Nobody can take over as host.",
         };
       if (patch.communism !== undefined && typeof patch.communism !== "boolean")
         return { ok: false as const, error: "Invalid communism mode." };
@@ -3408,14 +3407,13 @@ export class Coordinator {
     if (!this.scrobbling)
       return {
         ok: false as const,
-        error: "Scrobbling is not available on this bot.",
+        error: "Scrobbling is unavailable.",
       };
     const settings = this.scrobbling.settings(userId, this.id);
     if (!settings.configured)
       return {
         ok: false as const,
-        error:
-          "Connect Last.fm or ListenBrainz in Settings before toggling session scrobbling.",
+        error: "Connect Last.fm or ListenBrainz in Settings first.",
       };
     if (settings.sessionEnabled === enabled)
       return { ok: true as const, sessionEnabled: enabled, unchanged: true };
@@ -3675,7 +3673,7 @@ export class Coordinator {
         return this.pluginLyrics(command);
       case "settings_tab":
         if (!(settingsTabs as readonly unknown[]).includes(command.tab))
-          return { ok: false, error: "There's no such tab in Settings." };
+          return { ok: false, error: "That Settings tab doesn’t exist." };
         this.settingsTabs.set(userId, {
           tab: command.tab as SettingsTab,
           until: Date.now() + settingsTabMs,
@@ -3722,7 +3720,7 @@ export class Coordinator {
         if (this.videoMode)
           return {
             ok: false,
-            error: "In video mode, Play something is in the player in Slack.",
+            error: "In video mode, use Play something in Slack.",
           };
         if (this.current || this.queue.length || this.autoplayPending)
           return { ok: false, error: "Something is already playing." };
@@ -3771,7 +3769,7 @@ export class Coordinator {
       return {
         ok: false,
         error:
-          "That link has your Jellyfin sign-in in it, so HuddleFM won’t play it. Paste the link from the item’s page in Jellyfin instead.",
+          "That link contains your Jellyfin credentials. Paste the link from the item’s page instead.",
       };
     if (jellyfinLink)
       return this.pluginJellyfin(userId, (interaction) =>
@@ -3800,7 +3798,7 @@ export class Coordinator {
     pick: (interaction: Interaction) => Promise<JellyfinPick>,
   ): Promise<AgentResult> {
     if (!this.jellyfinUi)
-      return { ok: false, error: "This HuddleFM doesn't play from Jellyfin." };
+      return { ok: false, error: "Jellyfin is disabled on this server." };
     await this.primeManager(userId);
     if (!this.isParticipantOrManager(userId))
       return { ok: false, error: "Join the huddle before using the player." };
@@ -3830,11 +3828,11 @@ export class Coordinator {
     const text = typeof query === "string" ? query.trim() : "";
     if (!text) return { ok: true, results: [] };
     if (!this.jellyfinUi)
-      return { ok: false, error: "This HuddleFM doesn't play from Jellyfin." };
+      return { ok: false, error: "Jellyfin is disabled on this server." };
     if (!this.jellyfinUi.hasServers(userId))
       return {
         ok: false,
-        error: "Link Jellyfin first, under Accounts and more in Slack.",
+        error: "Link Jellyfin in Slack under Accounts and more.",
         linkNeeded: true,
       };
     await this.primeManager(userId);
@@ -3945,7 +3943,7 @@ export class Coordinator {
     const current = this.current;
     if (!current) return { ok: false, error: "Nothing is playing." };
     if (typeof command.trackId === "string" && command.trackId !== current.id)
-      return { ok: false, error: "That song isn't playing any more." };
+      return { ok: false, error: "That song is no longer playing." };
     if (this.videoMode || current.live) return { ok: true, lines: [] };
     const lyrics = await this.loadLyrics(current);
     if (!lyrics) return { ok: true, lines: [] };
@@ -4018,8 +4016,7 @@ export class Coordinator {
     if (current.live)
       return {
         ok: false,
-        error:
-          "A live stream plays where it is now, so there is nowhere to jump to.",
+        error: "You can’t seek in a live stream.",
       };
     const to =
       typeof command.to === "number"
@@ -4170,6 +4167,22 @@ export class Coordinator {
 
   isActive() {
     return !this.inactive();
+  }
+
+  /** The session as the Channels tab of Settings shows it. */
+  activeView(): ActiveSessionView {
+    return {
+      sessionId: this.id,
+      ...(this.hostId ? { hostId: this.hostId } : {}),
+      communism: this.communism,
+      people: this.listenerCount(),
+      startedAt: this.createdAt,
+      ...(this.current
+        ? {
+            track: { title: this.current.title, artist: this.current.artist },
+          }
+        : {}),
+    };
   }
 
   hostUserId() {
@@ -4733,7 +4746,7 @@ export class Coordinator {
   // What the controls say while the session waits to be resumed.
   private suspendedNotice() {
     return this.suspendReason === "auto_rejoin"
-      ? "HuddleFM lost the huddle connection and is rejoining. Playback should resume shortly."
+      ? "Rejoining the huddle. Playback should resume shortly."
       : "HuddleFM is restarting. Playback should resume shortly.";
   }
 
@@ -4782,7 +4795,7 @@ export class Coordinator {
       return this.replyIntegration(options, {
         ok: false,
         error: "no_host",
-        message: "This session has no host to approve the request.",
+        message: "There’s no host to approve this request.",
       });
     }
     const existing = this.pendingIntegrations.get(options.userId);
@@ -4795,7 +4808,7 @@ export class Coordinator {
       });
       void this.closePrompt(
         existing.promptTs,
-        `<@${existing.userId}> replaced this control request with a new one.`,
+        `<@${existing.userId}> sent a new request instead.`,
       );
     }
     const requestId = crypto.randomUUID();
@@ -5166,10 +5179,7 @@ export class Coordinator {
       (request) => request.id === parsed.requestId,
     );
     if (!pending)
-      return this.notice(
-        interaction.userId,
-        "That control request is no longer pending.",
-      );
+      return this.notice(interaction.userId, "That control request is closed.");
     this.dropPending(pending);
     const answer = {
       sessionId: this.id,
@@ -5275,10 +5285,7 @@ export class Coordinator {
       ([, grant]) => grant.requestId === requestId,
     );
     if (!entry)
-      return this.notice(
-        interaction.userId,
-        "That bot is no longer controlling this session.",
-      );
+      return this.notice(interaction.userId, "That bot no longer has control.");
     const [userId, grant] = entry;
     this.integrations.delete(userId);
     this.audit.record("integration.revoked", interaction.userId, {
@@ -5645,7 +5652,7 @@ export class Coordinator {
         );
         return this.notice(
           userId,
-          "Couldn't send you that song. Try again in a moment.",
+          "Couldn’t send the song. Try again shortly.",
         ).catch(() => {});
       },
     );
@@ -5743,10 +5750,7 @@ export class Coordinator {
     const accepted = await this.enqueue(async () => {
       if (this.inactive()) return false;
       if (interaction.messageTs && interaction.messageTs !== this.uiTs) {
-        await this.notice(
-          interaction.userId,
-          "That player is stale; use the newest one.",
-        );
+        await this.notice(interaction.userId, "Use the latest player.");
         return false;
       }
       return this.require(
@@ -5761,7 +5765,7 @@ export class Coordinator {
     if (link && isJellyfinStreamLink(link))
       return this.notice(
         interaction.userId,
-        "That link has your Jellyfin sign-in in it, so HuddleFM won’t play it. Paste the link from the item’s page in Jellyfin instead, and HuddleFM will link your server.",
+        "That link contains your Jellyfin credentials. Paste the link from the item’s page to connect your server.",
       );
     const jellyfinLink = link ? parseJellyfinLink(link) : undefined;
     if (jellyfinLink && this.jellyfinUi)
@@ -5866,7 +5870,7 @@ export class Coordinator {
     if (pending.length < total)
       await this.inform(
         interaction.userId,
-        `Added ${pending.length} of ${total} songs; the rest did not fit.`,
+        `Added ${pending.length} of ${total} songs. The rest didn’t fit.`,
       );
     return pending;
   }
@@ -6073,7 +6077,7 @@ export class Coordinator {
   private videoFellBack(entry: Entry) {
     return this.videoNotice(
       entry,
-      `Couldn’t download the video for ${entry.title}, so it will play as audio.`,
+      `Couldn’t download the video for ${entry.title}. Playing audio only.`,
     );
   }
 
@@ -6182,7 +6186,7 @@ export class Coordinator {
       if (playSomethingBy)
         await this.notice(
           playSomethingBy,
-          "Could not find anything to play; add a song to get started.",
+          "Autoplay couldn’t find a song. Add one to get started.",
         );
       return false;
     };
@@ -7373,7 +7377,7 @@ export class Coordinator {
           )
             await this.videoNotice(
               entry,
-              `Couldn’t load the video for ${entry.title}, so it will play as audio.`,
+              `Couldn’t load the video for ${entry.title}. Playing audio only.`,
             );
         }),
     );
@@ -7593,8 +7597,8 @@ export class Coordinator {
         error && isExpectedTrackFailure(error)
           ? `${entry.title} stopped playing: ${message(error)}`
           : entry.live
-            ? `The live stream ${entry.title} stopped working, so it was skipped.`
-            : `${entry.title} stopped streaming, so it was skipped.`,
+            ? `Skipped ${entry.title}. The live stream failed.`
+            : `Skipped ${entry.title}. The stream stopped.`,
       );
       await this.advance(reason, entry.id);
     };
@@ -7809,7 +7813,7 @@ export class Coordinator {
     if (this.current.live)
       return this.notice(
         interaction.userId,
-        "A live stream plays where it is now, so it can't be skipped through.",
+        "You can’t seek in a live stream.",
       );
     this.seekBy(interaction.userId, offset);
   }
@@ -7919,10 +7923,7 @@ export class Coordinator {
 
   private async remove(interaction: Interaction) {
     if (interaction.metadata && !this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     const entry = this.queue.find((track) => track.id === interaction.value);
     if (!entry) return;
     if (!this.canRemove(interaction.userId, entry)) {
@@ -7966,10 +7967,7 @@ export class Coordinator {
 
   private async reorder(interaction: Interaction, direction: number) {
     if (!this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "manage-queue"))) return;
     const index = this.queue.findIndex(
       (track) => track.id === interaction.value,
@@ -7981,10 +7979,7 @@ export class Coordinator {
 
   private async playNext(interaction: Interaction) {
     if (!this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "manage-queue"))) return;
     const index = this.queue.findIndex(
       (track) => track.id === interaction.value,
@@ -7997,10 +7992,7 @@ export class Coordinator {
   // stays put when someone else queues a song and counts as theirs.
   private async keepAutoplay(interaction: Interaction) {
     if (!this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "add"))) return;
     await this.keepAutoplayEntry(interaction.userId, interaction.value);
     this.queueChanged(interaction);
@@ -8069,10 +8061,7 @@ export class Coordinator {
   private async shuffleQueue(interaction: Interaction) {
     // Older player messages carry no view metadata; the queue dialog does.
     if (interaction.metadata && !this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "manage-queue"))) return;
     await this.applyShuffle(interaction.userId, interaction);
   }
@@ -8114,10 +8103,7 @@ export class Coordinator {
 
   private async clear(interaction: Interaction) {
     if (interaction.metadata && !this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "clear"))) return;
     await this.clearQueue(interaction.userId, interaction);
   }
@@ -8407,7 +8393,7 @@ export class Coordinator {
     if (!links.length) {
       await this.notice(
         interaction.userId,
-        "Paste at least one track link (one per line).",
+        "Paste at least one link, one per line.",
       );
       return;
     }
@@ -8453,10 +8439,7 @@ export class Coordinator {
 
   private async queuePositionModal(interaction: Interaction) {
     if (!this.validQueueView(interaction))
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "manage-queue"))) return;
     const entry = this.queue.find((track) => track.id === interaction.value);
     if (!entry || !interaction.triggerId) return;
@@ -8489,10 +8472,7 @@ export class Coordinator {
       trackId?: string;
     };
     if (metadata.sessionId !== this.id || !metadata.trackId)
-      return this.notice(
-        interaction.userId,
-        "That queue view is stale; reopen it.",
-      );
+      return this.notice(interaction.userId, "Queue out of date. Reopen it.");
     if (!(await this.require(interaction, "manage-queue"))) return;
     const entry = this.queue.find((track) => track.id === metadata.trackId);
     const raw = interaction.state.position?.value?.value?.trim() ?? "";
@@ -8506,7 +8486,7 @@ export class Coordinator {
     )
       return this.notice(
         interaction.userId,
-        `Position must be a whole number between 1 and ${this.queue.length}.`,
+        `Enter a whole number from 1 to ${this.queue.length}.`,
       );
     const from = this.queue.indexOf(entry);
     const to = position - 1;
@@ -8542,7 +8522,7 @@ export class Coordinator {
                     value: this.id,
                     confirm: confirm(
                       "Clear queue?",
-                      "This removes every upcoming track.",
+                      "This removes all queued tracks.",
                       "Clear",
                     ),
                   }),
@@ -8885,12 +8865,11 @@ export class Coordinator {
     const save = this.store
       .sessionSaves([{ type: "channel", id: this.roomId }])
       .find((save) => save.id === interaction.value);
-    if (!save)
-      await this.notice(userId, "That saved session is no longer available.");
+    if (!save) await this.notice(userId, "That save is unavailable.");
     else if (!this.canDeleteSave(userId, save))
       return this.notice(
         userId,
-        "Only whoever saved it or a channel manager can delete that saved session.",
+        "Only the person who saved this session or a channel manager can delete it.",
       );
     else {
       this.store.deleteSessionSave(save.id);
@@ -9175,7 +9154,7 @@ export class Coordinator {
         ? "Scrobbling this track."
         : result === "too_short"
           ? "You didn't hear enough of that track to scrobble it."
-          : "That track finished a while ago, so it can't be scrobbled now.",
+          : "It’s too late to scrobble that track.",
     );
   }
 
@@ -9248,7 +9227,7 @@ export class Coordinator {
     )
       return this.notice(
         interaction.userId,
-        "Settings are stale; reopen them.",
+        "Settings out of date. Reopen them.",
       );
     // Edits made on other tabs count as much as those on screen.
     const state = this.settingsContext(interaction).draft;
@@ -9323,7 +9302,7 @@ export class Coordinator {
     if (dropped)
       await this.notice(
         interaction.userId,
-        "Communism mode is on, so the host and permissions weren't changed.",
+        "Communism mode is on. Host and permissions unchanged.",
       );
     if (this.scrobbling) {
       try {
@@ -9577,7 +9556,7 @@ export class Coordinator {
     if (interaction.viewId) await this.updateSettings(interaction);
     await this.notice(
       interaction.userId,
-      "Saved. New sessions in this channel will start with these settings.",
+      "Saved as the defaults for new sessions in this channel.",
     );
   }
 
@@ -9591,7 +9570,7 @@ export class Coordinator {
     if (interaction.viewId) await this.updateSettings(interaction);
     await this.notice(
       interaction.userId,
-      "Cleared. New sessions in this channel will start with the usual settings.",
+      "Restored the default settings for new sessions in this channel.",
     );
   }
 
@@ -9607,7 +9586,7 @@ export class Coordinator {
     if (parseMetadata(interaction.metadata).sessionId !== this.id)
       return this.notice(
         interaction.userId,
-        "Settings are stale; reopen them.",
+        "Settings out of date. Reopen them.",
       );
     this.store.setChannelAutoJoin(
       this.roomId,
@@ -9638,7 +9617,7 @@ export class Coordinator {
     if (parseMetadata(interaction.metadata).sessionId !== this.id)
       return this.notice(
         interaction.userId,
-        "Settings are stale; reopen them.",
+        "Settings out of date. Reopen them.",
       );
     this.store.setChannelBlock(this.roomId, interaction.userId);
     this.audit.record("channel_block.enabled", interaction.userId, {
@@ -9652,7 +9631,7 @@ export class Coordinator {
           interaction.viewId,
           interaction.viewHash,
           settingsMessageView(
-            "HuddleFM is off in this channel, and the session has ended.",
+            "HuddleFM is off in this channel. Session ended.",
           ),
         )
         .catch((error) =>
@@ -9670,6 +9649,18 @@ export class Coordinator {
    */
   channelBlocked(userId: string) {
     return this.enqueue(() => this.endForChannelBlock(userId));
+  }
+
+  /**
+   * Ends the session for someone allowed to by their role in its channel,
+   * from outside it; whether it was still running.
+   */
+  endFromChannel(userId: string, reason: string) {
+    return this.enqueue(async () => {
+      if (this.state === "ended") return false;
+      await this.end(userId, reason, { authorized: true });
+      return true;
+    });
   }
 
   private async endForChannelBlock(userId: string) {
@@ -9694,7 +9685,10 @@ export class Coordinator {
       metadata.sessionId !== this.id ||
       (!this.communism && (metadata.hostId || undefined) !== this.hostId)
     ) {
-      await this.notice(interaction.userId, "Settings are stale; reopen them.");
+      await this.notice(
+        interaction.userId,
+        "Settings out of date. Reopen them.",
+      );
       return false;
     }
     return true;
@@ -9774,7 +9768,7 @@ export class Coordinator {
         return void this.jellyfinUi.openPlaySomething(interaction);
       return this.notice(
         interaction.userId,
-        "Play something suggests from your Jellyfin in video mode. Link a server under Settings › You.",
+        "Link Jellyfin in Settings › You to get video suggestions.",
       );
     }
     if (!(await this.require(interaction, "configure-settings"))) return;
@@ -9782,7 +9776,7 @@ export class Coordinator {
     if (!this.startPlaySomething(interaction.userId))
       await this.notice(
         interaction.userId,
-        "Autoplay cannot start right now; add a song instead.",
+        "Autoplay can’t start right now. Add a song instead.",
       );
   }
 
@@ -9945,9 +9939,7 @@ export class Coordinator {
       submit: plain("End"),
       close: plain("Cancel"),
       blocks: [
-        section(
-          `This stops playback and ends ${this.communism ? "our" : "the"} session.`,
-        ),
+        section("Playback stops for everyone."),
         input(
           "save_to",
           "Save for next time",
@@ -9962,7 +9954,7 @@ export class Coordinator {
             initial_option: dontSave,
           },
           {
-            hint: `Saves the queue (${songCount(tracks)}) and settings, not permissions. Anyone here can load a channel save; only you can load one in your account.`,
+            hint: `Saves the queue (${songCount(tracks)}) and settings without permissions. Anyone here can load a channel save. Only you can load an account save.`,
           },
         ),
         input(
@@ -9976,7 +9968,7 @@ export class Coordinator {
           },
           {
             optional: true,
-            hint: "Saving under a name you have used before replaces that save.",
+            hint: "Reusing a name replaces the existing save, even if someone else saved it.",
           },
         ),
         input(
@@ -9985,7 +9977,7 @@ export class Coordinator {
           toggle("enabled", "Keep HuddleFM out of this huddle", false),
           {
             optional: true,
-            hint: "Until this huddle ends, only channel managers can bring HuddleFM back. Your next huddle here can have it again.",
+            hint: "Only channel managers and workspace admins can lift the block before this huddle ends.",
           },
         ),
       ],
@@ -10022,19 +10014,19 @@ export class Coordinator {
     const ended = !owner
       ? `${session} has ended.`
       : saved
-        ? `${session} has ended and was saved as “${escape(name)}”.`
+        ? `${session} ended. Saved as “${escape(name)}”.`
         : alreadyEnded
-          ? `${session} had already ended, so it was not saved.`
-          : `${session} has ended, but it could not be saved.`;
+          ? `${session} had already ended. Nothing saved.`
+          : `${session} ended, but the save failed.`;
     // Ended by something else as this was submitted, it keeps nobody out:
     // another session may have the huddle by now.
     const text = !block
       ? ended
       : alreadyEnded
-        ? `${session} had already ended, so ${owner ? "it was not saved and " : ""}HuddleFM wasn’t kept out of this huddle.`
+        ? `${session} had already ended. ${owner ? "Nothing saved. " : ""}HuddleFM wasn’t blocked.`
         : this.keptOut
           ? `${ended} HuddleFM won’t join this huddle again.`
-          : `${ended} HuddleFM couldn’t be kept out of this huddle.`;
+          : `${ended} Couldn’t block HuddleFM from this huddle.`;
     // Settings stays open under the dialog; say why its controls are gone.
     if (interaction.previousViewId)
       await this.slack
@@ -10085,10 +10077,7 @@ export class Coordinator {
     if (!interaction.triggerId) return;
     const saves = this.store.sessionSaves(this.saveOwners(interaction.userId));
     if (!saves.length)
-      return this.notice(
-        interaction.userId,
-        "There are no saved sessions to load.",
-      );
+      return this.notice(interaction.userId, "No saved sessions.");
     const option = (save: (typeof saves)[number]) => ({
       text: plain(
         truncate(`${save.name} · ${songCount(save.tracks.length)}`, 75),
@@ -10129,7 +10118,7 @@ export class Coordinator {
           toggle("enabled", "Delete this save", false),
           {
             optional: true,
-            hint: "A save whose songs do not all fit in the queue is kept.",
+            hint: "The save stays if any songs don’t fit.",
           },
         ),
       ],
@@ -10154,7 +10143,7 @@ export class Coordinator {
         .sessionSaves(this.saveOwners(userId))
         .find((save) => save.id === id);
       if (!save) {
-        await this.notice(userId, "That saved session is no longer available.");
+        await this.notice(userId, "That save is unavailable.");
         return;
       }
       const { tracks, settings } = save;
@@ -10215,16 +10204,14 @@ export class Coordinator {
       this.scheduleAutoplay();
       const skipped = [
         fit.omitted ? `${songCount(fit.omitted)} did not fit in the queue` : "",
-        !canVolume || !canConfigure
-          ? "you don't have permission to change some of its settings"
-          : "",
+        !canVolume || !canConfigure ? "you can’t change some settings" : "",
       ].filter(Boolean);
       const kept =
         !forget || deleted
           ? ""
           : mayDelete
-            ? " It was kept, since not all of its songs fit."
-            : " It was kept: only whoever saved it, a channel manager, or someone who can end the session can delete it.";
+            ? " Kept the save because some songs didn’t fit."
+            : " Save kept. Only its creator, channel managers and anyone who can end the session can delete it.";
       const note =
         skipped.length || kept
           ? `Loaded “${escape(save.name)}”${skipped.length ? `, but ${skipped.join(", and ")}` : ""}.${kept}`
@@ -10267,7 +10254,10 @@ export class Coordinator {
       interaction.value !== this.id ||
       (interaction.messageTs && interaction.messageTs !== this.uiTs)
     )
-      return this.notice(interaction.userId, "That takeover request is stale.");
+      return this.notice(
+        interaction.userId,
+        "That takeover request is no longer valid.",
+      );
     if (this.communism)
       return this.notice(interaction.userId, communismHostNotice);
     if (this.hostId)
@@ -10409,7 +10399,7 @@ export class Coordinator {
             ? [
                 context(
                   `updating_${this.id}_${this.revision}`,
-                  "Updating HuddleFM. The controls are back in a few seconds.",
+                  "Updating HuddleFM. Controls will return in a few seconds.",
                 ),
               ]
             : []),
@@ -10548,7 +10538,7 @@ export class Coordinator {
               !this.autoplayPending,
             context(
               `auto_joined_${id}`,
-              "I joined by myself, as auto join is on for this channel. Channel managers can turn it off in Settings.",
+              "Auto join is on for this channel. Channel managers can turn it off in Settings.",
             ),
           ),
           context(
@@ -10573,14 +10563,14 @@ export class Coordinator {
         ),
         subtitle: plain(
           next && current?.live
-            ? "Up next: waiting on the live stream"
+            ? "Plays after the live stream"
             : next
               ? `${next.live ? "🔴 LIVE · " : ""}${next.status === "preparing" ? "Preparing · " : ""}${next.automatic ? "Autoplay · " : ""}${next.album ? `${next.album} · ` : ""}${next.artist}`
               : findingAutoplay
-                ? "Autoplay is picking a recommendation"
+                ? "Autoplay is choosing…"
                 : this.videoMode
-                  ? "Add a video to keep watching"
-                  : "Add a song to keep the music going",
+                  ? "Add a video"
+                  : "Add a song",
         ),
         ...artworkIcon(next),
         child_blocks: [
@@ -10693,26 +10683,26 @@ export class Coordinator {
     this.log.warn(
       { event: type, entryId: entry?.id },
       type === "share_failed"
-        ? "Screen share failed; playing as audio"
-        : "Video could not be shown; playing as audio",
+        ? "Screen share failed. Playing audio only."
+        : "Video unavailable. Playing audio only.",
     );
     await this.videoNotice(
       entry,
       type === "share_failed"
-        ? "Couldn’t share the screen in the huddle, so videos will play as audio for now."
-        : `Couldn’t show the video for ${entry?.title ?? "this track"}, so it’s playing as audio.`,
+        ? "Screen share failed. Videos will play as audio for now."
+        : `Can’t show the video for ${entry?.title ?? "this track"}. Playing audio only.`,
     );
   }
 
   // Why video mode cannot start now, if it cannot.
   private videoModeBlocked() {
     const limit = this.config.video?.sessionLimit ?? 2;
-    if (limit <= 0) return "Video mode is turned off on this server.";
+    if (limit <= 0) return "Video mode is disabled on this server.";
     const others = this.videoSessions() - (this.videoMode ? 1 : 0);
     if (others >= limit)
-      return `Video mode is in use in ${others} other huddle${others === 1 ? "" : "s"}, the limit on this server.`;
+      return `Video mode is at the server limit (${others} huddle${others === 1 ? "" : "s"}).`;
     if (this.contentShares >= screenShareSlots)
-      return "Two people are already sharing their screens, and Slack allows only two at once. Try again when one of them stops.";
+      return "Two people are already sharing their screens. Try again when one stops.";
   }
 
   /**
@@ -10727,8 +10717,7 @@ export class Coordinator {
     source: string,
   ): Promise<string | undefined> {
     if (mode === this.mediaMode) return;
-    if (!this.settingsAdmin(userId))
-      return "Only the host can switch between music and video mode.";
+    if (!this.settingsAdmin(userId)) return "Only the host can switch modes.";
     if (mode === "video") {
       const blocked = this.videoModeBlocked();
       if (blocked) return blocked;
@@ -10822,7 +10811,7 @@ export class Coordinator {
     )
       return this.notice(
         interaction.userId,
-        "That is no longer playing; press CC again.",
+        "That track ended. Press CC again.",
       );
     const audioValue = interaction.state.audio?.track?.selected_option?.value;
     const subtitleValue =
@@ -10872,7 +10861,7 @@ export class Coordinator {
     if (current.live)
       return this.notice(
         interaction.userId,
-        "A live stream plays where it is now, so there is nowhere to jump to.",
+        "You can’t seek in a live stream.",
       );
     const chapters = (
       current.filePath
@@ -10923,7 +10912,7 @@ export class Coordinator {
           {
             optional: chapters.length > 0,
             hint: current.duration
-              ? `The video runs ${formatClock(current.duration)}.`
+              ? `Ends at ${formatClock(current.duration)}.`
               : undefined,
           },
         ),
@@ -10938,7 +10927,7 @@ export class Coordinator {
     if (!current || metadata.entryId !== current.id)
       return this.notice(
         interaction.userId,
-        "That is no longer playing; open Jump to again.",
+        "That track ended. Reopen Jump to.",
       );
     const raw = interaction.state.time?.value?.value?.trim() ?? "";
     const chapter = Number(
@@ -10953,13 +10942,13 @@ export class Coordinator {
       return this.notice(
         interaction.userId,
         raw
-          ? "Times look like 42:10 or 1:23:45."
+          ? "Enter a time like 42:10 or 1:23:45."
           : "Choose a chapter or enter a time.",
       );
     if (current.duration && seconds >= current.duration)
       return this.notice(
         interaction.userId,
-        `That is past the end; it runs ${formatClock(current.duration)}.`,
+        `That’s past the end (${formatClock(current.duration)}).`,
       );
     const previous = this.playbackSeconds;
     this.playbackSeconds = seconds;
@@ -10997,11 +10986,10 @@ export class Coordinator {
         );
         return;
       }
-      outcome = "Added, and switched to video mode.";
-    } else if (!this.hostId)
-      outcome = "Added. There is no host to ask for video mode.";
+      outcome = "Added. Switched to video mode.";
+    } else if (!this.hostId) outcome = "Added. No host to approve video mode.";
     else if (Date.now() < this.videoRequestsPausedUntil)
-      outcome = "Added. The host said not now, so it will play as audio.";
+      outcome = "Added as audio. The host paused video requests.";
     else {
       const selection =
         interaction.state.track?.selection?.selected_option?.value;
@@ -11009,7 +10997,7 @@ export class Coordinator {
         interaction.userId,
         bulk ? undefined : this.tracks.referencedTitle(selection ?? ""),
       );
-      outcome = "Added, and asked the host to switch to video mode.";
+      outcome = "Added. Asked the host to switch to video mode.";
     }
     await this.slack.updateModal(
       interaction.viewId,
@@ -11128,9 +11116,7 @@ export class Coordinator {
       this.audit.record("session.video_declined", interaction.userId, {
         sessionId: this.id,
       });
-      return this.closeVideoRequest(
-        "Not now. Nobody can ask again for 15 minutes.",
-      );
+      return this.closeVideoRequest("Video requests paused for 15 minutes.");
     }
     if (this.videoMode) return this.closeVideoRequest("Video mode is on.");
     // Switching closes the request itself.
@@ -11193,7 +11179,7 @@ export class Coordinator {
     return [
       context(
         "video_hint",
-        "This looks like a video, so it will play as audio. The host can switch to video mode in Settings to watch it.",
+        "This will play as audio. The host can turn on video mode in Settings.",
       ),
       ...when(
         (host || ask) && !this.videoModeBlocked(),
@@ -11241,14 +11227,14 @@ export class Coordinator {
       await this.slack.ephemeral(
         this.room.uiChannelId,
         userId,
-        "Do you want to scrobble your listening in this huddle?",
+        "Scrobble songs from this huddle?",
         this.room.uiThreadTs,
         [
-          section("Do you want to scrobble your listening in this huddle?"),
+          section("Scrobble songs from this huddle?"),
           actions("session_scrobbling_prompt", [
             button(
               "enable_session_scrobbling",
-              plain("Enable scrobbling for this session"),
+              plain("Enable for this session"),
               { style: "primary", value: this.id },
             ),
           ]),
@@ -11305,10 +11291,7 @@ export class Coordinator {
     const alone = () =>
       ![...this.participants].some((id) => id !== this.botUserId);
     if (alone() && !this.aloneTimer) {
-      this.warnLeaving(
-        "alone",
-        "I’m alone in the huddle, so I’ll leave in 2 minutes.",
-      );
+      this.warnLeaving("alone", "I’m alone here. I’ll leave in 2 minutes.");
       this.log.debug(
         { event: "alone_timeout_scheduled", timeoutMs: this.config.aloneMs },
         "Alone timeout scheduled",
@@ -11334,13 +11317,13 @@ export class Coordinator {
         !this.standbyWaits &&
         !this.queue.some((entry) => entry.status === "preparing"),
       this.config.idleMs,
-      "Nothing is playing, so I’ll leave in 2 minutes.",
+      "Nothing’s playing. I’ll leave in 2 minutes.",
     );
     this.holdLeaveTimer(
       "paused",
       () => this.state === "paused",
       this.config.pausedMs,
-      "Playback is paused, so I’ll leave in 2 minutes.",
+      "Playback paused. I’ll leave in 2 minutes.",
     );
   }
 
@@ -11602,14 +11585,14 @@ export class Coordinator {
               : []),
             `*Songs played:* ${songs.length}`,
             `*Mix:* ${songs.length - autoplay} requested · ${autoplay} autoplay`,
-            `*Autoplay percentage:* ${Math.round((autoplay / songs.length) * 100)}%`,
+            `*Autoplay:* ${Math.round((autoplay / songs.length) * 100)}%`,
             `*Unique artists:* ${artists.size}`,
-            `*Most frequent requester:* ${topRequester ? `<@${topRequester[0]}> (${songCount(topRequester[1].length)})` : "None"}`,
-            `*Most repeated artist:* ${escape(shorten(topArtist, sectionNameMax))} (${songCount(topSongs.length)})`,
+            `*Top requester:* ${topRequester ? `<@${topRequester[0]}> (${songCount(topRequester[1].length)})` : "None"}`,
+            `*Top artist:* ${escape(shorten(topArtist, sectionNameMax))} (${songCount(topSongs.length)})`,
             `*Longest song:* ${longest ? `${escape(shorten(longest.title, sectionNameMax))} · ${elapsed(longest.duration!)}` : "Unknown"}`,
             `*Average song length:* ${timed.length ? elapsed(average) : "Unknown"}`,
             this.communism
-              ? "*Session host:* Nobody, it was communism mode"
+              ? "*Session host:* Nobody (Communism mode)"
               : `*Session host:* ${this.hostId ? `<@${this.hostId}>` : "None"}`,
           ].join("\n"),
         ),

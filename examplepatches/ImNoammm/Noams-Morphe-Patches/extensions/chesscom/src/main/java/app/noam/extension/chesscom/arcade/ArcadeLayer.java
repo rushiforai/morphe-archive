@@ -26,7 +26,7 @@ final class ArcadeLayer extends View {
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
 
-    /** The square under a dragged piece, and that piece's colour. */
+    /** The square under a dragged piece, and that piece's color. */
     private int hoverSquare = Board.NONE;
     private Boolean dragWhite;
     private View dragged;
@@ -94,7 +94,7 @@ final class ArcadeLayer extends View {
         invalidate();
     }
 
-    /** Colour of the dragged piece, read once it is known. */
+    /** Color of the dragged piece, read once it is known. */
     private Boolean dragWhite() {
         if (dragWhite == null && dragged != null) dragWhite = Arcade.pieceWhite(dragged);
         return dragWhite;
@@ -139,8 +139,8 @@ final class ArcadeLayer extends View {
     }
 
     /**
-     * A sprite sheet played once, centred on a square or on a piece it follows. With no sheet it
-     * is the grab burst, whose colour comes from the dragged piece.
+     * A sprite sheet played once, centered on a square or on a piece it follows. With no sheet it
+     * is the grab burst, whose color comes from the dragged piece.
      */
     static final class Burst extends Effect {
         private final Sprites.Sheet sheet;

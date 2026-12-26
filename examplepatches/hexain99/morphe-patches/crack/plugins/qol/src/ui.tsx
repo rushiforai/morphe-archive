@@ -81,11 +81,6 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         desc: '알림의 좋아요 탭 자리에 팔로우한 제작자의 신작 알림을 모은 신작 탭을 놓습니다.',
       },
       {
-        feature: 'crackerShop',
-        label: '크래커 상점을 웹으로 열기',
-        desc: '앱 안의 크래커 상점 대신 브라우저에서 웹 상점을 엽니다.',
-      },
-      {
         feature: 'dailyAttendance',
         label: '자동 출석체크',
         desc: '크랙을 열 때 하루 한 번 출석체크를 하고 무료 크래커를 받습니다. 자동으로 받은 크래커는 취소되거나 계정이 제재될 수 있습니다.',

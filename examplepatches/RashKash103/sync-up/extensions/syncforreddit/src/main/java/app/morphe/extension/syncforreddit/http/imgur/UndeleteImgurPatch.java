@@ -21,6 +21,7 @@ import java.util.Locale;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.PatchedditInterceptor;
+import app.morphe.extension.syncforreddit.ui.missing.MissingMedia;
 import okhttp3.HttpUrl;
 import okhttp3.Protocol;
 import okhttp3.Request;
@@ -215,6 +216,7 @@ public class UndeleteImgurPatch extends PatchedditInterceptor {
                 // including ones made after the archive is reachable again. Saying the video is
                 // gone fails the same way now and leaves nothing behind.
                 Logger.printInfo(() -> "No archived copy of " + contentUrl);
+                MissingMedia.note(contentUrl, "Deleted from Imgur, and no archive kept a copy");
                 response.close();
                 return gone(request);
             }

@@ -266,6 +266,13 @@ Plugin 2.2.0 writes an index at `META-INF/morphe/patch-classes` and ships the pa
 
 ## Publication
 
+### v2.1.1
+
+- [GitHub Release v2.1.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.1.1) was published by [release.yml](https://github.com/YYDarlinker/morphe-ai-caption-translator/actions/runs/51810622635) from `f6e1332` (squashed from `fix/v2.1.1-stability` `5120445` into `dev` as `55ea3a9`, with `expected_version=2.1.1`). The release commit and tag point to `f3a196cd0d3070829a87253fadf3396b7444ebfe`, and the workflow backmerged that commit to `dev`.
+- [`patches-2.1.1.mpp`](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/download/v2.1.1/patches-2.1.1.mpp) is 722,215 bytes with SHA-256 `afe405e93d49f8074f9741ed25ec5a86787003c7801ae717b559367772dd3264`. Archive comparison against the frozen RC3 (`build/verification/st211rc3/patches-2.1.1.mpp`, 722,214 bytes, SHA-256 `18b5e0d8d384bb5286644e3aa4693e49b2a2c7c22295a51d1a389823da1110cb`) confirmed 76 of 77 entries match byte-for-byte (including `classes.dex` and `extensions/extension.mpe`), differing only in `META-INF/MANIFEST.MF` build timestamp.
+- [Dev validation](https://github.com/YYDarlinker/morphe-ai-caption-translator/actions/runs/51810090259) passed (3m46s). The remote `release.yml` run completed publishing and final bundle verification, then timed out on `Verify anonymous Manager source chain` due to a 50-second `raw.githubusercontent.com` CDN propagation delay, which skipped the `Attest` step (no SLSA provenance attestation was emitted for `v2.1.1`). A subsequent local run of `verify_remote_source.py main 2.1.1` passed once the CDN refreshed.
+- Pre-release offline verification (`st211rc3`) passed 109 translation-core and 279 extension JVM tests (388/388, zero skipped), 14 locales × 132 keys, 50/50 contract checks, credential scan (784 entries, zero matches), and the Morphe 2.7.0 / 2.8.0 Desktop composition matrix (21.35.448 / 21.49.128 / 21.50.524 on both 2.7.0 and 2.8.0; 21.47.485 on 2.7.0 only, cleanly rejected on 2.8.0). Device acceptance passed on YouTube 21.35.448 with Morphe Patches 2.8.0.
+
 ### v2.1.0
 
 - [GitHub Release v2.1.0](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.1.0) was published by [release.yml](https://github.com/YYDarlinker/morphe-ai-caption-translator/actions/runs/51067210656) from `fa5037cfb4c64180af3006aaf2009479b9642318` (with `expected_version=2.1.0`). The release commit and tag point to `874f54c3eb26a1f0c928ce2519b6e44616fd37eb`, and the workflow backmerged that commit to `dev`.

@@ -33,8 +33,8 @@ internal val detailEnrichPatch = bytecodePatch(
     dependsOn(extensionHookPatch)
 
     execute {
-        // Same Result-wrapper contract as the search method: fetch returns the app's yk9 itself
-        // (xk9 success, or the wk9 "offline" failure the app already handles).
+        // Same Result-wrapper contract as the search method: fetch returns the app's hla itself
+        // (gla success, or the fla "offline" failure the app already handles).
         GeocacheGetFingerprint.method.replaceInstructions(
             0,
             """

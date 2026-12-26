@@ -580,8 +580,10 @@ public final class AppleAnalysis {
             fromApple.camelotNum = ours.camelotNum;
             fromApple.camelotLetter = ours.camelotLetter;
         }
-        if ((fromApple.vocals == null || fromApple.vocals.isEmpty()) && ours.vocals != null && !ours.vocals.isEmpty())
+        if ((fromApple.vocals == null || fromApple.vocals.isEmpty()) && ours.vocals != null && !ours.vocals.isEmpty()) {
             fromApple.vocals = new ArrayList<>(ours.vocals);
+            fromApple.vocalModel = ours.vocalModel;
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

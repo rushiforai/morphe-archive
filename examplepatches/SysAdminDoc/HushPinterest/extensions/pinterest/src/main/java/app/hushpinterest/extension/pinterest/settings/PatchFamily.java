@@ -61,6 +61,7 @@ public enum PatchFamily {
     STRIP_LINK_TRACKING(FamilyNames.STRIP_LINK_TRACKING, "stripLinkTracking", null, Settings.STRIP_LINK_TRACKING,
             Settings.PLAIN_PIN_LINKS),
     HIDE_ADVERTISING_ID(FamilyNames.HIDE_ADVERTISING_ID, "hideAdvertisingId", null, Settings.HIDE_ADVERTISING_ID),
+    HIDE_RECENTS_PREVIEW(FamilyNames.HIDE_RECENTS_PREVIEW, "hideRecentsPreview", null, Settings.HIDE_RECENTS_PREVIEW),
     LIKE_COMMENT_HISTORY(FamilyNames.LIKE_COMMENT_HISTORY, "likeCommentHistory", null, Settings.LIKE_COMMENT_HISTORY),
     /** Manifest permissions removed when patching: no switch, so Pause can't reach it. */
     REMOVE_AD_TRACKING_PERMISSIONS(FamilyNames.REMOVE_AD_TRACKING_PERMISSIONS, "removeAdTrackingPermissions",
@@ -77,20 +78,22 @@ public enum PatchFamily {
     DOWNLOAD_PINS(FamilyNames.DOWNLOAD_PINS, "downloadPins", null, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
             Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE,
             Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS),
-    DOWNLOAD_BOARD(FamilyNames.DOWNLOAD_BOARD, "downloadBoard", null, Settings.DOWNLOAD_BOARD),
+    DOWNLOAD_BOARD(FamilyNames.DOWNLOAD_BOARD, "downloadBoard", null, Settings.DOWNLOAD_BOARD, Settings.BOARD_FOLDERS,
+            Settings.SHUFFLE_BOARDS),
     LONG_PRESS_DOWNLOAD(FamilyNames.LONG_PRESS_DOWNLOAD, "longPressDownload", null, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW,
             Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_DELETE, Settings.LONG_PRESS_STAYS,
             Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
-            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE, Settings.LONG_PRESS_LIST),
+            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE),
     EXTERNAL_BROWSER(FamilyNames.EXTERNAL_BROWSER, "externalBrowser", null, Settings.EXTERNAL_BROWSER),
     SYSTEM_SHARE(FamilyNames.SYSTEM_SHARE, "systemShare", null, Settings.SYSTEM_SHARE),
     HIDE_SCREENSHOT_SHARE(FamilyNames.HIDE_SCREENSHOT_SHARE, "hideScreenshotShare", null, Settings.HIDE_SCREENSHOT_SHARE),
-    HIDE_ASSISTANT(FamilyNames.HIDE_ASSISTANT, "hideAssistant", null, Settings.HIDE_ASSISTANT),
+    HIDE_ASSISTANT(FamilyNames.HIDE_ASSISTANT, "hideAssistant", null, Settings.HIDE_ASSISTANT, Settings.HIDE_AI_TIPS),
     HIDE_SEARCH_HISTORY(FamilyNames.HIDE_SEARCH_HISTORY, "hideSearchHistory", null, Settings.HIDE_SEARCH_HISTORY,
             Settings.BLANK_SEARCH_PAGE, Settings.HIDE_SEARCH_SUGGESTIONS),
     HIDE_NAVIGATION_BUTTONS(FamilyNames.HIDE_NAVIGATION_BUTTONS, "hideNavigationButtons", null,
             Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH,
-            Settings.HIDE_HOME_TABS, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE, Settings.MESSAGES_TAB),
+            Settings.HIDE_HOME_TABS, Settings.SEARCH_BAR_TOP, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
+            Settings.MESSAGES_TAB),
     HIDE_HEADER_BUTTONS(FamilyNames.HIDE_HEADER_BUTTONS, "hideHeaderButtons", null, Settings.HIDE_HEADER_BUTTONS,
             Settings.HIDE_CREATOR_HUB),
     AMOLED_BLACK(FamilyNames.AMOLED_BLACK, "amoledBlack", null, Settings.BLACK_BOTTOM_BAR,
@@ -130,7 +133,7 @@ public enum PatchFamily {
     FOLD_RELATED_PINS(FamilyNames.FOLD_RELATED_PINS, "foldRelatedPins", null, Settings.FOLD_RELATED_PINS),
     LET_SCREEN_SLEEP(FamilyNames.LET_SCREEN_SLEEP, "letScreenSleep", null, Settings.LET_SCREEN_SLEEP),
     CUSTOM_SAVE_SOUND(FamilyNames.CUSTOM_SAVE_SOUND, "customSaveSound", null, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS),
-    CUSTOM_SPLASH_LOGO(FamilyNames.CUSTOM_SPLASH_LOGO, "customSplashLogo", null, Settings.CUSTOM_SPLASH_LOGO),
+    CUSTOM_SPLASH_LOGO(FamilyNames.CUSTOM_SPLASH_LOGO, "customSplashLogo", null, Settings.CUSTOM_SPLASH_LOGO, Settings.HIDE_HOLIDAY_ANIMATION),
     CUSTOM_FONT(FamilyNames.CUSTOM_FONT, "customFont", null, Settings.CUSTOM_FONT),
     BOARD_TABS(FamilyNames.BOARD_TABS, "boardTabs", null, Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE,
             Settings.BOARD_TAB_COVERS),
@@ -140,7 +143,7 @@ public enum PatchFamily {
     SHOW_POSTED_DATE(FamilyNames.SHOW_POSTED_DATE, "showPostedDate", null, Settings.SHOW_POSTED_DATE),
     HIDE_SUGGESTED_BOARDS(FamilyNames.HIDE_SUGGESTED_BOARDS, "hideSuggestedBoards", null, Settings.HIDE_SUGGESTED_BOARDS),
     EXPAND_BOARD_LIST(FamilyNames.EXPAND_BOARD_LIST, "expandBoardList", null, Settings.EXPAND_BOARD_LIST,
-            Settings.SAVE_RIGHT_AWAY),
+            Settings.SAVE_RIGHT_AWAY, Settings.BOARD_SEARCH),
     BOARD_ORDER_WHEN_SAVING(FamilyNames.BOARD_ORDER_WHEN_SAVING, "boardOrderWhenSaving", null, Settings.BOARD_ORDER_WHEN_SAVING,
             Settings.ALWAYS_ASK_FOR_BOARD),
     PIN_VIDEO_PLAYBACK(FamilyNames.PIN_VIDEO_PLAYBACK, "pinVideoPlayback", null, Settings.NO_PIN_VIDEO_AUTOPLAY,
@@ -172,10 +175,12 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. Today that's the release check. Pause turns them off like a family's switches,
-     * so the screen draws them above the Pause row with the rest.
+     * carries them: the release check and the kept backup file. Pause turns them off like a family's
+     * switches, so the screen draws them above the Pause row with the rest, but for Keep a backup
+     * file, which sits with the other backup rows.
      */
-    static final List<BooleanSetting> ENTRY_SWITCHES = Collections.singletonList(Settings.CHECK_FOR_RELEASES);
+    static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(Arrays.asList(
+            Settings.CHECK_FOR_RELEASES, Settings.KEEP_BACKUP));
 
 
     /** The families a test says this build carries, instead of asking {@link SettingsStatus}. */
@@ -196,7 +201,8 @@ public enum PatchFamily {
     static final Set<PatchFamily> FEED_PAGE = Collections.unmodifiableSet(EnumSet.of(HIDE_ADS, HIDE_AI_PINS, HIDE_SHOPPING,
             FILTER_FEED, KEEP_HOME_FEED));
     static final Set<PatchFamily> PRIVACY_PAGE = Collections.unmodifiableSet(EnumSet.of(DISABLE_ANALYTICS, STRIP_LINK_TRACKING,
-            HIDE_ADVERTISING_ID, LIKE_COMMENT_HISTORY, REMOVE_AD_TRACKING_PERMISSIONS, SPOOF_SIGNATURE, GMS_CORE_SUPPORT));
+            HIDE_ADVERTISING_ID, HIDE_RECENTS_PREVIEW, LIKE_COMMENT_HISTORY, REMOVE_AD_TRACKING_PERMISSIONS, SPOOF_SIGNATURE,
+            GMS_CORE_SUPPORT));
     static final Set<PatchFamily> ACTIONS_PAGE = Collections.unmodifiableSet(EnumSet.of(DOWNLOAD_PINS, DOWNLOAD_BOARD,
             LONG_PRESS_DOWNLOAD, SYSTEM_SHARE));
     static final Set<PatchFamily> INTERFACE_PAGE = Collections.unmodifiableSet(EnumSet.of(HIDE_SCREENSHOT_SHARE,
@@ -219,6 +225,7 @@ public enum PatchFamily {
         BLUR_AI_PINS(HIDE_AI_PINS, "blurAiPins", "blurred AI pins"),
         FEED_SHOPPING(HIDE_SHOPPING, "feedShopping", "Hide shopping and product pins"),
         CLOSEUP_SHOPPING(HIDE_SHOPPING, "closeupShopping", "Shop the look under pins"),
+        DEAL_BOARD_TAB(HIDE_SHOPPING, "dealBoardTab", "the Deal Board tab on Home"),
         FEED_VIDEO_PINS(FILTER_FEED, "feedVideoPins", "Hide video pins"),
         FEED_MUTED_WORDS(FILTER_FEED, "feedMutedWords", "Muted words"),
         FEED_SAVED_PINS(FILTER_FEED, "feedSavedPins", "Hide pins you've already saved"),
@@ -250,6 +257,7 @@ public enum PatchFamily {
         DOWNLOAD_RETURN(DOWNLOAD_PINS, "downloadReturn", "Back from a pin to the list"),
         BOARD_MENU(DOWNLOAD_BOARD, "boardMenu", "board menus"),
         BOARD_PINS(DOWNLOAD_BOARD, "boardPins", "loaded board pins"),
+        BOARD_SHUFFLE(DOWNLOAD_BOARD, "boardShuffle", "Shuffle in board menus"),
         LONG_PRESS_MENU(LONG_PRESS_DOWNLOAD, "longPressMenu", "Long-press download"),
         LONG_PRESS_CHOICES(LONG_PRESS_DOWNLOAD, "longPressChoices", "hiding Pinterest's long-press buttons"),
         LONG_PRESS_VIEW(LONG_PRESS_DOWNLOAD, "longPressView", "View in the long-press menu"),
@@ -257,11 +265,12 @@ public enum PatchFamily {
         LONG_PRESS_DELETE(LONG_PRESS_DOWNLOAD, "longPressDelete", "Delete in the long-press menu"),
         LONG_PRESS_STAYS(LONG_PRESS_DOWNLOAD, "longPressStays", "Keep the long-press menu open"),
         LONG_PRESS_SEE_MORE(LONG_PRESS_DOWNLOAD, "longPressSeeMore", "hiding See more and See less in the long-press menu"),
-        LONG_PRESS_LIST(LONG_PRESS_DOWNLOAD, "longPressList", "the long-press menu as a list"),
+        LONG_PRESS_LIST(LONG_PRESS_DOWNLOAD, "longPressList", "the long-press menu choice"),
         VISIT_LINKS(EXTERNAL_BROWSER, "visitLinks", "Open links in your browser"),
         PIN_SHARE(SYSTEM_SHARE, "pinShare", "System share sheet"),
         SCREENSHOT_SHARE(HIDE_SCREENSHOT_SHARE, "screenshotShare", "No screenshot share menu"),
         ASSISTANT_ENTRIES(HIDE_ASSISTANT, "assistantEntries", "Hide Assistant"),
+        AI_TIPS(HIDE_ASSISTANT, "aiTips", "Hide AI tips on pins"),
         SEARCH_HISTORY(HIDE_SEARCH_HISTORY, "searchHistory", "Hide search history"),
         RECENT_SEARCH_ROWS(HIDE_SEARCH_HISTORY, "recentSearchRows", "Recent searches under the search bar"),
         RECENT_SEARCH_HEADING(HIDE_SEARCH_HISTORY, "recentSearchHeading", "Recent searches heading on the search page"),
@@ -270,6 +279,7 @@ public enum PatchFamily {
         NAVIGATION_BUTTONS(HIDE_NAVIGATION_BUTTONS, "navigationButtons", "Hide navigation buttons"),
         HOME_TABS(HIDE_NAVIGATION_BUTTONS, "homeTabs", "Hide Home tabs"),
         SEARCH_KEYBOARD(HIDE_NAVIGATION_BUTTONS, "searchKeyboard", "Second Search tap opens the keyboard"),
+        SEARCH_BAR_TOP(HIDE_NAVIGATION_BUTTONS, "searchBarTop", "Search bar at the top"),
         NAV_BADGE(HIDE_NAVIGATION_BUTTONS, "navBadge", "Hide Notifications dot"),
         LANDING_TAB(HIDE_NAVIGATION_BUTTONS, "landingTab", "Opening tab"),
         MESSAGES_TAB(HIDE_NAVIGATION_BUTTONS, "messagesTab", "Messages tab"),
@@ -333,6 +343,7 @@ public enum PatchFamily {
         SAVE_SOUND(CUSTOM_SAVE_SOUND, "saveSound", "Custom save sound"),
         BOARD_SAVE_SOUND(CUSTOM_SAVE_SOUND, "boardSaveSound", "Board save sound"),
         SILENT_SAVE_TAPS(CUSTOM_SAVE_SOUND, "silentSaveTaps", "No tap sound when saving"),
+        HOLIDAY_LAUNCH(CUSTOM_SPLASH_LOGO, "holidayLaunch", "Hide holiday animation"),
         BOARD_TAB_HEADER(BOARD_TABS, "boardTabHeader", "Board tab header"),
         BOARD_TAB_COVERS(BOARD_TABS, "boardTabCovers", "Board tab covers"),
         SAVE_TOASTS(HIDE_SAVE_TOASTS, "saveToasts", "Hide save toasts"),
@@ -345,6 +356,7 @@ public enum PatchFamily {
         SUGGESTED_BOARDS(HIDE_SUGGESTED_BOARDS, "suggestedBoards", "Hide suggested boards"),
         BOARD_LIST_HEIGHT(EXPAND_BOARD_LIST, "boardListHeight", "Expand board list"),
         BOARD_SAVE_PAUSE(EXPAND_BOARD_LIST, "boardSavePause", "Save right away"),
+        BOARD_SEARCH(EXPAND_BOARD_LIST, "boardSearch", "Board search box"),
         BOARD_PICKER_SORT(BOARD_ORDER_WHEN_SAVING, "boardPickerSort", "Board order when saving"),
         ALWAYS_ASK_FOR_BOARD(BOARD_ORDER_WHEN_SAVING, "alwaysAskForBoard", "Always ask for a board"),
         PIN_VIDEO_AUTOPLAY(PIN_VIDEO_PLAYBACK, "pinVideoAutoplay", "Don't autoplay pin videos"),

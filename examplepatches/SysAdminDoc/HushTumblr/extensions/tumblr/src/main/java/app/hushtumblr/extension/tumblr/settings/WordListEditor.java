@@ -34,6 +34,7 @@ import app.hushtumblr.extension.shared.Logger;
 import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.settings.StringSetting;
 import app.hushtumblr.extension.tumblr.timeline.PostRules;
+import app.hushtumblr.extension.tumblr.ui.ReaderName;
 
 /**
  * Owns the Words to hide, Allowed words, allowed blogs and tag set rows, their editor dialog, draft
@@ -43,7 +44,7 @@ import app.hushtumblr.extension.tumblr.timeline.PostRules;
 final class WordListEditor {
     private static final String WORDS_DRAFT_STATE = "hushtumblr_words_draft";
 
-    private enum Mode { HIDDEN_WORDS, ALLOWED_WORDS, REBLOG_ALLOWED_BLOGS, TAG_SETS }
+    private enum Mode { HIDDEN_WORDS, ALLOWED_WORDS, REBLOG_ALLOWED_BLOGS, TAG_SETS, READER_NAME }
 
     private final HushTumblrPreferenceFragment page;
     @Nullable private AlertDialog wordsDialog;
@@ -51,6 +52,8 @@ final class WordListEditor {
     @Nullable private String wordsDraft;
     private int wordsSelectionStart;
     private int wordsSelectionEnd;
+    /** The field had focus when the draft was kept, so a rebuilt editor gives it focus again. */
+    private boolean wordsFocused;
     private boolean restoreWordsEditor;
     private Mode editingMode = Mode.HIDDEN_WORDS;
 
@@ -64,6 +67,7 @@ final class WordListEditor {
         String savedMode = savedInstanceState.getString(WORDS_DRAFT_STATE + "_mode");
         if (Mode.REBLOG_ALLOWED_BLOGS.name().equals(savedMode)) editingMode = Mode.REBLOG_ALLOWED_BLOGS;
         else if (Mode.TAG_SETS.name().equals(savedMode)) editingMode = Mode.TAG_SETS;
+        else if (Mode.READER_NAME.name().equals(savedMode)) editingMode = Mode.READER_NAME;
         else if (Mode.ALLOWED_WORDS.name().equals(savedMode) || savedInstanceState.getBoolean(WORDS_DRAFT_STATE + "_allowed")) {
             editingMode = Mode.ALLOWED_WORDS;
         } else {
@@ -71,6 +75,7 @@ final class WordListEditor {
         }
         wordsSelectionStart = savedInstanceState.getInt(WORDS_DRAFT_STATE + "_start");
         wordsSelectionEnd = savedInstanceState.getInt(WORDS_DRAFT_STATE + "_end");
+        wordsFocused = savedInstanceState.getBoolean(WORDS_DRAFT_STATE + "_focused");
         restoreWordsEditor = wordsDraft != null;
     }
 
@@ -82,6 +87,7 @@ final class WordListEditor {
             outState.putBoolean(WORDS_DRAFT_STATE + "_allowed", editingMode == Mode.ALLOWED_WORDS);
             outState.putInt(WORDS_DRAFT_STATE + "_start", wordsSelectionStart);
             outState.putInt(WORDS_DRAFT_STATE + "_end", wordsSelectionEnd);
+            outState.putBoolean(WORDS_DRAFT_STATE + "_focused", wordsFocused);
         }
     }
 
@@ -92,6 +98,7 @@ final class WordListEditor {
             case REBLOG_ALLOWED_BLOGS: key = HushTumblrPreferenceFragment.REBLOG_ALLOWED_BLOGS_ROW; break;
             case ALLOWED_WORDS: key = HushTumblrPreferenceFragment.ALLOWED_WORDS_ROW; break;
             case TAG_SETS: key = HushTumblrPreferenceFragment.TAG_SETS_ROW; break;
+            case READER_NAME: key = HushTumblrPreferenceFragment.READER_NAME_ROW; break;
             default: key = HushTumblrPreferenceFragment.HIDDEN_WORDS_ROW;
         }
         Preference row = page.findPreference(key);
@@ -163,31 +170,53 @@ final class WordListEditor {
         return row;
     }
 
+    /** The name Fill in Y/N shows, in a box of one line. */
+    Preference readerNameRow(Context context) {
+        HushTumblrPreferenceFragment.Row row = new HushTumblrPreferenceFragment.Row(context);
+        row.setKey(HushTumblrPreferenceFragment.READER_NAME_ROW);
+        row.setTitle(L10n.t("Your name for Y/N"));
+        row.setPersistent(false);
+        row.setSummary(readerNameSummary(TextSettings.READER_NAME.savedValue()));
+        row.setOnPreferenceClickListener(p -> {
+            showWords(context, p);
+            return true;
+        });
+        return row;
+    }
+
     private void showWords(Context context, Preference row) {
         if (wordsDialog != null && wordsDialog.isShowing()) return;
         Mode mode = HushTumblrPreferenceFragment.REBLOG_ALLOWED_BLOGS_ROW.equals(row.getKey())
                 ? Mode.REBLOG_ALLOWED_BLOGS
                 : HushTumblrPreferenceFragment.TAG_SETS_ROW.equals(row.getKey())
                         ? Mode.TAG_SETS
-                        : HushTumblrPreferenceFragment.ALLOWED_WORDS_ROW.equals(row.getKey())
-                                ? Mode.ALLOWED_WORDS
-                                : Mode.HIDDEN_WORDS;
+                        : HushTumblrPreferenceFragment.READER_NAME_ROW.equals(row.getKey())
+                                ? Mode.READER_NAME
+                                : HushTumblrPreferenceFragment.ALLOWED_WORDS_ROW.equals(row.getKey())
+                                        ? Mode.ALLOWED_WORDS
+                                        : Mode.HIDDEN_WORDS;
         editingMode = mode;
         boolean editingBlogs = mode == Mode.REBLOG_ALLOWED_BLOGS;
         boolean editingTagSets = mode == Mode.TAG_SETS;
+        boolean editingName = mode == Mode.READER_NAME;
         boolean editingAllowedWords = mode == Mode.ALLOWED_WORDS;
         String entries = editingBlogs ? L10n.t("One blog name a line")
-                : editingTagSets ? L10n.t("Name: tag, tag, tag") : L10n.t("One word or phrase a line");
+                : editingTagSets ? L10n.t("Name: tag, tag, tag") : editingName ? L10n.t("Name")
+                : L10n.t("One word or phrase a line");
         StringSetting setting = editingBlogs
                 ? TextSettings.REBLOG_ALLOWED_BLOGS
-                : editingTagSets ? TextSettings.TAG_SETS : editingAllowedWords ? TextSettings.ALLOWED_WORDS : TextSettings.HIDDEN_WORDS;
+                : editingTagSets ? TextSettings.TAG_SETS : editingName ? TextSettings.READER_NAME
+                : editingAllowedWords ? TextSettings.ALLOWED_WORDS : TextSettings.HIDDEN_WORDS;
         EditText field = new EditText(context);
         field.setId(android.R.id.edit);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setInputType(editingName ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+                | InputType.TYPE_TEXT_FLAG_CAP_WORDS : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         field.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         int editorHeight = context.getResources().getDisplayMetrics().heightPixels / 4;
-        field.setMinHeight(Math.min(editorHeight,
-                Math.round(96 * context.getResources().getDisplayMetrics().density)));
+        if (!editingName) {
+            field.setMinHeight(Math.min(editorHeight,
+                    Math.round(96 * context.getResources().getDisplayMetrics().density)));
+        }
         field.setMaxHeight(editorHeight);
         field.setVerticalScrollBarEnabled(true);
         field.setOnTouchListener((view, event) -> {
@@ -212,6 +241,7 @@ final class WordListEditor {
         explanation.setText(editingBlogs
                 ? L10n.t("When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.")
                 : editingTagSets ? L10n.t("Each line is a set: its name, a colon, then its tags with commas between them.")
+                : editingName ? L10n.t("Y/N, y/n and (Y/N) standing alone in post text show as this name. Leave it empty to turn it off.")
                 : editingAllowedWords
                         ? L10n.t("Allowed words keep a post when the word filter would hide it. Other filters still apply.")
                         : L10n.t("Match whole words or phrases in the fields you chose. Case doesn't matter."));
@@ -235,7 +265,7 @@ final class WordListEditor {
         feedback.setPaddingRelative(0, Math.round(8 * context.getResources().getDisplayMetrics().density), 0, 0);
         SpokenLine spoken = new SpokenLine(feedback);
         editor.addView(feedback);
-        if (!editingBlogs && !editingTagSets) editor.addView(WordPreviewSection.build(context, editingAllowedWords, field));
+        if (!editingBlogs && !editingTagSets && !editingName) editor.addView(WordPreviewSection.build(context, editingAllowedWords, field));
         ScreenColors.startSide(label);
         ScreenColors.startSide(field);
         ScreenColors.startSide(feedback);
@@ -276,6 +306,9 @@ final class WordListEditor {
         wordsDialog = dialog;
         wordsField = field;
         restoreWordsEditor = false;
+        // A rebuilt editor would hand focus to its scrolling body, and the draft would look let go
+        // of. Its caret was put back above; one tap on the focused field brings the keyboard.
+        if (wordsDraft != null && wordsFocused) field.requestFocus();
         dialog.setOnDismissListener(ignored -> {
             page.shownDialogs.remove(dialog);
             spoken.cancel();
@@ -308,6 +341,12 @@ final class WordListEditor {
                 if (valueToSave == null) {
                     showRefusal(spoken, feedback,
                             L10n.t("Each line needs a name, a colon and up to 30 tags, like art: my art, sketches."), lineSaysWhy);
+                    return;
+                }
+            } else if (editingName) {
+                valueToSave = ReaderName.clean(raw);
+                if (valueToSave == null) {
+                    showRefusal(spoken, feedback, L10n.t("Use one line of up to 40 characters."), lineSaysWhy);
                     return;
                 }
             } else {
@@ -344,11 +383,13 @@ final class WordListEditor {
                 }
                 spoken.cancel();
                 row.setSummary(editingBlogs ? blogSummary(setting.savedValue())
-                        : editingTagSets ? tagSetSummary(setting.savedValue()) : summary(setting.savedValue()));
+                        : editingTagSets ? tagSetSummary(setting.savedValue())
+                        : editingName ? readerNameSummary(setting.savedValue()) : summary(setting.savedValue()));
                 clearDraft();
                 dialog.dismiss();
                 Utils.showToastShort(editingBlogs ? L10n.t("Blogs saved")
-                        : editingTagSets ? L10n.t("Tag sets saved") : L10n.t("Words saved"));
+                        : editingTagSets ? L10n.t("Tag sets saved")
+                        : editingName ? L10n.t("Name saved") : L10n.t("Words saved"));
             })) {
                 saving[0] = false;
                 HushTumblrPreferenceFragment.setEditorBusy(dialog, false);
@@ -374,11 +415,13 @@ final class WordListEditor {
         wordsDraft = wordsField.getText().toString();
         wordsSelectionStart = Math.max(0, wordsField.getSelectionStart());
         wordsSelectionEnd = Math.max(0, wordsField.getSelectionEnd());
+        wordsFocused = wordsField.isFocused();
         restoreWordsEditor = true;
     }
 
     private void clearDraft() {
         wordsDraft = null;
+        wordsFocused = false;
         restoreWordsEditor = false;
     }
 
@@ -401,6 +444,13 @@ final class WordListEditor {
         List<String> names = TagSets.names(saved);
         if (names.isEmpty()) return L10n.t("The list is empty. Tap to add a set, or save one from the tag screen.");
         return L10n.f("Your sets: %1$s", shown(names));
+    }
+
+    /** The Y/N name row's summary: the saved name, or that Y/N stays as written. */
+    static String readerNameSummary(String saved) {
+        String name = ReaderName.clean(saved);
+        if (name == null || name.isEmpty()) return L10n.t("No name set, so Y/N stays as it is. Tap to set one.");
+        return L10n.f("Y/N shows as %1$s", L10n.isolate(name));
     }
 
     /**

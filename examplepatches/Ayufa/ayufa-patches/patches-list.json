@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "patches": [
     {
       "name": "AIアシスタントのアイコンを非表示",
@@ -760,7 +760,7 @@
           "title": "Brand",
           "description": "The value reported as Build.BRAND.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "samsung",
           "values": null
         },
@@ -769,7 +769,7 @@
           "title": "Manufacturer",
           "description": "The value reported as Build.MANUFACTURER.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "samsung",
           "values": null
         },
@@ -778,7 +778,7 @@
           "title": "Model",
           "description": "The value reported as Build.MODEL.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "SM-X710",
           "values": null
         },
@@ -787,7 +787,7 @@
           "title": "Device",
           "description": "The value reported as Build.DEVICE.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "qssi",
           "values": null
         },
@@ -796,7 +796,7 @@
           "title": "Product",
           "description": "The value reported as Build.PRODUCT.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "gts9wifixx",
           "values": null
         },
@@ -805,7 +805,7 @@
           "title": "Board",
           "description": "The value reported as Build.BOARD.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "kalama",
           "values": null
         },
@@ -814,7 +814,7 @@
           "title": "Hardware",
           "description": "The value reported as Build.HARDWARE.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "qcom",
           "values": null
         },
@@ -823,7 +823,7 @@
           "title": "CPU ABI",
           "description": "The value reported as Build.CPU_ABI.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "arm64-v8a",
           "values": null
         },
@@ -832,7 +832,7 @@
           "title": "SoC manufacturer",
           "description": "The value reported as Build.SOC_MANUFACTURER.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "QTI",
           "values": null
         },
@@ -841,7 +841,7 @@
           "title": "SoC model",
           "description": "The value reported as Build.SOC_MODEL.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "SM8550",
           "values": null
         },
@@ -850,7 +850,7 @@
           "title": "Fingerprint",
           "description": "The value reported as Build.FINGERPRINT. Keep the brand, product, device, build ID, build type and tags consistent with it.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "samsung/gts9wifixx/qssi:14/UP1A.231005.007/X710XXU5BYA1:user/release-keys",
           "values": null
         },
@@ -859,7 +859,7 @@
           "title": "Build ID",
           "description": "The value reported as Build.ID.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "UP1A.231005.007",
           "values": null
         },
@@ -868,7 +868,7 @@
           "title": "Display",
           "description": "The value reported as Build.DISPLAY.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "UP1A.231005.007.X710XXU5BYA1",
           "values": null
         },
@@ -877,7 +877,7 @@
           "title": "Build type",
           "description": "The value reported as Build.TYPE.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "user",
           "values": null
         },
@@ -886,7 +886,7 @@
           "title": "Tags",
           "description": "The value reported as Build.TAGS.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "release-keys",
           "values": null
         }
@@ -925,7 +925,7 @@
           "title": "Package name",
           "description": "The name of the package to rename the app to.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -936,7 +936,7 @@
           "title": "Update permissions",
           "description": "Update compatibility receiver permissions. Enabling this can fix installation errors, but this can also break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -945,7 +945,7 @@
           "title": "Update providers",
           "description": "Update provider names declared by the app. Enabling this can fix installation errors, but this can also break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -1042,7 +1042,7 @@
           "title": "Custom app name",
           "description": "Custom app name",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         }
@@ -2365,7 +2365,7 @@
           "title": "Feature flag overrides",
           "description": "Enter feature flag overrides as semicolon-separated key=value pairs.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         }
@@ -2810,7 +2810,7 @@
           "title": "Deleted color",
           "description": "32-bit ARGB. Accepts #RRGGBB, #AARRGGBB, 0xAARRGGBB, or signed decimal.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "0xFFFF4444",
           "values": null
         },
@@ -2819,7 +2819,7 @@
           "title": "Hidden color",
           "description": "32-bit ARGB. Accepts #RRGGBB, #AARRGGBB, 0xAARRGGBB, or signed decimal.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "0xFF999999",
           "values": null
         }
@@ -3177,7 +3177,7 @@
           "title": "Startup Tab",
           "description": "Default tab opened when launching Twitch. Can also be changed anytime in Ayufa Settings.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "following",
           "values": {
             "Home": "home",
@@ -3277,10 +3277,10 @@
         {
           "key": "serverUrl",
           "title": "Turbo Proxy Server URL",
-          "description": "Base URL of a VideoAdBlockForTwitch server (e.g. https://adblock.muleyo.dev or your own server). Can also be changed anytime in Ayufa Settings.",
+          "description": "Base URL of a public ad-free proxy (luminous / VideoAdBlockForTwitch compatible, e.g. https://as.luminous.dev) or your own server. Can also be changed anytime in Ayufa Settings.",
           "required": false,
-          "type": "kotlin.String",
-          "default": "https://adblock.muleyo.dev",
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "https://as.luminous.dev",
           "values": null
         }
       ]

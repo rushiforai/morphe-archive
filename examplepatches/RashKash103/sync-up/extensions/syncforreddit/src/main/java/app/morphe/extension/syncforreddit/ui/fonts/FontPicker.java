@@ -39,6 +39,8 @@ public final class FontPicker {
             {"system", "System", "The phone's own font, every language"},
             {"roboto", "Roboto", "Latin, Greek, and Cyrillic"},
             {"google_sans", "Google Sans", "Latin"},
+            {"googlesansflex", "Google Sans Flex",
+                    "Material 3 Expressive's own · Latin and Vietnamese"},
             {"inter", "Inter", "Latin, Greek, Cyrillic, and Vietnamese"},
             {"geist", "Geist", "Latin and Vietnamese"},
             {"figtree", "Figtree", "Latin"},

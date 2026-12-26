@@ -70,10 +70,7 @@ public final class DriveTokenRecovery {
     private static final long WAKE_TIMEOUT_MS = 5_000L;
     private static final long NOTIFY_INTERVAL_MS = 6 * 60 * 60 * 1000L;
 
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
     private static final String GMS_PACKAGE = "com.google.android.gms";
-    /** Account type the Drive patch rewrites Zalo's "com.google" accounts to, so microG accepts them. */
-    private static final String EXPECTED_ACCOUNT_TYPE = "app.revanced";
 
     private static volatile Method refreshMethod;
     private static volatile Method getTokenMethod;
@@ -84,6 +81,11 @@ public final class DriveTokenRecovery {
     /** Replaced by the Drive patch with the Java name of Zalo's bundled GoogleAuthUtil class. */
     static String googleAuthUtilClass() {
         return null;
+    }
+
+    /** Whether this build has the Drive patch, which bakes the name above. */
+    public static boolean isPatched() {
+        return googleAuthUtilClass() != null;
     }
 
     /** Replaced by the Drive patch with the name of the GoogleAuthUtil getToken method the refresher calls. */
@@ -152,7 +154,7 @@ public final class DriveTokenRecovery {
      */
     private static void wakeMicroGIfStopped(Context context) {
         try {
-            if (context == null || isMainThread() || !isStopped(context, MICROG_PACKAGE)) return;
+            if (context == null || isMainThread() || !isStopped(context, MicroG.packageName())) return;
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             CountDownLatch connected = new CountDownLatch(1);
             ServiceConnection connection = new ServiceConnection() {
@@ -161,7 +163,7 @@ public final class DriveTokenRecovery {
                 @Override public void onBindingDied(ComponentName name) { connected.countDown(); }
                 @Override public void onNullBinding(ComponentName name) { connected.countDown(); }
             };
-            Intent intent = new Intent().setComponent(new ComponentName(MICROG_PACKAGE, GET_TOKEN_SERVICE));
+            Intent intent = new Intent().setComponent(new ComponentName(MicroG.packageName(), GET_TOKEN_SERVICE));
             boolean bound = false;
             boolean connectedInTime = false;
             try {
@@ -178,7 +180,7 @@ public final class DriveTokenRecovery {
                     // bindService failed, nothing to unbind.
                 }
             }
-            boolean stillStopped = isStopped(context, MICROG_PACKAGE);
+            boolean stillStopped = isStopped(context, MicroG.packageName());
             String message = "microG was stopped before Drive getToken; wake bind=" + bound
                 + ", connected=" + connectedInTime + ", stopped now=" + stillStopped;
             if (stillStopped) NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message);
@@ -200,7 +202,7 @@ public final class DriveTokenRecovery {
 
     private static String stoppedState(Context context) {
         try {
-            return context == null ? "unknown" : String.valueOf(isStopped(context, MICROG_PACKAGE));
+            return context == null ? "unknown" : String.valueOf(isStopped(context, MicroG.packageName()));
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG stopped state unavailable", failure);
             return "unknown";
@@ -219,8 +221,8 @@ public final class DriveTokenRecovery {
                 message.append("; account=null");
             } else {
                 message.append("; accountType=").append(account.type)
-                    .append(EXPECTED_ACCOUNT_TYPE.equals(account.type) ? " (expected)" : " (UNEXPECTED, want "
-                        + EXPECTED_ACCOUNT_TYPE + ")")
+                    .append(MicroG.accountType().equals(account.type) ? " (expected)" : " (UNEXPECTED, want "
+                        + MicroG.accountType() + ")")
                     .append("; email=").append(account.name == null || account.name.isEmpty() ? "missing" : "present");
             }
             if (isUserRecoverable(failure)) {
@@ -353,7 +355,7 @@ public final class DriveTokenRecovery {
             NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "process importance unavailable", failure);
             out.append("unknown");
         }
-        out.append("; microG=").append(packageState(context, MICROG_PACKAGE, false));
+        out.append("; microG=").append(packageState(context, MicroG.packageName(), false));
         out.append("; microGStopped=").append(stoppedState(context));
         out.append("; gms=").append(packageState(context, GMS_PACKAGE, true));
         return out.toString();
@@ -503,11 +505,11 @@ public final class DriveTokenRecovery {
     private static void notifyMicroGStoppedIfNeeded() {
         try {
             Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
-            if (context == null || !isStopped(context, MICROG_PACKAGE)) return;
+            if (context == null || !isStopped(context, MicroG.packageName())) return;
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             long now = System.currentTimeMillis();
             if (now - prefs.getLong(KEY_LAST_STOPPED_NOTIFIED, 0L) < NOTIFY_INTERVAL_MS) return;
-            Intent open = context.getPackageManager().getLaunchIntentForPackage(MICROG_PACKAGE);
+            Intent open = context.getPackageManager().getLaunchIntentForPackage(MicroG.packageName());
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (open == null || manager == null) return;
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, context);

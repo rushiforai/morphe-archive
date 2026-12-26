@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import org.junit.Test;
 
@@ -46,6 +47,26 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         assertTrue(out, out.contains("শৃঙ্খলা"));
         assertTrue(out, out.contains("লাইসেন্স"));
         assertFalse(out, out.contains("সারবভৌমত্তো") || out.contains("শরিনখলা") || out.contains("লিকেন্স"));
+    }
+
+    @Test public void mixedModeRepairsIssue235FollowUpWithoutRestoringMissingWords() {
+        loadAllAssets(1, 1);
+        try {
+            setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+            String raw = "প্রেসিডেন্ট জিয়াউর রহমান বাংলাদেশের স্বাধীনতা, অখন্নতা ও সার্বভৌমত্ব রক্ষার জন্য জীবন দিয়ে গেছেন। বাংলাদেশের আইন-স্রিনখলা রক্কাকারি বাহিনীকে এদেশের আইন-স্রিনখলা রাখা করার জন্য যা যা করার প্রয়োজন টা করতে দিতে হবে।";
+            String expected = "প্রেসিডেন্ট জিয়াউর রহমান বাংলাদেশের স্বাধীনতা, অখণ্ডতা ও সার্বভৌমত্ব রক্ষার জন্য জীবন দিয়ে গেছেন। বাংলাদেশের আইন-শৃঙ্খলা রক্ষাকারী বাহিনীকে এদেশের আইন-শৃঙ্খলা রক্ষা করার জন্য যা যা করার প্রয়োজন, তা করতে দিতে হবে।";
+            assertEquals(expected, GboardRamblerScriptFix.processVoice(raw));
+            assertEquals(expected, GboardRamblerBanglaNormalizer.normalize(expected, false));
+            assertEquals("Please check আইন-শৃঙ্খলা", GboardRamblerScriptFix.processVoice("Please check আইন-স্রিনখলা"));
+        } finally { setMode(null, null, 0); }
+    }
+
+    @Test public void issue235FollowUpPreservesOrdinaryBanglaAndDictionaryOverrides() {
+        assertNormGuards("", "শৃঙ্খলা রাখা জরুরি।", "প্রয়োজনটা বুঝতে হবে।", "এই feature টা রাখা হয়েছে।");
+        try {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Arrays.asList("অখন্নতা", "আইন-স্রিনখলা", "রক্কাকারি", "রাখা", "টা"));
+            assertNormGuards("Dictionary entry changed: ", "অখন্নতা", "আইন-স্রিনখলা", "রক্কাকারি", "শৃঙ্খলা রাখা করার জন্য", "যা যা করার প্রয়োজন টা করতে দিতে হবে।");
+        } finally { GboardRamblerBanglaNormalizer.setUserDictionaryWords(null); }
     }
 
     @Test public void homeNearAMotionVerbIsRepairedButWaterIsLeftAlone() {

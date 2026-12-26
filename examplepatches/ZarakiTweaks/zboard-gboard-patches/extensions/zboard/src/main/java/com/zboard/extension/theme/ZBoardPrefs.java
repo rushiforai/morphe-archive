@@ -71,6 +71,10 @@ public final class ZBoardPrefs {
     public static final String KEY_SIDE_PADDING_DP = "side_padding_dp";
     public static final String KEY_FONT_SCALE_PCT = "key_font_scale_pct";
     public static final String KEY_WRITING_TOOLS_GRADIENT = "writing_tools_gradient_enabled";
+    public static final String KEY_WALLPAPER_PATH = "custom_wallpaper_path";
+    public static final String KEY_WALLPAPER_BLUR = "wallpaper_blur_radius";
+    public static final String KEY_WALLPAPER_OPACITY = "wallpaper_opacity";
+    public static final String KEY_WALLPAPER_DIM = "wallpaper_dim";
 
     public static final int DEFAULT_BLUR_RADIUS = 56;
     public static final int DEFAULT_PANEL_OPACITY_AUTO = -1;
@@ -81,6 +85,9 @@ public final class ZBoardPrefs {
     public static final int DEFAULT_CUSTOM_ENTER_COLOR = 0xFFFF2E93;
     public static final int DEFAULT_SIDE_PADDING_DP = 5;
     public static final int DEFAULT_FONT_SCALE_PCT = 100;
+    public static final int DEFAULT_WALLPAPER_BLUR = 12;
+    public static final int DEFAULT_WALLPAPER_OPACITY = 75;
+    public static final int DEFAULT_WALLPAPER_DIM = 25;
 
     private static final AtomicInteger VERSION = new AtomicInteger(1);
     private static volatile Config cachedConfig;
@@ -205,7 +212,11 @@ public final class ZBoardPrefs {
                 true,
                 DEFAULT_SIDE_PADDING_DP,
                 DEFAULT_FONT_SCALE_PCT,
-                true
+                true,
+                "",
+                DEFAULT_WALLPAPER_BLUR,
+                DEFAULT_WALLPAPER_OPACITY,
+                DEFAULT_WALLPAPER_DIM
         );
 
         public final int version;
@@ -240,6 +251,10 @@ public final class ZBoardPrefs {
         public final int sidePaddingDp;
         public final int keyFontScalePct;
         public final boolean writingToolsGradientEnabled;
+        public final String wallpaperPath;
+        public final int wallpaperBlurRadius;
+        public final int wallpaperOpacity;
+        public final int wallpaperDim;
 
         public Config(
                 int version,
@@ -273,7 +288,11 @@ public final class ZBoardPrefs {
                 boolean rightAlignToolbar,
                 int sidePaddingDp,
                 int keyFontScalePct,
-                boolean writingToolsGradientEnabled) {
+                boolean writingToolsGradientEnabled,
+                String wallpaperPath,
+                int wallpaperBlurRadius,
+                int wallpaperOpacity,
+                int wallpaperDim) {
             this.version = version;
             this.enabled = enabled;
             this.visualTier = visualTier;
@@ -306,6 +325,10 @@ public final class ZBoardPrefs {
             this.sidePaddingDp = sidePaddingDp;
             this.keyFontScalePct = keyFontScalePct;
             this.writingToolsGradientEnabled = writingToolsGradientEnabled;
+            this.wallpaperPath = wallpaperPath != null ? wallpaperPath : "";
+            this.wallpaperBlurRadius = wallpaperBlurRadius;
+            this.wallpaperOpacity = wallpaperOpacity;
+            this.wallpaperDim = wallpaperDim;
         }
 
         public static Config from(SharedPreferences sp, int version) {
@@ -348,8 +371,16 @@ public final class ZBoardPrefs {
                     sp.getBoolean(KEY_RIGHT_ALIGN_TOOLBAR, true),
                     clamp(sp.getInt(KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
                     clamp(sp.getInt(KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
-                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true)
+                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true),
+                    sp.getString(KEY_WALLPAPER_PATH, ""),
+                    clamp(sp.getInt(KEY_WALLPAPER_BLUR, DEFAULT_WALLPAPER_BLUR), 0, 25),
+                    clamp(sp.getInt(KEY_WALLPAPER_OPACITY, DEFAULT_WALLPAPER_OPACITY), 0, 100),
+                    clamp(sp.getInt(KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80)
             );
+        }
+
+        public boolean hasCustomWallpaper() {
+            return wallpaperPath != null && !wallpaperPath.isEmpty() && wallpaperOpacity > 0;
         }
 
         public int effectiveTier(Context context) {

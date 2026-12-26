@@ -83,9 +83,12 @@ public final class SmartFeedEngine {
         boolean isFeedCard = id.contains("video_lockup") || id.contains("home_video")
                 || id.contains("compact_video") || id.contains("grid_video")
                 || id.contains("shelf") || id.contains("post_") || id.contains("reel_")
+                || id.contains("mini_app") || id.contains("playables_") || id.contains("members_only")
                 || (path != null && (path.indexOf("video_lockup") >= 0
                         || path.indexOf("home_video") >= 0
-                        || path.indexOf("feed") >= 0));
+                        || path.indexOf("feed") >= 0
+                        || path.indexOf("mini_app") >= 0
+                        || path.indexOf("playables_") >= 0));
         if (!isFeedCard) return false;
 
         String p = path != null ? path.toString() : "";
@@ -120,6 +123,23 @@ public final class SmartFeedEngine {
         }
         if (PatchLabPrefs.isEnabled("smart_feed_hide_livestreams", false)
                 && combinedLower.contains("badge_style_type_live_now")) {
+            FILTERED_COUNT.incrementAndGet();
+            return true;
+        }
+        if (PatchLabPrefs.isEnabled("smart_feed_hide_playables", false)
+                && (combinedLower.contains("mini_app_destination") || combinedLower.contains("mini_app_shelf")
+                || combinedLower.contains("mini_app_card") || combinedLower.contains("mini_app_lockup")
+                || combinedLower.contains("playables_shelf") || combinedLower.contains("playables_lockup"))) {
+            FILTERED_COUNT.incrementAndGet();
+            return true;
+        }
+        if (PatchLabPrefs.isEnabled("smart_feed_hide_news", false)
+                && (combinedLower.contains("news_shelf") || combinedLower.contains("breaking_news"))) {
+            FILTERED_COUNT.incrementAndGet();
+            return true;
+        }
+        if (PatchLabPrefs.isEnabled("smart_feed_hide_members_only", false)
+                && (combinedLower.contains("members_only") || combinedLower.contains("sponsorships_"))) {
             FILTERED_COUNT.incrementAndGet();
             return true;
         }

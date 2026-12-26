@@ -179,6 +179,7 @@
         "patches/src/main/kotlin/app/morphe/patches/tumblr/flags/**",
         "patches/src/main/kotlin/app/morphe/patches/tumblr/lookup/**",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/AppFontController.java",
+        "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/AutoExport.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/HiddenWords.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/SaveFolderController.java",
         "extensions/tumblr/src/main/java/app/hushtumblr/extension/tumblr/settings/SettingsHubRow.java",
@@ -238,6 +239,19 @@
       ],
       "license": "GPL-3.0-only",
       "changes": "The settings standard written for HushPinterest, copied later than the rest of the fork. Renamed for Tumblr: package app.hushtumblr.extension.shared and the HushTumblrPause class in place of HushPinterestPause. ReportProblemForm points at HushTumblr's repository and reuses the screen's own no-browser message. The rest is unchanged."
+    },
+    {
+      "paths": [
+        "extensions/shared/library/src/main/java/app/hushtumblr/extension/shared/diagnostics/ExitTraces.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "bd552484f4ed0e56c952af09ff272f54379797e0",
+      "via": [
+        "https://github.com/SysAdminDoc/hushfeed"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "The reader for the stack Android keeps after a freeze or a native crash, written for Hushfeed at 633b4bf and copied from HushGram. Renamed for Tumblr: package app.hushtumblr.extension.shared.diagnostics. The rest is unchanged."
     },
     {
       "paths": [

@@ -28,7 +28,8 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 /**
- * Keeps the Monthly Rewind recap window available throughout the month. Native
+ * Shows the yearly Rewind in December and keeps the Monthly Rewind recap window
+ * available throughout every other month. Native
  * 2.4.1 reads `widget_rewind_monthly_schedule` through its `RewindSchedule`
  * codec. Server availability still applies. Applies after restart.
  *
@@ -37,7 +38,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketMonthlyRewind247Patch = locketConfigTogglePatch(
     name = "Monthly Rewind 24/7",
-    description = "Keeps the Monthly Rewind recap window available throughout the month. " +
+    description = "Shows the yearly Rewind in December and keeps the monthly recap available in every other month. " +
         "Server availability still applies. Applies after restart.",
     category = LocketCategories.HISTORY,
     markMethod = "markMonthlyRewindPatchApplied",

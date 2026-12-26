@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -18,14 +19,14 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val GMS_PACKAGE = "com.google.android.gms"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
 private const val APP_PACKAGE = "com.alphainventor.filemanager"
 
 /**
  * SHA-1 of the developer certificate that signed stock File Manager
  * 3.8.7, the fingerprint registered for its Google OAuth client.
  * Re-extract on every version bump; do not carry it forward unchecked.
- * Uppercase: MicroG-RE 7.5.0+ compares this value case-sensitively,
+ * Uppercase: Morphe MicroG 7.5.0+ compares this value case-sensitively,
  * and a lowercase value made its consent prompt repeat after Allow
  * (on-device, Dec 24, 2026).
  */
@@ -33,50 +34,68 @@ private const val ORIGINAL_CERT_SHA1 = "CF2180DFCA52C2475D4309A6DEFC51CC563E3722
 
 /**
  * Internal resource step for "microG support": spoofing meta-data so
- * MicroG-RE presents this app to Google under its original package
+ * Morphe MicroG presents this app to Google under its original package
  * name and certificate, plus a package-visibility query so the app
- * can see MicroG-RE on Android 11+.
+ * can see Morphe MicroG on Android 11+.
  */
 private val microGManifestPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "microG support anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
 
             // Update in place if a future stock build (or a re-patch)
             // already declares the entry; appending a second meta-data
             // with the same name would leave which value wins undefined.
             fun addMetaData(name: String, value: String) {
+                // Update every existing entry: if duplicates are already
+                // present, leaving one stale would keep the winner
+                // undefined.
                 val existing = (0 until application.childNodes.length)
                     .map { application.childNodes.item(it) }
                     .filterIsInstance<Element>()
-                    .firstOrNull {
+                    .filter {
                         it.tagName == "meta-data" &&
                             it.getAttribute("android:name") == name
                     }
-                val metaData = existing ?: document.createElement("meta-data")
-                    .also { application.appendChild(it) }
-                metaData.setAttribute("android:name", name)
-                metaData.setAttribute("android:value", value)
+                val targets = existing.ifEmpty {
+                    listOf(document.createElement("meta-data")
+                        .also { application.appendChild(it) })
+                }
+                for (metaData in targets) {
+                    metaData.setAttribute("android:name", name)
+                    metaData.setAttribute("android:value", value)
+                }
             }
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", APP_PACKAGE)
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", ORIGINAL_CERT_SHA1)
 
             val manifest = document.documentElement
-            val queries = (0 until manifest.childNodes.length)
+            // A manifest may carry several <queries> blocks; the package
+            // entry in any of them counts, so scan them all before
+            // appending a duplicate.
+            val queriesBlocks = (0 until manifest.childNodes.length)
                 .map { manifest.childNodes.item(it) }
                 .filterIsInstance<Element>()
-                .firstOrNull { it.tagName == "queries" }
-                ?: document.createElement("queries").also { manifest.appendChild(it) }
-            val alreadyQueried = (0 until queries.childNodes.length)
-                .map { queries.childNodes.item(it) }
-                .filterIsInstance<Element>()
-                .any {
-                    it.tagName == "package" &&
-                        it.getAttribute("android:name") == MICROG_PACKAGE
-                }
+                .filter { it.tagName == "queries" }
+            val alreadyQueried = queriesBlocks.any { queries ->
+                (0 until queries.childNodes.length)
+                    .map { queries.childNodes.item(it) }
+                    .filterIsInstance<Element>()
+                    .any {
+                        it.tagName == "package" &&
+                            it.getAttribute("android:name") == MICROG_PACKAGE
+                    }
+            }
             if (!alreadyQueried) {
+                val queries = queriesBlocks.firstOrNull()
+                    ?: document.createElement("queries")
+                        .also { manifest.appendChild(it) }
                 val microGQuery = document.createElement("package")
                 microGQuery.setAttribute("android:name", MICROG_PACKAGE)
                 queries.appendChild(microGQuery)
@@ -95,15 +114,15 @@ private val microGManifestPatch = resourcePatch {
  * (issue #50, confirmed by logcat Dec 24, 2026). No bytecode change
  * fixes that: the check runs in the Play services process.
  *
- * This patch reroutes Play services calls to MicroG-RE by rewriting
+ * This patch reroutes Play services calls to Morphe MicroG by rewriting
  * the "com.google.android.gms" package string wherever the bundled
  * GMS client libraries load it, and declares the spoofed package
- * name/signature meta-data MicroG-RE reads to present the original
+ * name/signature meta-data Morphe MicroG reads to present the original
  * identity when requesting tokens. Service action strings are left
- * alone: MicroG-RE registers the same actions under its own package,
+ * alone: Morphe MicroG registers the same actions under its own package,
  * and the client libraries address intents by package plus action.
  *
- * Default off, deliberately: without MicroG-RE installed and signed
+ * Default off, deliberately: without Morphe MicroG installed and signed
  * in, the rerouted calls have nowhere to go and sign-in breaks
  * instead of merely failing at the Drive token step. Users who do
  * not use Drive gain nothing from it.
@@ -111,11 +130,11 @@ private val microGManifestPatch = resourcePatch {
 @Suppress("unused")
 val microGSupportPatch = bytecodePatch(
     name = "microG support",
-    description = "Routes Google Play services calls to MicroG-RE so Google Drive " +
-        "sign-in works in the re-signed build. Only enable this if MicroG-RE is " +
+    description = "Routes Google Play services calls to Morphe MicroG so Google Drive " +
+        "sign-in works in the re-signed build. Only enable this if Morphe MicroG is " +
         "installed and signed in to your Google account; without it, Google " +
         "sign-in will not work at all. If the consent screen repeats when " +
-        "adding another Drive account, force-quit MicroG-RE and try again.",
+        "adding another Drive account, force-quit Morphe MicroG and try again.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_FILE_MANAGER)
@@ -123,31 +142,38 @@ val microGSupportPatch = bytecodePatch(
 
     execute {
         // Package string, account-picker and auth-service actions, and
-        // the account type MicroG-RE registers its accounts under.
-        // Action strings carry the package as a prefix and MicroG-RE
+        // the account type Morphe MicroG registers its accounts under.
+        // Action strings carry the package as a prefix and Morphe MicroG
         // registers them under its own name, so they move too; the
         // first on-device test failed at the picker with the stock
-        // CHOOSE_ACCOUNT action unresolved in the MicroG-RE package.
+        // CHOOSE_ACCOUNT action unresolved in the Morphe MicroG package.
         val replacements = mapOf(
             GMS_PACKAGE to MICROG_PACKAGE,
             "$GMS_PACKAGE.common.account.CHOOSE_ACCOUNT" to
                 "$MICROG_PACKAGE.common.account.CHOOSE_ACCOUNT",
             "$GMS_PACKAGE.auth.service.START" to
                 "$MICROG_PACKAGE.auth.service.START",
-            "com.google" to "app.revanced"
+            "com.google" to "app.morphe"
         )
         // Counted per key: a key silently stopping matching (renamed
         // action, dropped library) must fail the patch, not ship a
         // half-rerouted build like the first picker failure.
         val replacedCounts = replacements.keys.associateWith { 0 }.toMutableMap()
+        fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+            if (instruction.opcode == Opcode.CONST_STRING ||
+                instruction.opcode == Opcode.CONST_STRING_JUMBO
+            ) {
+                (instruction as? ReferenceInstruction)?.reference
+                    ?.let { it as? StringReference }?.string
+            } else null
+        // Collect candidate classes first, mutate in a second pass:
+        // replacing instructions while classDefForEach is still walking
+        // the class list relies on the patcher tolerating mutation
+        // during iteration, which is not a contract worth depending on.
+        val candidates = mutableListOf<
+            Pair<com.android.tools.smali.dexlib2.iface.ClassDef, Boolean>
+            >()
         classDefForEach { classDef ->
-            fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
-                if (instruction.opcode == Opcode.CONST_STRING ||
-                    instruction.opcode == Opcode.CONST_STRING_JUMBO
-                ) {
-                    (instruction as? ReferenceInstruction)?.reference
-                        ?.let { it as? StringReference }?.string
-                } else null
             val hasGmsString = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { instruction ->
                     stringOf(instruction) in replacements
@@ -166,7 +192,13 @@ val microGSupportPatch = bytecodePatch(
                         ?.toString()?.contains("Landroid/accounts/Account;") == true
                 } == true
             }
-
+            candidates += classDef to referencesAccount
+        }
+        // Collect every edit and validate the per-key counts before
+        // mutating anything, so a failed anchor cannot leave a
+        // half-rerouted build behind.
+        val edits = mutableListOf<Triple<MutableMethod, Int, String>>()
+        for ((classDef, referencesAccount) in candidates) {
             mutableClassDefBy(classDef).methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
                 instructions.forEachIndexed { index, instruction ->
@@ -177,17 +209,24 @@ val microGSupportPatch = bytecodePatch(
                     ) {
                         val register =
                             (instruction as OneRegisterInstruction).registerA
-                        // Keep the jumbo form: a plain const-string
-                        // cannot encode a string-table index past 65535.
-                        val opcode =
-                            if (instruction.opcode == Opcode.CONST_STRING_JUMBO) {
-                                "const-string/jumbo"
-                            } else {
-                                "const-string"
-                            }
-                        method.replaceInstruction(
+                        // const-string/jumbo encodes the register in
+                        // 8 bits; a method past v255 cannot be rewritten
+                        // in place.
+                        if (register > 255) {
+                            throw PatchException(
+                                "microG support anchor failed: \"$key\" load " +
+                                    "register v$register exceeds const-string/jumbo " +
+                                    "8-bit register encoding."
+                            )
+                        }
+                        // Always jumbo: a plain const-string cannot
+                        // encode a string-table index past 65535, and a
+                        // replacement string new to the dex can land
+                        // past it even when the original did not.
+                        edits += Triple(
+                            method,
                             index,
-                            "$opcode v$register, \"$replacement\""
+                            "const-string/jumbo v$register, \"$replacement\""
                         )
                         replacedCounts[key] = replacedCounts.getValue(key) + 1
                     }
@@ -201,12 +240,11 @@ val microGSupportPatch = bytecodePatch(
                 )
             }
         }
-
         // The Play services availability check (GooglePlayServicesUtil,
         // ax/md/g in 3.8.7) verifies the installed GMS package's version
-        // and signature; against MicroG-RE it reports unsupported and
+        // and signature; against Morphe MicroG it reports unsupported and
         // the app shows "won't run without Google Play services"
-        // (on-device, Dec 24, 2026). Report success instead: MicroG-RE
+        // (on-device, Dec 24, 2026). Report success instead: Morphe MicroG
         // being present is this patch's stated precondition.
         val availabilityMethod = Fingerprint(
             returnType = "I",
@@ -218,12 +256,10 @@ val microGSupportPatch = bytecodePatch(
                 "microG support anchor failed: availability check has no v0 register."
             )
         }
-        availabilityMethod.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-
         // The app resolves a picked account name by scanning
         // AccountManager.getAccountsByType (ax/mg/a in 3.8.7). Since
         // Android 8 the authenticator controls account visibility, and
-        // MicroG-RE grants it only after its first token, so the scan
+        // Morphe MicroG grants it only after its first token, so the scan
         // returns nothing and the app reports "Could not access
         // account information" before any token is requested
         // (on-device, Dec 24, 2026). Construct the Account directly
@@ -264,11 +300,17 @@ val microGSupportPatch = bytecodePatch(
                 "microG support anchor failed: ax/mg/a->a lacks 2 scratch registers."
             )
         }
+        // Every anchor validated; only now mutate bytecode, so a
+        // failed check cannot leave a half-rerouted build behind.
+        for ((method, index, smali) in edits) {
+            method.replaceInstruction(index, smali)
+        }
+        availabilityMethod.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
         accountMethod.addInstructions(
             0,
             """
                 new-instance v0, Landroid/accounts/Account;
-                const-string v1, "app.revanced"
+                const-string/jumbo v1, "app.morphe"
                 invoke-direct {v0, p1, v1}, Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 return-object v0
             """

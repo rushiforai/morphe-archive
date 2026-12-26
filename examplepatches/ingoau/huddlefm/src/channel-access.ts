@@ -6,8 +6,8 @@ export type ChannelRoles = {
   // Auto join, the channel's defaults and its saved sessions: the configured
   // manager and the channel's managers.
   manage: boolean;
-  // Turning HuddleFM off or back on in the channel: those, and workspace
-  // admins too.
+  // Turning HuddleFM off or back on in the channel, and ending its session:
+  // those, and workspace admins too.
   block: boolean;
 };
 

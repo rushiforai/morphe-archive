@@ -12,8 +12,10 @@
 
 package app.pebblepatches.patches.shared.gms
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
@@ -28,9 +30,12 @@ import app.pebblepatches.patches.shared.gms.GmsCoreConstants.AUTHORITIES
 import app.pebblepatches.patches.shared.gms.GmsCoreConstants.PERMISSIONS
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
+private const val GMS_CORE_CONNECTION = "Lapp/pebblepatches/extension/shared/GmsCoreConnection;"
+private const val GMS_CORE_PROMPT = "Lapp/pebblepatches/extension/shared/GmsCorePrompt;"
+private const val GMS_CORE_MISSING_ACTIVITY = "app.pebblepatches.extension.shared.GmsCoreMissingActivity"
 
 /**
- * Creates a patch that routes an app's Google Play services calls to GmsCore (MicroG-RE).
+ * Creates a patch that routes an app's Google Play services calls to GmsCore (Morphe MicroG).
  *
  * After re-signing, Google rejects the app's API keys because they are tied to the original
  * signing certificate. GmsCore reports [originalSignatureSha1] instead, and draws Google Maps
@@ -39,18 +44,28 @@ private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
  * @param packageName The app's package name, which is kept unchanged.
  * @param originalSignatureSha1 SHA-1 of the app's original signing certificate, as lowercase hex.
  * @param compatibility The app this patch applies to.
+ * @param extension The extension that contains the `app.pebblepatches.extension.shared` classes.
+ * @param applicationOnCreate The app's Application.onCreate.
+ * @param usesComposeMaps Whether the app uses Google's Compose Maps library; adds [mapsComposeStylePatch].
  */
 fun gmsCoreSupportPatch(
     packageName: String,
     originalSignatureSha1: String,
     compatibility: Compatibility,
+    extension: String,
+    applicationOnCreate: Fingerprint,
+    usesComposeMaps: Boolean = false,
 ) = patch(
     name = "GmsCore support",
-    description = "Uses GmsCore (MicroG-RE) instead of Google Play services, so maps and Google sign-in " +
-            "keep working after patching. Requires GmsCore. Disables Wear OS support.",
+    description = "Uses GmsCore (Morphe MicroG) instead of Google Play services, so maps and Google sign-in " +
+            "keep working after patching. Requires Morphe MicroG 8.0.0 or later. Disables Wear OS support.",
     default = true,
 ) {
     compatibleWith(compatibility)
+
+    extendWith(extension)
+
+    if (usesComposeMaps) dependsOn(mapsComposeStylePatch(extension))
 
     availability { installer, _ ->
         when (installer) {
@@ -62,8 +77,28 @@ fun gmsCoreSupportPatch(
 
     execute {
         // Play services checks would otherwise ask the user to install Google Play services.
-        GooglePlayUtilityFingerprint.method.returnEarly(0)
+        GooglePlayUtilityFingerprint.method.let { method ->
+            // The method is static and has no wide parameters, so the index is the register number.
+            val contextRegister = method.parameterTypes.indexOfFirst { it.toString() == "Landroid/content/Context;" }
+            check(contextRegister >= 0) { "No Context parameter in the Play services check" }
+            method.addInstructions(
+                0,
+                """
+                    invoke-static { p$contextRegister }, $GMS_CORE_CONNECTION->getAvailability(Landroid/content/Context;)I
+                    move-result p$contextRegister
+                    return p$contextRegister
+                """,
+            )
+        }
         ServiceCheckFingerprint.methodOrNull?.returnEarly()
+
+        applicationOnCreate.method.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, $GMS_CORE_CONNECTION->clearStaleTarget(Landroid/content/Context;)V
+                invoke-static { p0 }, $GMS_CORE_PROMPT->init(Landroid/content/Context;)V
+            """,
+        )
 
         // Firebase computes this header itself, so GmsCore can't spoof it. Without the original
         // fingerprint, the API key rejects Firebase Installations and push notifications fail.
@@ -116,8 +151,15 @@ fun gmsCoreSupportPatch(
                 setAttribute("android:value", originalSignatureSha1)
             }
             application.appendChild("meta-data") {
+                // Every MicroG looks for this name, whatever its own package prefix is.
                 setAttribute("android:name", "app.revanced.MICROG_PACKAGE_NAME")
                 setAttribute("android:value", GMS_CORE_PACKAGE)
+            }
+
+            application.appendChild("activity") {
+                setAttribute("android:name", GMS_CORE_MISSING_ACTIVITY)
+                setAttribute("android:exported", "false")
+                setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
             }
 
             // Android 11+ hides other packages unless they are declared.

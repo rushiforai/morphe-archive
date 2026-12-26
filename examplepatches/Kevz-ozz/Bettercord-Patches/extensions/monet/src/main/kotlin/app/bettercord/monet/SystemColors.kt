@@ -182,7 +182,7 @@ object SystemColors {
      */
     private fun refreshThemeObjects() {
         // bl.l0 = ThemeManager (a = Map<bl.t, bl.i>, c(bl.t) = getTheme) in Discord 357.17.
-        refreshThemeObjectsIn("bl.l0", "a", null, "c", "bl.t")
+        refreshThemeObjectsIn("el.m0", "a", null, "c", "el.t")
     }
 
     private fun refreshThemeObjectsIn(managerName: String, themesField: String, instanceField: String?, getterName: String, themeClass: String) {
@@ -239,7 +239,7 @@ object SystemColors {
         try {
             // cl.e = ActivityThemeUtils.updateActivityTheming(Activity) in Discord 357.17.
             @Suppress("UNUSED_VARIABLE")
-            val invoked = Class.forName("cl.e").getMethod("a", Activity::class.java).invoke(null, activity)
+            val invoked = Class.forName("fl.e").getMethod("a", Activity::class.java).invoke(null, activity)
         } catch (_: Throwable) { }
         try { sweep(activity.window.decorView, 0) } catch (_: Throwable) { }
     }

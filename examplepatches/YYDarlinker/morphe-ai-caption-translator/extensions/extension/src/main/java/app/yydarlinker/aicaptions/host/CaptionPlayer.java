@@ -30,6 +30,7 @@ public final class CaptionPlayer {
     private static volatile WeakReference<Activity> activity = new WeakReference<>(null);
     private static volatile String playerType = "";
     private static volatile int state = UNKNOWN;
+    private static long shortsVisit = -1;
     private static boolean surfaceDirty, shortsKnown, shortsOpen, shortsOwner, layoutHidden;
     private static MorpheCaptionStyleMirror mirror;
     private static ViewTreeObserver playerLayouts;
@@ -76,10 +77,14 @@ public final class CaptionPlayer {
                 && (!shortsOwner || CaptionSurface.isShorts());
     }
 
+    // A temporary in-player relayout can retain the regular mask, never a mini mask.
+    static int maskSurface() {
+        return layoutHidden ? REGULAR : state;
+    }
+
     static boolean maskPermitted() {
         return ownerValid() && !inPip()
-                && (state == REGULAR || layoutHidden
-                        || state == MINIPLAYER && CaptionOverlay.miniplayerContentReady());
+                && (state == REGULAR || layoutHidden || state == MINIPLAYER);
     }
 
     private static boolean inPip() {
@@ -140,7 +145,10 @@ public final class CaptionPlayer {
 
     static boolean shortsSurfaceAllowed() { return !shortsKnown || shortsOpen; }
 
-    public static boolean shortsExitBlocked() { return shortsKnown && !shortsOpen && state != REGULAR; }
+    public static boolean shortsExitBlocked() {
+        return shortsKnown && !shortsOpen && shortsVisit == ownerEpoch()
+                && state != REGULAR && state != MINIPLAYER;
+    }
 
     static boolean shortsRecoveryCandidate() {
         return shortsSurfaceAllowed()
@@ -149,7 +157,9 @@ public final class CaptionPlayer {
 
     static void onShortsStateChanged(boolean open) {
         if (shortsKnown && shortsOpen == open) return;
-        boolean leaving = shortsOwner || shortsOpen && (playerType.isEmpty() || isCompactType(playerType));
+        boolean leaving = shortsOwner || shortsOpen && shortsVisit == ownerEpoch()
+                && state != MINIPLAYER && (playerType.isEmpty() || isCompactType(playerType));
+        if (open) shortsVisit = ownerEpoch();
         if (AiCaptionHook.enabled()) NativeCaptionBridge.resetFonts();
         shortsKnown = true;
         shortsOpen = open;
@@ -238,6 +248,7 @@ public final class CaptionPlayer {
         if (!shortsSurfaceAllowed() || !ownerValid() || inPip()) return;
         stopWaitingForShorts();
         boolean newlyFound = !shortsOwner;
+        shortsVisit = ownerEpoch();
         shortsOwner = true;
         if (newlyFound && state == REGULAR) CaptionSession.onReady(true);
         moveTo(REGULAR);
@@ -315,6 +326,7 @@ public final class CaptionPlayer {
         surfaceDirty = true;
         if (next != REGULAR || previous == MINIPLAYER) CaptionOverlay.denyDisplay(ownerEpoch(), Reason.PLAYER_TRANSITION);
         NativeCaptionBridge.syncDrawOwnership();
+        if (AiCaptionHook.enabled()) CaptionOverlay.traceDisplay("FROM_" + previous);
         if (next == REGULAR) {
             CaptionOverlay.requestPlayerRender();
             CaptionButton.playerStable();

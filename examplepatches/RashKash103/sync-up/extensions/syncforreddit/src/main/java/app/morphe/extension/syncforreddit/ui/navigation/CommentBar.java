@@ -197,19 +197,34 @@ public final class CommentBar {
         }
     }
 
-    /** Wires the order's row as a settings screen loads, where the screen holds it. */
+    /**
+     * Wires the buttons' row as a settings screen loads, where the screen holds it, and says
+     * which buttons are shown under its title.
+     */
     public static void settle(pa.d screen) {
         try {
             androidx.preference.Preference row = screen.y(ORDER);
             if (row == null) return;
+            row.D0(summary());
             row.A0(tapped -> {
                 android.app.Activity activity = activityOf(tapped.k());
-                if (activity != null) editOrder(activity);
+                if (activity != null) editButtons(activity, tapped);
                 return true;
             });
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "comment bar: could not settle the order's row: " + ex);
+            Logger.printInfo(() -> "comment bar: could not settle the buttons' row: " + ex);
         }
+    }
+
+    /** The buttons shown, in order, as the row's summary says them. */
+    private static String summary() {
+        StringBuilder said = new StringBuilder();
+        for (String part : order()) {
+            if (!shown(part)) continue;
+            if (said.length() > 0) said.append(", ");
+            said.append(nameOf(part));
+        }
+        return said.length() == 0 ? "None, so the bar is not shown" : said.toString();
     }
 
     @Nullable
@@ -221,30 +236,45 @@ public final class CommentBar {
         return null;
     }
 
-    private static void editOrder(android.app.Activity activity) {
+    private static void editButtons(android.app.Activity activity,
+            androidx.preference.Preference row) {
         float density = activity.getResources().getDisplayMetrics().density;
-        java.util.List<app.morphe.extension.syncforreddit.settings.OrderEditor.Entry> entries =
+        java.util.List<app.morphe.extension.syncforreddit.settings.ButtonsEditor.Choice> all =
                 new java.util.ArrayList<>();
+        java.util.List<String> shown = new java.util.ArrayList<>();
         for (String part : order()) {
-            entries.add(new app.morphe.extension.syncforreddit.settings.OrderEditor.Entry(
-                    part, nameOf(part), iconOf(activity, part, density), !shown(part)));
+            all.add(new app.morphe.extension.syncforreddit.settings.ButtonsEditor.Choice(
+                    part, nameOf(part), iconOf(activity, part, density)));
+            if (shown(part)) shown.add(part);
         }
         // The list always runs down the screen, and the bar may run across it, so it says which
         // way it reads for the bar as it is set now.
         boolean vertical = VERTICAL.equals(SyncUpSettings.word(DIRECTION, HORIZONTAL));
-        String first = vertical ? "Top" : "Left end";
-        String last = vertical ? "Bottom" : "Right end";
-        String note = (vertical
-                ? "The bar is a column, so the first button here is at its top and the last at "
-                        + "its bottom."
-                : "The bar is a row, so the first button here is at its left end and the last "
-                        + "at its right.")
-                + " Drag a button by its handle. As separate pieces, Collapse and Reply keep the "
-                + "two ends.";
-        app.morphe.extension.syncforreddit.settings.OrderEditor.show(activity, "Button order",
-                note, first, last, entries, java.util.Arrays.asList(PARTS),
-                order -> SyncUpSettings.store().edit()
-                        .putString(ORDER, android.text.TextUtils.join(",", order)).apply());
+        java.util.List<String> defaults = new java.util.ArrayList<>();
+        for (String part : PARTS) {
+            if (!"top".equals(part) && !"refresh".equals(part) && !"sort".equals(part)) {
+                defaults.add(part);
+            }
+        }
+        app.morphe.extension.syncforreddit.settings.ButtonsEditor.show(activity,
+                new app.morphe.extension.syncforreddit.settings.ButtonsEditor.Spec()
+                        .title("Comment navigation bar buttons")
+                        .note("Drag a button by its handle, and turn one on or off with its "
+                                + "switch. As separate pieces, Collapse and Reply keep the two "
+                                + "ends.")
+                        .ends(vertical ? "Top" : "Left", vertical ? "Bottom" : "Right"),
+                all, shown, defaults, chosen -> {
+                    android.content.SharedPreferences.Editor edit =
+                            SyncUpSettings.store().edit();
+                    // Every part keeps a place in the order, the ones turned off after the rest,
+                    // so a part turned on again later comes back at the end rather than nowhere.
+                    java.util.List<String> order = new java.util.ArrayList<>(chosen);
+                    for (String part : order()) if (!order.contains(part)) order.add(part);
+                    edit.putString(ORDER, android.text.TextUtils.join(",", order));
+                    for (String part : PARTS) edit.putBoolean(SHOW + part, chosen.contains(part));
+                    edit.apply();
+                    row.D0(summary());
+                });
     }
 
     private static String nameOf(String part) {
@@ -332,6 +362,11 @@ public final class CommentBar {
                 () -> refresh(bar));
         arrange(row, middle, pill, new View[] {collapse, top, previous, mode, next, sort,
                 refresh, reply});
+        // Every button felt alike as it is tapped, Sync's and ours (issue #87).
+        for (View button : new View[] {collapse, top, previous, mode, next, sort, refresh,
+                reply}) {
+            app.morphe.extension.syncforreddit.ui.haptics.Haptics.feltAsAButton(button);
+        }
 
         show(collapse, shown("collapse"));
         show(top, shown("top"));

@@ -2,7 +2,6 @@
 package app.edbfi.behaviour.redgifs.api;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -14,7 +13,7 @@ import org.junit.Test;
 
 public class RedgifsApiTest {
     @Test
-    public void asksForATokenWithTheSystemsAgentAndNoRedirects() throws Exception {
+    public void asksForATokenWithTheSystemsAgent() throws Exception {
         FakeTransport transport = new FakeTransport().token("t1");
         RedgifsTokens.Session session = new RedgifsApi(transport, 7).session(null);
 
@@ -23,7 +22,6 @@ public class RedgifsApiTest {
         FakeTransport.Sent sent = transport.sent.get(0);
         assertEquals("https://api.redgifs.com/v2/auth/temporary", sent.url);
         assertEquals("GET", sent.method);
-        assertFalse(sent.followRedirects);
         assertEquals(7, sent.timeoutMs);
         assertEquals(Http.systemUserAgent(), sent.headers.get("user-agent"));
         assertNull(sent.headers.get("Authorization"));
@@ -50,7 +48,6 @@ public class RedgifsApiTest {
         assertEquals("max-age=60", reply.headers.get("cache-control"));
         FakeTransport.Sent lookup = transport.sent.get(1);
         assertEquals("https://api.redgifs.com/v2/gifs/abc", lookup.url);
-        assertTrue(lookup.followRedirects);
         assertEquals("Bearer t1", lookup.headers.get("Authorization"));
         assertEquals(Http.systemUserAgent(), lookup.headers.get("User-Agent"));
     }

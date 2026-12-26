@@ -104,11 +104,17 @@ cd "${SCRIPT_DIR}"
 bash "${SCRIPT_DIR}/tools/check-duplicate-sources.sh"
 # Fail when the committed extension dex predates the Java sources it is built from: Gradle can
 # leave dexing up to date after new sources land, so the bundle would ship without those classes.
-# SKIPPED: Extension rebuild requires Android SDK/Gboard deps; using prebuilt rve
-# echo "Checking extension dex coverage..."
-# "${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \
-#     "${SCRIPT_DIR}/extension/extensions/extension/src/main/java" \
-#     "${SCRIPT_DIR}/src/main/extensions/gboard-patches.rve"
+echo "Checking extension dex coverage..."
+EXTENSION_COVERAGE_MODULES=(
+    "extension/extensions/extension/src/main/java:gboard-patches.rve"
+    "extension/extensions/rambler-enhancements/src/main/java:rambler-enhancements.rve"
+    "extension/extensions/gintype/src/main/java:gintype.rve"
+)
+for mapping in "${EXTENSION_COVERAGE_MODULES[@]}"; do
+    "${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \
+        "${SCRIPT_DIR}/${mapping%%:*}" \
+        "${SCRIPT_DIR}/src/main/extensions/${mapping##*:}"
+done
 # Compile per package group: a single invocation for the whole tree
 # exceeds the Windows command-line limit once both ported suites exist.
 KT_GROUPS=()
@@ -350,10 +356,10 @@ mkdir -p "${JAVA_BUILD_DIR}"
 mapfile -t CUSTOM_JAVA_SOURCES < <(find "${CUSTOM_JAVA_DIR}" -name "*.java" 2>/dev/null | sort)
 if [ ${#CUSTOM_JAVA_SOURCES[@]} -gt 0 ]; then
     echo "Compiling custom Java runtime sources (${#CUSTOM_JAVA_SOURCES[@]} files)..."
-    STUB_CP="${ANDROID_JAR}"
+    STUB_CP="$(cygpath -w "${ANDROID_JAR}" 2>/dev/null || echo "${ANDROID_JAR}")"
     if [ -d "${STUB_BUILD_DIR}" ]; then
         STUB_WIN_DIR="$(cygpath -w "${STUB_BUILD_DIR}" 2>/dev/null || echo "${STUB_BUILD_DIR}")"
-        STUB_CP="${STUB_WIN_DIR}${CLASSPATH_SEP}${ANDROID_JAR}"
+        STUB_CP="${STUB_WIN_DIR}${CLASSPATH_SEP}$(cygpath -w "${ANDROID_JAR}" 2>/dev/null || echo "${ANDROID_JAR}")"
     fi
     "${JAVAC_BIN}" -cp "${STUB_CP}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" || {
         echo "warning: custom Java sources could not be compiled standalone."

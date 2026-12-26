@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -50,13 +51,18 @@ public final class DownloadLedger {
      * enough that a second Download board of a full board skips every pin the first one saved.
      */
     static final int EARLIER_LIMIT = BoardDownloads.PINS;
+    /**
+     * How many requests Android is asked about at once. Its Downloads turns each id into a term of one
+     * SQL condition, and SQLite refuses one with more than 999.
+     */
+    static final int QUERY = 500;
     static final String STORE = "hushpinterest_download_history";
     static final String RECORDS = "requests_v1";
     /**
      * The longest history text read: every line at its longest, with a request ID, a pin ID, a time
      * and a folder path whose every character is escaped.
      */
-    static final int RECORDS_LENGTH = LIMIT * (19 + 30 + 19 + 3 + 3 + DownloadFolder.MAX_LENGTH * 3 + 1);
+    static final int RECORDS_LENGTH = LIMIT * (19 + 30 + 19 + 3 + 3 + DownloadFolder.FULL_LENGTH * 3 + 1);
     static final String EARLIER = "earlier_v1";
     /** One earlier history line: a request ID, then the pin ID. */
     private static final Pattern EARLIER_LINE = Pattern.compile("([0-9]{1,19}),([0-9]{1,30})");
@@ -593,7 +599,7 @@ public final class DownloadLedger {
                 return;
             }
             String name = "Pinterest_" + current.pinId + "_" + Long.toUnsignedString(System.nanoTime()) + current.source.suffix;
-            String folder = DownloadFolder.current();
+            String folder = BoardFolders.retried(app, current.folder);
             long next = manager().enqueue(PinDownloads.request(current.source, name, folder));
             if (next < 0) throw new IllegalStateException("Download service rejected retry");
             // Enqueue and preference persistence cannot be one transaction. Never remove the
@@ -634,6 +640,29 @@ public final class DownloadLedger {
                     : job.with(job.id >= IN_APP ? State.FAILED : State.MISSING, 0, null));
         }
         if (ids.length == 0) return Collections.unmodifiableList(new ArrayList<>(results.values()));
+        try {
+            for (long[] some : batches(ids)) read(some, saves, results);
+            return Collections.unmodifiableList(new ArrayList<>(results.values()));
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "query native download history", failure);
+            List<Job> unavailable = new ArrayList<>();
+            for (Job job : owned) {
+                boolean android = job.id >= 0 && job.id < IN_APP && !saves.containsKey(job.id);
+                unavailable.add(android ? job.with(State.UNAVAILABLE, 0, null) : results.get(job.id));
+            }
+            return Collections.unmodifiableList(unavailable);
+        }
+    }
+
+    /** [ids] in runs of at most {@link #QUERY}. */
+    private static List<long[]> batches(long[] ids) {
+        List<long[]> batches = new ArrayList<>();
+        for (int at = 0; at < ids.length; at += QUERY) batches.add(Arrays.copyOfRange(ids, at, Math.min(ids.length, at + QUERY)));
+        return batches;
+    }
+
+    /** Puts what Android says of the requests [ids] into [results]. */
+    private void read(long[] ids, Map<Long, Saved> saves, Map<Long, Job> results) {
         try (Cursor cursor = manager().query(new DownloadManager.Query().setFilterById(ids))) {
             if (cursor == null) throw new IllegalStateException("Download query unavailable");
             int idColumn = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_ID);
@@ -663,15 +692,6 @@ public final class DownloadLedger {
                         : localColumn >= 0 ? DownloadFolder.of(cursor.getString(localColumn)) : null;
                 results.put(id, job.with(state, reason, source, state == State.COMPLETED ? image(mime) : null, folder));
             }
-            return Collections.unmodifiableList(new ArrayList<>(results.values()));
-        } catch (RuntimeException failure) {
-            HookStatus.threw(FamilyNames.DOWNLOAD_PINS, "query native download history", failure);
-            List<Job> unavailable = new ArrayList<>();
-            for (Job job : owned) {
-                boolean android = job.id >= 0 && job.id < IN_APP && !saves.containsKey(job.id);
-                unavailable.add(android ? job.with(State.UNAVAILABLE, 0, null) : results.get(job.id));
-            }
-            return Collections.unmodifiableList(unavailable);
         }
     }
 
@@ -947,7 +967,8 @@ public final class DownloadLedger {
             boolean running = false;
             if (asked.isEmpty()) return new Queue(stalled, false, abandoned);
             long[] ids = asked.keySet().stream().mapToLong(Long::longValue).toArray();
-            try (Cursor cursor = ledger.manager().query(new DownloadManager.Query().setFilterById(ids))) {
+            Map<Long, Stalled> found = new HashMap<>();
+            for (long[] some : batches(ids)) try (Cursor cursor = ledger.manager().query(new DownloadManager.Query().setFilterById(some))) {
                 if (cursor == null) throw new IllegalStateException("Download query unavailable");
                 int idColumn = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_ID);
                 int statusColumn = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS);
@@ -956,7 +977,6 @@ public final class DownloadLedger {
                 int mimeColumn = cursor.getColumnIndex(DownloadManager.COLUMN_MEDIA_TYPE);
                 int localColumn = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
                 int hintColumn = cursor.getColumnIndex(DESTINATION_HINT);
-                Map<Long, Stalled> found = new HashMap<>();
                 while (cursor.moveToNext()) {
                     Job job = asked.get(cursor.getLong(idColumn));
                     if (job == null) continue;
@@ -982,10 +1002,10 @@ public final class DownloadLedger {
                     String folder = job.folder != null ? job.folder : DownloadFolder.of(local);
                     found.put(job.id, new Stalled(job.id, job.pinId, folder, source, name, job.createdAt, status));
                 }
-                for (Job job : jobs) {
-                    Stalled one = found.get(job.id);
-                    if (one != null) stalled.add(one);
-                }
+            }
+            for (Job job : jobs) {
+                Stalled one = found.get(job.id);
+                if (one != null) stalled.add(one);
             }
             return new Queue(stalled, running, abandoned);
         }

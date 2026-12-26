@@ -13,16 +13,15 @@ description: Start or end a working session on the SledgeSune/morphe-patches rep
 git status --short && git branch --show-current          # should be dev
 git fetch -q origin && git log --oneline -5 origin/dev && git log --oneline -3 origin/main
 gh release list -R SledgeSune/morphe-patches --limit 3
-gh run list -R SledgeSune/morphe-patches --limit 3      # Actions billing lock lifted?
+gh run list -R SledgeSune/morphe-patches --limit 3      # did the last release run pass?
 ```
 
 - Uncommitted files you didn't write: read them and ask before committing or deleting.
 - `dev` should differ from `main` only by unreleased commits.
-- If Actions runs succeed again, note it in HANDOFF.md: releases can go back to the workflow.
 - Build once (CLAUDE.md › Build) to confirm the tools still work.
 - Ask the owner about any **untested** patch the task touches. Their phone is the only real test.
 
-Then: new or changed patch → `new-morphe-patch`; app updated → `update-app-version`; publish → `release-morphe-patches`.
+Then: new or changed patch → `new-morphe-patch`; app updated → `update-app-version`; publish → CLAUDE.md › Git and releases.
 
 ## End
 

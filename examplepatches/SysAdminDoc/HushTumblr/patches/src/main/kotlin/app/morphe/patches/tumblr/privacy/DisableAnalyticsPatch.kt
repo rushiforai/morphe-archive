@@ -10,10 +10,12 @@
 package app.morphe.patches.tumblr.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.tumblr.ads.LIVERAMP_STARTUP_GUARDS
 import app.morphe.patches.tumblr.ads.SDK_STARTUP
 import app.morphe.patches.tumblr.ads.guardStartups
@@ -26,8 +28,10 @@ import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.lookup.mutableOf
 import app.morphe.patches.tumblr.lookup.requireExtensionHook
 import app.morphe.patches.tumblr.lookup.strings
+import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.enableCapability
 import app.morphe.patches.tumblr.misc.extension.enableStatus
+import app.morphe.patches.tumblr.misc.extension.localRegisterCount
 import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.patches.tumblr.misc.extension.patchLog
 import app.morphe.patches.tumblr.misc.extension.requireParameterIntact
@@ -150,6 +154,78 @@ internal fun BytecodePatchContext.hookCrashReports(): Boolean {
     return true
 }
 
+private const val KRAKEN_EVENTS = "$EXTENSION_PACKAGE/privacy/KrakenEvents;"
+internal const val KRAKEN_DROP_HOOK = "$KRAKEN_EVENTS->dropEvent()Z"
+internal const val KRAKEN_HOLD_HOOK = "$KRAKEN_EVENTS->holdUpload()Z"
+
+/** The name Tumblr's event log gives its queue on the phone, loaded by the queue owner's constructor. */
+internal const val KRAKEN_QUEUE = "kraken_event_queue"
+
+/** What the upload logs when there's nothing queued, loaded by the one runnable that posts a batch. */
+internal const val KRAKEN_UPLOAD_LOG = "Attempting to flush 0 elements"
+internal const val KRAKEN_TRACKER = "Lcom/tumblr/analytics/littlesister/payload/kraken/LittleSisterTracker;"
+internal const val KRAKEN_SEND = "Lcom/tumblr/analytics/littlesister/network/LittleSisterService;->sendKrakenEvents(" +
+    "Ljava/lang/String;Lcom/tumblr/analytics/littlesister/payload/kraken/LittleSisterPayload;)Lretrofit2/Call;"
+
+/** Where Tumblr's event log queues an event ([record]) and where it posts a batch ([upload]). */
+internal class KrakenSites(val record: Method, val upload: Method)
+
+/**
+ * Tumblr's own event log (its "Kraken" events, sent by the LittleSister tracker to
+ * `ls.srvcs.tumblr.com/services/bblog`): the queue owner, the class whose constructor names
+ * [KRAKEN_QUEUE], queues every event through its one instance method taking a [KRAKEN_TRACKER],
+ * and the one runnable that loads [KRAKEN_UPLOAD_LOG] and calls [KRAKEN_SEND] posts a batch. Null,
+ * with a warning, when either isn't exactly one. In 47.7.0.108 they are `rrc.c` and `g3c$a.run`.
+ */
+internal fun BytecodePatchContext.findKrakenSites(): KrakenSites? {
+    val records = appClassesWithString(KRAKEN_QUEUE).flatMap { it.methods }.filter { method ->
+        !method.isStatic() && method.hasShape(listOf(KRAKEN_TRACKER), "V")
+    }
+    val uploads = appClassesWithString(KRAKEN_UPLOAD_LOG).flatMap { it.methods }.filter { method ->
+        method.name == "run" && method.hasShape(emptyList(), "V") && KRAKEN_UPLOAD_LOG in method.strings() &&
+            method.instructionList().count { it.methodRef()?.toString() == KRAKEN_SEND } == 1
+    }
+    if (records.size != 1 || uploads.size != 1) {
+        patchLog.warning(
+            "$PATCH: Tumblr's event log has ${records.size} places that queue an event and ${uploads.size} that post" +
+                " a batch, not one each, so it keeps sending",
+        )
+        return null
+    }
+    return KrakenSites(records.single(), uploads.single())
+}
+
+/**
+ * Asks [KRAKEN_DROP_HOOK] first thing where an event is queued and [KRAKEN_HOLD_HOOK] first thing
+ * where a batch is posted; on true each returns at once. Dropped events never reach the queue, so
+ * it can't grow, and a skipped post schedules nothing, so nothing retries. Both go in or neither:
+ * a site missing, starting at a jump target or with no local to borrow leaves both untouched and
+ * answers false, so the capability stays off. Throws only when the extension lacks a hook.
+ */
+internal fun BytecodePatchContext.hookKrakenEvents(): Boolean {
+    requireExtensionHook(PATCH, KRAKEN_DROP_HOOK)
+    requireExtensionHook(PATCH, KRAKEN_HOLD_HOOK)
+    val sites = findKrakenSites() ?: return false
+    val planned = listOf(mutableOf(sites.record) to KRAKEN_DROP_HOOK, mutableOf(sites.upload) to KRAKEN_HOLD_HOOK)
+    if (planned.any { (method, _) -> method.implementation == null || method.isJumpTarget(0) || method.localRegisterCount() < 1 }) {
+        patchLog.warning("$PATCH: Tumblr's event log isn't in a shape its guard fits, so it keeps sending")
+        return false
+    }
+    for ((method, hook) in planned) {
+        method.addInstructions(
+            0,
+            """
+                invoke-static {}, $hook
+                move-result v0
+                if-eqz v0, :hush_kraken
+                return-void
+            """,
+            ExternalLabel("hush_kraken", method.getInstruction(0)),
+        )
+    }
+    return true
+}
+
 /** Checks the status flags first, so a broken extension refuses before the manifest is changed. */
 internal val analyticsPreflightPatch = bytecodePatch {
     dependsOn(settingsPatch, tumblrExtensionPatch)
@@ -158,8 +234,11 @@ internal val analyticsPreflightPatch = bytecodePatch {
         requireStatusMethod("analyticsFlags")
         requireStatusMethod("liveRampStartup")
         requireStatusMethod("crashReports")
+        requireStatusMethod("krakenEvents")
         LIVERAMP_STARTUP_GUARDS.forEach { requireExtensionHook(PATCH, it.hook) }
         requireExtensionHook(PATCH, CRASH_REPORTS_HOOK)
+        requireExtensionHook(PATCH, KRAKEN_DROP_HOOK)
+        requireExtensionHook(PATCH, KRAKEN_HOLD_HOOK)
     }
 }
 
@@ -174,9 +253,9 @@ internal val disableFirebaseAnalyticsManifestPatch = resourcePatch {
  * in the app. The other half is the switch: it claims Tumblr's own tracking flags (LiveRamp, Open
  * Measurement, Moat, its exposure, network, performance and supply logging) in the extension's
  * feature switch table, so they answer off once Tumblr restarts, keeps LiveRamp's own manifest
- * provider from starting its identity SDK at launch ([LIVERAMP_STARTUP_GUARDS]), and keeps
+ * provider from starting its identity SDK at launch ([LIVERAMP_STARTUP_GUARDS]), keeps
  * Tumblr's launch setup from turning Crashlytics collection back on over the manifest flag
- * ([hookCrashReports]).
+ * ([hookCrashReports]), and keeps Tumblr's own event log on the phone ([hookKrakenEvents]).
  */
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
@@ -197,6 +276,7 @@ val disableAnalyticsPatch = bytecodePatch(
         enableCapability("analyticsFlags")
         if (guardStartups(PATCH, LIVERAMP_STARTUP_GUARDS)) enableCapability("liveRampStartup")
         if (hookCrashReports()) enableCapability("crashReports")
+        if (hookKrakenEvents()) enableCapability("krakenEvents")
         enableStatus("disableAnalytics")
     }
 }

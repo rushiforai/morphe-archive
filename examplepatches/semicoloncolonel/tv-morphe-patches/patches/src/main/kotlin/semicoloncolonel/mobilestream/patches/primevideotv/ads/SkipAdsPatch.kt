@@ -1,10 +1,8 @@
 package semicoloncolonel.mobilestream.patches.primevideotv.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import semicoloncolonel.mobilestream.patches.primevideotv.nativehook.applicationClass
-import semicoloncolonel.mobilestream.patches.primevideotv.nativehook.bundleAdStripHookPatch
+import semicoloncolonel.mobilestream.patches.primevideotv.nativehook.bundleNativeHookPatch
+import semicoloncolonel.mobilestream.patches.primevideotv.nativehook.loadHook
 import semicoloncolonel.mobilestream.patches.primevideotv.shared.Constants
 
 // Removes the ads Prime Video plays in Android TV titles.
@@ -21,7 +19,7 @@ import semicoloncolonel.mobilestream.patches.primevideotv.shared.Constants
 // This injects the loader at the start of the Application's onCreate; the
 // library's worker thread then polls for libignite and installs the hook before
 // the first playback session. Native strip by ajstrick81 (GPL-3.0); see
-// bundleAdStripHookPatch.
+// bundleNativeHookPatch.
 @Suppress("unused")
 val skipAdsPatch = bytecodePatch(
     name = "Skip ads",
@@ -30,25 +28,11 @@ val skipAdsPatch = bytecodePatch(
     category("Ads")
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(bundleAdStripHookPatch)
+    dependsOn(bundleNativeHookPatch)
 
     extendWith("extensions/extension.mpe")
 
     execute {
-        if (classDefByOrNull(applicationClass) == null) {
-            throw PatchException("Application class $applicationClass not found")
-        }
-        val onCreate = mutableClassDefBy(applicationClass).methods.firstOrNull { method ->
-            method.name == "onCreate" &&
-                method.returnType == "V" &&
-                method.parameterTypes.isEmpty() &&
-                method.implementation != null
-        } ?: throw PatchException("$applicationClass does not override onCreate")
-
-        onCreate.addInstructions(
-            0,
-            "invoke-static {}, " +
-                "Lsemicoloncolonel/mobilestream/extension/primevideotv/PrimeVideoHookLoader;->load()V",
-        )
+        loadHook("loadSkipAds")
     }
 }

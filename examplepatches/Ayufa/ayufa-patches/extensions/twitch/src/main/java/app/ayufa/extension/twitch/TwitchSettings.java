@@ -57,7 +57,7 @@ public final class TwitchSettings {
     // Language
     public static final String KEY_LANGUAGE = "ui_language";
 
-    public static final String DEFAULT_SERVER_URL = "https://adblock.muleyo.dev";
+    public static final String DEFAULT_SERVER_URL = "https://as.luminous.dev";
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -202,6 +202,11 @@ public final class TwitchSettings {
 
     public static String getServerUrl() {
         String stored = normalizeServer(getString(KEY_PROXY_URL, ""));
+        // The old public Turbo server shut down; treat a saved copy of it as unset so the
+        // current default / patched server URL is used instead of staying on a dead host.
+        if (stored.toLowerCase(java.util.Locale.ROOT).contains("adblock.muleyo.dev")) {
+            stored = "";
+        }
         if (TwitchTurboProxy.isValidServerUrl(stored)) {
             return stored;
         }

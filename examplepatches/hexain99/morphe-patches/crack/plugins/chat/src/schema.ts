@@ -34,7 +34,7 @@ export const message = sqliteTable(
     blocks: text('blocks', { mode: 'json' }).$type<ReadonlyArray<Held>>().notNull(),
     /** The message as Crack last stored it. */
     text: text('text').notNull(),
-    /** How often taking a block out has failed since the last edit Crack took. */
+    /** In how many of the chat's turns taking a block out has failed since the last edit Crack took. */
     attempts: integer('attempts').notNull(),
   },
   (table) => [unique().on(table.kind, table.chatId, table.messageId)],

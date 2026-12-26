@@ -9,6 +9,7 @@ package app.hushpinterest.extension.pinterest.actions;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -20,10 +21,12 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.HushDialogs;
@@ -34,17 +37,18 @@ import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
 /**
- * Download board: a row in a board's own menu that saves the pins Pinterest has already loaded for
- * that board.
+ * Download board: a row in a board's own menu that saves that board's pins.
  *
  * <p>The pins come from the lists {@code FeedFilter} already sees. A list whose pins nearly all
  * name one board is a page of that board, so its pins are kept here under that board's id, in
  * memory only, for a few boards and a bounded number of pins each. A kept pin is only its id, the
  * media resolved from it and its Save list entry (title and checked source link), never
  * Pinterest's model, so a full set of boards doesn't hold every
- * one of those models, and all they reach, in memory. Nothing asks Pinterest for more:
- * a board that wasn't scrolled to its end gives what loaded, and the result says so. Each pin goes
- * through {@link PinDownloads}, the path the grid selection uses, one batch at a time.
+ * one of those models, and all they reach, in memory. {@link BoardLoader} scrolls the board to its
+ * end first, so the pages the person hasn't seen yet load too, and the choices say when only part of
+ * the board did. A section's pins are a list of their own, which Pinterest loads once the section is
+ * opened, and they're kept under the same board. Each pin goes through {@link PinDownloads}, the
+ * path the grid selection uses, one batch at a time.
  */
 public final class BoardDownloads {
     private BoardDownloads() {}
@@ -52,8 +56,14 @@ public final class BoardDownloads {
     /** How many boards keep their loaded pins. The least recently used one goes first. */
     static final int BOARDS = 4;
 
-    /** How many loaded pins one board keeps, in the order Pinterest loaded them. */
-    static final int PINS = 500;
+    /**
+     * How many loaded pins one board keeps, in the order Pinterest loaded them. A kept pin is about
+     * 600 bytes: its id, its media's address and size, and its title and link.
+     */
+    static final int PINS = 5000;
+
+    /** How many loaded pins all the boards keep together, about 6 MB of them. */
+    static final int ALL_PINS = 2 * PINS;
 
     /** A list belongs to a board when at least this share of its pins, in tenths, names it. */
     private static final int SHARE_IN_TENTHS = 9;
@@ -77,6 +87,14 @@ public final class BoardDownloads {
                 }
             };
 
+    /** What Pinterest calls the boards last loaded or opened, for Board folders. */
+    private static final LinkedHashMap<String, String> TITLES = new LinkedHashMap<String, String>(8, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > 2 * BOARDS;
+        }
+    };
+
     /** Rewritten by the patch to read the rows of Pinterest's menu model. */
     private static List<?> menuItems(Object menu) { return null; }
 
@@ -98,6 +116,15 @@ public final class BoardDownloads {
     /** Rewritten to post Pinterest's own event that closes an open menu sheet. */
     private static void dismissMenu(Object screen) {}
 
+    /** Rewritten to post the same event on the board page's own event bus. */
+    private static void dismissPage(Object bus) {}
+
+    /** The board the board page's menu is being built for, read from the event that opens it, or null. Main thread only. */
+    private static String opening;
+
+    /** How many pins Pinterest says that board has, or 0. */
+    private static int openingPins;
+
     /** The menu row: its own switch, and Download pins on too, since every pin goes through it. */
     static boolean active() {
         return PinDownloads.active() && PatchFamily.Capability.BOARD_MENU.installed() && Settings.DOWNLOAD_BOARD.get();
@@ -113,34 +140,114 @@ public final class BoardDownloads {
 
     /**
      * Injected right after a board screen builds its menu. Hands back the same menu, or a copy with
-     * a Download board row at the end whose index no row of Pinterest's uses. The copy's handler
-     * takes that index itself and passes every other one to Pinterest's handler unchanged.
+     * rows of ours at the end, Download board and then Shuffle, each at an index no row of
+     * Pinterest's uses. The copy's handler takes those indexes itself and passes every other one to
+     * Pinterest's handler unchanged. Shuffle comes only once the board has pins on screen to move.
      */
     public static Object menu(Object menu, Object screen) {
         HookStatus.invoked(FamilyNames.DOWNLOAD_BOARD);
-        if (menu == null || !active()) return menu;
+        boolean download = active();
+        boolean shuffle = BoardShuffle.active();
+        if (menu == null || !download && !shuffle) return menu;
         try {
             String board = boardId(screen);
             if (!PinMedia.isNumericId(board)) return menu;
-            List<?> items = menuItems(menu);
-            Object handler = menuHandler(menu);
-            int title = title();
-            if (items == null || items.isEmpty() || handler == null || title == 0) return menu;
-            int index = items.size();
-            Object row = menuRow(title, index, L10n.t("Download board"));
             WeakReference<Object> owner = new WeakReference<>(screen);
-            Object routed = row == null ? null : route(handler, index, () -> chosen(owner.get(), board));
-            if (routed == null) return menu;
-            List<Object> rows = new ArrayList<>(items);
-            rows.add(row);
-            Object copy = menuCopy(menu, rows, routed);
-            if (copy == null) return menu;
-            HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "download row added to board menu");
-            return copy;
+            Object list = shuffle ? BoardShuffle.list(screen, board) : null;
+            return add(menu, board, download ? () -> chosen(owner.get(), board) : null, list, () -> close(owner.get()),
+                    "board menu");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "add board menu row", failure);
             return menu;
         }
+    }
+
+    /**
+     * Injected where the board page reads the board its menu is for, right before it builds that
+     * menu: the page your own boards open on from your profile, whose menu has Edit board and Merge
+     * boards and no presenter of its own. Keeps the board's id and pin count for {@link #pageMenu}.
+     */
+    public static void pageBoard(Object board) {
+        opening = null;
+        openingPins = 0;
+        if (board == null || !active() && !BoardShuffle.active()) return;
+        try {
+            Object id = PinMedia.field(board, "id");
+            if (!(id instanceof String) || !PinMedia.isNumericId((String) id)) return;
+            Object count = PinMedia.field(board, "pin_count");
+            openingPins = count instanceof Integer && (Integer) count > 0 ? (Integer) count : 0;
+            opening = (String) id;
+            titled(opening, PinMedia.field(board, "name"));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "read the board page's board", failure);
+        }
+    }
+
+    /**
+     * Injected right after the board page builds its menu. Adds the rows {@link #menu} adds, for the
+     * board {@link #pageBoard} just read; a row's tap closes the menu through the page's event [bus].
+     * Shuffle finds the board's list through the board's grid on screen, since the page keeps it
+     * out of reach.
+     */
+    public static Object pageMenu(Object menu, Object bus) {
+        HookStatus.invoked(FamilyNames.DOWNLOAD_BOARD);
+        String board = opening;
+        int printed = openingPins;
+        opening = null;
+        boolean download = active();
+        boolean shuffle = BoardShuffle.active();
+        if (menu == null || board == null || !download && !shuffle) return menu;
+        try {
+            WeakReference<Object> events = new WeakReference<>(bus);
+            Runnable close = () -> closePage(events.get());
+            Object list = shuffle ? BoardShuffle.shown(board) : null;
+            Runnable save = () -> {
+                close.run();
+                start(board, printed);
+            };
+            return add(menu, board, download ? save : null, list, close, "board page menu");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "add board page menu row", failure);
+            return menu;
+        }
+    }
+
+    /**
+     * A copy of [menu] with rows of ours at the end, Download board running [save] when there's one
+     * and Shuffle for [list] when there's one, each at an index no row of Pinterest's uses. The
+     * copy's handler takes those indexes itself and passes every other one to Pinterest's handler
+     * unchanged. [menu] itself when nothing could be added. [where] names the menu in the counts.
+     */
+    private static Object add(Object menu, String board, Runnable save, Object list, Runnable close, String where) {
+        List<?> items = menuItems(menu);
+        Object handler = menuHandler(menu);
+        int title = title();
+        if (items == null || items.isEmpty() || handler == null || title == 0) return menu;
+        List<Object> rows = new ArrayList<>(items);
+        Map<Integer, Runnable> ours = new HashMap<>();
+        boolean saving = save != null && row(rows, ours, title, L10n.t("Download board"), save);
+        WeakReference<Object> pins = new WeakReference<>(list);
+        boolean mixing = list != null && row(rows, ours, title, BoardShuffle.label(list), () -> {
+            close.run();
+            BoardShuffle.chosen(pins.get(), board);
+        });
+        Object routed = ours.isEmpty() ? null : route(handler, ours);
+        if (routed == null) return menu;
+        Object copy = menuCopy(menu, rows, routed);
+        if (copy == null) return menu;
+        if (saving) HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "download row added to " + where);
+        if (mixing) HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "shuffle row added to " + where);
+        return copy;
+    }
+
+    /** Adds a row reading [text] at the menu's next index, whose tap runs [action]. False when it can't be built. */
+    private static boolean row(List<Object> rows, Map<Integer, Runnable> ours, int title, String text, Runnable action) {
+        int index = rows.size();
+        Object row = menuRow(title, index, text);
+        if (row == null) return false;
+        rows.add(row);
+        ours.put(index, action);
+        return true;
     }
 
     /**
@@ -182,6 +289,7 @@ public final class BoardDownloads {
                 for (Object item : items) {
                     String id = PinMedia.id(item);
                     if (id == null || !board.equals(boardOf(item))) continue;
+                    if (!TITLES.containsKey(board)) titled(board, PinMedia.field(PinMedia.field(item, "board"), "name"));
                     if (loaded.containsKey(id) || loaded.size() < PINS) {
                         // PinDownloads takes the resolved media in place of the pin.
                         PinMedia.Resolution media = PinMedia.resolve(item);
@@ -191,11 +299,33 @@ public final class BoardDownloads {
                         kept = true;
                     }
                 }
+                trim(loaded);
             }
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "record loaded board pins", failure);
             return false;
+        }
+    }
+
+    /** Lets the least recently used boards go until all of them together fit, but never [newest]. */
+    private static void trim(Map<String, Kept> newest) {
+        int all = 0;
+        for (Map<String, Kept> board : LOADED.values()) all += board.size();
+        Iterator<LinkedHashMap<String, Kept>> oldest = LOADED.values().iterator();
+        while (all > ALL_PINS) {
+            Map<String, Kept> board = oldest.next();
+            if (board == newest) return;
+            all -= board.size();
+            oldest.remove();
+        }
+    }
+
+    /** How many pins are kept for [board]. */
+    static int count(String board) {
+        synchronized (LOADED) {
+            LinkedHashMap<String, Kept> loaded = board == null ? null : LOADED.get(board);
+            return loaded == null ? 0 : loaded.size();
         }
     }
 
@@ -224,6 +354,22 @@ public final class BoardDownloads {
     static void forget() {
         synchronized (LOADED) {
             LOADED.clear();
+            TITLES.clear();
+        }
+    }
+
+    /** Keeps what Pinterest calls [board], when [title] says. */
+    private static void titled(String board, Object title) {
+        if (!(title instanceof String) || ((String) title).trim().isEmpty()) return;
+        synchronized (LOADED) {
+            TITLES.put(board, (String) title);
+        }
+    }
+
+    /** What Pinterest calls [board], or null when nothing has said. */
+    private static String titleOf(String board) {
+        synchronized (LOADED) {
+            return TITLES.get(board);
         }
     }
 
@@ -246,10 +392,11 @@ public final class BoardDownloads {
     }
 
     /**
-     * Pinterest's handler behind a Function1 of the same interface: [index] runs [chosen], any
-     * other row goes to Pinterest's handler as it was. Null when the handler isn't a Function1.
+     * Pinterest's handler behind a Function1 of the same interface: each index in [ours] runs its
+     * action, any other row goes to Pinterest's handler as it was. Null when the handler isn't a
+     * Function1.
      */
-    static Object route(Object handler, int index, Runnable chosen) {
+    static Object route(Object handler, Map<Integer, Runnable> ours) {
         Class<?> face = function1(handler.getClass());
         if (face == null) return null;
         Object unit = unit(face.getClassLoader());
@@ -258,10 +405,11 @@ public final class BoardDownloads {
                 switch (method.getName()) {
                     case "equals": return proxy == args[0];
                     case "hashCode": return System.identityHashCode(proxy);
-                    default: return "Download board row handler";
+                    default: return "Board menu row handler";
                 }
             }
-            if (args != null && args.length == 1 && args[0] instanceof Integer && (Integer) args[0] == index) {
+            Runnable chosen = args != null && args.length == 1 && args[0] instanceof Integer ? ours.get(args[0]) : null;
+            if (chosen != null) {
                 chosen.run();
                 return unit;
             }
@@ -303,18 +451,68 @@ public final class BoardDownloads {
         return null;
     }
 
-    private static void chosen(Object screen, String board) {
+    /** How many pins Pinterest says [board] has, or 0 when that can't be read. */
+    static int printed(Object screen, String board) {
+        Object count = read(screen, board, "pin_count", value -> value instanceof Integer && (Integer) value > 0);
+        // Without its count, loading goes by the list's end alone.
+        return count == null ? 0 : (Integer) count;
+    }
+
+    /**
+     * What Pinterest's model of [board] has under the JSON name [json], when it's [wanted], else null.
+     * The board's screen keeps that model, found by its id and the JSON name, since the field it's in
+     * is renamed in every build.
+     */
+    private static Object read(Object screen, String board, String json, Predicate<Object> wanted) {
+        for (Class<?> at = screen == null ? null : screen.getClass(); at != null; at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                try {
+                    field.setAccessible(true);
+                    Object model = field.get(screen);
+                    if (model == null || model instanceof View || model instanceof Context) continue;
+                    if (!board.equals(PinMedia.field(model, "id"))) continue;
+                    Object value = PinMedia.field(model, json);
+                    if (wanted.test(value)) return value;
+                } catch (ReflectiveOperationException | RuntimeException unreadable) {
+                    // Not the board, then.
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Closes the menu sheet [screen] opened, the way Pinterest's own rows close it. */
+    private static void close(Object screen) {
         try {
             if (screen != null) dismissMenu(screen);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "close board menu", failure);
         }
-        start(board);
     }
 
-    /** Offers every pin kept for [board] that Download history doesn't already have, by kind, then queues the choice. */
-    static boolean start(String board) {
-        if (!active()) return false;
+    /** Closes the board page's menu sheet through its event [bus]. */
+    private static void closePage(Object bus) {
+        try {
+            if (bus != null) dismissPage(bus);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "close board page menu", failure);
+        }
+    }
+
+    private static void chosen(Object screen, String board) {
+        close(screen);
+        // The open screen's own name for the board beats the one its pins came with.
+        titled(board, read(screen, board, "name", String.class::isInstance));
+        start(board, printed(screen, board));
+    }
+
+    /**
+     * Loads the rest of [board], which Pinterest says has [printed] pins (0 when that isn't known),
+     * then offers what's kept for it.
+     */
+    static boolean start(String board, int printed) {
+        if (!active() || BoardLoader.running()) return false;
         try {
             Activity activity = Utils.getActivity();
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
@@ -322,17 +520,31 @@ public final class BoardDownloads {
                 Utils.showToastLong(L10n.t("A pin selection is still being saved."));
                 return false;
             }
+            WeakReference<Activity> host = new WeakReference<>(activity);
+            BoardLoader.End end = BoardLoader.begin(activity, board, printed, how -> choose(host.get(), board, printed, how));
+            return end == null || choose(activity, board, printed, end);
+        } catch (Throwable failure) {
+            failed(failure);
+            return false;
+        }
+    }
+
+    /** Offers every pin kept for [board] that Download history doesn't already have, by kind, then queues the choice. */
+    private static boolean choose(Activity activity, String board, int printed, BoardLoader.End end) {
+        try {
+            if (!active() || activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
             List<Object> pins = loaded(board);
             if (pins.isEmpty()) {
-                Utils.showToastLong(L10n.t("This board's pins haven't loaded yet. Scroll it and try again."));
+                Utils.showToastLong(L10n.t("No pins loaded from this board. Open it again and try once more."));
                 return false;
             }
+            String note = note(end, pins.size(), printed);
             Context app = activity.getApplicationContext();
             WeakReference<Activity> host = new WeakReference<>(activity);
             // Download history is read from disk, so it's read off the main thread.
             boolean scheduled = Utils.runOnBackgroundThread(() -> {
                 Set<String> history = DownloadLedger.downloadedPinIds(app);
-                Utils.runOnMainThread(() -> offer(host.get(), board, pins, history));
+                Utils.runOnMainThread(() -> offer(host.get(), board, pins, history, note));
             });
             if (!scheduled) failed(new IllegalStateException("Worker unavailable"));
             return scheduled;
@@ -342,9 +554,20 @@ public final class BoardDownloads {
         }
     }
 
-    private static String note() {
-        return L10n.f("Only the pins Pinterest has loaded for this board so far are included, up to %d. "
-                + "To include more, scroll further down the board first.", PINS);
+    /** How much of the board the [count] pins kept for it are, of the [printed] Pinterest says it has. */
+    private static String note(BoardLoader.End end, int count, int printed) {
+        switch (end) {
+            case WHOLE:
+                return L10n.quantity(count, "The one pin Pinterest lists for this board is included.",
+                        "All %1$d pins Pinterest lists for this board are included.", count);
+            case ENDED:
+                return L10n.f("Pinterest's list for this board ended at %1$d of its %2$d pins. "
+                        + "If the board has sections, open each one first to include its pins.", count, printed);
+            case FULL:
+                return L10n.f("Only the first %d pins loaded for this board are included, the most one download takes.", PINS);
+            default:
+                return L10n.t("The whole board didn't load, so only the pins loaded so far are included.");
+        }
     }
 
     /** Sorts the [pins] [filter] shows into those Download history has, [known], and the rest, [fresh]. */
@@ -362,7 +585,7 @@ public final class BoardDownloads {
      * of each can't be saved. All is chosen to begin with, which is what the board saved before
      * there was a choice. With nothing new that can be saved, Queue pins starts off and Save list still works.
      */
-    private static void offer(Activity activity, String board, List<Object> pins, Set<String> history) {
+    private static void offer(Activity activity, String board, List<Object> pins, Set<String> history, String note) {
         try {
             if (!active() || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
             List<Object> fresh = new ArrayList<>();
@@ -400,7 +623,7 @@ public final class BoardDownloads {
             details.setPaddingRelative(0, side / 3, 0, 0);
             String skipped = fresh.isEmpty() ? L10n.t("Every pin loaded from this board is already in Download history.")
                     : known == 0 ? null : L10n.f("Skipped because they're already in Download history: %d", known);
-            details.setText((skipped == null ? "" : skipped + "\n\n") + note());
+            details.setText((skipped == null ? "" : skipped + "\n\n") + note);
             header.addView(details);
             ScrollView guidance = new ScrollView(builder.getContext()) {
                 @Override protected void onMeasure(int width, int height) {
@@ -427,7 +650,7 @@ public final class BoardDownloads {
                     })
                     // Off while no new pin of the kind can be saved, and a tap that gets here anyway queues nothing.
                     .setPositiveButton(L10n.t("Queue pins"), (dialog, which) -> {
-                        if (queueable[chosen[0]] > 0) confirm(activity, board, filters[chosen[0]]);
+                        if (queueable[chosen[0]] > 0) confirm(activity, board, filters[chosen[0]], note);
                     })
                     // The list has every loaded pin of the kind, Download history's too: it's a list, not a download.
                     .setNeutralButton(L10n.t("Save list"),
@@ -446,18 +669,21 @@ public final class BoardDownloads {
     }
 
     /** The board's kept pins and Download history are read again, since either can change while the choice is open. */
-    private static void confirm(Activity activity, String board, GridDownloads.Filter filter) {
+    private static void confirm(Activity activity, String board, GridDownloads.Filter filter, String note) {
         Context app = activity.getApplicationContext();
         WeakReference<Activity> host = new WeakReference<>(activity);
         boolean scheduled = Utils.runOnBackgroundThread(() -> {
             Set<String> history = DownloadLedger.downloadedPinIds(app);
             List<Object> pins = loaded(board);
-            Utils.runOnMainThread(() -> queue(host.get(), pins, history, filter));
+            // Which folder is this board's is kept on disk, so it's settled off the main thread too.
+            String folder = BoardFolders.on() ? BoardFolders.of(app, board, titleOf(board)) : null;
+            Utils.runOnMainThread(() -> queue(host.get(), pins, history, filter, note, folder));
         });
         if (!scheduled) failed(new IllegalStateException("Worker unavailable"));
     }
 
-    private static void queue(Activity activity, List<Object> pins, Set<String> history, GridDownloads.Filter filter) {
+    private static void queue(Activity activity, List<Object> pins, Set<String> history, GridDownloads.Filter filter,
+            String note, String folder) {
         try {
             if (!active()) {
                 Utils.showToastLong(L10n.t("Resume HushPinterest, turn on Download pins and Download board."));
@@ -465,7 +691,7 @@ public final class BoardDownloads {
             }
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
             if (pins.isEmpty()) {
-                Utils.showToastLong(L10n.t("This board's pins haven't loaded yet. Scroll it and try again."));
+                Utils.showToastLong(L10n.t("No pins loaded from this board. Open it again and try once more."));
                 return;
             }
             List<Object> fresh = new ArrayList<>();
@@ -475,7 +701,8 @@ public final class BoardDownloads {
                 Utils.showToastLong(L10n.t("Download history already has each pin chosen from this board."));
                 return;
             }
-            if (GridDownloads.queue(activity, fresh, L10n.t("Download board"), note(), known, false)) {
+            if (GridDownloads.queue(activity, fresh, L10n.t("Download board"), note, known, false, folder)) {
+                if (folder != null) HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "board folder used");
                 HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "board download started");
             } else {
                 Utils.showToastLong(L10n.t("A pin selection is still being saved."));

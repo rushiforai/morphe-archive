@@ -17,6 +17,8 @@ The chat page shows what belongs to that chat alone:
 - **"이 채팅만 따로"**: per-chat overrides for two switches, "메시지에 기억 붙여 보내기" and "대화에서 배우기". Each follows the shared screen ("모든 채팅 공통 설정을 따릅니다 (켬)") until flipped, then keeps the chat's own value ("이 채팅만 끔 · 공통 설정은 켬") until the player taps "공통 설정 따르기" or flips it back to match the shared value.
 - **"기억 관리"**:
   - **"이 채팅이 기억하는 것"**: searchable with the same search as `@` mentions. Each entry opens to its kind, how it was learned, what it links to, the excerpt it cites, its cues, and its revision, with "수정" and "삭제". Editing a learned entry changes its text, cues, and a promise's phase or a state's holder or place (whose name the sentence then follows, without adjusting Korean particles) as one checkpoint of the room's chain, so a rewind to before it takes the edit back. When learning, a rewind, or a deleted message changed the entry after the page read it, "저장" and "삭제" store nothing and say that the memory changed; a change to other entries does not stop them. A rule opens the rule editor.
+    "전체" lists everything and "지금 상태" only [what still holds](#what-still-holds).
+  - **"기억에 대해 묻기"**: questions about the chat's memories, answered by an AI model (see [Asking about the memories](#asking-about-the-memories)). An app without the `ai` plugin does not show it.
   - **"기억 그래프"**: the chat's people and things, each of which expands to its memories (see [Memory graph](#memory-graph)).
   - **"기억 변경 기록"**: the chat's change history (see [Memory changelog](#memory-changelog)).
   - **"규칙 모음"**: the collections pinned by this chat, each switched on or off and moved to its newest release. Next to the link to "규칙 모음 관리", a chat whose story has a wiki can [import it](#importing-a-storys-wiki).
@@ -24,6 +26,27 @@ The chat page shows what belongs to that chat alone:
   - **"이 채팅의 기억 초기화"**: confirms once and resets only this chat's chain (see [Storage and backups](storage-and-backups.md#resetting-a-chat)).
 - **"AI 학습" → "지금 배우기"**: opens the manual learning page with progress and "멈추기" (see [Learning](learning.md)).
 - **"모든 채팅 공통 설정"**: opens the shared settings screen with this chat's context, so the shared screen also shows this chat's semantic search index status line.
+
+## What still holds
+
+"지금 상태" on the memory page keeps the memories that say how things stand, in four groups: "가진 물건", "있는 곳", "관계" (from the one who feels it to the one it is about), and "남은 약속" (open or due). The search box searches within them, and each opens to the same details, "수정", and "삭제" as in the whole list. The page always opens with "전체".
+
+- **Stored facts only:** a row's first line is made of the roles, value, and promise phase the learning model stored. No text is interpreted and no model is asked. A scene that recalls an earlier handover, or a report of one, is not listed and changes no row. Rules are not listed either.
+- **How far it goes:** the top says up to which message the chat was learned, how many finished turns wait, and why the memories stand still: Hyperthymesia or "대화에서 배우기" is off, the chosen AI connection is gone, or learning is paused. Looking never learns, rewinds, or repairs anything.
+- **This chat's history:** a fork shows what held where it left the original. After a rewind the open page follows, and an edit made after that point goes with it.
+- **Same name twice:** people or things that share a name show their revision, such as "윤 (r12)", with what is known of each underneath, because the store tells them apart by ID.
+
+## Asking about the memories
+
+"기억에 대해 묻기" under "기억 관리" is a conversation about one chat's memories. The player asks in their own words, such as "열쇠는 언제 누구에게 넘어갔어?", and a model looks the answer up and says which memories it rests on. Follow-up questions work: the last six answered questions go with a new one.
+
+- **Read only:** the model can look up, never change. Nothing asked or answered goes into the story or is learned.
+- **What it looks at:** up to 120 of the chat's memories go with the question, as they do when learning. The model can also read memories with what they link to, the messages they were learned from, every version of a memory, and the change history. In a chat with more than 120 memories it can also search and go through all titles. When "의미 검색" is on but cannot run, a search says so and does not match words in its place.
+- **Connection:** the shared "AI 학습" connection, model, and reasoning, also in a chat that does not learn. When none is chosen, or it cannot answer, the screen says why in place of the box and links to the shared settings. None is picked for the player.
+- **Limits:** nothing limits how many requests a question makes or how much the model looks up. It goes on until the model answers, a request fails, or the player presses "멈추기", as with [agentic learning](learning.md#agentic-learning). A question is up to 1,000 characters long, and a chat answers one at a time.
+- **While it works:** the screen names what the model is doing, such as "변경 기록을 보는 중", and "멈추기" cancels it. Leaving the screen does not. A stopped or failed question offers "다시 묻기".
+- **"근거로 든 기억"**: the memories the answer names, numbered as in its text. Pressing one opens it, also a promise that was kept or dropped. The first five show, and "N개 더 보기" shows the rest. The model chooses them; the code only leaves out IDs the chat does not have, so it does not prove an answer right.
+- **How long it is kept:** until the app closes, "대화 지우기", or a reset, removal, or import of the chat's memories. It is never stored.
 
 ## Memory graph
 
@@ -115,6 +138,16 @@ Each row, newest first, shows:
 
 Opening a row lists those entries with a changed entry's former text. An entry the chat still remembers opens alone and expanded on the memory page. The history shows only what the memory page could show: an entry hidden now appears in no row, and a player step that changed only hidden entries has no row.
 
+### Resetting to a change
+
+An open row other than the newest ends with a red "이 시점으로 초기화". It confirms once, then puts the chat's memories back to how they were right after that change, so the player can learn again from there. It cannot be undone.
+
+- **Forgotten:** everything learned and every edit and delete since, with their rows in the history and their lines in the chat. The reset adds no row of its own. The chat's messages are untouched.
+- **Learned again:** the turns after that change count as not learned. With "자동으로 배우기" on, the chat learns them again at once, from "채팅별 기억 관리" when the chat is opened again; otherwise they wait for "지금 배우기". A learning run under way is cancelled first.
+- **Collections:** the chat keeps the ones it uses now, as after a rewind. When they differ from those of that time, a "규칙 모음" row on top says so. A change from before the chat first learned anything held only collections, so going back to it does what "기억 초기화" does.
+- **Forks:** keep what they share with the chat.
+- **Rewritten messages:** a memory whose message was deleted since comes back with the rest. When learning next checks the chat, the history no longer matches there, so it rewinds to before the deleted message and learns again from that point ([Alternate histories](learning.md#alternate-histories)).
+
 ### Changes in the chat
 
 A chat that uses Hyperthymesia also shows each change under the message it followed, in the novel and the bubble layout: 직접 고침, 삭제, 되돌리기, 규칙 모음, 대화 되감기, 지운 메시지 반영, and 기억 초기화. Learning runs, 자동 학습 and 지금 배우기 alike, show only in "기억 변경 기록".
@@ -122,13 +155,14 @@ A chat that uses Hyperthymesia also shows each change under the message it follo
 - **Line:** one small line per change, such as "기억 · 직접 고침 · 첫눈", with the counts when it changed more than one entry. More than three after one message fold into "기억 변경 N번", which a tap unfolds.
 - **Tap:** opens "기억 변경 기록" at that change alone, already open. "모든 변경 기록 보기" shows the rest.
 - **Place:** most changes are about no message, so each goes after the newest message there was when it happened, by the phone's clock. A rewind shows where the chat was when it happened, not at the message it goes back to. A change after a message deleted since moves to the message before it.
-- **Taken back:** the changes a rewind or a reset took back leave the chat as they leave the history, and the line of the rewind or reset stays.
+- **Taken back:** the changes a rewind or a reset took back leave the chat as they leave the history. The line of the rewind or "기억 초기화" stays; "이 시점으로 초기화" leaves none.
 
 ## AI plugin feature registration
 
 Hyperthymesia registers its AI-using features with the `ai` plugin, which lists them under the connections they use in "AI 연결 설정" > "연결 관리":
 
 - Learning (`대화에서 배우기`)
+- Questions about the memories (`기억에 대해 묻기`)
 - Link check (`연결된 기억 확인`)
 - Continuity check (`답변을 기억과 대조`)
 - Each installed cloud encoder pack (`의미 검색 · <pack title>`)

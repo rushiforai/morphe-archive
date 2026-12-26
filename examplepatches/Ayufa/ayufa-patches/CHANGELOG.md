@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/Ayufa/ayufa-patches/compare/v2.2.0...v2.2.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **twitch:** restore playback when primary proxy is unavailable ([8bae91f](https://github.com/Ayufa/ayufa-patches/commit/8bae91fbac416ea6eed38c239ae5a158ba449007))
+
 ## [2.2.0](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0...v2.2.0) (2026-12-20)
 
 ### ✨ New Features

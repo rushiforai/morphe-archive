@@ -148,8 +148,10 @@ public final class NiagaraWeatherBridge {
         if (!isOnline(app) || !autoPulling.compareAndSet(false, true)) {
             return;
         }
-        BridgeLog.log("auto refresh starting (" + source + "), cached data age "
-            + (cached == null ? "none" : (now - payloadTimeMillis(cached)) / 1000L + " s"));
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("auto refresh starting (" + source + "), cached data age "
+                + (cached == null ? "none" : (now - payloadTimeMillis(cached)) / 1000L + " s"));
+        }
         BACKGROUND.execute(() -> {
             try {
                 String before = lastGood;
@@ -158,8 +160,10 @@ public final class NiagaraWeatherBridge {
                     && System.currentTimeMillis() - payloadTimeMillis(after) < REFRESH_AFTER_MS;
                 nextAutoPullAt = fresh
                     ? 0L : System.currentTimeMillis() + RETRY_AFTER_NO_PROGRESS_MS;
-                BridgeLog.log("auto refresh (" + source + ") done: " + (after == null ? "nothing"
-                    : (fresh ? "fresh data" : "data still old")));
+                if (BridgeLog.enabled()) {
+                    BridgeLog.log("auto refresh (" + source + ") done: " + (after == null ? "nothing"
+                        : (fresh ? "fresh data" : "data still old")));
+                }
                 if (after != null && !after.equals(before)) {
                     final String json = after;
                     new Handler(Looper.getMainLooper()).post(() -> applyWeather(json));
@@ -205,8 +209,10 @@ public final class NiagaraWeatherBridge {
      */
     public static String pull(Context context) {
         BridgeLog.init(context);
-        BridgeLog.log("Niagara fetch hook on "
-            + (Looper.myLooper() == Looper.getMainLooper() ? "the main thread" : "a background thread"));
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("Niagara fetch hook on "
+                + (Looper.myLooper() == Looper.getMainLooper() ? "the main thread" : "a background thread"));
+        }
         try {
             if (context == null) {
                 return reuse();
@@ -234,18 +240,24 @@ public final class NiagaraWeatherBridge {
      */
     private static String pullBlocking(Context app, boolean refresh) {
         long started = System.currentTimeMillis();
-        BridgeLog.log("pull start, refresh=" + refresh);
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("pull start, refresh=" + refresh);
+        }
         for (String packageName : BridgeConstants.WEATHERMASTER_PACKAGES) {
             String json = pullFrom(app, packageName, refresh);
             if (json != null && !json.isEmpty()) {
                 lastGood = json;
                 lastGoodAt = System.currentTimeMillis();
-                BridgeLog.log("pull end after " + (lastGoodAt - started) + " ms: data age "
-                    + (lastGoodAt - payloadTimeMillis(json)) / 1000L + " s");
+                if (BridgeLog.enabled()) {
+                    BridgeLog.log("pull end after " + (lastGoodAt - started) + " ms: data age "
+                        + (lastGoodAt - payloadTimeMillis(json)) / 1000L + " s");
+                }
                 return json;
             }
         }
-        BridgeLog.log("pull end after " + (System.currentTimeMillis() - started) + " ms: nothing");
+        if (BridgeLog.enabled()) {
+            BridgeLog.log("pull end after " + (System.currentTimeMillis() - started) + " ms: nothing");
+        }
         return null;
     }
 
@@ -319,8 +331,10 @@ public final class NiagaraWeatherBridge {
             if (bridge == null) {
                 return null;
             }
-            BridgeLog.log("bound to " + packageName + " after "
-                + (System.currentTimeMillis() - bindStarted) + " ms");
+            if (BridgeLog.enabled()) {
+                BridgeLog.log("bound to " + packageName + " after "
+                    + (System.currentTimeMillis() - bindStarted) + " ms");
+            }
             if (refresh) {
                 try {
                     return bridge.refreshAndGetWeatherJson(REFRESH_AFTER_MS);
@@ -339,7 +353,9 @@ public final class NiagaraWeatherBridge {
         } finally {
             try {
                 context.unbindService(connection);
-                BridgeLog.log("unbound from " + packageName);
+                if (BridgeLog.enabled()) {
+                    BridgeLog.log("unbound from " + packageName);
+                }
             } catch (Exception ignored) {
                 // Not bound.
             }

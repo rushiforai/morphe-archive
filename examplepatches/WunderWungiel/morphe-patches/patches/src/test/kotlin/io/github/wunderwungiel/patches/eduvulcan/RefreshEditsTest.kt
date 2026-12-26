@@ -16,19 +16,19 @@ import kotlin.test.*
 
 class RefreshEditsTest {
     private val hooks = mapOf(
-        0x87c95c to "02000014",
-        0xb3fdb8 to "027040f840003fd6a3035ff8",
-        0xb87a34 to "a4835ef8",
-        0xb87b60 to "a0835ef8",
-        0xb87c6c to "e10300aa",
-        0xb87c78 to "fed5f897a2835af8",
-        0xb87cc0 to "e30300aa",
-        0xe46448 to "403f40f9",
-        0xe464d0 to "6ba0ea97e10300aa",
-        0xe41b14 to "ef031daa",
-        0xe41ba4 to "601b6ff9",
-        0xe41c14 to "a0831ef84028f697a0031ef8",
-        0xe41c40 to "61df4091",
+        0x8792b8 to "02000014",
+        0xc11cb8 to "027040f840003fd6a3035ff8",
+        0xc5575c to "a4835ef8",
+        0xc55888 to "a0835ef8",
+        0xc55994 to "e10300aa",
+        0xc559a0 to "1732f697a2835af8",
+        0xc559e8 to "e30300aa",
+        0xe482e0 to "403f40f9",
+        0xe48368 to "2f8bea97e10300aa",
+        0xe439a8 to "ef031daa",
+        0xe43a38 to "601b6ff9",
+        0xe43aa8 to "a0831ef80ebef397a0031ef8",
+        0xe43ad4 to "61df4091",
     )
     private val edits get() = RefreshEdits.edits
 
@@ -44,72 +44,72 @@ class RefreshEditsTest {
             assertNotEquals(37, word(pc) ushr 26, "BL in padding")
             assertNotEquals(0xd63f0000.toInt(), word(pc) and 0xfffffc1f.toInt(), "BLR in padding")
         }
-        assertEquals(0xbcbd18, entry(0xe41c14, 1))
+        assertEquals(0xb332e4, entry(0xe43aa8, 1))
         // Track the builder at -0x18, mark the stage at -0x28 as not ours, then make the original call.
-        val builder = entry(0xe41c14)
+        val builder = entry(0xe43aa8)
         expectCode(builder, "a0831ef8b6831df8")
-        assertEquals(0xe41c18, branch(word(builder + 8), builder + 8))
+        assertEquals(0xe43aac, branch(word(builder + 8), builder + 8))
     }
 
     @Test
     fun `payload and hooks match the linked code`() {
-        assertEquals("240bb2e403ba8707e1971c89d0b857c473fe44e0cfa23bbc836bb8a744b3df96", NativePatcher.sha256(RefreshCode.payload))
+        assertEquals("a025c8ec75e7b61249a69b256595d6ac588fff7a0311abf6dfe6531a15566fbf", NativePatcher.sha256(RefreshCode.payload))
         val hooks = RefreshCode.hooks.toSortedMap().values.map { it.bytes }.reduce(ByteArray::plus)
-        assertEquals("981d01f048fd7470784d9941ce2309cc297c1044f4f4846313c877e2811166e7", NativePatcher.sha256(hooks))
+        assertEquals("763bc25e0720a29f045ff994b9a791acfabe3578f4e0eff3a0df263bdcfd066d", NativePatcher.sha256(hooks))
     }
 
     @Test
     fun `messages hooks wrap the empty view or the scrollable list`() {
-        val empty = entry(0xe41b14)
-        val populated = entry(0xe41c40)
-        assertEquals(empty - 4, entry(0xe41ba4))
+        val empty = entry(0xe439a8)
+        val populated = entry(0xe43ad4)
+        assertEquals(empty - 4, entry(0xe43a38))
         expectCode(empty - 4, "601b6ff9") // displaced fallback load
         expectCode(empty, "490080d2") // scroll view first
-        expectCode(populated, "a0035ef869e74091295941b909b001b8c90080d2") // physics, then wrap
+        expectCode(populated, "a0035ef869e74091298141b909b001b8c90080d2") // physics, then wrap
         // Child at -8, pull target at -0x18, both before the first allocation.
         expectCode(populated + 20, "a9831df8a0831ff8a98341f8a9831ef8")
-        assertTrue(listOf(0xe41c20, 0xe41c48).all { it in branches() })
+        assertTrue(listOf(0xe43ab4, 0xe43adc).all { it in branches() })
     }
 
     @Test
     fun `dispatch branches target the throttler, cubit lookup, reload and both sync paths`() {
         assertEquals(
-            listOf(0x8ee67c, 0x8f6b80, 0x129c280, 0xb878a8, 0xcf4d30),
-            branches(entry(0xe464d0), entry(0xe464d0, 1)),
+            listOf(0x8eb024, 0x8f2cec, 0x129c818, 0xc555d0, 0xb2ada8),
+            branches(entry(0xe48368), entry(0xe48368, 1)),
         )
-        assertEquals(listOf(0x9bd470, 0x87c86c), branches(entry(0xb87c78), entry(0xb87c78, 1)))
-        val options = entry(0x87c95c)
-        // Forced for the Messages sync and for a pull's range sync, which returns to 0xcf4e10.
+        assertEquals(listOf(0x9e21fc, 0x8791c8), branches(entry(0xc559a0), entry(0xc559a0, 1)))
+        val options = entry(0x8792b8)
+        // Forced for the Messages sync and for a pull's range sync, which returns to 0xb2ae88.
         expectCode(options + 40, "c9820091a97001b8") // true; stur w9, [x5, #0x17]
-        assertEquals(0x87c964, branch(word(options + 48), options + 48))
+        assertEquals(0x8792c0, branch(word(options + 48), options + 48))
     }
 
     @Test
     fun `callback and completion recognize pulls by the type argument in their Context`() {
         // ldur w10, [x9, #0xf]; decompress; class id in x12; cmp x12, #48 (TypeArguments)
         val checks = find("2af140b84a811c8b4cf15ff88c7d4cd39fc100f1")
-        assertEquals(listOf(entry(0xe46448) + 4, entry(0xe464d0, 1) + 16, entry(0xb3fdb8) + 36), checks)
+        assertEquals(listOf(entry(0xe482e0) + 4, entry(0xe48368, 1) + 16, entry(0xc11cb8) + 36), checks)
     }
 
     @Test
     fun `resume and row hooks include await, read, abandon and publish branches`() {
-        val calls = branches(entry(0xb87c6c))
-        assertTrue(0xb87c68 in calls) // await worker
-        assertTrue(0xb87c98 in calls) // read local rows
-        assertTrue(0xb87a00 in branches(entry(0xb87cc0))) // finish without emit
-        assertTrue(0xb87cc4 in branches(entry(0xb87cc0))) // original state copy
+        val calls = branches(entry(0xc55994))
+        assertTrue(0xc55990 in calls) // await worker
+        assertTrue(0xc559c0 in calls) // read local rows
+        assertTrue(0xc55728 in branches(entry(0xc559e8))) // finish without emit
+        assertTrue(0xc559ec in branches(entry(0xc559e8))) // original state copy
     }
 
     @Test
     fun `completion trampoline branches to catchError and the original continuation`() {
-        val returned = entry(0xb3fdb8, 2)
-        assertEquals(0xd63f0040.toInt(), hook(0xb3fdb8).bytes.word(4))
-        assertEquals(listOf(0xb3fdbc), branches(entry(0xb3fdb8), returned))
+        val returned = entry(0xc11cb8, 2)
+        assertEquals(0xd63f0040.toInt(), hook(0xc11cb8).bytes.word(4))
+        assertEquals(listOf(0xc11cbc), branches(entry(0xc11cb8), returned))
         // The marked path attaches _ignore and continues with the original context.
         expectCode(returned, "a9835ff8290100b4bf831ff8e10300aa42000010")
-        expectCode(returned + 24, "6287409142cc46f9640741f9")
+        expectCode(returned + 24, "6287409142e046f9640741f9")
         expectCode(returned + 40, "a3035ff8")
-        assertEquals(listOf(0xb3fdbc, 0x108e48c, 0xb3fdc4), branches(returned, returned + 48))
+        assertEquals(listOf(0xc11cbc, 0x108a084, 0xc11cc4), branches(returned, returned + 48))
     }
 
     @Test
@@ -146,11 +146,11 @@ class RefreshEditsTest {
     fun `integration - all anchors resolve uniquely on the analyzed archive`() {
         val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
-        assertContentEquals(hex("a17041b821801c8b81002036"), original.copyOfRange(0x87d2ec, 0x87d2f8))
-        assertContentEquals(hex("fd79bfa9fd030faaef2100d1"), original.copyOfRange(0x87dca0, 0x87dcac))
-        assertContentEquals(hex("004c9dd2c0035fd6"), original.copyOfRange(0xfb12fc, 0xfb1304))
+        assertContentEquals(hex("a17041b821801c8b81002036"), original.copyOfRange(0x879c48, 0x879c54))
+        assertContentEquals(hex("fd79bfa9fd030faaef2100d1"), original.copyOfRange(0x87a5fc, 0x87a608))
+        assertContentEquals(hex("004c9dd2c0035fd6"), original.copyOfRange(0xef4c84, 0xef4c8c))
         // Unchanged constructor loads the controller, builder and unboxed count.
-        assertContentEquals(hex("b0835ff8f00100f9e10300aaa2835ef8a3035ff8"), original.copyOfRange(0xe41c20, 0xe41c34))
+        assertContentEquals(hex("b0835ff8f00100f9e10300aaa2835ef8a3035ff8"), original.copyOfRange(0xe43ab4, 0xe43ac8))
         assertEquals(hooks.size + 1 + SchoolRefreshEdits.edits.size, edits.size)
         for ((pc, edit) in hooks.keys.associateWith(::hook) + (PAYLOAD to RefreshCode.payloadEdit)) {
             assertEquals(pc, edit.pattern.find(original, edit.name) + edit.offset)

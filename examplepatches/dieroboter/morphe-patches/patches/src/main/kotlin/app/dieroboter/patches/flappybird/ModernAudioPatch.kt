@@ -6,7 +6,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableFloatEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
@@ -116,6 +122,19 @@ private val SCALE = """
     return v0
 """
 
+// SoundPool.play with both volumes scaled. Scaling inside the helper
+// leaves the caller's registers untouched, so no liveness question about
+// the volume registers after the call.
+private val PLAY = """
+    invoke-static {p2}, $M->fbxScale(F)F
+    move-result p2
+    invoke-static {p3}, $M->fbxScale(F)F
+    move-result p3
+    invoke-virtual/range {p0 .. p6}, Landroid/media/SoundPool;->play(IFFIIF)I
+    move-result p0
+    return p0
+"""
+
 @Suppress("unused")
 val modernAudioPatch = bytecodePatch(
     name = "Modern audio behavior",
@@ -134,9 +153,21 @@ val modernAudioPatch = bytecodePatch(
             addSmaliMethod("fbxGain", emptyList(), "F", 6, GAIN)
             addSmaliMethod("fbxComputeGain", emptyList(), "F", 5, COMPUTE)
             addSmaliMethod("fbxScale", listOf("F"), "F", 1, SCALE)
+            addSmaliMethod(
+                "fbxPlay",
+                listOf("Landroid/media/SoundPool;", "I", "F", "F", "I", "I", "F"),
+                "I", 0, PLAY,
+            )
 
             // Constructor: replace the legacy SoundPool(maxStreams, STREAM_MUSIC, 0) with the tagged one.
             requireMethod("<init>", "I").apply {
+                // The replacement below encodes p1 in 4 bits; p1 is the
+                // last parameter register of this instance constructor.
+                if (AccessFlags.STATIC.isSet(accessFlags) ||
+                    implementation!!.registerCount - 1 > 15
+                ) {
+                    throw PatchException("Unexpected SoundManager.<init> register layout")
+                }
                 val ctor = requireFirstIndex {
                     it.opcode == Opcode.INVOKE_DIRECT && it.refString() == "Landroid/media/SoundPool;-><init>(III)V"
                 }
@@ -159,6 +190,57 @@ val modernAudioPatch = bytecodePatch(
                         )
                     }
                     (instruction as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                }
+                // The slots must be the legacy STREAM_MUSIC (3) and
+                // srcQuality (0) loads feeding the constructor's last two
+                // operands; anything else is a different construction.
+                val ctorInsn = implementation!!.instructions[ctor]
+                val literals = listOf(created + 1, created + 2).map { slot ->
+                    (implementation!!.instructions[slot] as? NarrowLiteralInstruction)
+                        ?.narrowLiteral
+                }
+                if (ctorInsn !is FiveRegisterInstruction ||
+                    ctorInsn.registerCount != 4 ||
+                    ctorInsn.registerC != reg ||
+                    ctorInsn.registerD != implementation!!.registerCount - 1 ||
+                    literals != listOf(3, 0) ||
+                    constRegisters[0] != ctorInsn.registerE ||
+                    constRegisters[1] != ctorInsn.registerF
+                ) {
+                    throw PatchException("Unexpected SoundPool argument shape in SoundManager.<init>")
+                }
+                // No branch or handler may land inside the rewritten
+                // block (a jump onto move-result-object would not
+                // verify), and no backward branch may loop across it:
+                // the const loads are nopped, so a later iteration
+                // reading those registers before the block would see
+                // stale values.
+                val branchEdges = mutableListOf<Pair<Int, Int>>()
+                implementation!!.instructions.forEachIndexed { index, insn ->
+                    if (insn is BuilderOffsetInstruction) {
+                        val target = insn.target.location.instruction
+                        if (target is BuilderSwitchPayload) {
+                            target.switchElements.forEach { element ->
+                                branchEdges += index to element.target.location.index
+                            }
+                        } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                            branchEdges += index to insn.target.location.index
+                        }
+                    }
+                }
+                val handlerMerges = implementation!!.tryBlocks.any { block ->
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index in created + 1..ctor
+                    }
+                }
+                if (handlerMerges || branchEdges.any { (from, target) ->
+                        target in created + 1..ctor ||
+                            (from > ctor && target <= ctor)
+                    }
+                ) {
+                    throw PatchException(
+                        "Control flow around SoundPool construction in SoundManager.<init>"
+                    )
                 }
                 // Those registers are overwritten/nopped below; neither may
                 // be mentioned again in the constructor. Conservative scan:
@@ -218,25 +300,25 @@ val modernAudioPatch = bytecodePatch(
             }
         }
 
-        // Scale left / right volume right before SoundPool.play.
+        // Route SoundPool.play through the scaling helper. Replace-in-place
+        // with the same register range, so any branch label targeting play
+        // lands on the helper call and caller registers stay untouched.
         mutableClassDefBy(SOUND).requireMethod("d").apply {
             val play = requireFirstIndex { it.refString() == "Landroid/media/SoundPool;->play(IFFIIF)I" }
             if (implementation!!.instructions[play].opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
                 throw PatchException("SoundPool.play is not a range invoke")
             }
             val range = getInstruction<RegisterRangeInstruction>(play)
-            val left = range.startRegister + 2
-            val right = range.startRegister + 3
-            // Range form: left/right derive from a range instruction and can
-            // legally exceed v15, which plain invoke-static cannot encode.
-            addInstructions(
+            if (range.registerCount != 7) {
+                throw PatchException(
+                    "SoundPool.play range has ${range.registerCount} registers, expected 7"
+                )
+            }
+            replaceInstruction(
                 play,
-                """
-                    invoke-static/range {v$left .. v$left}, $M->fbxScale(F)F
-                    move-result v$left
-                    invoke-static/range {v$right .. v$right}, $M->fbxScale(F)F
-                    move-result v$right
-                """,
+                "invoke-static/range " +
+                    "{v${range.startRegister} .. v${range.startRegister + range.registerCount - 1}}, " +
+                    "$M->fbxPlay(Landroid/media/SoundPool;IFFIIF)I",
             )
         }
 
@@ -248,9 +330,20 @@ val modernAudioPatch = bytecodePatch(
             if (implementation!!.registerCount - paramRegisters < 1) {
                 throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
             }
+            // The hook below encodes p0 in 4 bits; p0 is the first
+            // parameter register.
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15
+            ) {
+                throw PatchException("Unexpected GameActivity.onCreate register layout")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
+            // The hook writes v0; it must be dead after the super
+            // call on every path, without relying on another patch
+            // overwriting it first.
+            requireRegisterDeadOnAllPaths(0, superCall + 1, "GameActivity.onCreate")
             addInstructions(
                 superCall + 1,
                 """

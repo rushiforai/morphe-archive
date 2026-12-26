@@ -64,8 +64,8 @@ export interface LoreBlock {
 }
 
 /**
- * The best block for a send within `room` code points, or null when nothing is added, which is
- * logged once with the reason. Chooses again for another `room` without searching again.
+ * The best block for a send at most `room` long, in UTF-16 units, or null when nothing is added,
+ * which is logged once with the reason. Chooses again for another `room` without searching again.
  */
 export type LoreFit = (room: number) => LoreBlock | null;
 
@@ -962,7 +962,16 @@ export function createInjector(deps: InjectorDeps): Injector {
     const ranked = await rank(send);
     let logged = false;
     return (room) => {
-      const outcome = select(send, ranked, room);
+      let outcome = select(send, ranked, room);
+      // `select` counts code points, of which a text with emoji has fewer than UTF-16 units.
+      for (let points = room; outcome.kind === 'injected';) {
+        const over = outcome.plan.injected.length - room;
+        if (over <= 0) {
+          break;
+        }
+        points -= over;
+        outcome = select(send, ranked, points);
+      }
       if (outcome.kind !== 'injected') {
         if (!logged) {
           finish(send, outcome);

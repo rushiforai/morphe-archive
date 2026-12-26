@@ -40,6 +40,16 @@ public final class GcOfflineStore {
         "<span id=\"ctl00_ContentBody_uxLegendScale\"[^>]*>[^<]*<img src=\"[^\"]*/images/stars/stars([0-9_]+)\\.gif\"");
     private static final Pattern PATTERN_TERRAIN = Pattern.compile(
         "<span id=\"ctl00_ContentBody_Localize[0-9]+\"[^>]*>[^<]*<img src=\"[^\"]*/images/stars/stars([0-9_]+)\\.gif\"");
+    private static final Pattern PATTERN_ATTRIBUTE = Pattern.compile("/images/attributes/([a-z_]+)-(yes|no)\\.");
+    /** The site's attribute image names in the order of their ids, from 1; c:geo's CacheAttribute has the same table. */
+    private static final java.util.List<String> ATTRIBUTES = java.util.Arrays.asList((
+        "dogs fee rappelling boat scuba kids onehour scenic hiking climbing wading swimming available night winter "
+            + "cacti poisonoak dangerousanimals ticks mine cliff hunting danger wheelchair parking public water "
+            + "restrooms phone picnic camping bicycles motorcycles quads jeeps snowmobiles horses campfires thorn "
+            + "stealth stroller firstaid cow flashlight landf rv field_puzzle uv snowshoes skiis s_tool nightcache "
+            + "parkngrab abandonedbuilding hike_short hike_med hike_long fuel food wirelessbeacon partnership seasonal "
+            + "touristok treeclimbing frontyard teamwork geotour - bonuscache powertrail challengecache "
+            + "hqsolutionchecker").split(" "));
     private static final Pattern PATTERN_SIZE = Pattern.compile("/icons/container/([a-z_]+)\\.");
     private static final Pattern PATTERN_IMAGE = Pattern.compile(
         "<img\\b[^>]*?\\bsrc\\s*=\\s*(['\"])(.*?)\\1[^>]*>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
@@ -107,7 +117,7 @@ public final class GcOfflineStore {
             o.put("downloadedAt", previous != null && !o.optBoolean("auto")
                 ? previous.optLong("downloadedAt", System.currentTimeMillis()) : System.currentTimeMillis());
 
-            JSONObject cached = GcLiveSearch.cachedResult(code);
+            JSONObject cached = GcLiveSearch.result(code);
             String name = firstGroup(PATTERN_NAME, page);
             if (name == null) name = cached != null ? cached.optString("name", code) : code;
             o.put("name", decodeHtml(name));
@@ -158,6 +168,8 @@ public final class GcOfflineStore {
                 if (!pageDate.isEmpty()) o.put("placedDate", pageDate);
             }
 
+            o.put("attributes", pageAttributes(page));
+
             Map<String, String> images = new HashMap<>();
             boolean[] imagesComplete = {true};
             o.put("shortDescription", cacheImages(nullToEmpty(firstGroup(PATTERN_SHORTDESC, page)), images, imagesComplete));
@@ -186,7 +198,7 @@ public final class GcOfflineStore {
         for (int i = 0; i < caches.length(); i++) {
             JSONObject cache = caches.optJSONObject(i);
             if (cache != null && (!cache.optBoolean("imagesCached", false)
-                || !cache.optBoolean("hintDecoded", false) || !cache.has("ownerGuid")
+                || !cache.optBoolean("hintDecoded", false) || !cache.has("ownerGuid") || !cache.has("attributes")
                 || cache.optDouble("latitude", 0) == 0 || cache.optString("placedDate", "").isEmpty())) {
                 download(cache.optString("code", ""));
             }
@@ -326,6 +338,19 @@ public final class GcOfflineStore {
             decoded.append(c);
         }
         return decoded.toString();
+    }
+    /** Attribute ids, negative for the crossed-out ones ("no dogs"). */
+    public static JSONArray pageAttributes(String page) {
+        JSONArray attributes = new JSONArray();
+        Matcher match = PATTERN_ATTRIBUTE.matcher(page);
+        while (match.find()) {
+            int id = ATTRIBUTES.indexOf(match.group(1)) + 1;
+            if (id > 0) attributes.put("yes".equals(match.group(2)) ? id : -id);
+        }
+        return attributes;
+    }
+    public static String attributeName(int id) {
+        return ATTRIBUTES.get(id - 1);
     }
     public static double pageDifficulty(String page) { return parseStars(PATTERN_DIFFICULTY, page); }
     public static double pageTerrain(String page) { return parseStars(PATTERN_TERRAIN, page); }

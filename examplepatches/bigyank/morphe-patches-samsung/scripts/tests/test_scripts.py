@@ -213,6 +213,87 @@ class VerifyChecks(unittest.TestCase):
         self.assertEqual(verify.const_string_hits(index, "com.notsamsung.dummy"), 1)
         self.assertEqual(verify.const_string_hits(index, "absent"), 0)
 
+    def test_string_value_unquotes_androguard_and_fake_renderings(self):
+        real = SimpleNamespace(get_name=lambda: "const-string", get_output=lambda: 'v2, "https://dc.di.atlas.samsung.com"')
+        fake = SimpleNamespace(get_name=lambda: "const-string", get_output=lambda: '"x"')
+        self.assertEqual(verify.string_value(real), "https://dc.di.atlas.samsung.com")
+        self.assertEqual(verify.string_value(fake), "x")
+
+
+class DiagnosticsChecks(unittest.TestCase):
+    HOST = "https://dc.di.atlas.samsung.com"
+    ROUTED = "https://dc.di.atlas.samsung.com.invalid"
+
+    def test_atlas_null_route_verdicts(self):
+        live = index_of(("Lx/SaSdk;", [method("send", "()V", 0, ("const-string", f'"{self.HOST}"'))]))
+        routed = index_of(("Lx/SaSdk;", [method("send", "()V", 0, ("const-string", f'"{self.ROUTED}"'))]))
+        mixed = index_of(("Lx/SaSdk;", [method("send", "()V", 0, ("const-string", f'"{self.ROUTED}"'), ("const-string", f'"{self.HOST}"'))]))
+        self.assertFalse(verify.atlas_null_routed(live)[0])
+        self.assertFalse(verify.atlas_null_routed(mixed)[0])
+        # The host is rewritten in place; a path after it stays.
+        stream = "https://dls.di.atlas.samsung.com.invalid/v3/sdk/stream"
+        self.assertTrue(verify.host_is_null_routed(stream))
+        self.assertTrue(verify.host_is_null_routed(self.ROUTED))
+        self.assertFalse(verify.host_is_null_routed(f"{self.HOST}/v3/sdk/stream"))
+        ok, detail = verify.atlas_null_routed(routed)
+        self.assertTrue(ok)
+        self.assertIn("null-routed in 1 methods", detail)
+        ok, detail = verify.atlas_null_routed({})
+        self.assertTrue(ok)
+        self.assertIn("anchor absent", detail)
+
+    def test_diagmon_writer_verdicts(self):
+        authority = ("const-string", f'"{verify.DIAGMON_AUTHORITY}"')
+        stubbed = index_of(("Lx/Log;", [method("report", "()V", 0, ("return-void", ""), authority)]))
+        live = index_of(("Lx/Log;", [method("report", "()V", 0, authority, ("return-void", ""))]))
+        self.assertTrue(verify.diagmon_writers_stubbed(stubbed)[0])
+        self.assertFalse(verify.diagmon_writers_stubbed(live)[0])
+        # Non-void readers and constructors are exempt by design.
+        self.assertTrue(verify.diagmon_writers_stubbed(index_of(("Lx/Log;", [
+            method("query", "()Ljava/lang/String;", 0, authority),
+            method("<init>", "()V", 0, authority, ("return-void", "")),
+        ])))[0])
+        ok, detail = verify.diagmon_writers_stubbed({})
+        self.assertTrue(ok)
+        self.assertIn("anchor absent", detail)
+
+
+class HealthSharingChecks(unittest.TestCase):
+    MAKER = method("h", "()Z", preflight.STATIC,
+                   ("sget-object", "v0, Landroid/os/Build;->MANUFACTURER:Ljava/lang/String;"),
+                   ("const-string", '"samsung"'))
+    LOG = ("const-string", f'"{verify.SHARE_LOG}"')
+    CALL = ("invoke-static", "Lal30;->h()Z")
+
+    def test_maker_check_shape(self):
+        self.assertEqual(verify.maker_check_methods(index_of(("Lal30;", [self.MAKER]))), {("Lal30;", "h")})
+        # Non-static or exact-string mismatches do not qualify.
+        self.assertEqual(verify.maker_check_methods(index_of(("Lal30;", [
+            method("h", "()Z", 0, ("sget-object", "v0, Landroid/os/Build;->MANUFACTURER:Ljava/lang/String;"), ("const-string", '"samsung"')),
+        ]))), set())
+        self.assertEqual(verify.maker_check_methods(index_of(("Lal30;", [
+            method("h", "()Z", preflight.STATIC, ("sget-object", "v0, Landroid/os/Build;->MANUFACTURER:Ljava/lang/String;"), ("const-string", '"samsungx"')),
+        ]))), set())
+
+    def test_forced_verdicts(self):
+        live = index_of(("Lal30;", [self.MAKER]), ("Lpxg;", [method("run", "()V", 0, self.LOG, self.CALL, ("move-result", "v0"))]))
+        forced = index_of(("Lal30;", [self.MAKER]), ("Lpxg;", [method("run", "()V", 0, self.LOG, self.CALL, ("const/16", "v0, 0x1"))]))
+        self.assertFalse(verify.health_sharing_forced(live)[0])
+        ok, detail = verify.health_sharing_forced(forced)
+        self.assertTrue(ok)
+        self.assertIn("forced (1 maker results read Samsung)", detail)
+        # androguard renders the const/16 literal in decimal.
+        decimal = index_of(("Lal30;", [self.MAKER]), ("Lpxg;", [method("run", "()V", 0, self.LOG, self.CALL, ("const/16", "v10, 1"))]))
+        self.assertTrue(verify.health_sharing_forced(decimal)[0])
+        # Any other forced value is not the patch's result.
+        other = index_of(("Lal30;", [self.MAKER]), ("Lpxg;", [method("run", "()V", 0, self.LOG, self.CALL, ("const/16", "v0, 0"))]))
+        self.assertFalse(verify.health_sharing_forced(other)[0])
+        # A gate whose maker call is missing (inlined) is drift, not success.
+        self.assertFalse(verify.health_sharing_forced(index_of(("Lal30;", [self.MAKER]), ("Lpxg;", [method("run", "()V", 0, self.LOG)])))[0])
+        ok, detail = verify.health_sharing_forced({})
+        self.assertTrue(ok)
+        self.assertIn("patch no-ops", detail)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -78,7 +78,8 @@ engine's choices have been compared with today's, story by story.
 
 | Path | What it does |
 | --- | --- |
-| `patches/.../misc/visualeditor/VisualSettingsEditorPatch.kt` | The patch. Depends on no other patch object; in finalize it adds one call at the end of Morphe's settings fragment `initialize()`. |
+| `patches/.../misc/visualeditor/VisualSettingsEditorPatch.kt` | The patch. Depends on no other patch object; in finalize it adds one call at the start of Morphe's settings fragment `initialize()`, and one in `Utils.setActivity()` for `EngineWarmup`. |
+| `extensions/visualeditor/.../EngineWarmup.java` | Once YouTube rests after its start, and only while the redesign is on: starts Android's web engine and looks up Morphe's texts, so the first opening does not freeze the screen. |
 | `extensions/visualeditor/.../VisualEditorEntry.java` | Adds the "Visual settings editor" switch above About, and opens the editor when settings open while the switch is on. |
 | `extensions/visualeditor/.../WebEditorDialog.java` | Hosts the editor (the web page, packed into `WebAssets.java` at build time) in a WebView, and the `MorpheApp` bridge it talks to. |
 | `extensions/visualeditor/.../LiveSettings.java` | The rows of the installed settings list, one entry per row, with types, defaults, availability and translated text. The only place that decides which rows the editor has. |

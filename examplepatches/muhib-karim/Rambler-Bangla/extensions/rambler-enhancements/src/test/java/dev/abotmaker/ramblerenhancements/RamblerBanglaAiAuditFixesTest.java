@@ -375,4 +375,22 @@ public final class RamblerBanglaAiAuditFixesTest {
         Object firstTag = ((FakeCandidate) bundle.k.s.lastShown.get(0)).m;
         assertTrue(firstTag instanceof RamblerAtMentionStripRuntime.NativeMentionTag tag && tag.isSmartReply);
     }
+
+    @Test
+    public void banglaAiSmartRepliesStayOffTheEnglishKeyboardLayout() {
+        RamblerBanglaAiSettings.writeSmartRepliesEnabled(app, true);
+        RamblerBanglaAiSettings.writeContextSuggestionsEnabled(app, true);
+        GboardRamblerScriptFix.setActiveGboardKeyboard("en-US", "qwerty");
+        try {
+            assertNull("Smart replies must not appear on the English layout",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+            assertNull("Context chips must not appear on the English layout",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "আমি ভাল", 3, false));
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "qwerty");
+            assertNotNull("Bangla layouts keep smart replies",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+        } finally {
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
 }

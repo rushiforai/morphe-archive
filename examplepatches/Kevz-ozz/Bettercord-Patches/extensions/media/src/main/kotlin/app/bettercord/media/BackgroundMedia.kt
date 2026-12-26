@@ -229,7 +229,7 @@ object BackgroundMedia {
     private fun isTrue(value: Any?) = value is Boolean && value
     private fun longOf(value: Any?) = if (value is Long) value else 0L
     private fun coreOf(player: Any?): Any? {
-        // Lkg/q (357.17) stores Les/x1 in field `a` directly and uses `c` for callbacks;
+        // Llg/s (357.17) stores Lfs/x1 in field `a` directly and uses `c` for callbacks;
         // Lkg/b still keeps its core wrapper Lig/f in `c`.
         val directExo = fieldOf(player, "a")
         if (directExo != null && fieldOf(directExo, "i") != null) return null
@@ -279,7 +279,7 @@ object BackgroundMedia {
         return isTrue(call(player, "hasEnded"))
     }
     private fun playPlayer(player: Any?) {
-        // Lkg/q & Lkg/b (357.17): p() plays (D(true)), b() pauses (D(false)).
+        // Llg/s & Lkg/b (357.17): p() plays (D(true)), b() pauses (D(false)).
         if (callVoid(player, "p") || callVoid(player, "g0") || callVoid(player, "N") || callVoid(player, "play")) return
         if (exoOf(player) == null && coreOf(player) == null) callVoid(player, "d")
     }
@@ -502,11 +502,15 @@ object BackgroundMedia {
                 } else {
                     val exoClass = classOf(if (core != null) MEDIA3_PLAYER_VIEW else EXO_PLAYER_VIEW)
                         ?: classOf(EXO_PLAYER_VIEW)
-                        ?: throw IllegalStateException("PlayerView missing")
-                    val pv = exoClass.getConstructor(Context::class.java).newInstance(activity) as View
-                    call(pv, "setUseController", false)
-                    call(pv, "setResizeMode", 0)
-                    pv
+                    if (exoClass != null) {
+                        val pv = exoClass.getConstructor(Context::class.java).newInstance(activity) as View
+                        call(pv, "setUseController", false)
+                        call(pv, "setResizeMode", 0)
+                        // PlayerView(Context) defaults to SurfaceView, which renders black in PiP on Android 17 (#32).
+                        if (call(pv, "getVideoSurfaceView") is android.view.SurfaceView) android.view.TextureView(activity) else pv
+                    } else {
+                        android.view.TextureView(activity)
+                    }
                 }
                 overlay.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
                 decor.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -514,18 +518,27 @@ object BackgroundMedia {
                 if (coreView != null && core != null) callVoid(coreView, "a", core)
                 else if (wrapper != null) call(player, "reattachSurface", wrapper)
                 else attachExoSurface(player, surface)
+                logPip(android.util.Log.INFO, "enter branch=" + (if (coreView != null) "coreView" else if (wrapper != null) "wrapper" else "playerView") + " core=" + (core != null) + " surface=" + surface.javaClass.name + " videoSurface=" + (call(surface, "getVideoSurfaceView") ?: surface).javaClass.name + " player=" + player.javaClass.name)
             } else {
                 pipExitedAt = SystemClock.uptimeMillis()
                 restorePipSurface()
                 // Expanding the window resumes Discord; closing it stops Discord instead (see onStop).
                 main.postDelayed(Runnable { if (pipOverlay == null && pipActivity?.get()?.isInPictureInPictureMode != true) clearPip() }, 1500)
             }
-        } catch (_: Throwable) { restorePipSurface(); clearPip() }
+        } catch (t: Throwable) {
+            logPip(android.util.Log.WARN, "onPipModeChanged failed: " + t.javaClass.simpleName + ": " + t.message)
+            restorePipSurface(); clearPip()
+        }
         return true
     }
 
     private fun attachExoSurface(player: Any?, playerView: Any?) {
         val exo = exoOf(player) ?: return
+        if (playerView is android.view.TextureView) {
+            if (!callVoid(exo, "Z", playerView) && !callVoid(exo, "Y", playerView) && !callVoid(exo, "V0", playerView))
+                callVoid(exo, "setVideoTextureView", playerView)
+            return
+        }
         val vs = call(playerView, "getVideoSurfaceView")
         if (vs is android.view.SurfaceView) {
             if (!callVoid(exo, "w", vs) && !callVoid(exo, "y", vs)) call(exo, "T", vs)
@@ -536,6 +549,18 @@ object BackgroundMedia {
             return
         }
         call(playerView, "setPlayer", exo)
+    }
+
+    /** Detaches the PiP overlay surface from Lfs/x1 (357.17: s=clearVideoTextureView, R=clearVideoSurfaceView). */
+    private fun clearExoSurface(player: Any?, overlay: FrameLayout?) {
+        val exo = exoOf(player) ?: return
+        val child = if (overlay != null && overlay.childCount > 0) overlay.getChildAt(0) else null
+        val vs = call(child, "getVideoSurfaceView") ?: child
+        if (vs is android.view.TextureView) {
+            if (!callVoid(exo, "s", vs)) callVoid(exo, "clearVideoTextureView", vs)
+        } else if (vs is android.view.SurfaceView) {
+            if (!callVoid(exo, "R", vs)) callVoid(exo, "clearVideoSurfaceView", vs)
+        }
     }
 
     /** MainActivity.onStop: Discord stopped while (or right after) in the window, so the window was closed: pause. */
@@ -610,12 +635,13 @@ object BackgroundMedia {
 
     private fun refreshPip() {
         val activity = pipActivity?.get() ?: return
-        try { if (Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode) activity.setPictureInPictureParams(pipParams(activity, pipPlaying).build()) } catch (_: Throwable) { }
+        try { if (Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode) activity.setPictureInPictureParams(pipParams(activity, pipPlaying).build()) } catch (t: Throwable) { logPip(android.util.Log.WARN, "refreshPip: " + t.javaClass.simpleName) }
     }
 
     private fun restorePipSurface() {
         val overlay = pipOverlay
         pipOverlay = null
+        clearExoSurface(pipPlayer, overlay)
         try { (overlay?.parent as? ViewGroup)?.removeView(overlay) } catch (_: Throwable) { }
         val original = pipOriginalView
         if (original != null) {
@@ -634,8 +660,12 @@ object BackgroundMedia {
                 ((call(original, "b") as? View) ?: (originalFrame as? View) ?: (call(original, "getView") as? View))?.let { v ->
                     (v.parent as? View ?: v).requestLayout()
                 }
-            } catch (_: Throwable) { }
+            } catch (t: Throwable) { logPip(android.util.Log.WARN, "restorePipView: " + t.javaClass.simpleName) }
         }
+    }
+
+    private fun logPip(level: Int, msg: String) {
+        try { android.util.Log.println(level, "Bettercord.PiP", msg) } catch (_: Throwable) { }
     }
 
     private fun clearPip() {

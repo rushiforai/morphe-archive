@@ -99,7 +99,7 @@ final class LocalAnalysisFlow {
 
     private static void runCollect(AppTypes types, String pgn, FlowBridge.Emitter emitter) throws Throwable {
         Activity activity = Utils.topActivity();
-        // Fair-play gate: never analyse while a game against a person is on screen.
+        // Fair-play gate: never analyze while a game against a person is on screen.
         if (GameReview.isLiveMatch(activity)) {
             Log.w(TAG, "Analysis request blocked: a live match is on screen.");
             return;
@@ -491,16 +491,7 @@ final class LocalAnalysisFlow {
         }
         Object gameData = agdConstructor.newInstance(agdArgs);
 
-        // Permissions: construct directly with all-true to avoid obfuscated companion field
-        // names (the permissions object itself still comes from the real class).
-        Class<?> permissionsClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-        Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-        Constructor<?> permConstructor = permissionsClass.getConstructor(
-            boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-        );
-        Object fullPermissions = permConstructor.newInstance(true, true, true, true, null);
-
-        return types.completedCtor.newInstance(gameData, fullPermissions, depthEnum);
+        return types.completedCtor.newInstance(gameData, GameReviewExtension.getFullGameAnalysisPermissions(), depthEnum);
     }
 
     /**

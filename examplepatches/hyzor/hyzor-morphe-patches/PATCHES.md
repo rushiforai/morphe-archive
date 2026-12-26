@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.25.1** (`main`) · **67 patches** across **18 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.26.0** (`main`) · **70 patches** across **18 apps** · back to [README](README.md)
 
 ---
 
@@ -60,6 +60,7 @@
 | **Clone Chess.com** | Renames the app to com.chess.hyzor so it installs next to the real Chess.com app instead of over it. Leave it off to keep updating your current install. |
 | **Customize Home screen** | Choose which tiles and sections the Home screen shows, and the order of the tiles. |
 | **Customize bottom bar** | Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and their order, in hyzor's Patches → Bottom bar. |
+| **GmsCore support** | Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it. |
 | **Hide Premium-only content** | Free accounts no longer see what only Premium members can use: Premium-only bots are not listed, and the Premium toolbar button, the Home and More banners and the Settings Upgrade row, the Home diamond, the sale banner and More's Membership row are gone. Nothing is unlocked. |
 | **Lichess Puzzles** | Puzzles from Lichess becomes the Puzzles tab's big button, with chess.com's Solve Puzzles above it. Lichess's puzzles play in chess.com's own puzzle screen (board, coach, sounds), rated on the phone the way Lichess rates them; nothing is sent to chess.com. |
 | **Limits as toasts** | When a free limit is reached (Game Review, puzzles, lessons, drills, videos…) a short toast says so instead of a full-screen Premium offer, and promotional pop-ups are not shown. Nothing is unlocked: the limits stay exactly as they are. |
@@ -89,6 +90,7 @@
 | **Disable tracking** | Stops third-party tracking at the source: Sentry crash reporting, performance tracing and session replay, Adjust install attribution, Google Analytics for Firebase, and the ad SDKs' advertising-ID collection. Removes the advertising-ID and install-referrer permissions. Push notifications and sign-in keep working. |
 | **Enable Premium** | Enables app features locked behind the subscription paywall. Some features like AI video calls may not work.<br><sub>Options: Type</sub> |
 | **Enable debug mode** | Enables hidden debug menu in settings. |
+| **GmsCore support** | Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it. |
 | **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
 
 ---
@@ -116,7 +118,7 @@
 |---|---|
 | **Block tracking** | Stops the third-party trackers: comScore audience measurement, Branch attribution, the AWS Pinpoint analytics and endpoint SDK, the Amazon clickstream and the Play install-referrer lookup. Push notifications still come through Braze. Browsing, search and your watchlist aren't touched. |
 | **Disable Braze** | Stops the Braze (Appboy) marketing SDK from starting. This also turns off Braze push notifications (with Block tracking on, IMDb then sends no push notifications at all), content cards and in-app messages, so it is off by default; turn it on only if you don't want Braze at all. |
-| **GmsCore support** | Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE (app.revanced.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing. |
+| **GmsCore support** | Makes signing in with Google (and push notifications) work through Morphe MicroG instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it; without it the app says once that Morphe MicroG is missing. |
 | **Hide ads** | Hides IMDb's own "Sponsored" banners (on the home screen, title pages, search and the video feed) and the video ads before trailers, and doesn't start the ad networks (Amazon Publisher Services and Google Ad Manager). IMDb is free with no paid ad-removal tier, so nothing you pay for is unlocked. |
 | **Hide rating prompt** | Hides the "Like the IMDb app?" dialog that asks you to rate the app on Google Play. |
 | **Remove unneeded permissions** | Removes the permissions that only serve advertising and tracking: the advertising ID, Android's ad services (ad ID, attribution and topics), the Play install referrer, the phone-state read and Amazon's metrics collection. With the ad and tracking patches on, nothing in the app uses them. |
@@ -214,6 +216,7 @@
 |---|---|
 | **Disable tracking** | Stops AppsFlyer attribution and events, Google Analytics for Firebase, Crashlytics, Firebase Performance and Sessions, and Customer.io's analytics pipeline. Removes the advertising-ID and install-referrer permissions. Push notifications and sign-in keep working. |
 | **Enable Premium** | Enables app features locked behind the subscription paywall. |
+| **GmsCore support** | Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it. |
 
 ---
 

@@ -47,6 +47,7 @@ internal fun addBrowserQueries() {
 
 /** Internal dependency of every patch whose extension code opens web pages through `Browser.open`. */
 internal val browserQueriesPatch = patch {
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
     execute {
         addBrowserQueries()
     }

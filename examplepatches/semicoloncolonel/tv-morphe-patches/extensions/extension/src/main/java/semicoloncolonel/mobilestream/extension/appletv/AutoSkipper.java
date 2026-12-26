@@ -14,8 +14,9 @@ import org.json.JSONObject;
  *
  * The app draws its screen in Apple's native engine, which describes the
  * screen to Android as a JSON tree for screen readers. A promo for another
- * title shows a button labeled exactly "Skip", a recap "Skip Recap", and an
- * intro "Skip Intro". A chosen button is focused and pressed through the
+ * title shows a button labeled "Skip", a recap "Skip Recap", and an intro
+ * "Skip Intro", each in the viewer's language (SkipLabels reads them). A
+ * chosen button is focused and pressed through the
  * app's own accessibility provider, the same way a screen reader would press
  * it. Each button gets a new id, so back-to-back promos are each skipped once.
  * A recap or intro is skipped once per title, so rewinding into one plays it.
@@ -33,7 +34,7 @@ public final class AutoSkipper {
     // rewinding into a skipped recap or intro plays it. Cleared when another
     // title starts (onMetadata). Promos are left out: back-to-back promos each
     // show a "Skip" button and each is pressed.
-    private static final java.util.Set<String> pressedForTitle =
+    private static final java.util.Set<Integer> pressedForTitle =
             java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private static volatile String currentTitle;
 
@@ -67,13 +68,13 @@ public final class AutoSkipper {
         return false;
     }
 
-    private static boolean chosen(String label) {
-        switch (label) {
-            case "Skip":
+    private static boolean chosen(int kind) {
+        switch (kind) {
+            case SkipLabels.PROMO:
                 return skipPromos();
-            case "Skip Recap":
+            case SkipLabels.RECAP:
                 return skipRecaps();
-            case "Skip Intro":
+            case SkipLabels.INTRO:
                 return skipIntros();
             default:
                 return false;
@@ -83,16 +84,16 @@ public final class AutoSkipper {
     /** Called at the top of LunaAccessibilityNodeProvider.updateAXTree(String). */
     public static void onTree(Object provider, String json) {
         try {
-            if (json == null || !json.contains("\"Skip")) return;
+            if (json == null || !json.contains("\"Button\"")) return;
             JSONObject button = findSkip(new JSONObject(json).optJSONObject("tree"));
             if (button == null) return;
             int id = button.optInt("id", -1);
-            String label = button.optString("label");
+            int kind = SkipLabels.kind(button.optString("label"));
             if (id < 0 || id == lastPressed) return;
-            boolean once = !"Skip".equals(label);
-            if (once && pressedForTitle.contains(label)) return;
+            boolean once = kind != SkipLabels.PROMO;
+            if (once && pressedForTitle.contains(kind)) return;
             lastPressed = id;
-            if (once) pressedForTitle.add(label);
+            if (once) pressedForTitle.add(kind);
             final AccessibilityNodeProvider p = (AccessibilityNodeProvider) provider;
             MAIN.postDelayed(() -> {
                 try {
@@ -110,7 +111,7 @@ public final class AutoSkipper {
 
     private static JSONObject findSkip(JSONObject node) {
         if (node == null) return null;
-        if (chosen(node.optString("label")) && isButton(node)) {
+        if (isButton(node) && chosen(SkipLabels.kind(node.optString("label")))) {
             return node;
         }
         JSONArray children = node.optJSONArray("children");

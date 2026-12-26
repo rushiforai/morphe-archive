@@ -34,7 +34,7 @@ If GitHub Packages access fails, configure a read-only packages credential as re
 
 CI publishes signed MPP releases only after overlay, compile, ZIP and signing verification. This does not establish device compatibility or runtime safety. Keep MORPHE_SIGNING_KEY unchanged across both channels.
 
-V7.2 uses Morphe CustomDialog with themed preset tiles, grouped switches, a static Canvas style illustration and Custom-only sliders. The illustration is not a live lens preview; no extra APK resources are introduced.
+V7.2 uses Morphe CustomDialog with themed preset tiles, grouped switches, a preview and Custom-only sliders. Since V12.44 the preview is live: the drawable, renderer and shader of the real bar over a drawn page, drawn again only when a setting changes or the page is dragged. No extra APK resources are introduced.
 
 V7.3 clips the native bottom-tab content and pressed effects to the glass capsule using a child outline, preserving the outer background shadow and native touch handling. No additional resource XML or GPU effect is added.
 

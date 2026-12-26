@@ -45,14 +45,24 @@ class SafeOffloadJobService : JobService() {
         private const val JOB_ID = 0x4D5059
 
         @JvmStatic
-        fun schedule(context: Context, delayMs: Long, deadlineMs: Long) {
+        fun schedule(context: Context, delayMs: Long, deadlineMs: Long) =
+            schedule(context) {
+                setMinimumLatency(delayMs)
+                setOverrideDeadline(deadlineMs)
+                setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            }
+
+        /** The next check comes when the phone is on Wi-Fi, also if Photos was closed by then. */
+        @JvmStatic
+        fun scheduleOnWifi(context: Context) =
+            schedule(context) { setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED) }
+
+        private fun schedule(context: Context, conditions: JobInfo.Builder.() -> Unit) {
             val app = context.applicationContext
             val scheduler = app.getSystemService(JobScheduler::class.java) ?: return
             val info =
                 JobInfo.Builder(JOB_ID, ComponentName(app, SafeOffloadJobService::class.java))
-                    .setMinimumLatency(delayMs)
-                    .setOverrideDeadline(deadlineMs)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .apply(conditions)
                     .setPersisted(false)
                     .build()
             runCatching { scheduler.schedule(info) }

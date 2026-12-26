@@ -136,11 +136,20 @@ public class SettingsBackupTest {
      * static that loads Settings here would load it before the rule sets a context, and that
      * poisons the sandbox for every class after this one (SettingsContextRule).
      */
-    private static final Map<String, String> STAYS_OUT = Collections.singletonMap(
-            "hushfacebook_check_releases",
-            "It puts the phone online, and the import preview gives only a count of the switches it "
-                    + "changes, so a file someone shared could turn it on unseen. It's switched on from the "
-                    + "phone's own screen.");
+    private static final Map<String, String> STAYS_OUT = staysOut();
+
+    private static Map<String, String> staysOut() {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        out.put("hushfacebook_check_releases",
+                "It puts the phone online, and the import preview gives only a count of the switches it "
+                        + "changes, so a file someone shared could turn it on unseen. It's switched on from the "
+                        + "phone's own screen.");
+        out.put("hushfacebook_delete_old_posts",
+                "It deletes posts on its own once a day (#635), and the import preview gives only a count of the "
+                        + "switches it changes, so a file could start deleting on another phone unseen. It's switched "
+                        + "on from the phone's own screen, which says what it does the first time.");
+        return Collections.unmodifiableMap(out);
+    }
 
     /**
      * Settings in {@link Settings} that aren't switches and stay out of a settings file, by key,
@@ -178,6 +187,9 @@ public class SettingsBackupTest {
                     "it's a number typed for your own profile on this phone, for fun. It stays here and isn't "
                             + "something to share in a settings file.");
         }
+        out.put("hushfacebook_delete_older_than_days",
+                "it belongs to Delete old posts on a schedule (#635), which stays out of a settings file, so the "
+                        + "age it deletes from is set on the phone that deletes.");
         out.put("hushfacebook_delete_posts_a_day",
                 "it limits the posts this phone deletes in a day, against the count this phone keeps (#635). A "
                         + "settings file never raises it on another phone; there it starts at the default of 50.");
@@ -276,6 +288,9 @@ public class SettingsBackupTest {
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_DAILY_LIMIT.resetToDefault();
+        Settings.BREAK_NIGHT_FROM.resetToDefault();
+        Settings.BREAK_NIGHT_UNTIL.resetToDefault();
         Settings.TEXT_SIZE.resetToDefault();
         Settings.NEW_ROW_MARK.resetToDefault();
         Settings.REFRESH_RATE.resetToDefault();
@@ -298,6 +313,8 @@ public class SettingsBackupTest {
         Settings.BADGE_COLOR.resetToDefault();
         Settings.LOGO_COLOR.resetToDefault();
         Settings.TAB_COLOR.resetToDefault();
+        Settings.MESSENGER_BADGE_COLOR.resetToDefault();
+        for (StringSetting colour : SettingsBackup.TEXT_COLORS) colour.resetToDefault();
         Settings.HEADER_TEXT.resetToDefault();
         Settings.HEADER_TEXT_FONT.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
@@ -364,13 +381,16 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.HIDDEN_MARKETPLACE_SELLERS, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.HIDDEN_MARKETPLACE_SELLERS, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.CENTER_FEED_WIDTH, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
+                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR,
+                Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+                Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -1369,23 +1389,31 @@ public class SettingsBackupTest {
         Settings.BADGE_COLOR.save("#2ECC71");
         Settings.LOGO_COLOR.save(" ff00aa ");
         Settings.TAB_COLOR.save("#e91e63");
+        Settings.MESSENGER_BADGE_COLOR.save("#0084ff");
         String file = SettingsBackup.create();
         JSONObject settings = new JSONObject(file).getJSONObject("settings");
         assertEquals("#2ECC71", settings.get(SettingsBackup.BADGE.key));
         assertEquals("#FF00AA", settings.get(SettingsBackup.LOGO.key));
         assertEquals("#E91E63", settings.get(SettingsBackup.TAB.key));
+        assertEquals("#0084FF", settings.get(SettingsBackup.MESSENGER.key));
         Settings.BADGE_COLOR.resetToDefault();
         Settings.LOGO_COLOR.resetToDefault();
         Settings.TAB_COLOR.resetToDefault();
+        Settings.MESSENGER_BADGE_COLOR.resetToDefault();
 
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
         assertEquals("#2ECC71", snapshot.badgeChange());
         assertEquals("#FF00AA", snapshot.logoChange());
         assertEquals("#E91E63", snapshot.tabChange());
-        assertEquals(3, SettingsBackup.apply(snapshot));
+        assertEquals("#0084FF", snapshot.messengerChange());
+        assertEquals(4, SettingsBackup.apply(snapshot));
         assertEquals("#2ECC71", Settings.BADGE_COLOR.savedValue());
         assertEquals("#FF00AA", Settings.LOGO_COLOR.savedValue());
         assertEquals("#E91E63", Settings.TAB_COLOR.savedValue());
+        assertEquals("#0084FF", Settings.MESSENGER_BADGE_COLOR.savedValue());
+        assertEquals("If your patched Facebook includes Badge and logo colors, the Messenger button's count will be #0084FF.",
+                SettingsBackupPreference.markColorSentence(Mark.MESSENGER, snapshot.messenger)
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
         assertEquals("If your patched Facebook includes Badge and logo colors, badges will be #2ECC71.",
                 SettingsBackupPreference.markColorSentence(Mark.BADGE, snapshot.badge)
                         .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
@@ -1396,7 +1424,7 @@ public class SettingsBackupTest {
                         .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
 
         Map<String, ?> before = store();
-        for (StringSetting row : new StringSetting[]{SettingsBackup.LOGO, SettingsBackup.TAB}) {
+        for (StringSetting row : new StringSetting[]{SettingsBackup.LOGO, SettingsBackup.TAB, SettingsBackup.MESSENGER}) {
             for (Object refused : new Object[]{"#2ecc71", "2ECC71", "#802ECC71", "green", "#2ECC7", 5, JSONObject.NULL}) {
                 JSONObject hostile = new JSONObject(file);
                 hostile.getJSONObject("settings").put(row.key, refused);
@@ -1682,6 +1710,74 @@ public class SettingsBackupTest {
         assertEquals("#6A1B9A", SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
         state.putString(SettingsBackup.TOP_BAR_SECOND.key, "#6a1b9a");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
+    }
+
+    /**
+     * The six Text and splash colors (#721) go out and come back as their rows keep them, and a code
+     * written any other way refuses the whole file, as a Top bar color does.
+     */
+    @Test
+    public void theTextAndSplashColorsRoundTripAsTheirRowsKeepThem() throws Exception {
+        assertEquals(Arrays.asList(Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
+                Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.TEXT_COLORS);
+        Settings.POST_TEXT_COLOR.save("#E0E0E0");
+        Settings.SPLASH_LOGO_COLOR.save(" 2ecc71 ");
+        String file = SettingsBackup.create();
+        JSONObject written = new JSONObject(file).getJSONObject("settings");
+        assertEquals("#E0E0E0", written.get(Settings.POST_TEXT_COLOR.key));
+        assertEquals("#2ECC71", written.get(Settings.SPLASH_LOGO_COLOR.key));
+        assertEquals("", written.get(Settings.COUNT_COLOR.key));
+        Settings.POST_TEXT_COLOR.resetToDefault();
+        Settings.SPLASH_LOGO_COLOR.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(2, snapshot.textColorChanges().size());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals("#E0E0E0", Settings.POST_TEXT_COLOR.savedValue());
+        assertEquals("#2ECC71", Settings.SPLASH_LOGO_COLOR.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals(0, SettingsBackup.parse(file).changes().size());
+        assertEquals("The Splash screen logo color row will be set to #2ECC71.",
+                SettingsBackupPreference.textColorSentence(Settings.SPLASH_LOGO_COLOR, "#2ECC71")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+        assertEquals("The Count color row will go back to its default.",
+                SettingsBackupPreference.textColorSentence(Settings.COUNT_COLOR, "")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"#e0e0e0", "E0E0E0", "#80E0E0E0", "gray", 5, true, JSONObject.NULL}) {
+            for (StringSetting colour : SettingsBackup.TEXT_COLORS) {
+                JSONObject hostile = new JSONObject(file);
+                hostile.getJSONObject("settings").put(colour.key, refused);
+                try {
+                    SettingsBackup.parse(hostile.toString());
+                    fail("a file with the color " + printable(String.valueOf(refused)) + " for " + colour.key + " was read");
+                } catch (SettingsBackup.Rejected rejected) {
+                    assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+                }
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject blank = new JSONObject(file);
+        blank.getJSONObject("settings").put(Settings.SPLASH_LOGO_COLOR.key, "");
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(blank.toString())));
+        assertEquals("", Settings.SPLASH_LOGO_COLOR.savedValue());
+
+        // An older file without them leaves them as they are.
+        Settings.NAME_COLOR.save("#101010");
+        JSONObject older = new JSONObject(file);
+        for (StringSetting colour : SettingsBackup.TEXT_COLORS) older.getJSONObject("settings").remove(colour.key);
+        SettingsBackup.apply(SettingsBackup.parse(older.toString()));
+        assertEquals("#101010", Settings.NAME_COLOR.savedValue());
+
+        Settings.NAME_COLOR.save("not a color");
+        assertEquals("", new JSONObject(SettingsBackup.create()).getJSONObject("settings").get(Settings.NAME_COLOR.key));
+
+        Bundle state = snapshot.toBundle();
+        assertEquals("#2ECC71", SettingsBackup.Snapshot.fromBundle(state).textColors.get(Settings.SPLASH_LOGO_COLOR));
+        state.putString(Settings.SPLASH_LOGO_COLOR.key, "#2ecc71");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).textColors.get(Settings.SPLASH_LOGO_COLOR));
     }
 
     /**
@@ -3670,6 +3766,96 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.breakAfterSentence(BreakTimer.Use.THIRTY_MINUTES));
         assertEquals("With Take breaks on, a break will last 10 minutes.",
                 SettingsBackupPreference.breakLengthSentence(BreakTimer.Length.TEN_MINUTES));
+    }
+
+    /**
+     * Daily total's time per day and the night hours go out as their file values and come back only
+     * as ones this build offers, as the break times do. Their switches ride with the other switches,
+     * and the day's count never goes in a file.
+     */
+    @Test
+    public void theDailyTimeAndTheNightHoursRoundTripAndComeBackOnlyAsOnesThisBuildOffers() throws Exception {
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_DAILY));
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_NIGHT));
+        for (BreakTimer.Daily choice : BreakTimer.Daily.values()) {
+            BreakTimer.Daily other = choice == BreakTimer.Daily.ONE_HOUR ? BreakTimer.Daily.TWO_HOURS : BreakTimer.Daily.ONE_HOUR;
+            Settings.BREAK_DAILY_LIMIT.save(choice);
+            String file = SettingsBackup.create();
+            assertEquals(choice.fileValue,
+                    new JSONObject(file).getJSONObject("settings").get(SettingsBackup.BREAK_DAILY_LIMIT.key));
+            Settings.BREAK_DAILY_LIMIT.save(other);
+
+            SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+            assertEquals(choice, snapshot.breakDaily);
+            Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+            expected.put(SettingsBackup.BREAK_DAILY_LIMIT, choice);
+            assertEquals(expected, snapshot.changes());
+            assertEquals(1, SettingsBackup.apply(snapshot));
+            assertEquals(choice, Settings.BREAK_DAILY_LIMIT.savedValue());
+            assertEquals("a file read back is the file", file, SettingsBackup.create());
+        }
+
+        Settings.BREAK_DAILY_LIMIT.save(BreakTimer.Daily.TWO_HOURS);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H21);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H5);
+        String file = SettingsBackup.create();
+        JSONObject values = new JSONObject(file).getJSONObject("settings");
+        assertEquals("21:00", values.get(SettingsBackup.NIGHT_FROM.key));
+        assertEquals("05:00", values.get(SettingsBackup.NIGHT_UNTIL.key));
+        for (java.util.Iterator<String> keys = values.keys(); keys.hasNext(); ) {
+            String key = keys.next();
+            assertFalse("the day's count went in a file: " + key, key.contains("day_used"));
+        }
+        Settings.BREAK_NIGHT_FROM.resetToDefault();
+        Settings.BREAK_NIGHT_UNTIL.resetToDefault();
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(QuietHour.H21, snapshot.nightFrom);
+        assertEquals(QuietHour.H5, snapshot.nightUntil);
+        Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+        expected.put(SettingsBackup.NIGHT_FROM, QuietHour.H21);
+        expected.put(SettingsBackup.NIGHT_UNTIL, QuietHour.H5);
+        assertEquals(expected, snapshot.changes());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals(QuietHour.H21, Settings.BREAK_NIGHT_FROM.savedValue());
+        assertEquals(QuietHour.H5, Settings.BREAK_NIGHT_UNTIL.savedValue());
+
+        Map<String, ?> before = store();
+        for (String key : new String[]{SettingsBackup.BREAK_DAILY_LIMIT.key, SettingsBackup.NIGHT_FROM.key,
+                SettingsBackup.NIGHT_UNTIL.key}) {
+            for (Object refused : new Object[]{"ONE_HOUR", "H21", "21:30", "5_hours", "", 60, true, JSONObject.NULL}) {
+                JSONObject hostile = new JSONObject(file);
+                hostile.getJSONObject("settings").put(key, refused);
+                try {
+                    SettingsBackup.parse(hostile.toString());
+                    fail("a file with " + key + " " + printable(String.valueOf(refused)) + " was read");
+                } catch (SettingsBackup.Rejected rejected) {
+                    assertEquals(key + " " + printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+                }
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        // A file from before these were carried leaves them alone.
+        SettingsBackup.Snapshot older = SettingsBackup.parse(fileWith(Settings.HIDE_SUGGESTED_POSTS, false));
+        assertNull(older.breakDaily);
+        assertNull(older.nightFrom);
+        assertNull(older.nightUntil);
+
+        // A preview kept across a rebuild keeps them, and only ones this build offers come back.
+        Bundle state = SettingsBackup.parse(file).toBundle();
+        SettingsBackup.Snapshot kept = SettingsBackup.Snapshot.fromBundle(state);
+        assertEquals(BreakTimer.Daily.TWO_HOURS, kept.breakDaily);
+        assertEquals(QuietHour.H21, kept.nightFrom);
+        assertEquals(QuietHour.H5, kept.nightUntil);
+        state.putString("break_daily_limit", "TWO_HOURS");
+        state.putString("break_night_from", "H21");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).breakDaily);
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).nightFrom);
+
+        assertEquals("With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after 2 hours.",
+                SettingsBackupPreference.breakDailySentence(BreakTimer.Daily.TWO_HOURS));
+        assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H23, true).startsWith("Night hours will start at "));
+        assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H6, false).startsWith("Night hours will end at "));
     }
 
     @Test

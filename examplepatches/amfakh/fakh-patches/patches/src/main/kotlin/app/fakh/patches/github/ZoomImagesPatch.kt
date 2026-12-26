@@ -22,7 +22,7 @@ private const val IMAGE_VIEW = "Landroid/widget/ImageView;"
 
 @Suppress("unused")
 val zoomImagesPatch = patch(
-    name = "Pinch to zoom images",
+    name = "Enable zoom on images",
     description = "Lets you pinch, drag and double tap an image file to zoom it.",
     default = true,
 ) {

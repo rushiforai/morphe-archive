@@ -1,3 +1,32 @@
+## [1.7.1](https://github.com/HellLord77/media-patches/compare/v1.7.0...v1.7.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **Docubay:** Spoof delayed check on player ([9e02312](https://github.com/HellLord77/media-patches/commit/9e023120bc51f37aa03ae5318140a7a0953affde))
+
+### 🚀 Updated App Support
+
+* **DeeptoPlay:** Port patches to newer version ([7534451](https://github.com/HellLord77/media-patches/commit/75344518627a6205c7ffde35309501c515a55974))
+* **DeeptoTV:** Port patches to newer version ([b812eeb](https://github.com/HellLord77/media-patches/commit/b812eeb7505e36d0ea4dbaef3ec1117b67a30b3a))
+* **Kilkk:** Update to new version ([748a489](https://github.com/HellLord77/media-patches/commit/748a489cfd0bd30d2782be7fab32a1ec4ab1e11d))
+
+## [1.7.1-dev.2](https://github.com/HellLord77/media-patches/compare/v1.7.1-dev.1...v1.7.1-dev.2) (2026-12-25)
+
+### 🚀 Updated App Support
+
+* **DeeptoPlay:** Port patches to newer version ([7534451](https://github.com/HellLord77/media-patches/commit/75344518627a6205c7ffde35309501c515a55974))
+* **DeeptoTV:** Port patches to newer version ([b812eeb](https://github.com/HellLord77/media-patches/commit/b812eeb7505e36d0ea4dbaef3ec1117b67a30b3a))
+
+## [1.7.1-dev.1](https://github.com/HellLord77/media-patches/compare/v1.7.0...v1.7.1-dev.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Docubay:** Spoof delayed check on player ([9e02312](https://github.com/HellLord77/media-patches/commit/9e023120bc51f37aa03ae5318140a7a0953affde))
+
+### 🚀 Updated App Support
+
+* **Kilkk:** Update to new version ([748a489](https://github.com/HellLord77/media-patches/commit/748a489cfd0bd30d2782be7fab32a1ec4ab1e11d))
+
 ## [1.7.0](https://github.com/HellLord77/media-patches/compare/v1.6.0...v1.7.0) (2026-12-16)
 
 ### ✨ New Features

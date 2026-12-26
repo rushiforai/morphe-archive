@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import kotlin.test.AfterTest
@@ -243,18 +244,20 @@ class LandscapeTest {
             assertEquals(activeProfile.hooks.getValue(LANDSCAPE_LOCK), lock.map { it.hookId() }.toSet(), code)
             assertEquals(activeProfile.hooks.getValue(LANDSCAPE_MEDIA), viewer.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(LANDSCAPE_LOCK to lock, LANDSCAPE_MEDIA to viewer), setOf(LANDSCAPE_LOCK, LANDSCAPE_MEDIA))
-            // Only the photo and video viewers put the lock back through this call, so nothing else turns with it.
+            // One pass over the build finds the callers of both, and only spells out a call whose name already matches.
             val viewerId = viewer.single().hookId()
-            val callers = classes.flatMap { cls -> cls.methods.filter { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == viewerId } == true
-            }.map { cls.type } }.toSet()
+            val lockId = lock.single().hookId()
+            val callers = mutableSetOf<String>()
+            val lockCallers = mutableSetOf<String>()
+            for (cls in classes) for (method in cls.methods) for (instruction in method.implementation?.instructions ?: continue) {
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (call.name == viewer.single().name && call.toString() == viewerId) callers += cls.type
+                if (call.name == lock.single().name && call.toString() == lockId) lockCallers += cls.type
+            }
+            // Only the photo and video viewers put the lock back through this call, so nothing else turns with it.
             assertTrue(callers.isNotEmpty() && callers.all { it.startsWith("Lcom/facebook/messaging/media/viewer/") }, "$code: $callers")
             // The lock check is the helper's own, asked from inside the helper alone.
-            val lockId = lock.single().hookId()
             assertTrue(AccessFlags.PRIVATE.isSet(lock.single().accessFlags), code)
-            val lockCallers = classes.filter { cls -> cls.methods.any { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == lockId } == true
-            } }.map { it.type }.toSet()
             assertEquals(setOf(lock.single().definingClass), lockCallers, code)
             val lockMethod = MutableMethod(lock.single())
             val lockBefore = lockMethod.code()

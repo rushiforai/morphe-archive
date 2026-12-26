@@ -108,8 +108,12 @@ public final class GboardRamblerScriptFix {
     public static void setActiveGboardKeyboard(String localeTag, String layoutDescriptor) {
         activeGboardLocale = (localeTag == null || localeTag.trim().isEmpty()) ? null : localeTag.trim();
         activeGboardLayout = (layoutDescriptor == null || layoutDescriptor.trim().isEmpty()) ? null : layoutDescriptor.trim();
+        refreshVoiceScriptPolicy();
+    }
+
+    static void refreshVoiceScriptPolicy() {
         try {
-            int k = classifyActiveKeyboard(activeGboardLocale, activeGboardLayout);
+            int k = voiceScriptLayout(classifyActiveKeyboard(activeGboardLocale, activeGboardLayout));
             GboardRamblerLiteScriptRuntime.setActiveKeyboardMode(k == 1 ? ActiveKeyboardMode.ALL_BANGLA : k == 2 ? ActiveKeyboardMode.MIXED_BN_EN : k == 3 ? ActiveKeyboardMode.ENGLISH_LATIN : ActiveKeyboardMode.UNSET);
         } catch (Throwable ignored) {}
     }
@@ -124,6 +128,31 @@ public final class GboardRamblerScriptFix {
     }
 
     public static boolean hasExplicitActiveKeyboard() { return (activeGboardLocale != null && !activeGboardLocale.isEmpty()) || (activeGboardLayout != null && !activeGboardLayout.isEmpty()); }
+    public static String getActiveLocaleTag() { return activeGboardLocale; }
+    public static String getActiveLayoutDescriptor() { return activeGboardLayout; }
+
+    public static boolean isEnglishUsKeyboard() {
+        String tag = activeGboardLocale;
+        if (tag == null) return false;
+        Locale locale = Locale.forLanguageTag(tag.replace('_', '-'));
+        return "en".equals(locale.getLanguage()) && "US".equals(locale.getCountry());
+    }
+
+    /** Physical keyboard for voice routing, independent of dictation output preferences. */
+    public static int activeVoiceKeyboard() {
+        if (isEnglishUsKeyboard()) return 3;
+        String tag = activeGboardLocale;
+        if (tag == null || !(tag.equalsIgnoreCase("bn") || tag.regionMatches(true, 0, "bn-", 0, 3)
+                || tag.regionMatches(true, 0, "bn_", 0, 3))) return 0;
+        int kind = classifyActiveKeyboard(tag, activeGboardLayout);
+        return kind == 3 ? 0 : kind;
+    }
+
+    private static int voiceScriptLayout(int kind) {
+        if (kind != 2 || activeVoiceKeyboard() != 2) return kind;
+        Context ctx = GboardRamblerScriptFixSettings.currentApplication();
+        return GboardRamblerScriptFixSettings.isPureOnMixed(ctx) && GboardRamblerScriptFixSettings.isEnabled(ctx) ? 1 : kind;
+    }
     public static String activeModeSummary() {
         int k = currentLayout3(); String m = k == 1 ? "All Bangla (বাংলা)" : k == 2 ? "Mixed Bangla + English (abc → বাংলা)" : "English / Phonetic Latin";
         return m + " [" + (activeGboardLocale == null ? "auto" : activeGboardLocale) + (activeGboardLayout == null ? "" : (" / " + activeGboardLayout)) + "]";
@@ -191,7 +220,7 @@ public final class GboardRamblerScriptFix {
         if (!trace && (input == null || input.isEmpty())) return input;
         String raw = input == null ? "" : input, curr = raw; boolean prevSuppress = false, voiceEntered = false;
         try {
-            int layout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : currentLayout3();
+            int layout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : (isVoice ? currentLayout3() : keyboardLayout3());
             if (trace) {
                 String label = layout == 1 ? ("All Bangla (বাংলা)" + (banglaDigitsVal ? " · ০-৯" : " · 0-9")) : layout == 2 ? "Mixed Bangla + English (abc → বাংলা)" : "English / Phonetic Latin";
                 if (raw.isEmpty() || layout == 3) {
@@ -401,7 +430,9 @@ public final class GboardRamblerScriptFix {
         return (str != null && str.toLowerCase(Locale.US).startsWith("bn")) ? ((str2 == null || !str2.contains("TrySuppressingImeSwitcher")) ? 1 : 2) : 2;
     }
 
-    public static int currentLayout3() {
+    public static int currentLayout3() { return voiceScriptLayout(keyboardLayout3()); }
+
+    private static int keyboardLayout3() {
         try {
             if (jvmLayoutKind != 0) return jvmLayoutKind;
             int active = classifyActiveKeyboard(activeGboardLocale, activeGboardLayout); if (active != 0) return active;

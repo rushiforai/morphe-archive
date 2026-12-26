@@ -39,6 +39,10 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * no gap above Create board (#67), and it drops a guess the list made before it held every row
  * (see {@link Fitter}). Pinterest's own height leaves the sheet alone, for people who want the
  * switch's other rows without the taller sheet.
+ *
+ * <p>The grid sheet people with three boards or fewer get opens where Pinterest opens it at Fit
+ * your boards too, then takes the height of its boards, so Create new board sits right under the
+ * last one (see {@link GridFitter}).
  */
 public final class BoardSheet {
     private BoardSheet() {}
@@ -65,6 +69,18 @@ public final class BoardSheet {
 
     /** The sheets being fitted, so a sheet shown again doesn't get a second fitter. */
     private static final Map<View, Fitter> FITTERS = new WeakHashMap<>();
+
+    /**
+     * The grid Save to sheet's own view, the one its bottom sheet behavior moves, and its footer, the
+     * row with Create new board that Pinterest pins to the bottom of the screen over the sheet.
+     */
+    static final String GRID_SHEET = "draggable_sheet", GRID_FOOTER = "gestalt_sheet_footer";
+
+    /** The grid sheet's and its footer's ids in a test's views, which have no Pinterest resources to name them. */
+    static volatile int[] gridIdsForTests;
+
+    /** The grid sheets being fitted. */
+    private static final Map<View, GridFitter> GRID_FITTERS = new WeakHashMap<>();
 
     /** The picked size, Full screen for anything else. */
     public static String size() {
@@ -110,6 +126,32 @@ public final class BoardSheet {
         }
         fitter.run();
         HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "list sheet fitted to the boards");
+    }
+
+    /**
+     * Fits the grid Save to sheet, the one people with three boards or fewer get, to its boards: its
+     * fragment's view [root] holds the sheet and its footer. The sheet keeps the height Pinterest
+     * opens it at until its boards are laid out, then takes theirs (see {@link GridFitter}).
+     */
+    static void gridSheet(View root) {
+        int[] forced = gridIdsForTests;
+        View sheet = find(root, GRID_SHEET, forced == null ? null : forced[0]);
+        if (sheet == null) {
+            HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "grid sheet not found, opened at its own height");
+            return;
+        }
+        if (GRID_FITTERS.containsKey(sheet)) return;
+        GridFitter fitter = new GridFitter(sheet, find(root, GRID_FOOTER, forced == null ? null : forced[1]));
+        GRID_FITTERS.put(sheet, fitter);
+        sheet.addOnLayoutChangeListener(fitter);
+        HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "grid sheet fitted to the boards");
+    }
+
+    /** The view under [root] Pinterest names [name], or the one with [forced] as its id in a test. */
+    @Nullable
+    private static View find(View root, String name, @Nullable Integer forced) {
+        int id = forced != null ? forced : ResourceUtils.getIdentifier(root.getContext(), ResourceType.ID, name);
+        return id == 0 ? null : root.findViewById(id);
     }
 
     /** The fragment's list sheet, or null. */
@@ -276,6 +318,88 @@ public final class BoardSheet {
             if (!(params instanceof ViewGroup.MarginLayoutParams)) return 0;
             ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
             return margins.topMargin + margins.bottomMargin;
+        }
+    }
+
+    /**
+     * Keeps the grid sheet as tall as its header and boards plus the room its footer takes, so
+     * Create new board sits right under the last board. Pinterest sets the sheet a fixed height,
+     * sized for three boards, and pins the footer to the bottom of the screen over it, so with
+     * fewer boards there was a gap between the last one and Create new board. The bottom sheet sizes
+     * itself to its content, so a shorter sheet rests on the bottom of the screen, part way up or
+     * all the way up. Never taller than Pinterest made it.
+     */
+    static final class GridFitter implements View.OnLayoutChangeListener, Runnable {
+        private final View sheet;
+        @Nullable private final View footer;
+        /** The height Pinterest gave the sheet, the most it's given here, or 0 until Pinterest has set it. */
+        private int limit;
+        private boolean posted;
+
+        GridFitter(View sheet, @Nullable View footer) {
+            this.sheet = sheet;
+            this.footer = footer;
+        }
+
+        @Override
+        public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                   int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            if (posted) return;
+            posted = true;
+            Utils.runOnMainThread(this);
+        }
+
+        @Override
+        public void run() {
+            posted = false;
+            try {
+                if (!FIT.equals(size())) return;
+                ViewGroup.LayoutParams params = sheet.getLayoutParams();
+                if (limit <= 0 && params != null && params.height > 0) limit = params.height;
+                int need = needed();
+                if (limit <= 0 || need <= 0) return;
+                int height = Math.min(need, limit);
+                Logger.printDebug(() -> "Grid sheet fit: sheet " + sheet.getHeight() + ", boards and footer need " + need
+                        + ", Pinterest's height " + limit + ", now " + height);
+                height(sheet, height);
+            } catch (RuntimeException failure) {
+                HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "grid sheet fit", failure);
+            }
+        }
+
+        /**
+         * The height that ends the sheet's boards where its footer starts, or 0 while the list holds
+         * nothing yet: the header and whatever else is above the list, the list's rows, and from the
+         * footer's top down to the bottom of the screen the sheet rests on. Laid-out positions, not
+         * window ones: a sheet being dragged or a footer sliding in moves on screen without changing
+         * what the sheet needs.
+         */
+        private int needed() {
+            View list = list(sheet);
+            ViewParent parent = sheet.getParent();
+            if (list == null || list.getHeight() <= 0 || !(parent instanceof View)) return 0;
+            int range = range(list);
+            int above = topWithin(list, sheet);
+            if (range <= 0 || above < 0) return 0;
+            View bottom = (View) parent;
+            int covered = 0;
+            if (footer != null && footer.getVisibility() == View.VISIBLE && footer.getHeight() > 0) {
+                int footerTop = topWithin(footer, bottom);
+                if (footerTop >= 0) covered = Math.max(0, bottom.getHeight() - footerTop);
+            }
+            return above + list.getPaddingTop() + range + covered;
+        }
+
+        /** How far [view]'s top is laid out below [ancestor]'s, or -1 when it isn't inside it. */
+        private static int topWithin(View view, View ancestor) {
+            int top = 0;
+            for (View at = view; at != ancestor; ) {
+                top += at.getTop();
+                ViewParent up = at.getParent();
+                if (!(up instanceof View)) return -1;
+                at = (View) up;
+            }
+            return top;
         }
     }
 }

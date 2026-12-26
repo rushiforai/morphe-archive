@@ -255,8 +255,8 @@ public final class PinManifest {
     /** What the list leaves out, said in the file itself whichever kind it is. */
     private static String note(boolean board) {
         return board
-                ? L10n.f("This list has only the pins Pinterest had loaded for the board when it was saved, up to %d, "
-                        + "of the kind chosen. Pins further down the board aren't in it.", BoardDownloads.PINS)
+                ? L10n.f("This list has the pins of the kind chosen that had loaded for the board when it was saved, up to %d. "
+                        + "Pins that hadn't, such as those in a section that wasn't opened, aren't in it.", BoardDownloads.PINS)
                 : L10n.t("This list has only the pins chosen from those on screen when it was saved.");
     }
 

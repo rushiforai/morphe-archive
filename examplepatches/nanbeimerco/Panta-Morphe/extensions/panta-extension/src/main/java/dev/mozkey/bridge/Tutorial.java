@@ -82,6 +82,7 @@ final class Tutorial {
         settings.put("use_zenz_live_correction", "false");
         settings.put("live_conversion_delay_msec", "0");
         settings.put(Settings.MELTYPE_AUTO_DETECT, "false");
+        settings.put(Settings.GBOARD_CANDIDATES, "false");
     }
 
     // ------------------------------------------------------------------ the thing to touch

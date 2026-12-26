@@ -4,17 +4,11 @@ Package `com.urbandroid.sleep`, supported target `20261206` (versionCode 2311760
 targetSdk 36, single APK for `arm64-v8a` + `armeabi-v7a`).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/sleep/`](../../patches/src/main/kotlin/dev/hyzor/patches/sleep/).
 
-| Patch | Default | What it does |
-|---|---|---|
-| Enable Premium | on | Unlocks the in-app premium features. |
-| Enable Cloud Premium | off | Reports the Sleep Cloud subscription as active (client-side only). |
-| Disable tracking | on | Stops Google Analytics for Firebase and the Facebook Audience Network opt-ins, and removes the advertising-ID and Play install-referrer permissions. |
+*Enable Premium* and *Disable tracking* are on by default; *Enable Cloud Premium* is off.
 
-This is a port of [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
-(GPLv3); the 20261206 target, the two extra premium fingerprint hooks and the cloud patch are
-new here, and **Disable tracking is new in this repository**.
-
-`20261206` is the build the fingerprints and register counts were verified against.
+The premium patch is a port of
+[Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches) (GPLv3). Two extra
+premium hooks, the cloud patch and *Disable tracking* are new here.
 
 ## How the app decides you are premium
 
@@ -102,31 +96,9 @@ Fingerprint anchors worth remembering:
 
 ## Port notes
 
-- `20261006` (2311725) → `20261016` (2311729): no premium/cloud fingerprint changes.
-- `20261016` → `20261125` (2311741): all seven premium/cloud fingerprints resolved on the first
-  `tools/verify_fingerprints.py` run. `TrialFilter` and `PreferencesUtils` still expose the same
-  getters, and the `TVF` keys (`BS`, `UNLKACK`, `CP`) are unchanged. Morphe applied the two
-  default patches with `--validate`: each fingerprint matched exactly once and only
-  `TrialFilter`, `PreferencesUtils`, `FirebaseAnalyticsManager` and `FirebaseAnalytics` were
-  made mutable (`Changed 4 of 35884 classes to mutable`).
-- **Disable tracking is new in 20261125.** It follows the FolderSync/NYT/Trakt/SnoreLab
-  “Disable tracking” patches in this repository (manifest flags + permission removal), and adds
-  a hook on the app's own analytics gate rather than only the SDK.
-- `20261125` → `20261206` (2311760): all nine fingerprints resolved on the first
-  `tools/verify_fingerprints.py` run, with no fingerprint changes. Jadx single-class dumps of
-  `TrialFilter`, `PreferencesUtils` and `FirebaseAnalytics` are identical to 20261125;
-  `FirebaseAnalyticsManager` differs only in the marketing segmentation class
-  (`MonetizationSegmentation06` → `07`, inside the `doSend` analytics path the patch already
-  gates off) and the event bundle's `"build"` value. Invoke counts over all dexes are unchanged
-  (`isTrial` 71, `hasUnlock` 5, `canEnableAnalyticsGlobally` 2, …). The manifest's tracking
-  surface is identical — same three GA meta-data flags off, `AD_ID` /
-  `ACCESS_ADSERVICES_AD_ID` / install-referrer declared, measurement components present — and no
-  new telemetry SDK appears. Other manifest changes: three new captcha activities
-  (`JetpackSheepCaptcha`, `PianoCaptcha`, `PuzzleCaptcha`) and the Spotify
-  `RedirectUriReceiverActivity` is gone; total classes 35884 → 35915. Morphe applied both the
-  default set and the Cloud variant with `--validate` (`Changed 4 of 35915 classes`).
-- The retained `20261125` and `20261016` directories are the rollback copies for this app
-  (`20261006` was dropped when `20261206` landed).
+The premium and cloud fingerprints have resolved unchanged since `20261006`, and the tracking ones since
+they were added in `20261125`. `TrialFilter`, `PreferencesUtils` and the `TVF` keys (`BS`, `UNLKACK`, `CP`)
+are the same in `20261206`, and its manifest has the same tracking surface.
 
 ## Known issues and limits
 
@@ -138,14 +110,10 @@ Fingerprint anchors worth remembering:
   EU). Tapping *Agree* now has no effect: the patched `setAnalyticsCollectionEnabled` is a
   no-op and collection stays at the manifest default `false`. This is intentional; removing the
   screen would need a separate UI patch.
-- **Firebase Installations and App Check stay enabled.** App Check uses Play Integrity and is
-  not a measurement pipeline. The installation ID still exists, but Analytics, Crashlytics and
-  Sessions (the latter two are not bundled) cannot report through it.
-- **Ads stay functional for free users**, but non-personalised: the ad SDKs cannot read the
-  advertising ID and the install referrer. A premium build shows no ads at all.
-- **The 6-digit `full.key` unlocker is not compatible** with a re-signed build; see above.
-- **Installing over a stock build loses app data.** The project signing key is different from
-  Urbandroid's; uninstall the stock app first.
+- **Firebase Installations and App Check stay enabled.** App Check uses Play Integrity and is not a
+  measurement pipeline.
+- **Ads stay functional for free users**, but cannot read the advertising ID or the install referrer. A
+  premium build shows no ads.
 
 ## First-run onboarding
 
@@ -200,81 +168,18 @@ onboarding has completed once.
 
 ## Verification
 
-Build and apply, 2026-12-12 (`20261206`, Morphe Desktop v2.6.3, bundle `patches-1.22.2.mpp`):
+`20261206`, 2026-12-12, Morphe Desktop 2.6.3, bundle `patches-1.22.2.mpp`. The default set and the Cloud
+variant both applied with `--validate` (4 of 35,915 classes mutable), and every hook was confirmed in the
+patched DEX and manifest. Clean install on an emulator (Android 16, x86_64):
 
-- `tools/verify_fingerprints.py` resolves all nine Sleep anchors against the stock APK.
-- `morphe patch --validate` with `Enable Premium` + `Disable tracking`: every fingerprint
-  matched exactly once, `Changed 4 of 35915 classes to mutable`. The Cloud variant (all three
-  patches) also applied with `--validate`.
-- Patched signer: project key `07c15a63…` (`CN=Morphe`) on both variants.
-- The patched manifest declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer
-  permission, `AppMeasurementService`, `AppMeasurementJobService` and
-  `AppMeasurementReceiver` are `android:enabled="false"`, and all 14 force-off meta-data flags
-  are present.
-- Static DEX check of the emitted `classes6.dex`: `TrialFilter.isTrial` starts
-  `const/4 v0, 0; return v0`, `hasUnlock`/`isOurSignature`/`isUnlockAcked` return 1,
-  `isUnknownSource`/`canEnableAnalyticsGlobally` return 0,
-  `setAnalyticsCollectionEnabled` starts `return-void`; the Cloud variant additionally has
-  `isCloudPremiumStatus` returning 1 and `isCloudPremiumStatusUnknown` returning 0 (the
-  default build keeps their original bodies).
+- The full onboarding and the fast path both end on `AlarmClock` with no fatal exception.
+- With the analytics consent answered **Agree**, a cold start still logs `FA: App measurement deactivated
+  via the manifest` and no event or upload lines.
+- The drawer shows the crown badge and no pirate icon; there is no sale, trial-days or unknown-signature
+  banner. `logcat` still says `TrialFilter: Package: unknown`, which is expected on a re-signed build.
+- **Graphs** opens directly instead of a subscription page.
+- `dumpsys package` shows none of the removed ad permissions.
 
-Runtime, emulator (`sdk_gphone64_x86_64`, Android 16/API 36), clean install, 2026-12-12:
-
-- Full first-run onboarding walked (see above): no fatal exception; on the *Premium upgrade*
-  page *Wait, I already paid!* lands on the `AlarmClock` home screen. The analytics consent
-  was answered **Agree** on purpose; cold-start `logcat` still reports
-  `FA: App measurement deactivated via the manifest` (and no FA event/upload lines), i.e. the
-  consent handler could not re-enable collection. The Skip fast path was re-verified after
-  `pm clear` + `pm grant` (Terms *Agree* → Analytics *Agree* → *Wait, I already paid!* →
-  home).
-- The navigation drawer header reads “Sleep as Android” with the crown badge and no pirate
-  icon (`screenshots/32-drawer.png`); the home screen shows no “SALE” or trial-days banner
-  (`screenshots/26-home.png`).
-- The premium-only **Graphs** screen opens directly (`GraphActivity`, “No sleep data /
-  Get started with sleep tracking”) instead of a subscription page
-  (`screenshots/33-graphs.png`).
-- `logcat` still logs `TrialFilter: Package: unknown` (the re-signed build) with no
-  unknown-signature strip on the home screen — the patched `isOurSignature()` path.
-- `dumpsys package com.urbandroid.sleep` shows `versionName=20261206`,
-  `versionCode=2311760`, and none of the removed ad permissions.
-- Not exercised on the emulator: an actual sleep-tracking session with sensors and audio,
-  a Sleep Cloud upload against the backend (Cloud variant static-only,
-  as on the previous target), the purchase/restore flow, premium-only lullabies or charts
-  with real data, ads on a free (non-premium) build, and push/App Check traffic.
-
-Previous target `20261125`, build and apply, 2026-12-02:
-
-- `tools/verify_fingerprints.py` resolves all nine Sleep anchors against the stock APK.
-- `morphe patch --validate` with `Enable Premium` + `Disable tracking`: every fingerprint
-  matched exactly once, `Changed 4 of 35884 classes to mutable`. The Cloud variant (all three
-  patches) also applied with `--validate`.
-- Patched signer: project key `07c15a63…` (`CN=Morphe`).
-- The patched manifest declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer
-  permission, and `AppMeasurementService`, `AppMeasurementJobService` and
-  `AppMeasurementReceiver` are `android:enabled="false"`.
-
-Runtime, Pixel 9 (Android 17, build `CP3A.261005.005`, API 37), clean install:
-
-- Cold start through the first-use tour, Terms and the analytics consent screen, with no fatal
-  exception. The analytics consent was answered **Agree** on purpose; `logcat` still reports
-  `FA: App measurement deactivated via the manifest`,
-  `FA: Setting storage consent(FE): source=MANIFEST,ad_storage=denied,analytics_storage=denied`
-  and, when the SDK tries to flush engagement, `FA: Event not sent since app measurement is
-  disabled`. That is the runtime proof that the consent handler could not re-enable collection.
-- The navigation drawer header reads **“Sleep as Android”** with the crown badge, and there is
-  no “SALE 50% OFF” or “Premium trial … day(s) left” banner on the home screen
-  (`screenshots/14-home-final.png`, `screenshots/12-drawer.png`).
-- The premium-only **Graphs** screen opens directly (`GraphActivity`) instead of a
-  subscription page (`screenshots/13-graphs.png`).
-- No “This version is unofficial and may not work properly” strip is present; the re-signed
-  build still logs `TrialFilter: Package: unknown`, which is the patched `isOurSignature()`
-  path.
-- `dumpsys package com.urbandroid.sleep` shows `versionName=20261125`, `versionCode=2311741`,
-  and none of the removed ad permissions.
-- The Cloud Premium variant was checked statically only (the device build did not include it):
-  in the emitted DEX `isCloudPremiumStatus` starts `const/4 v0, 1; return v0` and
-  `isCloudPremiumStatusUnknown` starts `const/4 v0, 0; return v0`.
-
-Not exercised: an actual sleep-tracking session with sensors and audio, a Sleep Cloud upload
-against the backend, the purchase/restore flow, premium-only lullabies or charts with real
-data, ads on a free (non-premium) build, and push/App Check traffic.
+Not exercised: a real sleep-tracking session, a Sleep Cloud upload (the Cloud variant is static-only), the
+purchase/restore flow, premium lullabies or charts with real data, ads on a free build, and push/App Check
+traffic.

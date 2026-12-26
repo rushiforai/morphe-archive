@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome keycap outline for Android 13+ themed icons -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:pathData="M35,26H73A10,10 0,0 1,83 36V70A10,10 0,0 1,73 80H35A10,10 0,0 1,25 70V36A10,10 0,0 1,35 26Z" />
+    <!-- Bold geometric V -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36.5,37H45.2L54,59.5L62.8,37H71.5L58.5,68.5H49.5Z" />
+    <!-- Minimalist keycap notch -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,72.8H59.5A1.4,1.4 0,0 1,59.5 75.6H48.5A1.4,1.4 0,0 1,48.5 72.8Z" />
+</vector>

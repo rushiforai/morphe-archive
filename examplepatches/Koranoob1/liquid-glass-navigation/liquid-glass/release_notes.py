@@ -11,6 +11,10 @@ the sections of liquid-glass/CHANGELOG.md not yet listed on this branch, then th
 official changelog entries of the upstream versions not yet listed (only the current
 one on a branch's first entry; stable builds skip official dev entries). What an entry
 already includes is kept in HTML comment lines, which Manager and GitHub do not show.
+
+With Prereleases turned on Manager reads the file of dev, down to its newest Stable entry,
+and the older Stable ones from main. So after a Stable build --add-stable copies the entries
+of main that dev does not have yet, as the official changelog of dev has them too.
 Standard library only, no network.
 """
 import argparse
@@ -52,6 +56,41 @@ def read(path):
     return p.read_text(encoding="utf-8") if p and p.is_file() else ""
 
 
+def order(version):
+    """Bundle versions are 3.0.RUN_NUMBER or 3.0.RUN_NUMBER-dev.1; a Stable one is above its dev builds."""
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d+))?", version)
+    if not m:
+        raise SystemExit(f"bad version {version}")
+    major, minor, patch, dev = m.groups()
+    return int(major), int(minor), int(patch), dev is None, int(dev or 0)
+
+
+def blocks(text):
+    """[(version, heading and body as they are)] of a branch CHANGELOG.md, in file order."""
+    found = []
+    for line in text.splitlines():
+        m = VERSION_HEADING.match(line)
+        if m:
+            found.append((next(g for g in m.groups()[:3] if g).strip(), [line]))
+        elif found:
+            found[-1][1].append(line)
+    return [(version, "\n".join(lines).strip()) for version, lines in found]
+
+
+def assemble(chosen):
+    """A branch CHANGELOG.md of these entries, the newest version first."""
+    chosen = sorted(chosen, key=lambda entry: order(entry[0]), reverse=True)
+    return ROOT_HEADER + "".join(f"\n{block}\n" for _, block in chosen)
+
+
+def add_stable(root, stable):
+    """The CHANGELOG.md of dev with the Stable entries of main that it does not have yet."""
+    own = blocks(root)
+    have = {version for version, _ in own}
+    missing = [(v, b) for v, b in blocks(stable) if "-" not in v and v not in have]
+    return (assemble(own + missing), [v for v, _ in missing]) if missing else (root, [])
+
+
 def listed(pattern, text):
     return {v for m in pattern.finditer(text) for v in m.group(1).split()}
 
@@ -77,10 +116,11 @@ def upstream_entries(text, tag, previous, stable):
 
 def compose(args):
     root = read(args.root_changelog)
-    own_done = listed(OWN_MARK, root)
+    stable = "-" not in args.version
+    # Entries copied from the other channel do not stand for the ones of this channel's own builds.
+    own_done = listed(OWN_MARK, "\n".join(b for v, b in blocks(root) if ("-" not in v) == stable))
     upstream_done = listed(UPSTREAM_MARK, root)
     own = [(v, b) for v, b in entries(read(args.own_changelog)) if v not in own_done]
-    stable = "-" not in args.version
     if "v" + args.upstream_tag.lstrip("v") in upstream_done:
         official = []
     else:
@@ -108,9 +148,9 @@ def compose(args):
         marks.append(f"<!-- liquid-glass: {' '.join(v for v, _ in own)} -->")
     marks.append(f"<!-- upstream: {' '.join(['v' + v for v, _ in official] or [args.upstream_tag])} -->")
     url = f"https://github.com/{args.repository}/releases/tag/v{args.version}"
-    entry = f"## [{args.version}]({url}) ({args.date})\n\n" + "\n".join(marks) + f"\n\n{content}\n"
-    old = root[len(ROOT_HEADER):] if root.startswith(ROOT_HEADER) else root
-    changelog = ROOT_HEADER + "\n" + entry + ("\n" + old.lstrip("\n") if old.strip() else "")
+    entry = f"## [{args.version}]({url}) ({args.date})\n\n" + "\n".join(marks) + f"\n\n{content}"
+    # A Stable build that started later can already be listed above this one.
+    changelog = assemble([(args.version, entry)] + blocks(root))
 
     notes = f"{content}\n\n---\n\n{build}\n"
     if len(notes) > GITHUB_LIMIT:
@@ -122,6 +162,14 @@ def compose(args):
 
 
 def main():
+    if sys.argv[1:2] == ["--add-stable"]:
+        if len(sys.argv) != 4:
+            raise SystemExit("usage: release_notes.py --add-stable CHANGELOG_OF_DEV CHANGELOG_OF_MAIN")
+        text, added = add_stable(read(sys.argv[2]), read(sys.argv[3]))
+        if added:
+            Path(sys.argv[2]).write_text(text, encoding="utf-8")
+        print("added Stable entries: " + (" ".join(added) or "none"), file=sys.stderr)
+        return
     p = argparse.ArgumentParser()
     p.add_argument("--own-changelog", required=True)
     p.add_argument("--upstream-changelog", required=True)
@@ -140,8 +188,8 @@ def main():
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
         raise SystemExit("bad date")
     changelog, notes = compose(args)
-    if entries(changelog)[0][0] != args.version:
-        raise SystemExit("new entry is not the first version heading")
+    if [v for v, _ in entries(changelog)].count(args.version) != 1:
+        raise SystemExit("new entry is not listed exactly once")
     Path(args.root_changelog).write_text(changelog, encoding="utf-8")
     Path(args.notes_out).write_text(notes, encoding="utf-8")
     print(f"changelog entry for {args.version}; notes {len(notes)} characters", file=sys.stderr)

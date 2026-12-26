@@ -81,9 +81,12 @@ public final class SegmentStrip {
     private static final Object SAMPLE_TOKEN = new Object();
 
     // Gboard's candidate row is shown only while a segment is picked: otherwise the strip lies
-    // over it (lowered), and picking a segment raises the strip off it with a spring. The
-    // app's insets never change, so the app does not jump. Later a setting (this preference).
+    // over it (lowered), and picking a segment raises the strip off it with a spring. The strip
+    // raised for a segment lies over the app, so that the app does not jump at every pick; raised
+    // for longer (the row always in view, a page of Gboard's, a word being registered), it gets
+    // room of its own from the app (fixInsets).
     private static boolean hideCandidates = true;
+    private static boolean gboardCandidates;
     private static boolean autoShowUserDict = true;
     /** Settings.STRIP_COMPLETION: the rest of a word shown at the strip's end. */
     private static boolean completionOn = true;
@@ -94,6 +97,13 @@ public final class SegmentStrip {
     private static int headerHeight;   // Gboard's candidate row (0: not found)
     /** Height of the row the lowered strip lies on: the candidate row (not an emoji row over it). */
     private static int coverHeight;
+    /**
+     * A page of Gboard's with tabs in its top row is open (emoji, symbols, GIFs...): the strip must
+     * not lie on them. The number keyboard is no such page, its top row holds the candidates.
+     */
+    private static boolean pageOpen;
+    private static final String PAGE_VIEWS = "com.google.android.apps.inputmethod.libs.expression.";
+    private static int lastRoom = -1;  // room last given above the keyboard, for the trace
     private static boolean bandOn, bandBelow;
     private static int lowTop = -1;    // strip top in the wrapper, lowered / raised
     private static int highTop = -1;
@@ -129,6 +139,11 @@ public final class SegmentStrip {
             if (ei != null && !Tutorial.isField(ei) && ims.getPackageName().equals(ei.packageName)) return true;
         }
         return false;
+    }
+
+    /** Letters typed with Shift, inside a Japanese sentence. Main thread. */
+    static boolean shiftEnglish() {
+        return tempAscii;
     }
 
     static void refreshInlineEditor() {
@@ -198,6 +213,7 @@ public final class SegmentStrip {
             wrapper.addView(band, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, stripHeight, Gravity.TOP));
             wrapper.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, stripHeight, Gravity.TOP));
             Glide.attach((Glide.Frame) wrapper, gboardView);
+            FitKeyboard.attach((Glide.Frame) wrapper, gboardView);
             Log.i(TAG, "segment strip attached");
             return wrapper;
         } catch (Throwable t) {
@@ -221,7 +237,9 @@ public final class SegmentStrip {
             int keyboardTop = insets.contentTopInsets;
             if (strip.getParent() != wrapper && keyboardTop < loc[1] + wrapper.getHeight() - 2) restoreStrip();
             if (placeFloating(insets, loc, keyboardTop)) return;
+            boolean page = pageOpen;
             int header = hideCandidates ? findHeaderHeight(keyboardTop) : 0;
+            if (!hideCandidates) pageOpen = false;  // the strip is above the row anyway
             if (keyboardTop - loc[1] != keyboardTopInView) {
                 keyboardTopInView = keyboardTop - loc[1];
                 scheduleSample(0);
@@ -231,6 +249,10 @@ public final class SegmentStrip {
                 MozkeyBridge.trace("strip header=" + header + " stripHeight=" + stripHeight);
                 main.post(SegmentStrip::render);  // the strip's height follows the header row
                 scheduleSample(0);
+            }
+            if (page != pageOpen) {
+                MozkeyBridge.trace("strip page with tabs " + (pageOpen ? "open" : "closed"));
+                main.post(SegmentStrip::render);  // raised off the tabs, or lowered again
             }
             // Expressive rounded top (topCornerPx > 0): Option C detached card 6dp above Gboard.
             // Flat keyboard (Expressive OFF): classic v1.3.2 flush layout right above Gboard.
@@ -259,7 +281,13 @@ public final class SegmentStrip {
             // the strip taller than Gboard's toolbar row was still taken from the app, a blank
             // band (the IME window's color) that cut off the app's last line.
             boolean idle = strip.getVisibility() != View.VISIBLE;
-            insets.contentTopInsets = header == 0 || idle ? keyboardTop : Math.min(low, keyboardTop);
+            // The whole strip where it rests, unless it is only raised for a segment.
+            boolean whole = header == 0 || pageOpen || WordOffer.editing();
+            insets.contentTopInsets = idle ? keyboardTop : Math.min(whole ? top : low, keyboardTop);
+            if (keyboardTop - insets.contentTopInsets != lastRoom) {
+                lastRoom = keyboardTop - insets.contentTopInsets;
+                MozkeyBridge.trace("strip room=" + lastRoom + " of " + stripHeight + (raised ? " raised" : " lowered"));
+            }
             insets.visibleTopInsets = Math.min(insets.visibleTopInsets, insets.contentTopInsets);
             boolean needTouch = strip.getVisibility() == View.VISIBLE && top < keyboardTop;
             Tutorial.covered(idle ? 0 : Math.max(0, insets.contentTopInsets - top));
@@ -614,6 +642,7 @@ public final class SegmentStrip {
         // Some editors (X, notes apps) get an extra row (emoji suggestions...) over the
         // candidates: then the header ends where the keys start, below both.
         int bodyTop = Integer.MAX_VALUE, bodyMin = dp(ctx, 120), slack = dp(ctx, 16), far = dp(ctx, 160);
+        boolean page = false;
         StringBuilder why = new StringBuilder();
         java.util.ArrayDeque<View> todo = new java.util.ArrayDeque<>();
         todo.add(gboardView);
@@ -628,6 +657,7 @@ public final class SegmentStrip {
                 best = Math.max(best, h);
             }
             int rel = loc[1] - keyboardTop;
+            if (rel >= -2 && rel < max && h > 0 && v.getClass().getName().startsWith(PAGE_VIEWS)) page = true;
             if (wide && h >= bodyMin && rel > slack && rel <= far) bodyTop = Math.min(bodyTop, rel);
             if (wide && rel >= -2 && rel <= far && h > 0 && why.length() < 1500) {
                 why.append(' ').append(v.getClass().getSimpleName()).append('@').append(rel).append('+').append(h);
@@ -643,6 +673,7 @@ public final class SegmentStrip {
         // the candidate row only, and the emoji row stays in view (Gboard's setting).
         boolean twoRows = bodyTop != Integer.MAX_VALUE && bodyTop - best >= min && bodyTop - best <= max;
         coverHeight = twoRows ? bodyTop - best : result;
+        pageOpen = page;
         return result;
     }
 
@@ -1306,12 +1337,19 @@ public final class SegmentStrip {
         MozkeyBridge.requestSegments(spec);
         if (!SoftCommit.pokeCursor(service, offset)) {
             MozkeyBridge.requestSegments(null);
+            if (segBand != null) segBand.answered();
             return;
         }
         // The text may come out the same (only the boundaries moved): Gboard then sends no
         // update, so read the engine's segments again here.
-        main.postDelayed(SegmentStrip::refresh, 60);
-        main.postDelayed(SegmentStrip::refresh, 250);
+        main.postDelayed(SegmentStrip::readSegments, 60);
+        main.postDelayed(SegmentStrip::readSegments, 250);
+    }
+
+    private static void readSegments() {
+        final boolean taken = MozkeyBridge.pokeState() == 0;
+        refresh();
+        if (taken && segBand != null) segBand.answered();
     }
 
     static List<String[]> parseSegments(String s) {
@@ -1551,6 +1589,11 @@ public final class SegmentStrip {
         {0xFF070B18, 0xFF151D36, 0xFFF7BB25},  // Science Ink
     };
 
+    /** The keyboard's own colors are known (read off it, outside Panta's own screens). */
+    static boolean sampled() {
+        return keyboardColors != null;
+    }
+
     /** For the glide's drawing: the strip's palette, Gboard's top in the wrapper, its header row. */
     static int[] colors(Context ctx) {
         return palette(ctx);
@@ -1577,7 +1620,15 @@ public final class SegmentStrip {
     }
 
     static int keyboardTop() {
-        return floatingWidth != 0 || floatHost != null ? -1 : keyboardTopInView;
+        return floating() ? -1 : keyboardTopInView;
+    }
+
+    /**
+     * Gboard's floating keyboard is shown. Not the same as keyboardTop() < 0: the place of a docked
+     * one is not known either until it was opened outside Panta's own screens once.
+     */
+    static boolean floating() {
+        return floatingWidth != 0 || floatHost != null;
     }
 
     static int header() {
@@ -1743,6 +1794,9 @@ public final class SegmentStrip {
     private static void loadSettings(Context ctx) {
         hideCandidates = Settings.bool(ctx, Settings.STRIP_HIDE_CANDIDATES, true);
         autoShowUserDict = Settings.bool(ctx, Settings.STRIP_AUTO_SHOW_USER_DICT, true);
+        gboardCandidates = Settings.bool(ctx, Settings.GBOARD_CANDIDATES, false);
+        MozkeyBridge.rowState(hideCandidates, autoShowUserDict);
+        StockEngine.startForCandidates(ctx);
         completionOn = Settings.bool(ctx, Settings.STRIP_COMPLETION, true);
         if (!completionOn) {
             completion = null;
@@ -1763,6 +1817,50 @@ public final class SegmentStrip {
         });
     }
 
+    private static final Object LINES_TOKEN = new Object();
+    private static final int FEWER_LINES_MS = 1500;
+    private static int linesReading = -1;  // the reading's length when the strip's lines were last needed
+    private static int linesWidth;
+    private static long shorterSince;
+
+    /**
+     * The strip's lines for a sentence that needs [want]. More come at once, but near a line's end
+     * a letter or a completion takes one and the next key gives it back, and the app moves with the
+     * strip each time (fixInsets): while typing goes on the lines stay. They go when the sentence
+     * got shorter, after a moment.
+     */
+    private static int steadyLines(int want, int width) {
+        main.removeCallbacksAndMessages(LINES_TOKEN);
+        int reading = 0;
+        for (String[] s : segments) reading += s[1].length();
+        boolean fresh = linesReading < 0 || width != linesWidth;
+        linesWidth = width;
+        if (reading == 0) {
+            linesReading = -1;
+            shorterSince = 0;
+            return want;
+        }
+        if (fresh || want >= lines || lines > maxLines) {
+            linesReading = reading;
+            shorterSince = 0;
+            return want;
+        }
+        if (reading >= linesReading) {
+            shorterSince = 0;
+            return lines;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (shorterSince == 0) shorterSince = now;
+        if (segBand.dragging()) shorterSince = now;  // not under the finger
+        if (now - shorterSince >= FEWER_LINES_MS) {
+            linesReading = reading;
+            shorterSince = 0;
+            return want;
+        }
+        main.postAtTime(SegmentStrip::render, LINES_TOKEN, shorterSince + FEWER_LINES_MS);
+        return lines;
+    }
+
     /**
      * Several lines when the sentence needs them, up to the setting; one line when it fits.
      * Lines beyond that scroll, keeping the picked segment (or the end, where typing goes) in view.
@@ -1774,7 +1872,9 @@ public final class SegmentStrip {
             int sideMargin = detached ? dp(ctx, CARD_SIDE_DP) * 2 : 0;
             int avail = (floatingWidth > 0 ? floatingWidth : wrapper.getWidth() - sideMargin)
                 - strip.getPaddingLeft() - strip.getPaddingRight() - dp(ctx, 48 + 6);
-            want = Math.min(maxLines, segBand.countLines(avail));
+            want = steadyLines(Math.min(maxLines, segBand.countLines(avail)), avail);
+        } else {
+            linesReading = -1;
         }
         int margin;
         if (detached) {
@@ -1876,7 +1976,8 @@ public final class SegmentStrip {
         int focusedNow = -1;
         for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
         boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
-        setRaised(focusedNow >= 0 || userDictHit || listRaised || WordOffer.converting());
+        if (gboardCandidates && !autoShowUserDict) UserDictTracker.sync(ctx);
+        setRaised(focusedNow >= 0 || userDictHit || listRaised || pageOpen || WordOffer.converting());
         boolean detached = isDetachedCard();
         // Fit chip height: 44dp inside detached Expressive card, header-matched when lowered in
         // Expressive mode, or classic v1.3.2 sizing (48dp / 1-line header fit) when flat.

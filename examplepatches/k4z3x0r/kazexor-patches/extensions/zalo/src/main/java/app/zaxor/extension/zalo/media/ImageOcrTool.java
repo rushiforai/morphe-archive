@@ -133,7 +133,8 @@ public final class ImageOcrTool {
     public static String bakedMessageAttachField() { return "F1"; }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_ENABLED, false);
+        return context != null && !ZaxorPrefs.isMasterPaused(context)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_ENABLED, false);
     }
 
     public static boolean isViewerButtonEnabled(Context context) {
@@ -283,16 +284,41 @@ public final class ImageOcrTool {
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
                 if (itemId != MENU_ITEM_ID) return false;
-                if (context != null && message != null) {
+                if (context != null && message != null && isOcrEligibleMessage(message)) {
                     String path = MessageMenuRegistry.extractLocalMediaPath(message);
-                    runOcrOnLocalPath(context.getApplicationContext(), path);
+                    String conversation = MessageMenuRegistry.extractConvId(message, chatSession);
+                    if (conversation != null && !conversation.isEmpty()) {
+                        runOcrOnLocalPath(context, path, conversation, () -> true);
+                    }
                 }
                 return true;
             }
         });
     }
 
-    private static void runOcrOnLocalPath(Context appContext, String rawPath) {
+    static boolean sameOcrAccount(String expected, String current) {
+        return expected != null && !expected.isEmpty() && !"default".equals(expected)
+            && !"0".equals(expected) && expected.equals(current);
+    }
+
+    private static void runOcrOnLocalPath(Context context, String rawPath, String conversation,
+            java.util.function.BooleanSupplier stillSelected) {
+        Activity origin = ZaloEnv.activityOf(context);
+        if (origin == null || origin.getWindow() == null) return;
+        android.os.IBinder token = origin.getWindow().getDecorView().getWindowToken();
+        if (token == null) return;
+        Context appContext = origin.getApplicationContext();
+        if (appContext == null) return;
+        String account = ZaloEnv.currentAccount(Patch.ON_DEVICE_IMAGE_OCR);
+        java.util.function.BooleanSupplier sameAccountAndUnlocked = () -> isEnabled(appContext)
+            && sameOcrAccount(account, ZaloEnv.currentAccount(Patch.ON_DEVICE_IMAGE_OCR))
+            && !app.zaxor.extension.zalo.passcode.BiometricLock.isChatCurrentlyLocked(appContext, account, conversation);
+        java.util.function.BooleanSupplier canShow = () -> sameAccountAndUnlocked.getAsBoolean()
+            && origin == ZaloEnv.resumedActivity(appContext)
+            && origin.getWindow() != null && origin.getWindow().getDecorView().getWindowToken() == token
+            && (origin.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) == 0
+            && stillSelected.getAsBoolean();
+        if (!canShow.getAsBoolean()) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.ON_DEVICE_IMAGE_OCR, appContext);
         Handler main = new Handler(Looper.getMainLooper());
         File file = resolveSafeLocalImage(appContext, rawPath);
@@ -310,6 +336,7 @@ public final class ImageOcrTool {
         EXECUTOR.execute(() -> {
             Bitmap bmp = null;
             try {
+                if (!sameAccountAndUnlocked.getAsBoolean()) return;
                 bmp = decodeBoundedBitmap(file);
                 if (bmp == null) {
                     main.post(() -> Toast.makeText(appContext,
@@ -364,9 +391,7 @@ public final class ImageOcrTool {
                 Hits.onDeviceImageOcr();
 
                 main.post(() -> {
-                    Activity act = ZaloEnv.topActivity(appContext);
-                    if (act == null || act.isFinishing() || act.isDestroyed()) return;
-                    showOcrResultDialog(act, file, finalText, finalEngine, vi);
+                    if (canShow.getAsBoolean()) showOcrResultDialog(origin, file, finalText, finalEngine, vi, canShow);
                 });
             } catch (Throwable failure) {
                 ZaxorLog.e(Patch.ON_DEVICE_IMAGE_OCR, TAG, "OCR worker failed", failure);
@@ -571,7 +596,7 @@ public final class ImageOcrTool {
     }
 
     private static void showOcrResultDialog(Activity activity, File sourceFile, String text,
-            String engine, boolean vi) {
+            String engine, boolean vi, java.util.function.BooleanSupplier canUseResult) {
         boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
 
@@ -626,6 +651,7 @@ public final class ImageOcrTool {
             TextView copyBtn = makeBtn(activity, vi ? "Sao chép tất cả" : "Copy all",
                 ZaloUi.accentColor(darkMode), 0xFFFFFFFF);
             copyBtn.setOnClickListener(v -> {
+                if (!canUseResult.getAsBoolean()) { d.dismiss(); return; }
                 String current = editor.getText() == null ? "" : editor.getText().toString();
                 copyText(activity, current);
                 Toast.makeText(activity, vi ? "Đã sao chép văn bản OCR" : "OCR text copied", Toast.LENGTH_SHORT).show();
@@ -642,6 +668,7 @@ public final class ImageOcrTool {
                     0xFF2E7D32, 0xFFFFFFFF);
                 entBtn.setOnClickListener(v -> {
                     d.dismiss();
+                    if (!canUseResult.getAsBoolean()) return;
                     ChatEntityExtractor.showResultsPage(activity, "OCR", entities, 1, vi);
                 });
                 LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -663,6 +690,7 @@ public final class ImageOcrTool {
             hasText ? ZaloUi.primaryText(activity, darkMode) : 0xFFFFFFFF);
         lensBtn.setOnClickListener(v -> {
             d.dismiss();
+            if (!canUseResult.getAsBoolean()) return;
             launchSystemLensOcr(activity, sourceFile, vi);
         });
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -927,8 +955,12 @@ public final class ImageOcrTool {
             }
         }
         pill.setOnClickListener(v -> {
-            String path = host.currentLocalPath;
-            runOcrOnLocalPath(context.getApplicationContext(), path);
+            Object selected = readFieldObject(viewer, bakedViewerItemField());
+            String path = extractItemLocalPath(selected);
+            if (selected == null || path == null || isLikelyVideoPath(path)) return;
+            runOcrOnLocalPath(context, path, null, () -> v.isShown() && v.isAttachedToWindow()
+                && isViewerButtonEnabled(context) && selected == readFieldObject(viewer, bakedViewerItemField())
+                && path.equals(extractItemLocalPath(selected)));
         });
         if (attachListener && !host.listenerAttached) {
             host.listenerAttached = true;

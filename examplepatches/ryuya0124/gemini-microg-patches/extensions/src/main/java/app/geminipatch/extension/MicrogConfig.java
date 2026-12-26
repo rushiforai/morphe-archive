@@ -2,6 +2,7 @@ package app.geminipatch.extension;
 
 import android.accounts.AccountManager;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 
 /** Chooses one installed provider per application process. */
@@ -17,10 +18,11 @@ public final class MicrogConfig {
 
     public static synchronized void install(Context context) {
         if (installed) return;
-        boolean old = available(context, "app.revanced.android.gms");
-        boolean newer = available(context, "app.morphe.android.gms");
-        boolean chooseNew = newer && !old;
-        if (old && newer) {
+        ApplicationInfo legacy = provider(context, "app.revanced.android.gms");
+        ApplicationInfo morphe = provider(context, "app.morphe.android.gms");
+        // Recommend 8.x on first install. Keep an existing disabled provider's settings reachable.
+        boolean chooseNew = legacy == null || (!legacy.enabled && morphe != null);
+        if (legacy != null && legacy.enabled && morphe != null && morphe.enabled) {
             try {
                 chooseNew = AccountManager.get(context).getAccountsByType("app.revanced").length == 0
                     && AccountManager.get(context).getAccountsByType("app.morphe").length > 0;
@@ -34,15 +36,15 @@ public final class MicrogConfig {
             ACCESS = "app.morphe.gms.EXTENDED_ACCESS";
             SERIES = "8.";
             LABEL = "Morphe MicroG";
-            INSTALL_TAG = "8.0.0-dev.1";
+            INSTALL_TAG = "8.0.0";
             PREF_SUFFIX = "_morphe8";
         }
         installed = true;
     }
 
-    private static boolean available(Context context, String name) {
-        try { return context.getPackageManager().getApplicationInfo(name, 0).enabled; }
-        catch (PackageManager.NameNotFoundException missing) { return false; }
+    private static ApplicationInfo provider(Context context, String name) {
+        try { return context.getPackageManager().getApplicationInfo(name, 0); }
+        catch (PackageManager.NameNotFoundException missing) { return null; }
     }
 
     public static String route(String value) {

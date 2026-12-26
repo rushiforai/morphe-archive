@@ -575,8 +575,8 @@ export class HuddleFMMod {
     if (!channel || !bot) {
       this.host.log(
         channel
-          ? "Can't start HuddleFM: none is chosen"
-          : "Can't start HuddleFM: couldn't find the huddle you're in",
+          ? "Choose a HuddleFM account to start."
+          : "Couldn’t find your huddle.",
       );
       return false;
     }

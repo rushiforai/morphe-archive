@@ -24,7 +24,7 @@ private val LIB_PATCHES = listOf(
 internal val bypassSignatureCheckPatch = rawResourcePatch(
     name = "Bypass native signature check",
     description = "Disables the native liblpcore signature check so the repatched APK can decrypt its resources.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_MEN)
 

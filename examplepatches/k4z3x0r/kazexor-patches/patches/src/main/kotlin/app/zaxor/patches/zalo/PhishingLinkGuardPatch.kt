@@ -61,6 +61,16 @@ private object PhishFeedSpanClickFingerprint : Fingerprint(
     ),
 )
 
+internal fun resolvePhishingLinkEntryPoints(): List<MutableMethod> {
+    val anchors = listOf(PhishJumpLinkOpenFingerprint, PhishBoardLinkOpenFingerprint, PhishFeedSpanClickFingerprint)
+    return anchors.map { anchor ->
+        check(anchor.matchAll(1..1).size == 1)
+        anchor.method
+    }.also {
+        check(it.map { method -> method.definingClass to method.name }.distinct().size == it.size)
+    }
+}
+
 private fun MutableMethod.injectEntryLinkGuard(invokeSmali: String, labelName: String) {
     val impl = checkNotNull(implementation) { "$definingClass->$name has no implementation" }
     val paramRegs = (if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1) +
@@ -80,14 +90,15 @@ private fun MutableMethod.injectEntryLinkGuard(invokeSmali: String, labelName: S
 }
 
 internal val phishingLinkGuardPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, browserQueriesPatch)
+    dependsOn(browserQueriesPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     lateinit var feedSpanMethod: MutableMethod
 
     execute {
+        val (jumpOpen, boardOpen, feedOpen) = resolvePhishingLinkEntryPoints()
         registerApplied(PatchId.PHISHING_AND_PUNYCODE_LINK_GUARD, selfReportedHook = true)
 
         // Flip PhishingLinkGuard.isPatchApplied() to true so ExternalLinks delegates to it too.
@@ -95,11 +106,10 @@ internal val phishingLinkGuardPatch = patch {
         val flagMethod = guardCls.methods.single {
             it.name == "isPatchApplied" && it.parameterTypes.isEmpty() && it.returnType == "Z"
         }
+        check(flagMethod.implementation?.instructions?.firstOrNull()?.opcode == Opcode.CONST_4)
         flagMethod.replaceInstruction(0, "const/4 v0, 0x1")
 
         // 1. Main chat/OA/menu link opener: (Object host, String url, ...)
-        check(PhishJumpLinkOpenFingerprint.matchAll(1..1).size == 1)
-        val jumpOpen = PhishJumpLinkOpenFingerprint.method
         jumpOpen.injectEntryLinkGuard(
             "invoke-static/range {p0 .. p1}, $PHISHING_LINK_GUARD->shouldInterceptLink(Ljava/lang/Object;Ljava/lang/String;)Z",
             "zaxor_phish_jump_continue",
@@ -107,8 +117,6 @@ internal val phishingLinkGuardPatch = patch {
         registerTouched(PatchId.PHISHING_AND_PUNYCODE_LINK_GUARD, jumpOpen)
 
         // 2. Group board / pinned messages / My Cloud link opener: (Object, Context, String url)
-        check(PhishBoardLinkOpenFingerprint.matchAll(1..1).size == 1)
-        val boardOpen = PhishBoardLinkOpenFingerprint.method
         boardOpen.injectEntryLinkGuard(
             "invoke-static/range {p1 .. p2}, $PHISHING_LINK_GUARD->shouldInterceptLink(Ljava/lang/Object;Ljava/lang/String;)Z",
             "zaxor_phish_board_continue",
@@ -116,8 +124,7 @@ internal val phishingLinkGuardPatch = patch {
         registerTouched(PatchId.PHISHING_AND_PUNYCODE_LINK_GUARD, boardOpen)
 
         // 3. Resolve Feed/comment span click in execute; inject in finalize after OpenLinksExternallyPatch's index scan.
-        check(PhishFeedSpanClickFingerprint.matchAll(1..1).size == 1)
-        feedSpanMethod = PhishFeedSpanClickFingerprint.method
+        feedSpanMethod = feedOpen
         registerTouched(PatchId.PHISHING_AND_PUNYCODE_LINK_GUARD, feedSpanMethod)
 
         attachZaxorSettings("attachPhishingLinkGuard")

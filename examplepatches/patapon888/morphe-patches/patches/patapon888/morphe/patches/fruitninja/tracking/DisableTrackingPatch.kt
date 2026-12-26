@@ -1,6 +1,7 @@
 package patapon888.morphe.patches.fruitninja.tracking
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 
@@ -24,7 +25,7 @@ private val DISABLED_COLLECTION = mapOf(
 )
 
 @Suppress("unused")
-val disableTrackingPatch = resourcePatch(
+val disableTrackingPatch = patch(
     name = "Disable tracking",
     description = "Removes the game's network access and turns off analytics and crash reports. " +
         "Nothing the game needs is online once Offline mode is applied."

@@ -101,9 +101,9 @@ tree = subprocess.check_output(
     [str(SDK / "aapt2.exe"), "dump", "xmltree", "--file", "AndroidManifest.xml", str(APK)],
     text=True, encoding="utf-8", errors="replace")
 gms = "GmsCore support" in applied
-push_vendor = "app.revanced" if gms else "com.google"
+push_vendor = "app.morphe" if gms else "com.google"
 assert f'"{push_vendor}.android.c2dm.intent.RECEIVE"' in tree, "Push receiver uses the wrong service"
-assert (meta_data_value(tree, "app.revanced.MICROG_PACKAGE_NAME") is not None) == gms, \
+assert (meta_data_value(tree, "app.morphe.MICROG_PACKAGE_NAME") is not None) == gms, \
     "microG metadata does not match the selected patches"
 if CLONE:
     assert "Install next to LinkedIn" in applied, "Clone patch not applied"
@@ -120,10 +120,10 @@ if CLONE:
     # microG presents the copy to Google with LinkedIn's own package and certificate, because
     # LinkedIn's OAuth client is registered for those. Renaming the spoof made Google reject sign-in.
     if gms:
-        spoofed_name = meta_data_value(tree, "app.revanced.android.gms.SPOOFED_PACKAGE_NAME")
+        spoofed_name = meta_data_value(tree, "app.morphe.android.gms.SPOOFED_PACKAGE_NAME")
         assert spoofed_name == "com.linkedin.android", \
             f"SPOOFED_PACKAGE_NAME is {spoofed_name!r}; Google only knows LinkedIn's own package"
-        spoofed_signature = meta_data_value(tree, "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE")
+        spoofed_signature = meta_data_value(tree, "app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE")
         assert spoofed_signature == LINKEDIN_SIGNATURE, \
             f"SPOOFED_PACKAGE_SIGNATURE is {spoofed_signature!r}, not LinkedIn's certificate"
         print(f"Clone package: {CLONE}, label: {args.clone_label}, Google identity: {spoofed_name}")

@@ -35,6 +35,10 @@ final class CanvasCache {
             } catch (Exception e) {
                 Log.w(TAG, "canvas cache: read failed", e);
             }
+            // misses past their day and clips that are gone: written away with the next save
+            for (String k : props.stringPropertyNames()) {
+                if (k.startsWith("song.") && read(props.getProperty(k), path -> new File(path).exists(), System.currentTimeMillis()) == null) props.remove(k);
+            }
         }
     }
 
@@ -128,7 +132,11 @@ final class CanvasCache {
                 n++;
             }
         }
-        if (n > 0) save();
+        if (n > 0) new Thread(() -> {   // (asked on the main thread)
+            synchronized (CanvasCache.class) {
+                save();
+            }
+        }, "ayham-canvas-cache").start();
         return n;
     }
 

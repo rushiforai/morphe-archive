@@ -167,6 +167,10 @@ A tap on Like beside a reel asks first, and only Continue likes or unlikes it.	�
 A tap on Like under a comment, or a reaction picked on a held comment, asks first, and only Continue goes ahead.	نقرة على إعجاب تحت تعليق، أو تفاعل تختاره بعد الضغط مطولًا على تعليق، تسأل أولًا، وفقط متابعة تُكمل.
 A tap on Like under a post asks first, and only Continue likes or unlikes it.	نقرة على إعجاب تحت منشور تسأل أولًا، وفقط متابعة تُعجب به أو تلغي إعجابك.
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	النقر على الجزء الفارغ من الصف تحت منشور، بين الأزرار وأيقونات التفاعل، لا يفعل شيئًا بدلًا من فتح التعليقات أو من تفاعل. الأزرار تعمل كما كانت.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	أيقونات عندما لا تتسع الأزرار
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	عندما لا تتسع الأزرار أسفل المنشور لأيقوناتها وكلماتها معًا، تبقي أيقوناتها بدلًا من كلماتها. يظهر التغيير على المنشورات المرسومة بعده.
 A thin gray line between posts in the feed, so posts without photos don't run together on the black page.	خط رمادي رفيع بين المنشورات في الخلاصة، حتى لا تلتصق المنشورات بلا صور ببعضها في الصفحة السوداء.
 A video comment gets Save video when you long-press it.	تعليق فيديو يحصل على حفظ الفيديو عند الضغط المطوّل عليه.
 A video you open from Saved goes on to the next one in Saved when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	فيديو تفتحه من المحفوظات يستمر إلى التالي في المحفوظات عندما ينتهي أو عندما تسحب لأعلى، بدلًا من ريل مقترح. اسحب لأسفل للعودة واحدًا.
@@ -958,12 +962,12 @@ Hides posts with more than %1$s reactions, read from the count Facebook shows un
 Hides posts written by Pages, the ones you follow too. Posts from friends and groups stay, and so does a friend's share of a Page's post.	يخفي المنشورات المكتوبة بواسطة الصفحات، حتى التي تتابعها. منشورات الأصدقاء والمجموعات تبقى، وكذلك مشاركة صديق لمنشور صفحة.
 Hides product cards from shopping links that creators add to posts, reels and comments.	يخفي بطاقات المنتجات من روابط التسوق التي يضيفها الناشرون إلى المنشورات والريلز والتعليقات.
 Hides prompts and promos under reels, like Remix, Use template, Add yours, Edits, Stars, games, partner apps and outside links. The song label stays.	يخفي المطالبات والعروض تحت الريلز، مثل Remix واستخدام قالب وإضافة واحدة وEdits وStars والألعاب وتطبيقات الشركاء والروابط الخارجية. ملصق الأغنية يبقى.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	يخفي الريل وفيديوهات Watch التي يصنفها فيسبوك بأنها مصنوعة بالذكاء الاصطناعي. ما صنّفه ناشره فقط يبقى. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	يخفي الريل وفيديوهات Watch التي يصنفها فيسبوك بأنها مصنوعة بالذكاء الاصطناعي. ما صنّفه ناشره فقط يبقى، إلا إذا كان إخفاء المنشورات الموسومة بالذكاء الاصطناعي أيضًا مفعّلًا ضمن خلاصة الأخبار. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	يخفي صفوف الريل بين المنشورات، والريل التي يضيفها فيسبوك حيث تنتهي خلاصتك.
 Hides short posts shown as big text on a colored background.	يخفي المنشورات القصيرة المعروضة كنص كبير على خلفية ملونة.
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	يخفي القصص المعروضة بين المنشورات، من المرة التالية التي تُحمَّل فيها الخلاصة. لدرج القصص في الأعلى مفتاحه الخاص.
 Hides the "Commission eligible" label under the creator's name on reels.	يخفي ملصق مؤهل للعمولة تحت اسم الناشر على الريلز.
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	يخفي رابط المتابعة بجانب الاسم على منشورات الصفحات والأشخاص الذين لا تتابعهم. النقر على الاسم ما زال يفتح الملف الشخصي. يظهر التغيير على المنشورات المرسومة بعده.
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	يخفي رابط المتابعة بجانب الاسم على منشورات وتعليقات الصفحات والأشخاص الذين لا تتابعهم. النقر على الاسم ما زال يفتح الملف الشخصي. يظهر التغيير على المنشورات والتعليقات المرسومة بعده.
 Hides the "Related posts" list Facebook adds under some posts, with its titles written by Meta AI. The post and its comments stay.	يخفي قائمة المنشورات ذات الصلة التي يضيفها فيسبوك تحت بعض المنشورات، وعناوينها المكتوبة بواسطة Meta AI. المنشور وتعليقاته يبقون.
 Hides the "Subscribe" link next to a creator's name on posts and videos. Tapping the name still opens the profile. A change shows on the posts drawn after it.	يخفي رابط الاشتراك بجانب اسم ناشر على المنشورات والفيديوهات. النقر على الاسم ما زال يفتح الملف الشخصي. يظهر التغيير على المنشورات المرسومة بعده.
 Hides the "Threads you might like" card and other Meta promotions between reels. Off by default, since it hasn't been tried on a real account yet.	يخفي بطاقة سلاسل قد تعجبك وعروض Meta الترويجية الأخرى بين الريلز. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
@@ -975,6 +979,10 @@ Hides the card between posts that shows where your friends are.	يخفي الب�
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	يخفي دوّارات المنشورات التي يضعها فيسبوك بين الريلز، مثل متابعة المحادثات من مجموعاتك. متوقف افتراضيًا.
 Hides the Edits button in the Reels composer and the Edits pill under videos. You can still make reels in Facebook.	يخفي زر Edits في محرر الريلز وحبة Edits تحت الفيديوهات. ما زال بإمكانك عمل ريلات في فيسبوك.
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	يخفي شعار فيسبوك في الشريط العلوي. المكان الفارغ بالحجم نفسه وما زال يفتح إعدادات Hushfacebook عند الضغط المطوّل عليه. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	إخفاء الشريط العلوي
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	يزيل شريط الرئيسية العلوي كله مع المساحة التي كان يشغلها، فتبدأ الخلاصة من أعلى الشاشة. يختفي كل ما في الشريط معه، وإذا كانت علامات التبويب في الأعلى فإنها تبقى. يبقى الشريط إن كانت القائمة فيه. تظل إعدادات Hushfacebook تُفتح من الاختصار على أيقونة فيسبوك. أعد تشغيل فيسبوك لترى التغيير.
 Hides the For you searches Facebook suggests when you open search. Your recent searches and the suggestions as you type stay.	يخفي عمليات البحث عن لك التي يقترحها فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة تبقى.
 Hides the Imagine me button on posts and the Imagine option when you write a post or create a story. Everything else works as before.	يخفي زر تخيلني على المنشورات وخيار تخيل عندما تكتب منشورًا أو تنشئ قصة. كل شيء آخر يعمل كما كان.
 Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	يخفي زر الانضمام بجانب اسم المجموعة على منشورات مجموعات لم تنضم إليها، وشريط الانضمام إلى المجموعة تحت فيديوهاتها. وفي ريلز المجموعة يختفي أيضًا زر الانضمام أو تم الانضمام بجانب اسمها. يظهر التغيير على المنشورات المرسومة بعده.
@@ -996,7 +1004,7 @@ Hides the row of Meta AI questions under some posts. The post, its link card and
 Hides the row of stories at the top of the feed, including Create story.	يخفي صف القصص في أعلى الخلاصة، بما في ذلك إنشاء قصة.
 Hides the row of Stories from people you aren't connected to, between posts. Your friends' Stories and the Stories tray stay.	يخفي صف القصص من أشخاص لست متصلًا بهم، بين المنشورات. قصص أصدقائك ودرج القصص تبقى.
 Hides the search suggestion under a reel's caption, the magnifier with a question to look up, the one at the top of its comments and the search bar over reels you open from a profile.	يخفي اقتراح البحث تحت وصف الريل، والعدسة المكبرة مع سؤال للبحث عنه، والذي في أعلى تعليقاته، وشريط البحث فوق الريل التي تفتحها من ملف شخصي.
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	يخفي أيقونات التفاعل المكدّسة وعدّاد التفاعلات تحت المنشورات. المساحة تبقى، لذلك نقرة حيث كانت ما زالت تفتح قائمة التفاعلات. لإزالة الرقم من زر الإعجاب أيضًا، فعّل إخفاء العدّادات على المنشورات.
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	يخفي أيقونات التفاعل المكدّسة وعدّاد التفاعلات تحت المنشورات. المساحة تبقى، لذلك نقرة حيث كانت ما زالت تفتح قائمة التفاعلات. المنشورات في نتائج البحث تفقد عدّاد تفاعلاتها أيضًا. لإزالة الرقم من زر الإعجاب أيضًا، فعّل إخفاء العدّادات على المنشورات.
 Hides the stacked reaction icons in the corner of a comment. The space stays, so a tap where they were still opens the list of reactions.	يخفي أيقونات التفاعل المكدّسة في زاوية تعليق. المساحة تبقى، لذلك نقرة حيث كانت ما زالت تفتح قائمة التفاعلات.
 Hides the number next to the reaction icons on a comment. The icons stay, and a tap on them still opens the list of reactions.	يخفي الرقم بجانب أيقونات التفاعل على تعليق. تبقى الأيقونات، والنقر عليها ما زال يفتح قائمة التفاعلات.
 Hides the Stories tray card that asks to upload your contacts. Applies when Facebook next loads the tray.	يخفي بطاقة درج القصص التي تطلب رفع جهات اتصالك. يُطبَّق عندما يحمّل فيسبوك الدرج في المرة التالية.
@@ -2151,7 +2159,7 @@ Videos and photos go to %1$s, next to the camera's. Saves you already have stay 
 Videos and photos go to %1$s, with the phone's other downloads. Saves you already have stay where they are.	الفيديوهات والصور تذهب إلى %1$s، مع تنزيلات الهاتف الأخرى. عمليات الحفظ التي لديك بالفعل تبقى حيث هي.
 Videos and photos go to %1$s.	الفيديوهات والصور تذهب إلى %1$s.
 Videos and photos will go to %1$s.	الفيديوهات والصور ستذهب إلى %1$s.
-Videos and reels draw together with the rest of the screen, like Disable HW overlays in developer options. Try it if reels look pale until something covers them. Uses a little more battery and can make videos stutter, mostly high frame rate ones.	الفيديوهات والريلز تُرسم معًا مع بقية الشاشة، مثل تعطيل تراكب العتاد في خيارات المطور. جرّبه إذا كانت الريلز تبدو باهتة حتى يغطيها شيء. يستخدم بطارية أكثر قليلًا ويمكن أن يجعل الفيديوهات تتلعثم، mostly تلك ذات معدل الإطارات المرتفع.
+Videos and reels draw together with the rest of the screen, like Disable HW overlays in developer options. Try it if reels look pale until something covers them. Uses a little more battery and can make videos stutter, mostly high frame rate ones.	الفيديوهات والريلز تُرسم معًا مع بقية الشاشة، مثل تعطيل تراكب العتاد في خيارات المطور. جرّبه إذا كانت الريلز تبدو باهتة حتى يغطيها شيء. يستخدم بطارية أكثر قليلًا ويمكن أن يجعل الفيديوهات تتلعثم، خاصةً تلك ذات معدل الإطارات المرتفع.
 Videos are named %1$s.	الفيديوهات تُسمى %1$s.
 Videos go to %1$s and photos to %2$s, as Facebook's own saves do. Some galleries don't show %1$s.	الفيديوهات تذهب إلى %1$s والصور إلى %2$s، كما تفعل عمليات حفظ فيسبوك الخاصة. بعض المعارض لا تُظهر %1$s.
 Videos go to %1$s and photos to %2$s.	الفيديوهات تذهب إلى %1$s والصور إلى %2$s.
@@ -2212,6 +2220,8 @@ With a reel or video paused, tap its right side to step one frame forward and it
 With Block Instant Games ads on, a game's rewarded ad counts as watched. No ad plays and the game still gives its reward.	مع تشغيل حجب إعلانات Instant Games، يُحسب إعلان لعبة مكافئ كمشاهد. لا يُعرض إعلان واللعبة لا تزال تعطي مكافأتها.
 With Download feed and Watch videos on, coming back to Facebook with a reel or video link copied offers to download it, once per link. Off, Facebook doesn't look at what you copied.	مع تشغيل تنزيل فيديوهات الخلاصة وWatch، العودة إلى فيسبوك مع رابط ريل أو فيديو منسوخ يعرض تنزيله، مرة واحدة لكل رابط. متوقف، فيسبوك لا ينظر إلى ما نسخته.
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	مع تشغيل الاحتفاظ بشريط التقدم، وقت الريل المنقضي والكلي يبقيان فوق الشريط. متوقف، تُظهر فقط أثناء سحبها.
+Put the time beside the bar	وضع الوقت بجانب الشريط
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	مع تشغيل إظهار وقت الريل، يظهر الوقت في نهاية الشريط على السطر نفسه بدلًا من فوقه، فلا يقع على الوصف.
 With Lock Facebook on, it will lock as soon as you leave it.	مع تشغيل قفل فيسبوك، سيُقفل بمجرد أن تغادره.
 With Lock Facebook on, it will lock once you've been away for %1$s.	مع تشغيل قفل فيسبوك، سيُقفل بعد أن تبتعد لمدة %1$s.
 With Opening pause on, Facebook will wait %1$s before it opens.	مع تشغيل فتح الانتظار المؤقت، سينتظر فيسبوك %1$s قبل أن يفتح.
@@ -2424,7 +2434,7 @@ Open your chats to pick one.	افتح محادثاتك لتختار واحدة.
 Post date after the caption	تاريخ المنشور بعد الوصف
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	عند تشغيل "إظهار تاريخ المنشور على الريلز"، يضع التاريخ في نهاية الوصف بدلًا من أسفل الاسم، حيث تزاحمه الأغنية والتسميات الأخرى. يظهر التغيير من الريل التالي.
 Pinch to hide reel buttons	إخفاء أزرار الريلز بإصبعين
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	باعد بين إصبعين لإخفاء الأزرار والوصف في هذا الريل. قرّبهما لإظهارهما من جديد. الأولوية لخيارَي «التكبير بالقرص في الريلز» و«ملء الشاشة بالريلز».
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	باعد بين إصبعين لإخفاء الأزرار والوصف في هذا الريل. قرّبهما لإظهارهما من جديد. عند تفعيل «التكبير بالقرص في الريلز» يؤدي التباعد إلى التكبير، لذا قرّب إصبعيك لإخفائهما وكرّر ذلك لإظهارهما. الأولوية لخيار «ملء الشاشة بالريلز».
 Fill every reel	ملء الشاشة بكل الريلز
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	عند تشغيل "ملء الشاشة بالريلز"، يملأ كل ريل الشاشة حتى لو قُطع جزء كبير من الحواف. مخصص للأجهزة القابلة للطي والأجهزة اللوحية، حيث كانت معظم الريلز ستبقى بأشرطة سوداء.
 Chat background	خلفية المحادثات
@@ -2520,9 +2530,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	إخفاء مراسلة في الملفات الشخصية
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	يزيل زر مراسلة من أعلى الملفات الشخصية والصفحات، بما في ذلك إرسال رسالة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
 Hide Add friend on profiles	إخفاء إضافة صديق في الملفات الشخصية
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	يزيل إضافة صديق من أعلى الملفات الشخصية للأشخاص الذين يمكنك إرسال طلب إليهم. تبقى الأصدقاء وتم إرسال الطلب والرد. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	يزيل إضافة صديق من أعلى الملفات الشخصية للأشخاص الذين يمكنك إرسال طلب إليهم، ومن هؤلاء الأشخاص في نتائج البحث. تبقى الأصدقاء وتم إرسال الطلب والرد. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا أو تبحث.
 Hide Follow on profiles and Pages	إخفاء متابعة في الملفات الشخصية والصفحات
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	يزيل زر متابعة من أعلى الملفات الشخصية والصفحات، بما في ذلك تتم المتابعة. يبقى زر أعجبني في الصفحة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	يزيل زر متابعة من أعلى الملفات الشخصية والصفحات ومن الأشخاص في نتائج البحث، بما في ذلك تتم المتابعة. يبقى زر أعجبني في الصفحة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا أو تبحث.
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	حجم الصورة في المنشورات
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	صورة الملف الشخصي أعلى المنشورات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب. اتركه فارغًا لاستخدام %3$s.
@@ -2850,7 +2860,7 @@ Your 3-dot menus will keep Facebook's order.	ستحتفظ قوائم النقا�
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	ستضع قوائم النقاط الثلاث العناصر التي اخترتها في الأعلى.
 Hide photo posts in Reels	إخفاء منشورات الصور في ريلز
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	يستبعد تبويب ريلز منشورات الصور الثابتة التي يدسّها فيسبوك بين مقاطع الفيديو، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. متوقف افتراضيًا.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	يستبعد تبويب ريلز منشورات الصور والمنشورات النصية التي يدسّها فيسبوك بين مقاطع الفيديو، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. متوقف افتراضيًا.
 Upload photos in HD	رفع الصور بدقة HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	تُرفع الصور التي تنشرها في موجزك عبر رفع HD الخاص بفيسبوك، حتى 6144 بكسل على الضلع الأطول بدلًا من 2048. يسري على الصورة التالية التي تنشرها.
 Appear offline	الظهور بلا اتصال
@@ -2880,7 +2890,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	المجموعات الأكبر أولاً
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	تضع نتائج البحث المجموعات التي لديها أكبر عدد من الأعضاء أولاً، وترتّب النتائج المحمّلة حتى الآن دفعة بدفعة كما يرسلها فيسبوك. تبقى المجموعة التي لا يظهر عدد أعضائها في مكانها.
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	تضع نتائج البحث المجموعات التي لديها أكبر عدد من الأعضاء أولاً. المجموعات التي تُحمَّل أثناء التمرير تأخذ مكانها بالترتيب بين المجموعات التي لم تصل إليها بعد، وتبقى المجموعات التي رأيتها في أماكنها. تبقى المجموعة التي لا يظهر عدد أعضائها في مكانها.
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	تبويب البحث
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -2932,7 +2942,7 @@ Deletes a day	عمليات الحذف في اليوم
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	تشترك المنشورات ومراجعات التعليقات في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	حتى %1$s يوميًا بفاصل 3 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 ثوانٍ.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	حتى %1$s يوميًا بفاصل 3 إلى 6 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 إلى 9 ثوانٍ.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	تعليقاتك
 Review archived stories	مراجعة القصص المؤرشفة
@@ -2986,6 +2996,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	منشور بلا نص
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	منشور مُشارَك بلا نص
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	حذف المنشورات القديمة وفق جدول
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	مرة واحدة في اليوم عند فتح فيسبوك، يحذف منشوراتك والمنشورات المُشارَكة الأقدم من عدد الأيام أدناه، من بين ما عرضه ملفك الشخصي أثناء تشغيل هذا الخيار. يلتزم بوتيرة القائمة وحدها اليومي. تبقى التعليقات، لأن فيسبوك يسأل عن كل تعليق. أوقف هذا الخيار لإيقافه.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	حذف المنشورات الأقدم من
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	تُحذف المنشورات والمنشورات المُشارَكة الأقدم من هذا العدد من الأيام، من %1$s إلى %2$s يومًا. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	المنشورات الأقدم من %1$s يومًا.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	ستُحذف المنشورات القديمة الآن مرة يوميًا.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	جارٍ حذف %1$d من منشوراتك القديمة.
 Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور أرسلها فيسبوك مع المنشور.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	جارٍ حفظ %1$d صورة...
@@ -3014,7 +3038,7 @@ Cancel selected	إلغاء المحدد
 Daily cancellation limit reached.	بلغت الحد اليومي للإلغاء.
 The list changed. Review sent requests again.	تغيرت القائمة. راجع الطلبات المرسلة مرة أخرى.
 Keep story order	الاحتفاظ بترتيب القصص
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	تظهر القصص الجديدة في النهاية حتى تسحب لتحديث الصفحة الرئيسية أو تعيد تشغيل فيسبوك. تظل أولويات القصص التي حددتها سارية.
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	تظهر القصص الجديدة في النهاية حتى تسحب لتحديث الصفحة الرئيسية أو تعيد تشغيل فيسبوك، ويبقى الشريط حيث تركته. تظل أولويات القصص التي حددتها سارية.
 Local profile badge	شارة محلية للملف الشخصي
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	تظهر علامة صح زرقاء بجانب اسمك في المرة القادمة التي تفتح فيها ملفك الشخصي. لا يراها سواك على هذا الهاتف. لن توثّق حسابك.
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3046,3 +3070,128 @@ Your list of Marketplace sellers to hide will hold %1$d sellers.|few	قائمة 
 Your list of Marketplace sellers to hide will hold %1$d sellers.|many	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائعًا.
 Your list of Marketplace sellers to hide will hold %1$d sellers.|two	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم بائعين (%1$d).
 Your list of Marketplace sellers to hide will hold %1$d sellers.|zero	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.
+Don't save profile visits	عدم حفظ زيارات الملفات الشخصية
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	الملفات الشخصية والصفحات التي تفتحها، مثل ملف تفتحه لمشاهدة قصة شخص ما، لا تُضاف إلى سجل بحث فيسبوك الخاص بك. ما تبحث عنه لا يزال يُحفظ.
+Hide Facebook Plus offers in stories	إخفاء عروض Facebook Plus في القصص
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	الضغط المطول على قصة يفتح قائمة فيسبوك المعتادة، بدون عرض Facebook Plus لفتح معاينات القصص. القصص تعمل كما كانت.
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	وكذلك الشاشة التي يُفتح فيها فيديو الخلاصة عند النقر عليه.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	أي فيديو في عارض Reels يُعدّ ريلًا، حتى لو فتحته من الخلاصة.
+Facebook links open in your browser	روابط فيسبوك تُفتح في متصفحك
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	يرسل Android روابط facebook.com إلى متصفحك حتى تُحدَّد عناوين هذا التطبيق. اضغط فتح، وفعّل فتح الروابط المدعومة، ثم أضف كل العناوين.
+Hide this card for good	إخفاء هذه البطاقة نهائيًا
+Keep a backup file	الاحتفاظ بملف نسخة احتياطية
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	اختر مجلدًا مرة واحدة، وستُحفظ إعداداتك في ملف داخله بعد ثوانٍ من أي تغيير. يحمل اسم الملف إصداري Hushfacebook وفيسبوك الحاليين، ويمكن فتحه من استيراد الإعدادات.
+That folder can't be kept. Pick another one.	لا يمكن الاحتفاظ بهذا المجلد. اختر مجلدًا آخر.
+Backup file saved in that folder.	حُفظ ملف النسخة الاحتياطية في ذلك المجلد.
+Backup not saved. Retried on the next change.	تعذّر حفظ النسخة. ستُعاد المحاولة عند التغيير التالي.
+Can't reach the backup folder. Backups are off.	تعذّر الوصول إلى المجلد، فأُوقفت النسخ الاحتياطية.
+Keep the profile tab	إبقاء تبويب الملف الشخصي
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	مع تفعيل تبويبا الرئيسية والقائمة الكلاسيكيان، يحتفظ ملفك الشخصي بتبويبه في نهاية الشريط وتبقى القائمة زرًا في الشريط العلوي، كما في الحسابات التي لم تحصل على التخطيط الأحدث. أعد تشغيل فيسبوك لترى التغيير.
+Feed column width	عرض عمود الخلاصة
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	النسبة المئوية من عرض الشاشة التي تلتزم بها الخلاصة الموسّطة، من %1$s إلى %2$s. اتركه فارغًا لثلثي الشاشة، بحيث لا يقل أبدًا عن %3$s dp.
+The centered feed is %1$s percent of the screen wide.	الخلاصة الموسّطة بعرض %1$s بالمائة من الشاشة.
+The centered feed is two thirds of the screen wide.	الخلاصة الموسّطة بعرض ثلثي الشاشة.
+Upload Story photos in HD	رفع صور القصص بدقة HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	تُحفظ الصور التي تنشرها في قصتك بجودة JPEG الكاملة، 100 بدلاً من 90 التي يستخدمها فيسبوك، قبل رفعها. لا يزال فيسبوك يضغطها مرة أخرى على خوادمه. يُطبّق على القصة التالية التي تنشرها.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	الإجمالي اليومي
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	بعد أن تتصفح الرئيسية والخلاصات والفيديو والريلز للمدة التي تختارها في اليوم، تُغطّى حتى منتصف الليل. يبقى عدّاد اليوم على هذا الهاتف، حتى عند إعادة تشغيل فيسبوك أو الهاتف.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	الوقت في اليوم
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	الرئيسية والخلاصات والفيديو والريلز تُغطّى لبقية اليوم بعد %1$s منها.
+# context: a choice in the Time per day list
+2 hours	ساعتان
+# context: a choice in the Time per day list
+3 hours	3 ساعات
+# context: a choice in the Time per day list
+4 hours	4 ساعات
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	ساعات الليل
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	الرئيسية والخلاصات والفيديو والريلز تُغطّى بين الساعتين اللتين تختارهما، حسب ساعة هاتفك.
+# context: title of the list picking the hour Night hours start
+Night hours start	بداية ساعات الليل
+# context: title of the list picking the hour Night hours end
+Night hours end	نهاية ساعات الليل
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	انتهى وقت اليوم. الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا في %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	إنها ساعات الليل. الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا في %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	مع تشغيل الإجمالي اليومي، ستُغطّى الرئيسية والخلاصات والفيديو والريلز لبقية اليوم بعد %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	ستبدأ ساعات الليل في %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	ستنتهي ساعات الليل في %1$s.
+Fix pale AV1 videos	إصلاح فيديوهات AV1 الباهتة
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	أحيانًا لا تُخبر فيديوهات AV1 على Facebook الشاشةَ بنطاق ألوانها، فتظهر باهتة. هذا يعيده ولا يستهلك البطارية. إذا بقيت الفيديوهات باهتة وهو مفعّل، فجرّب المفتاح أدناه.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	إخفاء الريلز التي شاهدتها بالفعل
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	الريلز التي شغّلتها لبضع ثوانٍ تبقى خارج الريلز التي تُحمَّل بعدها، في تبويب الريلز وبعد ريل تفتحه من الرئيسية. الريل الذي فتحته والريل الذي يعمل الآن يبقيان.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	شغّل %1$s في خلاصة الأخبار لإبقائها خارج الريلز.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	لون شارة Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	رمز لون (#RRGGBB) لعدد الرسائل غير المقروءة على زر Messenger أعلى الصفحة الرئيسية، مثل #2ECC71. اتركه فارغًا ليأخذ لون الشارة الذي تستخدمه التبويبات.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	يأخذ عدد زر Messenger لون شارة التبويبات. اكتب رمز لون لتغييره.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	عدد زر Messenger أعلى الصفحة الرئيسية بلون %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيأخذ عدد زر Messenger لون الشارة.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون عدد زر Messenger بلون %1$s.
+Stay zoomed on reels	البقاء متكبيرًا في الريلز
+Slide between saved posts	التنقل بالسحب بين المنشورات المحفوظة
+Keyboard on a second tap	لوحة المفاتيح عند النقرة الثانية
+Classic search icon	أيقونة البحث الكلاسيكية
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	عند تفعيل «إظهار المنشورات المحفوظة في التتابع»، يؤدي السحب لأعلى أو لأسفل على منشور محفوظ إلى العنصر المحفوظ التالي أو السابق مباشرةً، حتى في منشور طويل لا يزال بالإمكان تمريره.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	عند تفعيل «التكبير بالقرص في الريلز»، يبقى الريل مكبّرًا عند رفع إصبعيك ويستمر في التشغيل. اسحب بإصبع واحد أو استخدم القرص مجددًا. انقر أو اضغط على رجوع عند الانتهاء، ثم اسحب إلى الريل التالي.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	عند تفعيل «تبويب البحث»، تؤدي النقرة على التبويب إلى فتحه فقط. انقر عليه مرة أخرى لبدء الكتابة. عند إيقاف هذا الخيار، تظهر لوحة المفاتيح في كل مرة تفتح فيها التبويب.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	عند تفعيل «تبويب البحث»، يعرض التبويب العدسة المكبّرة البسيطة الموجودة في الشريط العلوي بدلًا من أيقونة البحث الأحدث من فيسبوك. أعد تشغيل فيسبوك لترى التغيير.
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	أعداد مختصرة على المنشورات
+Leave out the decimal on posts	حذف الكسر العشري على المنشورات
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	أعداد مختصرة على ريلز
+Leave out the decimal on reels	حذف الكسر العشري على ريلز
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	النقر المزدوج على صورة منشور يفتح التعليقات
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	لون التمييز على علامات التوثيق
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	يكتب الأعداد الكبيرة على أزرار الإعجاب والتعليق والمشاركة تحت المنشورات مختصرة: 43.8K بدل 43,878 و1.2M بدل 1,234,567. خيار إخفاء العدّادات على المنشورات هو الغالب. يظهر التغيير على المنشورات المرسومة بعده.
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	عند تفعيل الأعداد المختصرة على المنشورات، يحذف الكسر العشري: 43K بدل 43,878. يظهر التغيير على المنشورات المرسومة بعده.
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	يكتب الأعداد الكبيرة أسفل أيقونات الإعجاب والتعليق والمشاركة في الريل مختصرة: 43.8K بدل 43,878 و1.2M بدل 1,234,567. خيار إخفاء العدّادات على ريلز هو الغالب. يظهر التغيير من الريل التالي.
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	عند تفعيل الأعداد المختصرة على ريلز، يحذف الكسر العشري: 43K بدل 43,878، وبدل 43.8K التي يكتبها فيسبوك أيضًا. يظهر التغيير من الريل التالي.
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	النقر المزدوج على صورة منشور أو فيديو في الخلاصة يفتح تعليقاته. النقرة الواحدة ما زالت تفتح الصورة أو الفيديو، بعد لحظة، لأنها تنتظر لترى إن كانت ستأتي نقرة ثانية. خيارا نقر مزدوج للتخطّي على فيديوهات الخلاصة والنقر يُظهر زر إيقاف مؤقت على فيديوهات الخلاصة يحتفظان بنقرات الفيديو عند تفعيلهما. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	علامة التوثيق الزرقاء بجانب اسم موثَّق تأخذ لون التمييز أيضًا، حيث يرسمها فيسبوك بألوان سِمته. أعد تشغيل فيسبوك لترى التغيير.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	لون نص المنشورات
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	لون الأسماء
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	لون أسماء القصص
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	لون الأزرار
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	لون الأعداد
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	لون الشعار عند الفتح
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	كلمات كل منشور في الخلاصة. الروابط والإشارات والوسوم تحتفظ بلونها الخاص.
+The name at the top of each post in the feed.	الاسم أعلى كل منشور في الخلاصة.
+The names under the stories at the top of the feed.	الأسماء تحت القصص أعلى الخلاصة.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	تسميات الإعجاب والتعليق والمشاركة تحت كل منشور. الإعجاب المضغوط يحتفظ بلونه الخاص.
+The reaction, comment and share counts on each post.	أعداد التفاعلات والتعليقات والمشاركات على كل منشور.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	الشعار الذي يعرضه فيسبوك أثناء فتحه. في أندرويد 12 والأحدث، يعرض الهاتف أولًا شعار فيسبوك الأزرق للحظة، ولا يمكن تغيير ذلك من هنا.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	لون فيسبوك
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	لون فيسبوك. اضغط لاختيار لون.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. أعد تشغيل فيسبوك لترى التغيير.

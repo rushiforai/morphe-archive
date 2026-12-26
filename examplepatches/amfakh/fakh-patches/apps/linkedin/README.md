@@ -60,7 +60,7 @@ Morphe Manager groups them by category, named after the pages of Fakh Patches.
 | Chat & privacy | Sanitize share links | On | Strips tracking parameters from LinkedIn links you copy or share. |
 | Chat & privacy | Disable analytics | On | Stops most LinkedIn analytics events, video analytics, ad conversion and measurement tracking, performance counters and the advertising ID from being sent. |
 | Chat & privacy | Anonymous profile viewing | On | Stops the app from reporting your visits to profiles, so they are not listed in "Who viewed your profile". |
-| Feature | GmsCore support | On | Makes "Continue with Google" work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Feature | GmsCore support | On | Makes "Continue with Google" work by signing in through [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) instead of Google Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account. |
 | Feature | Add to Google Wallet | On | Makes "Add to Google Wallet" on your business card work by opening Google's page for saving the card. |
 
 Settings are in **Fakh Patches** on LinkedIn's Settings screen (profile menu → Settings & Privacy), or long press

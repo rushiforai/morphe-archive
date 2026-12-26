@@ -138,7 +138,7 @@ private fun addHidesEdgeHelper(edgeClass: MutableClass, categoryGetter: String?,
                 move-result-object v0
                 invoke-virtual {p0}, $FEED_UNIT_EDGE->${feedUnit.name}()${feedUnit.returnType}
                 move-result-object v1
-                invoke-static {v0, v1}, $FB_FEED->shouldDropFeedEdge(Ljava/lang/Object;Ljava/lang/Object;)Z
+                invoke-static {v0, v1, p0}, $FB_FEED->shouldDropFeedEdge(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 return v0
             """.trimIndent(),
@@ -206,7 +206,10 @@ private fun MutableMethod.holdPoolAdFirst() {
             (it as? ReferenceInstruction)?.reference?.toString() == SHOULD_HIDE_ADS
         } == true
     ) return
-    if (localRegisterCount() < 1) return
+    if (localRegisterCount() < 1) {
+        println("Aqua Facebook: skipped $definingClass->$name (no free local)")
+        return
+    }
     addInstructions(
         0,
         """
@@ -221,32 +224,33 @@ private fun MutableMethod.holdPoolAdFirst() {
 }
 
 private fun hookReelsAndVideoAdPools() {
-    runCatching {
-        val pools = classDefByStrings(POOL_NO_AD, StringComparisonType.EQUALS)
-            .filterNot { it.type.startsWith("Lapp/aqua/") }
-        val pool = pools.singleOrNull() ?: return
-        val mutablePool = mutableClassDefBy(pool.type)
-        val vends = mutablePool.methods.filter { m ->
-            !AccessFlags.STATIC.isSet(m.accessFlags) &&
-                m.returnType.startsWith("L") &&
-                m.implementation?.instructions?.any {
-                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == POOL_NO_AD
-                } == true
-        }
-        vends.forEach { it.holdPoolAdFirst() }
-
-        // Also hook FbShortsSponsoredPool (News feed Reels row ad pool) if present.
+    val videoMethods = mutableListOf<MutableMethod>()
+    for (marker in listOf(POOL_NO_AD, FB_SHORTS_POOL)) {
         runCatching {
-            val shortsPool = classDefByStrings(FB_SHORTS_POOL, StringComparisonType.EQUALS)
-                .filterNot { it.type.startsWith("Lapp/aqua/") }
-                .singleOrNull() ?: return@runCatching
-            val mutableShorts = mutableClassDefBy(shortsPool.type)
-            vends.forEach { vend ->
-                mutableShorts.methods
-                    .firstOrNull { MethodUtil.methodSignaturesMatch(it, vend) }
-                    ?.holdPoolAdFirst()
+            val pools = classDefByStrings(marker, StringComparisonType.EQUALS)
+                .filterNot { it.type.startsWith("Lapp/aqua/") }.toList()
+            if (pools.isEmpty()) println("Aqua Facebook: no pool for $marker")
+            for (pool in pools) {
+                val candidates = mutableClassDefBy(pool.type).methods.filter { m ->
+                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.returnType.startsWith("L") && m.implementation != null
+                }
+                val direct = candidates.filter { m ->
+                    m.implementation?.instructions?.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == POOL_NO_AD
+                    } == true
+                }
+                if (marker == POOL_NO_AD) videoMethods.addAll(direct)
+                val targets = candidates.filter { m ->
+                    m in direct || (marker == FB_SHORTS_POOL &&
+                        videoMethods.any { MethodUtil.methodSignaturesMatch(m, it) })
+                }
+                if (targets.isEmpty()) println("Aqua Facebook: no matching ad method in ${pool.type}")
+                for (target in targets) {
+                    target.holdPoolAdFirst()
+                }
             }
-        }
+        }.onFailure { println("Aqua Facebook: $marker hook failed: $it") }
     }
 }
 

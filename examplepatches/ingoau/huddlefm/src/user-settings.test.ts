@@ -4,6 +4,7 @@ import { ScrobbleDispatcher } from "./scrobbling.ts";
 import type { Interaction, SlackAppAdapter } from "./slack-app.ts";
 import { Store } from "./store.ts";
 import type { AuditLog } from "./audit-log.ts";
+import type { ActiveSessionView } from "./settings-view.ts";
 import {
   openPersonalSettingsAction,
   personalSettingsId,
@@ -26,6 +27,10 @@ function setup(
       channelId: string,
       userId: string,
     ) => { manage: boolean; block: boolean };
+    // The session running in each channel.
+    active?: Record<string, ActiveSessionView>;
+    // What happens while a session ends.
+    ending?: () => Promise<void>;
   } = {},
 ) {
   const store = new Store(":memory:");
@@ -51,6 +56,8 @@ function setup(
     },
   } as unknown as SlackAppAdapter;
   const blockedChannels: [string, string][] = [];
+  const ended: string[][] = [];
+  const active = options.active ?? {};
   const audited: string[] = [];
   const audit = {
     record: (event: string) => audited.push(event),
@@ -66,6 +73,18 @@ function setup(
       keepScrobbling: () => {},
       channelBlocked: async (channelId, userId) => {
         blockedChannels.push([channelId, userId]);
+        await options.ending?.();
+      },
+      active: (channelId) => active[channelId],
+      end: async (...args) => {
+        const channel = Object.keys(active).find(
+          (channelId) => active[channelId]!.sessionId === args[0],
+        );
+        if (!channel) return false;
+        delete active[channel];
+        ended.push(args);
+        await options.ending?.();
+        return true;
       },
     },
     ...(options.roles
@@ -77,7 +96,15 @@ function setup(
         }
       : {}),
   });
-  return { store, scrobbling, settings, calls, audited, blockedChannels };
+  return {
+    store,
+    scrobbling,
+    settings,
+    calls,
+    audited,
+    blockedChannels,
+    ended,
+  };
 }
 
 const interaction = (
@@ -437,6 +464,129 @@ test("someone who manages nothing can't turn HuddleFM off", async () => {
   expect(blockedChannels).toEqual([]);
 });
 
+const running = (sessionId: string): ActiveSessionView => ({
+  sessionId,
+  hostId: "host",
+  communism: false,
+  people: 2,
+  startedAt: 0,
+  track: { title: "Song", artist: "Artist" },
+});
+
+const endSession = (sessionId: string, channelId = "C1") =>
+  interaction("end_channel_session", {
+    value: sessionId,
+    metadata: channelsMetadata(channelId),
+    viewId: "settings",
+  });
+
+test("the Channels tab ends the session in the channel picked", async () => {
+  const { settings, calls, ended } = setup({
+    roles: () => ({ manage: true, block: true }),
+    active: { C1: running("s1"), C2: running("s2") },
+  });
+  await settings.action(
+    interaction("pick_settings_channel", {
+      value: "C1",
+      metadata: channelsMetadata(),
+      viewId: "settings",
+    }),
+  );
+  expect(JSON.stringify(calls.at(-1)?.view)).toContain('"value":"s1"');
+  expect(JSON.stringify(calls.at(-1)?.view)).not.toContain('"value":"s2"');
+
+  expect(settings.handles(endSession("s1"))).toBe(true);
+  await settings.action(endSession("s1"));
+  expect(ended).toEqual([["s1", "user", "ended by a channel manager"]]);
+  const view = calls.at(-1)?.view;
+  expect(JSON.stringify(view)).toContain("Ended the session in <#C1>.");
+  expect(blockIds(view)).toContain("channel_session_none");
+  expect(blockIds(view)).not.toContain("channel_session");
+});
+
+test("End session leaves alone a session it wasn't shown for", async () => {
+  const { settings, calls, ended } = setup({
+    roles: () => ({ manage: true, block: true }),
+    active: { C1: running("newer"), C2: running("s2") },
+  });
+  for (const stale of ["older", "s2"]) {
+    await settings.action(endSession(stale));
+    expect(JSON.stringify(calls.at(-1)?.view)).toContain("isn’t running");
+  }
+  expect(ended).toEqual([]);
+});
+
+test("workspace admins end sessions, and others neither see nor end them", async () => {
+  const setupWith = (block: boolean) =>
+    setup({
+      roles: () => ({ manage: false, block }),
+      active: { C1: running("s1") },
+    });
+  const admin = setupWith(true);
+  await admin.settings.action(endSession("s1"));
+  expect(admin.ended).toEqual([["s1", "user", "ended by a workspace admin"]]);
+
+  const other = setupWith(false);
+  await other.settings.action(endSession("s1"));
+  expect(other.ended).toEqual([]);
+  const view = other.calls.at(-1)?.view;
+  expect(JSON.stringify(view)).toContain("Only channel managers for <#C1>");
+  expect(blockIds(view)).not.toContain("channel_session");
+});
+
+test("ending a session doesn't pull Settings back from where it moved to", async () => {
+  const press = (actionId: string, value = "") =>
+    interaction(actionId, {
+      value,
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    });
+  for (const [move, shown] of [
+    [press("pick_settings_channel", "C2"), { channelId: "C2" }],
+    [press("settings_tab_you"), { tab: "you" }],
+  ] as const)
+    for (const ending of [
+      press("end_channel_session", "s1"),
+      press("block_channel", "C1"),
+    ]) {
+      const { settings, calls } = setup({
+        roles: () => ({ manage: true, block: true }),
+        active: { C1: running("s1") },
+        ending: () => settings.action(move),
+      });
+      await settings.action(press("pick_settings_channel", "C1"));
+      await settings.action(ending);
+      const views = calls.filter((call) => call.method === "updateModal");
+      expect(views).toHaveLength(2);
+      expect(JSON.parse(views[1]!.view!.private_metadata!)).toMatchObject(
+        shown,
+      );
+    }
+});
+
+test("a refusal doesn't pull Settings back from a channel picked meanwhile", async () => {
+  let picked: Promise<void> | undefined;
+  const { settings, calls } = setup({
+    roles: (channelId) => {
+      // Picks C2 while C1's roles are looked up.
+      if (channelId === "C1")
+        picked ??= settings.action(
+          interaction("pick_settings_channel", {
+            value: "C2",
+            metadata: channelsMetadata("C1"),
+            viewId: "settings",
+          }),
+        );
+      return { manage: false, block: false };
+    },
+  });
+  await settings.action(endSession("s1"));
+  await picked;
+  const views = calls.filter((call) => call.method === "updateModal");
+  expect(views).toHaveLength(1);
+  expect(JSON.parse(views[0]!.view!.private_metadata!).channelId).toBe("C2");
+});
+
 test("Allow HuddleFM here turns a channel back on for whoever may", async () => {
   let allowed = false;
   const { store, settings, calls } = setup({
@@ -456,7 +606,7 @@ test("Allow HuddleFM here turns a channel back on for whoever may", async () => 
   await settings.action(allow);
   expect(store.channelBlock("C1")).toBeUndefined();
   expect((calls.at(-1) as { text?: string }).text).toContain(
-    "HuddleFM is on in <#C1> again.",
+    "HuddleFM is back on in <#C1>.",
   );
 });
 
@@ -473,18 +623,18 @@ test("Remove block lets HuddleFM back into a huddle for whoever may", async () =
   expect(settings.handles(allow)).toBe(true);
   await settings.action(allow);
   expect(store.huddleBlock("R1")).toBeDefined();
-  expect((calls.at(-1) as { text?: string }).text).toContain("Only <#C1>");
+  expect((calls.at(-1) as { text?: string }).text).toContain(
+    "Only channel managers for <#C1>",
+  );
 
   allowed = true;
   await settings.action(allow);
   expect(store.huddleBlock("R1")).toBeUndefined();
-  expect((calls.at(-1) as { text?: string }).text).toContain(
-    "The block is removed.",
-  );
+  expect((calls.at(-1) as { text?: string }).text).toContain("Block removed.");
 
   await settings.action(allow);
   expect((calls.at(-1) as { text?: string }).text).toContain(
-    "isn’t blocked from that huddle anymore",
+    "That huddle is already unblocked.",
   );
 });
 

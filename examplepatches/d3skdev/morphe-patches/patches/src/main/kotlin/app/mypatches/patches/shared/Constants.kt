@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
 package app.mypatches.patches.shared
 
 import app.morphe.patcher.patch.ApkFileType
@@ -13,7 +13,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000,
         targets = listOf(
-            AppTarget(version = "12.50.0-prod.01"),
+            AppTarget(version = "12.53.0-prod.01", minSdk = 28),
+            AppTarget(version = "12.50.0-prod.01", minSdk = 28),
             AppTarget(version = null, isExperimental = true),
         ),
     )

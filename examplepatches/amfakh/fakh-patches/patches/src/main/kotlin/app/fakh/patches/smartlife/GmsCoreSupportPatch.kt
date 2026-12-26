@@ -5,6 +5,7 @@
 
 package app.fakh.patches.smartlife
 
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.offOnMount
@@ -49,18 +50,19 @@ private object FrameworkCredentialProviderFingerprint : Fingerprint(
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Sign in with Google\" work by signing in through microG RE (GmsCore) instead of Google Play " +
-        "services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes \"Sign in with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google Play " +
+        "services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SMARTLIFE, COMPATIBILITY_TUYA_SMART, COMPATIBILITY_BARDI)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(gmsCoreSupportResourcePatch(SIGNATURES))
+    val provider = gmsCoreProviderOption()
+    dependsOn(gmsCoreSupportResourcePatch(SIGNATURES, provider))
 
     execute {
-        redirectToGmsCore(SIGNATURES.getValue(packageMetadata.packageName))
+        redirectToGmsCore(SIGNATURES.getValue(packageMetadata.packageName), provider)
 
         // Without the framework provider, Credential Manager falls back to its Play services one, which
         // redirectToGmsCore already points at GmsCore.

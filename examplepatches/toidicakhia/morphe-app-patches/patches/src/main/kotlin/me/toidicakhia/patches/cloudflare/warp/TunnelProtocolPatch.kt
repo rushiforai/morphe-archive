@@ -51,12 +51,13 @@ val tunnelProtocolPatch = patch(
             )
         }
 
-        // ConnectionOptionsViewModel.c() only exposes the protocol picker for TEAM accounts.
-        // Force it to return true so the picker is always visible.
+        // ConnectionOptionsViewModel.c() is the "hide protocol row" flag (team account only).
+        // Return false so ConnectionOptionsActivity.onResume() calls f(row) instead of d(row),
+        // wiring the click listener and summary for every account.
         val viewModelClass = mutableClassDefBy("Lcom/cloudflare/app/presentation/settings/ConnectionOptionsViewModel;")
         val method = viewModelClass.methods.firstOrNull {
             it.name == "c" && it.returnType == "Z" && it.parameterTypes.isEmpty()
         } ?: throw PatchException("$PATCH: ConnectionOptionsViewModel.c() not found")
-        method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
     }
 }

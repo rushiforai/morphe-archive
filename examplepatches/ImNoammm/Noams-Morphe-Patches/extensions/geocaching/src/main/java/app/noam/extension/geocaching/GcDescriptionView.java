@@ -77,7 +77,7 @@ public final class GcDescriptionView {
 
     /** Called at the top of the description dialog's state handler; true when it drew the description. */
     public static boolean show(Object fragment, Object state) {
-        if (state == null || !"y64".equals(state.getClass().getName())) return false;
+        if (state == null || !"vl4".equals(state.getClass().getName())) return false;
         try {
             View root = (View) fragment.getClass().getMethod("getView").invoke(fragment);
             if (root == null) return false;

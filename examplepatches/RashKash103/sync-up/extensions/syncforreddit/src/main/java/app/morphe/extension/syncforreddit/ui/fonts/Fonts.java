@@ -50,6 +50,7 @@ public final class Fonts {
             "lexend", "shantellsans", "fredoka", "caveat", "pixelifysans", "playpensans",
             "patrickhand",
             "roboto_slab", "roboto_condensed", "roboto_mono",
+            "googlesansflex",
     };
     static final int ROBOTO = 1;
     static final int GOOGLE_SANS = 2;

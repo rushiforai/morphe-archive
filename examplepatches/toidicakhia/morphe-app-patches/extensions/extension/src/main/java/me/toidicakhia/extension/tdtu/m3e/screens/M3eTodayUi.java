@@ -94,7 +94,7 @@ final class M3eTodayUi {
         if (item == null) {
             return false;
         }
-        int endMin = M3eExamGridRenderer.parseMinutesOfDay(item.endTime);
+        int endMin = TdtuM3eModels.parseMinutesOfDay(item.endTime);
         return M3eExamGridRenderer.isPastExamEnd(endMin, nowMinutesOfDay);
     }
 

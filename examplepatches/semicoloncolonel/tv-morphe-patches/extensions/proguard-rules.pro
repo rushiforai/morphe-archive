@@ -53,6 +53,22 @@
     public static void setAviaPlayer(java.lang.Object);
 }
 
+# Tubi — "Mask live ad breaks". All four entry points are called only from
+# injected smali via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.tubi.ads.TubiLiveMask {
+    public static void onFoxAdEvent(java.lang.Object, java.lang.Object);
+    public static void registerActivity(android.app.Activity);
+    public static void unregisterActivity(android.app.Activity);
+    public static void onPlayerPause(android.app.Activity);
+}
+-keep class semicoloncolonel.mobilestream.extension.tubi.ads.TubiLiveWeb {
+    public static void attach(android.webkit.WebView);
+}
+# The web app calls the bridge by its method name.
+-keep class semicoloncolonel.mobilestream.extension.tubi.ads.TubiLiveWeb$Bridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
 # HBO Max — "Skip ads". guard() is called only from injected smali.
 -keep class semicoloncolonel.mobilestream.extension.hbomax.ads.HboAdOriginFilter {
     public static void guard(java.lang.Object);
@@ -123,6 +139,10 @@
 
 # Tubi — "Highest quality". Called only from injected smali.
 -keep class semicoloncolonel.mobilestream.extension.tubi.TubiQuality { public static *; }
+# Tubi — "Hide video quality survey". Called only from injected smali.
+-keep class semicoloncolonel.mobilestream.extension.tubi.TubiQualitySurvey {
+    public static void attach(android.webkit.WebView);
+}
 -keep class semicoloncolonel.mobilestream.extension.hbomax.HboQuality { public static *; }
 
 # Shared "Hide rating prompt". launchReviewFlow() replaces Google Play's
@@ -142,10 +162,17 @@
     public static boolean reject(java.lang.Object, boolean);
 }
 
-# Prime Video Android TV ad-strip loader — only injected smali calls it.
+# Prime Video Android TV hook loader. Only injected smali calls the load methods, and
+# libpvhook.so finds the native methods by name.
 -keep class semicoloncolonel.mobilestream.extension.primevideotv.PrimeVideoHookLoader {
-    public static void load();
+    public static void loadSkipAds();
+    public static void loadAutoSkip();
+    native <methods>;
 }
+
+# Prime Video (Android TV) — "Auto-skip". Called only from injected smali, and its
+# skipIntros / skipRecaps answers are overwritten by the patch.
+-keep class semicoloncolonel.mobilestream.extension.primevideotv.AutoSkipper { public static *; }
 
 # Fandango at Home — "Mask ads". Called only from injected smali in
 # PlaybackPresenter, PlayerActivity, and NVPlaybackActivity.
@@ -161,3 +188,10 @@
 
 # CNBC, NBC News, and MS NOW — "Skip ads". Called only from the injected shouldInterceptRequest.
 -keep class semicoloncolonel.mobilestream.extension.nbcuott.ClipAdFilter { public static *; }
+
+# AMC+ — "Skip ads". register / onAdEvent are called only from injected
+# smali in the Doris player via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.amcplus.ads.AmcPlusSkipAds {
+    public static void register(java.lang.Object);
+    public static void onAdEvent(java.lang.Object, java.lang.Object);
+}

@@ -54,9 +54,11 @@ public final class NativeEngine {
      */
     public static native boolean whisperToQ4(String q8Path, String q4Path);
 
-    public static native long translatorInit(String model, String vocab, String shortlist);
+    /** @param targetVocab "" when both languages share one vocabulary */
+    public static native long translatorInit(String model, String vocab, String targetVocab, String shortlist);
 
-    public static native String translate(long handle, String text);
+    /** One sentence. */
+    public static native String translate(long handle, String sentence);
 
     public static native void translatorFree(long handle);
 }

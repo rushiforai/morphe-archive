@@ -3,7 +3,6 @@ package app.morphe.extension.shared.patches.toolkit
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
-import app.morphe.extension.shared.patches.toolkit.source.ItemFilter
 import app.morphe.extension.shared.patches.toolkit.source.Purpose
 import app.morphe.extension.shared.patches.toolkit.source.Sources
 import java.io.File
@@ -23,18 +22,11 @@ internal object FolderOffload {
         /** Upload requests of an older version to withdraw once the new run starts. */
         val leftoverKeys: Set<String>,
         val alreadyFreeCount: Int,
-        /** Files with a cloud original using storage that the filter left out. */
-        val filteredOutCount: Int,
     )
 
     /** Reads every file of [folder], so call it off the main thread. */
     @Throws(IOException::class)
-    fun find(
-        account: AccountInfo,
-        folder: File,
-        filter: ItemFilter,
-        progress: (String) -> Unit,
-    ): Result {
+    fun find(account: AccountInfo, folder: File, progress: (String) -> Unit): Result {
         val listed = folder.listFiles() ?: throw IOException("Not a readable folder: $folder")
         val files = listed.filter { it.isFile && FolderPlan.isCandidate(it.name) }
         val read =
@@ -43,41 +35,20 @@ internal object FolderOffload {
                 read(file)
             }
         val keys = read.flatMapTo(LinkedHashSet()) { listOfNotNull(it.key, it.keyBeforeStamp) }
-        val free = BackupFolderEnforcer.verifiedWithoutQuota(account, read.map(FolderFile::key))
-        val all = charged(account, keys, ItemFilter.NONE)
-        val whole = FolderPlan.of(read, keysOf(all), free)
-        log(folder, read, whole)
-        if (!filter.isSet) return result(all, whole, whole)
-
-        // The limits count files that will run, so they come after the ones left out already.
-        val allowed = charged(account, keys, filter.withoutLimits())
-        val wanted = filter.arrange(allowed.filter { it.dedupKey in whole.sources })
-        return result(wanted, FolderPlan.of(read, keysOf(wanted), free), whole).also {
-            Logger.printInfo {
-                "Folder source ${folder.name}: the filters left out ${it.filteredOutCount} files"
-            }
-        }
+        val charged =
+            Sources.itemsWithKeys(account, keys, Purpose.OFFLOAD)
+                ?: throw IOException("Photos' library could not be read")
+        val plan =
+            FolderPlan.of(
+                read,
+                charged.mapTo(LinkedHashSet()) { it.dedupKey },
+                BackupFolderEnforcer.verifiedWithoutQuota(account, read.map(FolderFile::key)),
+            )
+        log(folder, read, plan)
+        val items =
+            charged.mapNotNull { item -> plan.sources[item.dedupKey]?.let { fromFile(item, it) } }
+        return Result(items, plan.leftoverKeys, plan.alreadyFree.size)
     }
-
-    private fun charged(
-        account: AccountInfo,
-        keys: Set<String>,
-        filter: ItemFilter,
-    ): List<MediaItem> =
-        Sources.itemsWithKeys(account, keys, Purpose.OFFLOAD, filter)
-            ?: throw IOException("Photos' library could not be read")
-
-    private fun keysOf(items: List<MediaItem>): Set<String> =
-        items.mapTo(LinkedHashSet()) { it.dedupKey }
-
-    /** [plan] is the run's; [whole] is the one without a filter. */
-    private fun result(items: List<MediaItem>, plan: FolderPlan, whole: FolderPlan): Result =
-        Result(
-            items.mapNotNull { item -> plan.sources[item.dedupKey]?.let { fromFile(item, it) } },
-            plan.leftoverKeys,
-            whole.alreadyFree.size,
-            whole.sources.size - plan.sources.size,
-        )
 
     private fun read(file: File): FolderFile? =
         runCatching {

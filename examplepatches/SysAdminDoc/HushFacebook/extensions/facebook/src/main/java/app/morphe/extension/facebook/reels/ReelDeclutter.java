@@ -13,6 +13,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,11 +21,14 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.ads.MarketplaceListingAge;
 import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.feed.FeedFilter;
+import app.morphe.extension.facebook.feed.PostPrompts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -297,6 +301,8 @@ public final class ReelDeclutter {
     /** Counted under its own name each time a sidebar button's number is taken away. */
     static final String COUNTS_ROUTE = "Reel counts";
     static final String COUNT = "button count";
+    /** Counted under the patch's name each time a sidebar button's number is written short (#721). */
+    static final String SHORT_COUNT = "Reel count written short";
 
     /** Counted under its own name each time a sidebar button is skipped. */
     static final String SIDEBAR_ROUTE = "Reel sidebar buttons";
@@ -389,6 +395,8 @@ public final class ReelDeclutter {
     static final String HOT_COMMENT = "hot comment";
     static final String SOCIAL_BUBBLES = "friends' reactions";
     static final String CAPTION_COMMENT = "caption comment";
+    /** A reels query asked to leave each reel's hot comment out (#778). */
+    static final String HOT_COMMENT_IN_REELS = "hot comment sent with the reels";
 
     /** What has had its debug line, so each kind of change is logged once. */
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
@@ -743,6 +751,58 @@ public final class ReelDeclutter {
      */
     public static boolean skipCaptionComment() {
         return skipFooterQuery(CAPTION_COMMENT);
+    }
+
+    /**
+     * Injection point, at each put of "should_fetch_hot_comment" into a reels query, handed the
+     * value Facebook puts (#778). A reels query can bring each reel's hot comment back with the reel
+     * itself, and the footer then draws it without starting the query {@link #skipHotComment} holds
+     * back: the first reels Facebook prefetches at start show it that way. While the switch is on
+     * the answer is no; otherwise, before the settings are ready or when anything here fails, it's
+     * Facebook's own. Never throws.
+     */
+    public static boolean hotCommentInReels(boolean fetch) {
+        return fetch && !hotCommentLeftOut();
+    }
+
+    /** The same, for a put of the value as a Boolean. Null stays null. */
+    @Nullable
+    public static Boolean hotCommentInReels(@Nullable Boolean fetch) {
+        return fetch == null ? null : hotCommentInReels(fetch.booleanValue());
+    }
+
+    /**
+     * Injection point, at each put of "skip_fb_shorts_hot_comment" into a reels query (591's later
+     * pages), handed the value Facebook puts: yes while the switch is on, else Facebook's own. Never
+     * throws.
+     */
+    public static boolean hotCommentSkippedInReels(boolean skip) {
+        return skip || hotCommentLeftOut();
+    }
+
+    /** The same, for a put of the value as a Boolean. Null stays null. */
+    @Nullable
+    public static Boolean hotCommentSkippedInReels(@Nullable Boolean skip) {
+        return skip == null ? null : hotCommentSkippedInReels(skip.booleanValue());
+    }
+
+    /** Whether reels queries go out asking for no hot comment: the comment preview switch is on. */
+    private static boolean hotCommentLeftOut() {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            FeedFilterCounters.sawList(FOOTER_ROUTE, 1);
+            FeedFilterCounters.sawKind(FOOTER_ROUTE, HOT_COMMENT_IN_REELS);
+            boolean leave = Utils.settingsReady() && Settings.HIDE_REEL_SOCIAL_FOOTER.get();
+            if (leave) {
+                FeedFilterCounters.removed(FOOTER_ROUTE, 1, HOT_COMMENT_IN_REELS);
+                logOnce(HOT_COMMENT_IN_REELS, () -> "Reel footer: a reels query went out asking for no hot comment");
+            }
+            return leave;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOT_COMMENT_IN_REELS, failure);
+            Logger.printException(() -> "Reel footer: could not read its switch", failure);
+            return false;
+        }
     }
 
     private static boolean skipFooterQuery(String kind) {
@@ -1153,6 +1213,67 @@ public final class ReelDeclutter {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, PRESET_SET_ASIDE, failure);
             return preset;
+        }
+    }
+
+    /** Hook status: a reel's side column first drawn with its feedback (UFI) state in hand (#525). */
+    static final String COLUMN_WITH_FEEDBACK = "Side column drawn with its feedback state";
+
+    /** Hook status: a reel's side column first drawn before its feedback (UFI) state came (#525). */
+    static final String COLUMN_BEFORE_FEEDBACK = "Side column drawn before its feedback state";
+
+    /** Hook status: a side column first drawn without its feedback state, drawn again with it (#525). */
+    static final String COLUMN_FEEDBACK_LATE = "Side column drawn again once its feedback state came";
+
+    /** How many reels' side columns {@link #sideColumnDrawn} remembers, the oldest let go first. */
+    static final int COLUMNS_MAX = 64;
+
+    /** Each recent reel's story id, and whether its column's first draw had its feedback state. */
+    private static final Map<Object, Boolean> COLUMNS = new LinkedHashMap<Object, Boolean>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Object, Boolean> eldest) {
+            return size() > COLUMNS_MAX;
+        }
+    };
+
+    private static long columnsGeneration = -1;
+
+    /**
+     * Injection point, in the side column's render right after it makes its story's id, handed that
+     * id and the feedback (UFI) state it read off its state container (#525). A reel's column draws
+     * many times. Its first draw is counted as with or before that state, and a column first drawn
+     * before it is counted once more when a draw has it, each with a debug line, so a report from
+     * someone whose first saved reel came without its buttons says whether that reel's column was
+     * drawn at all, and with what. Facebook's render goes on the same way either way, only without
+     * the feedback id until the state comes. Reads nothing else and changes nothing. Never throws.
+     *
+     * @param story the story's id, or null when it has none
+     * @param feedback the column's feedback state, or null before it comes
+     */
+    public static void sideColumnDrawn(@Nullable Object story, @Nullable Object feedback) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (story == null || !Utils.settingsReady()) return;
+            boolean has = feedback != null;
+            Boolean first;
+            synchronized (COLUMNS) {
+                long generation = HookStatus.generation();
+                if (generation != columnsGeneration) {
+                    columnsGeneration = generation;
+                    COLUMNS.clear();
+                }
+                first = COLUMNS.get(story);
+                if (first == null || (!first && has)) COLUMNS.put(story, has);
+            }
+            if (first == null) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, has ? COLUMN_WITH_FEEDBACK : COLUMN_BEFORE_FEEDBACK);
+                Logger.printDebug(() -> "Reel side column: first drawn " + (has ? "with" : "before") + " its feedback state");
+            } else if (!first && has) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, COLUMN_FEEDBACK_LATE);
+                Logger.printDebug(() -> "Reel side column: drawn again once its feedback state came");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "side column feedback state", failure);
         }
     }
 
@@ -1734,14 +1855,24 @@ public final class ReelDeclutter {
      * Injection point, first thing in the constructor of the vertical button a reel's sidebar is
      * made of (Like, Comment, Share and the rest), handed the text the button shows under its icon.
      * A text holding a number becomes {@link #NO_COUNT} while the switch is on, so the icon stays
-     * and nothing shows under it. A word such as "Share" stays, and so does a missing text. Never
-     * throws: off, paused, before the settings are ready or on a failure the text comes back as it
-     * was handed in.
+     * and nothing shows under it. A word such as "Share" stays, and so does a missing text. With
+     * that switch off and Short counts on reels on, a whole number reads short ({@link
+     * #shortCount}, #721). Never throws: off, paused, before the settings are ready or on a failure
+     * the text comes back as it was handed in.
      */
     public static String countText(String text) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            if (text == null || !Utils.settingsReady() || !Settings.HIDE_REEL_COUNTS.get()) return text;
+            if (text == null || !Utils.settingsReady()) return text;
+            if (!Settings.HIDE_REEL_COUNTS.get()) {
+                if (!Settings.SHORT_REEL_COUNTS.get()) return text;
+                String shorter = shortCount(text, Settings.SHORT_REEL_COUNTS_WHOLE.get());
+                if (shorter == null) return text;
+                HookStatus.bound(FamilyNames.REEL_DECLUTTER, SHORT_COUNT);
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHORT_COUNT);
+                logOnce(SHORT_COUNT, () -> "Reel counts: a sidebar button's number was written short");
+                return shorter;
+            }
             if (!holdsDigit(text)) return text;
             FeedFilterCounters.sawList(COUNTS_ROUTE, 1);
             FeedFilterCounters.sawKind(COUNTS_ROUTE, COUNT);
@@ -1752,6 +1883,60 @@ public final class ReelDeclutter {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, COUNT, failure);
             return text;
         }
+    }
+
+    /** What may group a whole number's digits in threes: commas, dots, spaces and the Arabic separator. */
+    private static final String GROUPING = ",. \u00a0\u202f\u066c\u2019'";
+
+    /** A short count with a decimal, 43.8K or 43,8 K: the whole part, the decimal, and the letter after. */
+    private static final Pattern DECIMAL_COUNT =
+            Pattern.compile("^(\\p{Nd}+)[.,\u066b]\\p{Nd}+([\\s\u00a0\u202f]?[^\\p{Nd}\\s\u00a0\u202f.,\u066b]+\\.?)$");
+
+    /**
+     * [text] short, as Short counts on reels writes it (#721): a whole number of 1,000 or more, in
+     * any script's digits and grouped or not, as {@link PostPrompts#shortCount} writes it in the
+     * phone language's digits; with [whole] a short count Facebook wrote itself loses its decimal,
+     * 43.8K becoming 43K. Null for anything else, a word or a number under 1,000, which stays.
+     */
+    @Nullable
+    static String shortCount(String text, boolean whole) {
+        long number = wholeNumber(text);
+        if (number >= 0) return PostPrompts.shortCount(number, whole, Locale.getDefault());
+        if (!whole) return null;
+        Matcher decimal = DECIMAL_COUNT.matcher(text);
+        return decimal.matches() ? decimal.group(1) + decimal.group(2) : null;
+    }
+
+    /**
+     * The number [text] holds when it is a whole number and nothing else: digits of any script,
+     * grouped in threes by one kind of {@link #GROUPING} separator or not at all. -1 otherwise, so
+     * 4,38, 43.8K and Share are no number.
+     */
+    static long wholeNumber(String text) {
+        String digits = text.trim();
+        if (digits.isEmpty()) return -1;
+        long number = 0;
+        int count = 0;
+        int group = 0;
+        char separator = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            char c = digits.charAt(i);
+            int digit = Character.digit(c, 10);
+            if (digit >= 0) {
+                if (++count > 18) return -1;
+                number = number * 10 + digit;
+                group++;
+                continue;
+            }
+            // The first group has one to three digits, every later one three, all split by the same character.
+            if (GROUPING.indexOf(c) < 0 || group == 0 || group > 3 || (separator != 0 && (c != separator || group != 3))) {
+                return -1;
+            }
+            separator = c;
+            group = 0;
+        }
+        if (count == 0 || (separator != 0 && group != 3)) return -1;
+        return number;
     }
 
     /**

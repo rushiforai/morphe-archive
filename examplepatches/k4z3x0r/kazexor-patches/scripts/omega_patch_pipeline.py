@@ -55,7 +55,7 @@ CLONE_PATCH_NAMES: Dict[str, str] = {
     "photos": "Install beside stock Photos (Clone)",
     "instagram": "Instagram Side-by-Side Clone Package",
     "locket": "Locket custom app name",
-    "messenger": "Messenger side-by-side clone package",
+    "messenger": "Messenger Separate Install",
     "netflix": "Side-by-Side Netflix Clone Package",
     "reddit": "Reddit Side-by-Side Clone Package",
     "soundcloud": "SoundCloud Side-by-Side Clone Package",
@@ -118,6 +118,9 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
         )
 
     splits = sorted(p for p in app_dir.glob("split_*.apk") if p.is_file())
+    if slug == "messenger":
+        if [p.name for p in splits] != ["split_executorch.apk"] or sha256_file(splits[0]) != baseline["executorchSha256"]:
+            raise RuntimeError("Messenger requires the verified executorch split from the same installation")
     pinned = baseline.get("splitSha256")
     if slug == "capcut" and not pinned:
         raise RuntimeError("Missing verified CapCut split inventory")
@@ -138,7 +141,7 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
 
     bundle_path = INPUTS_DIR / f"{slug}-{baseline['versionCode']}.apks"
     expected_members = ["base.apk"] + [s.name for s in splits]
-    rebuild = not bundle_path.is_file()
+    rebuild = slug == "messenger" or not bundle_path.is_file()
     if not rebuild:
         try:
             with zipfile.ZipFile(bundle_path, "r") as zf:
@@ -307,6 +310,10 @@ def patch_single_app(
             clone_patch_used = cp
             if slug == "photos":
                 cmd.append("-e=GmsCore / MicroG-RE support")
+            if slug == "messenger":
+                # Exercise the three opt-in declarations on the isolated QA build only.
+                cmd.extend(["-e=Messenger Approximate Location Only", "-e=Messenger Read-only Address Book",
+                            "-e=Messenger Advertising ID Opt-out"])
 
     for en in extra_enables:
         cmd.append(f"-e={en}")

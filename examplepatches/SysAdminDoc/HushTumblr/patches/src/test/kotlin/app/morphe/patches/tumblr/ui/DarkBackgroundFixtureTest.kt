@@ -180,7 +180,7 @@ class DarkBackgroundFixtureTest {
                 assertEquals("$name $at: goes back where the color was", read.register, (after[at + 1] as OneRegisterInstruction).registerA)
                 val background = (at + 2 until after.size).first { after[it].opcode != Opcode.CONST_4 && after[it].opcode != Opcode.CONST_16 }
                 val modifier = after[background].methodRef()
-                assertEquals("$name: the background takes the answer", "Landroidx/compose/foundation/b;", modifier?.definingClass)
+                assertEquals("$name: the background takes the answer", "Lgd1;", modifier?.definingClass)
                 assertEquals("$name: the color is its second argument", "J", modifier?.parameterTypes?.get(1)?.toString())
                 assertEquals("$name: Tumblr's own code around it", was.map { it.opcode },
                     after.filterIndexed { index, _ -> index != at && index != at + 1 }.map { it.opcode })

@@ -2947,17 +2947,41 @@ final class ChatPage implements HarpyPage {
                         }
                     }));
         }
-        box.addView(msgMenuRow(HarpyI18n.t("dm.delete_local", "delete message"), theme.error,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (holder[0] != null) holder[0].dismiss();
-                        DmLocalPrefs.markMessageDeleted(
-                                activity, conversation.conversationId, msg.id);
-                        updateMessagesInPlace();
-                        updatePinnedBanner();
-                    }
-                }));
+        if (msg.sequenceNumber > 0L && conversation != null
+                && conversation.conversationId != null
+                && !conversation.conversationId.isEmpty()) {
+            box.addView(msgMenuRow(HarpyI18n.t("dm.delete_for_me", "delete for me"),
+                    theme.error, new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (holder[0] != null) holder[0].dismiss();
+                            performMessageDelete(msg, false);
+                        }
+                    }));
+            if (msg.outgoing) {
+                box.addView(msgMenuRow(HarpyI18n.t("dm.delete_for_everyone",
+                                "delete for everyone"), theme.error,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                if (holder[0] != null) holder[0].dismiss();
+                                performMessageDelete(msg, true);
+                            }
+                        }));
+            }
+        } else {
+            box.addView(msgMenuRow(HarpyI18n.t("dm.delete_local", "delete message"), theme.error,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (holder[0] != null) holder[0].dismiss();
+                            DmLocalPrefs.markMessageDeleted(
+                                    activity, conversation.conversationId, msg.id);
+                            updateMessagesInPlace();
+                            updatePinnedBanner();
+                        }
+                    }));
+        }
         box.addView(msgMenuRow(HarpyI18n.t("dm.message_details", "message details"), theme.subtext,
                 new View.OnClickListener() {
                     @Override
@@ -3135,6 +3159,55 @@ final class ChatPage implements HarpyPage {
                 .view(box)
                 .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
                 .show();
+    }
+
+    private void performMessageDelete(final MessagesModel.Message msg, final boolean forAll) {
+        if (msg == null || conversation == null) return;
+        final String convId = conversation.conversationId;
+        if (convId == null || convId.isEmpty()) return;
+        if (msg.sequenceNumber <= 0L) {
+            DmLocalPrefs.markMessageDeleted(activity, convId, msg.id);
+            updateMessagesInPlace();
+            updatePinnedBanner();
+            return;
+        }
+        DmLocalPrefs.markMessageDeleted(activity, convId, msg.id);
+        updateMessagesInPlace();
+        updatePinnedBanner();
+        HarpyBackend.get().dm().deleteMessage(convId, msg.sequenceNumber, forAll,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                HarpyBackend.get().dm().refresh(activity);
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t("dm.message_deleted", "message deleted"),
+                                        false);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(final BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                DmLocalPrefs.unmarkMessageDeleted(activity, convId, msg.id);
+                                updateMessagesInPlace();
+                                updatePinnedBanner();
+                                String detail = err != null && err.message != null
+                                        && !err.message.isEmpty()
+                                        ? err.message
+                                        : HarpyI18n.t("common.failed", "action failed");
+                                HarpyToast.show(activity, theme, detail, true);
+                            }
+                        });
+                    }
+                });
     }
 
     private void showEditMessageDialog(final MessagesModel.Message msg, String currentText) {

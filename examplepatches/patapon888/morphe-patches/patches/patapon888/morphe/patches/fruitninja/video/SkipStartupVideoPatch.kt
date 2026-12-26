@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.video
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.NOP
@@ -8,7 +8,7 @@ import patapon888.morphe.patches.fruitninja.native.arm64OnlyPatch
 import patapon888.morphe.patches.fruitninja.native.patchGameLibrary
 
 @Suppress("unused")
-val skipStartupVideoPatch = resourcePatch(
+val skipStartupVideoPatch = patch(
     name = "Skip startup video",
     description = "Removes the Halfbrick+ video at startup. Only the arm64-v8a library is kept."
 ) {

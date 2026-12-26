@@ -14,20 +14,14 @@ object Constants {
 
     /**
      * SHA-1 of IMDb's original signing certificate (APKMirror "a773", matching APKPure).
-     * GmsCore support spoofs it to MicroG-RE so Google sign-in sees IMDb's real signature.
+     * GmsCore support spoofs it to Morphe MicroG so Google sign-in sees IMDb's real signature.
      */
     const val SIGNATURE = "a773ecf7e3304a9482d4c3df40b12a49b7b2a002"
-
-    /** Package prefix of MicroG-RE, the GmsCore build Morphe and ReVanced use. */
-    const val VENDOR = "app.revanced"
-
-    /** The MicroG-RE package Google sign-in and push notifications are routed through. */
-    const val GMS_CORE_PACKAGE = "$VENDOR.android.gms"
 
     /** The Java extension folded into the patched app by [EXTENSION_FILE]. */
     const val EXTENSION_FILE = "extensions/imdb.mpe"
 
-    /** `GmsCoreCheck.check(Context)V`: warns once when MicroG-RE is missing. */
+    /** `GmsCoreCheck.check(Context)V`: warns once when Morphe MicroG is missing. */
     const val GMS_CORE_CHECK = "Ldev/hyzor/extension/imdb/GmsCoreCheck;"
 
     // Ad hooks.

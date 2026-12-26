@@ -96,6 +96,7 @@ internal object PatchId {
     const val DELETE_ALL_MEDIA = "delete-all-media"
     const val OPEN_DOCUMENTS_IN_APP = "open-documents-in-app"
     const val CONVERSATION_NOTES = "conversation-notes"
+    const val TRANSLATE_MESSAGES_WITH_GOOGLE = "translate-messages-with-google"
 }
 
 private class BugLogRegistry {

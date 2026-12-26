@@ -81,7 +81,7 @@ public final class LocketZoomPicker {
     private static volatile Runnable pendingPostExitZoom;
 
     private static volatile Class<?> cachedCaptureUiClass;
-    private static volatile Field captureUiSendReadyField;
+    private static volatile Field captureUiCameraFailedField;
     private static volatile Class<?> cachedZoomStateClass;
     private static volatile Field zoomStateMinField;
     private static volatile Field zoomStateMaxField;
@@ -125,7 +125,7 @@ public final class LocketZoomPicker {
 
     /**
      * Widens {@code Lxk2;.a}'s stock zoom button visibility predicate ({@code minZoom < 1.0 &&
-     * !sendReady}) so stock {@code Lhb2;.a} shows on every device with zoom stops whenever the
+     * !cameraFailed}) so stock {@code Lhb2;.a} shows on every device with zoom stops whenever the
      * viewfinder controls are active, falling back to {@code stockShowZoom} when paused.
      */
     public static boolean shouldShowNativeZoomButton(boolean stockShowZoom, Object captureUi) {
@@ -133,7 +133,7 @@ public final class LocketZoomPicker {
         if (LocketSettings.isPaused()) {
             return stockShowZoom;
         }
-        return !isSendReady(captureUi) && tapStops().length > 0;
+        return !isCameraFailed(captureUi) && tapStops().length > 0;
     }
 
     /**
@@ -381,17 +381,17 @@ public final class LocketZoomPicker {
         }
     }
 
-    private static boolean isSendReady(Object captureUi) {
+    private static boolean isCameraFailed(Object captureUi) {
         if (captureUi == null) {
             return false;
         }
         try {
             Class<?> cls = captureUi.getClass();
-            Field field = captureUiSendReadyField;
+            Field field = captureUiCameraFailedField;
             if (cls != cachedCaptureUiClass) {
                 field = cls.getDeclaredField("j");
                 field.setAccessible(true);
-                captureUiSendReadyField = field;
+                captureUiCameraFailedField = field;
                 cachedCaptureUiClass = cls;
             }
             return field != null && field.getType() == boolean.class && field.getBoolean(captureUi);

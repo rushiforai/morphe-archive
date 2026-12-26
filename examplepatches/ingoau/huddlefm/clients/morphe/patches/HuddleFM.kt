@@ -95,7 +95,7 @@ private fun barIndex(code: List<Instruction>) =
 val huddleFM =
     bytecodePatch(
         name = "HuddleFM",
-        description = "Adds HuddleFM to huddles: a now playing card above the bottom bar, its controls in More Options, and its song in Android's media controls. Works with or without Slick Android.",
+        description = "Adds a now playing card, controls in More Options and Android media controls to Slack huddles. Works with or without Slick Android.",
         default = true,
     ) {
         compatibleWith(SLACK)

@@ -29,14 +29,14 @@ public final class Utils {
     }
 
     /**
-     * The app's failure result for "no connection" (wk9 of NetworkFailure$f). Callers that get it
+     * The app's failure result for "no connection" (fla of NetworkFailure$f). Callers that get it
      * keep their local data instead of replacing it with a server answer.
      */
     public static Object offlineFailure() {
         try {
             Object offline = Class.forName("com.groundspeak.geocaching.intro.network.utils.NetworkFailure$f")
                 .getField("a").get(null);
-            return Class.forName("wk9").getDeclaredConstructor(Object.class).newInstance(offline);
+            return Class.forName("fla").getDeclaredConstructor(Object.class).newInstance(offline);
         } catch (Throwable t) {
             logError("Offline result unavailable", t);
             return null;

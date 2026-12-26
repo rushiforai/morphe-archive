@@ -13,6 +13,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xB8B004,
         targets = listOf(
+            // The Google Play and Amazon Appstore builds share this version code.
+            AppTarget("17.6.0", versionCode = 520001075),
             AppTarget("17.4.0"),
             AppTarget("17.3.0"),
         ),

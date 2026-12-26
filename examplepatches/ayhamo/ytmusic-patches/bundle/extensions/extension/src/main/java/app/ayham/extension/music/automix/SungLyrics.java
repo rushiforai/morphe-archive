@@ -44,27 +44,23 @@ final class SungLyrics {
     }
 
     /**
-     * The user's PC extension lyrics order (its settings, 2026-11-24) in Morphe's provider ids: lrc.red,
-     * Better Lyrics Unison, Better Lyrics, then BiniLyrics, Musixmatch, LRCLIB, Paxsenix (Morphe's
-     * Apple), SimpMusic, YouTube captions, Spotify and Genius last (the user moved it, 2026-11-25). LyricsPlus has no Morphe source of its
-     * own (BiniLyrics asks it). The rest are off. Both Morphe's lyrics panel and Automix read it.
+     * A new user's lyrics order, in Morphe's provider ids (the user's own, 2026-12-24). The rest are
+     * off. Both Morphe's lyrics panel and Automix read it.
      */
-    static final String PC_ORDER = "LrcRed,Unison,bLyrics,BiniLyrics,Musixmatch,LRCLIB,Apple,SimpMusic,Captions,Spotify,Genius,"
-            + "-YTMusic,-QQ,-NetEase,-KuGou,-Luna,-PetitLyrics,-AMLL,-LunaBeat,-Lyricify,-Deezer,-RMM,";
+    static final String DEFAULT_ORDER = "LrcRed,bLyrics,Unison,Apple,LyricsPlus,Musixmatch,LRCLIB,SimpMusic,Genius,"
+            + "-Captions,-Spotify,-YTMusic,-QQ,-NetEase,-KuGou,-Luna,-PetitLyrics,-AMLL,-LunaBeat,-Lyricify,-Deezer,-SpicyLyrics,-Kuwo,";
 
-    /**
-     * The PC's order, set once over whatever was there (the user asked for the PC extension's order,
-     * 2026-11-24, Genius last 2026-11-25); later changes in Morphe's lyrics settings are the user's and stay.
-     */
-    static void defaultToPcOrder(Context c) {
+    /** Set once, on the first start; an order set before (by us or in Morphe's lyrics settings) stays. */
+    static void setDefaultOrder(Context c) {
         try {
             android.content.SharedPreferences prefs = c.getSharedPreferences("ayham_lyrics", Context.MODE_PRIVATE);
             if (prefs.getBoolean("pc_order_set_2026_11c", false)) return;
             Object source = Class.forName("app.morphe.extension.music.settings.Settings").getField("LYRICS_SOURCE").get(null);
             Class<?> t = source.getClass();
-            Object was = t.getMethod("get").invoke(source);
-            t.getMethod("save", Object.class).invoke(source, PC_ORDER);
-            Log.i(TAG, "lyrics order: the PC extension's now (was " + was + ")");
+            if (Boolean.TRUE.equals(t.getMethod("isSetToDefault").invoke(source))) {
+                t.getMethod("save", Object.class).invoke(source, DEFAULT_ORDER);
+                Log.i(TAG, "lyrics order: the default set");
+            }
             prefs.edit().putBoolean("pc_order_set_2026_11c", true).apply();
         } catch (Throwable t) {
             Log.w(TAG, "lyrics order: not set", t);
@@ -202,6 +198,7 @@ final class SungLyrics {
 
     /** The saved file's format: 2 marks credit lines; 4 was asked in the PC's lyrics order (the user's list); 5 with Genius last. */
     private static final int SAVED_VERSION = 5;
+    private static final long EMPTY_MS = 7 * 86_400_000L;
 
     private static File file(Context c, String id) {
         return new File(new File(c.getFilesDir(), "automix/lyrics"), id + ".json");
@@ -209,7 +206,8 @@ final class SungLyrics {
 
     /**
      * The saved line shapes; a file from before the line shapes ("spans") or before credit lines were
-     * marked or before the PC's order (a "v" under 4) counts as missing, so the song is asked again.
+     * marked or before the PC's order (another "v") counts as missing, so the song is asked again. So does
+     * "no synced lines" after a week: a provider's server error reads the same.
      */
     private static List<Planner.LineShape> load(Context c, String id) {
         try {
@@ -234,7 +232,7 @@ final class SungLyrics {
                 lines.add(new Planner.LineShape(l.getDouble("start"), l.isNull("end") ? Double.NaN : l.getDouble("end"), l.getInt("words"), wt,
                         l.optBoolean("credit")));
             }
-            return lines;
+            return lines.isEmpty() && System.currentTimeMillis() - f.lastModified() > EMPTY_MS ? null : lines;
         } catch (Throwable t) {
             return null;
         }

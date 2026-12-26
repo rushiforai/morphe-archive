@@ -9,7 +9,6 @@ package app.hushpinterest.extension.pinterest.settings;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
@@ -34,9 +33,10 @@ import app.hushpinterest.extension.shared.settings.preference.LogBufferManager;
  */
 public final class GoogleSignInReadiness implements LogBufferManager.ReportSection {
     static final GoogleSignInReadiness REPORT = new GoogleSignInReadiness();
-    private static final String SIGN_IN_SERVICE = PushReadiness.GMS_CORE + ".auth.api.identity.service.signin.START";
-    private static final String SPOOF_METADATA = PushReadiness.GMS_CORE + ".SPOOFED_PACKAGE_SIGNATURE";
-    private static final String SPOOF_PACKAGE_METADATA = PushReadiness.GMS_CORE + ".SPOOFED_PACKAGE_NAME";
+    private static final String SIGN_IN_SERVICE = ".auth.api.identity.service.signin.START";
+    // MicroG 8 reads both under this older name too, so the patch writes them the same way for either.
+    private static final String SPOOF_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE";
+    private static final String SPOOF_PACKAGE_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_NAME";
     private static final String PINTEREST_PACKAGE = "com.pinterest";
     private static final int STATUS_CANCELED = 16;
     private static final String NO_REQUEST = "none this launch";
@@ -45,9 +45,6 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
 
     /** What the last failed request came to since launch. Tests put it back through this field. */
     static volatile String lastRequest = NO_REQUEST;
-
-    /** microG-RE as Android sees it, for the message and the report. */
-    private enum MicroG { MISSING, DISABLED, ENABLED, UNKNOWN }
 
     private GoogleSignInReadiness() { }
 
@@ -61,7 +58,7 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
             HookStatus.counted(FamilyNames.GMS_CORE_SUPPORT, "Google sign-in request failed");
             if (status == STATUS_CANCELED) return;
             Context context = Utils.getContext();
-            Utils.showToastLong(message(context == null ? MicroG.UNKNOWN : microG(context)));
+            Utils.showToastLong(message(context));
         } catch (Throwable problem) {
             HookStatus.threw(FamilyNames.GMS_CORE_SUPPORT, "sign-in failure", problem);
         }
@@ -85,7 +82,7 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
             if (!PushReadiness.gmsCore()) return false;
             if (!Utils.settingsReady()) return true;
             Context context = Utils.getContext();
-            if (context == null || microG(context) != MicroG.MISSING) return true;
+            if (context == null || MicroGTarget.state(context) != MicroGTarget.State.MISSING) return true;
             HookStatus.counted(FamilyNames.GMS_CORE_SUPPORT, "Android's credential provider kept without microG-RE");
             return false;
         } catch (Throwable problem) {
@@ -154,22 +151,14 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
         }
     }
 
-    private static String message(MicroG state) {
-        switch (state) {
-            case MISSING: return L10n.t("Install microG-RE to use Google sign-in.");
+    private static String message(@Nullable Context context) {
+        switch (context == null ? MicroGTarget.State.UNKNOWN : MicroGTarget.state(context)) {
+            case MISSING:
+                return MicroGTarget.onlyOther(context)
+                        ? L10n.f("Install %1$s. This build can't use %2$s.", MicroGTarget.pickedName(), MicroGTarget.otherName())
+                        : L10n.f("Install %s to use Google sign-in.", MicroGTarget.pickedName());
             case DISABLED: return L10n.t("Turn on microG-RE to use Google sign-in.");
             default: return L10n.t("microG-RE didn't answer. Open it, then try again.");
-        }
-    }
-
-    private static MicroG microG(Context context) {
-        try {
-            ApplicationInfo app = context.getPackageManager().getPackageInfo(PushReadiness.GMS_CORE, 0).applicationInfo;
-            return app == null ? MicroG.UNKNOWN : app.enabled ? MicroG.ENABLED : MicroG.DISABLED;
-        } catch (PackageManager.NameNotFoundException missing) {
-            return MicroG.MISSING;
-        } catch (RuntimeException unavailable) {
-            return MicroG.UNKNOWN;
         }
     }
 
@@ -187,7 +176,8 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
         lines.add("spoof_metadata: " + spoofMetadata(metaData));
         lines.add("spoof_package: " + spoofPackage(metaData));
         if (gmsCore) {
-            lines.add("microg_re: " + microGLine(context));
+            lines.add(MicroGTarget.targetLine());
+            Collections.addAll(lines, MicroGTarget.installedLines(context));
             lines.add("signin_service: " + signInService(context));
             lines.add("last_request: " + lastRequest);
         }
@@ -222,28 +212,15 @@ public final class GoogleSignInReadiness implements LogBufferManager.ReportSecti
         return PINTEREST_PACKAGE.equals(metaData.getString(SPOOF_PACKAGE_METADATA)) ? "pinterest" : "other";
     }
 
-    private static String microGLine(Context context) {
-        MicroG state = microG(context);
-        if (state == MicroG.MISSING) return "missing";
-        if (state == MicroG.UNKNOWN) return "unknown";
-        String version = "unknown";
-        try {
-            PackageInfo info = context.getPackageManager().getPackageInfo(PushReadiness.GMS_CORE, 0);
-            if (info.versionName != null) version = info.versionName;
-        } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
-            // The state above still says what Android knows.
-        }
-        return "installed, version " + version + (state == MicroG.ENABLED ? ", enabled" : ", disabled");
-    }
-
     /** Who answers the service the request binds to. Another package's name never reaches the report. */
     private static String signInService(Context context) {
         try {
-            List<ResolveInfo> matches = context.getPackageManager().queryIntentServices(new Intent(SIGN_IN_SERVICE), 0);
+            String microG = MicroGTarget.packageName();
+            List<ResolveInfo> matches = context.getPackageManager().queryIntentServices(new Intent(microG + SIGN_IN_SERVICE), 0);
             boolean other = false;
             for (ResolveInfo match : matches) {
                 if (match.serviceInfo == null) continue;
-                if (PushReadiness.GMS_CORE.equals(match.serviceInfo.packageName)) return "microg-re";
+                if (microG.equals(match.serviceInfo.packageName)) return "microg-re";
                 other = true;
             }
             return other ? "other package (redacted)" : "none";

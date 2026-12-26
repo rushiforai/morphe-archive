@@ -8,13 +8,22 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
 
 /*
@@ -48,15 +57,46 @@ private const val SNAP = "0x41c00000" // 24 units
 private const val MAX_STEPS = 4
 private const val C = SPRITE_SCENE
 
+/**
+ * Adds a public static volatile field, unless one with that name exists.
+ * The buffer fields are cleared by fbxReset on the UI thread and swapped
+ * on the GL thread, so their writes need cross-thread visibility.
+ */
+private fun MutableClass.addVolatileStaticField(
+    name: String,
+    type: String,
+    initial: ImmutableEncodedValue? = null,
+) {
+    if (staticFields.any { it.name == name }) return
+    staticFields.add(
+        MutableField(
+            ImmutableField(
+                this.type,
+                name,
+                type,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or
+                    AccessFlags.VOLATILE.value,
+                initial,
+                emptySet(),
+                emptySet(),
+            ),
+        ),
+    )
+}
+
 private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
     appendLine("sget-object v1, $C->fbxCur:[F")
     appendLine("if-eqz v1, :end")
+    // Bounds-check the slot index before multiplying: c * 15 could
+    // overflow into a small non-negative offset and pass a check done
+    // after the multiply. c < length / 15 is exactly the old accepted
+    // set (offset c * 15 <= length - 15).
     appendLine("sget v0, $C->c:I")
-    appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
     appendLine("if-ltz v0, :end")
     appendLine("array-length v2, v1")
-    appendLine("add-int/lit8 v2, v2, -${hex(N)}")
-    appendLine("if-gt v0, v2, :end")
+    appendLine("div-int/lit8 v2, v2, ${hex(N)}")
+    appendLine("if-ge v0, v2, :end")
+    appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
     for (k in 0 until N) {
         when {
             k < 4 -> appendLine("int-to-float v2, p$k\naput v2, v1, v0")
@@ -74,8 +114,13 @@ private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
 // Float versions of the two emitters, used to redraw a recorded slot.
 private val EMIT9 = """
     sget-object v0, $C->a:[Lorg/andengine/c/d/a;
+    if-eqz v0, :done
     sget v1, $C->c:I
+    if-ltz v1, :done
+    array-length v9, v0
+    if-ge v1, v9, :done
     aget-object v0, v0, v1
+    if-eqz v0, :done
     move/from16 v1, p0
     move/from16 v2, p1
     move/from16 v3, p2
@@ -92,14 +137,20 @@ private val EMIT9 = """
     sget v1, $C->c:I
     add-int/lit8 v1, v1, 0x1
     sput v1, $C->c:I
+    :done
     return-void
 """
 
 private val EMIT10 = buildString {
     // Corners rotated about the centre (same math as the stock emitter), as offsets from (x1, y1).
     appendLine("sget-object v1, $C->a:[Lorg/andengine/c/d/a;")
+    appendLine("if-eqz v1, :done")
     appendLine("sget v2, $C->c:I")
+    appendLine("if-ltz v2, :done")
+    appendLine("array-length v0, v1")
+    appendLine("if-ge v2, v0, :done")
     appendLine("aget-object v1, v1, v2")
+    appendLine("if-eqz v1, :done")
     appendLine("add-float v8, p0, p2")
     appendLine("const/high16 v7, 0x3f000000")
     appendLine("mul-float/2addr v8, v7")
@@ -127,6 +178,7 @@ private val EMIT10 = buildString {
     appendLine("sget v0, $C->c:I")
     appendLine("add-int/lit8 v0, v0, 0x1")
     appendLine("sput v0, $C->c:I")
+    appendLine(":done")
     appendLine("return-void")
 }
 
@@ -140,6 +192,30 @@ private val PREDICT = buildString {
     appendLine("sget-object v3, $C->fbxPrev:[F")
     appendLine("sget v1, $C->fbxCurN:I")
     appendLine("sget v8, $C->fbxPrevN:I")
+    // The emitters index the pool by slot; never trust a count past
+    // the pool or either record buffer, even though END and BEGIN
+    // already clamp (defense if state is ever stale). No pool, no
+    // redraw: the emitters would dereference it per slot. v6 is free
+    // here; the loop reuses it as tmp.
+    appendLine("sget-object v6, $C->a:[Lorg/andengine/c/d/a;")
+    appendLine("if-nez v6, :have_pool")
+    appendLine("return-void")
+    appendLine(":have_pool")
+    appendLine("array-length v6, v6")
+    appendLine("if-le v1, v6, :pool_ok")
+    appendLine("move v1, v6")
+    appendLine(":pool_ok")
+    appendLine("array-length v6, v2")
+    appendLine("div-int/lit8 v6, v6, 0xf")
+    appendLine("if-le v1, v6, :cur_ok")
+    appendLine("move v1, v6")
+    appendLine(":cur_ok")
+    appendLine("if-eqz v3, :prev_ok")
+    appendLine("array-length v6, v3")
+    appendLine("div-int/lit8 v6, v6, 0xf")
+    appendLine("if-le v8, v6, :prev_ok")
+    appendLine("move v8, v6")
+    appendLine(":prev_ok")
     appendLine("const/4 v0, 0x0")
     appendLine("sput v0, $C->c:I")
     appendLine(":loop")
@@ -147,14 +223,15 @@ private val PREDICT = buildString {
     appendLine("mul-int/lit8 v4, v0, ${hex(N)}")
     for (k in 0 until 10) appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v${10 + k}, v2, v9")
     // tagged: bird / pipes / ground get their exact next-step change
-    appendLine("add-int/lit8 v9, v4, 0xe\naget v6, v2, v9\nconst/4 v7, 0x0\ncmpl-float v6, v6, v7\nif-eqz v6, :untagged")
+    appendLine("add-int/lit8 v9, v4, 0xe\naget v6, v2, v9\nconst/4 v7, 0x0\ncmpl-float v6, v6, v7\nif-lez v6, :untagged")
     for ((k, tag) in listOf(0 to 11, 2 to 11, 1 to 12, 3 to 12, 9 to 13)) {
         appendLine("add-int/lit8 v9, v4, ${hex(tag)}\naget v6, v2, v9\nmul-float v6, v6, p0\nadd-float v${10 + k}, v${10 + k}, v6")
     }
     appendLine("goto :emit")
     appendLine(":untagged")
+    appendLine("if-eqz v3, :emit")
     appendLine("if-ge v0, v8, :emit")
-    for (k in listOf(10, 4, 5)) { // same kind of sprite with the same image as last step?
+    for (k in listOf(10, 4, 5, 6, 7)) { // same kind of sprite with the same image as last step?
         appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v6, v2, v9\naget v7, v3, v9\ncmpl-float v6, v6, v7\nif-nez v6, :emit")
     }
     for (k in 0..3) { // no teleports
@@ -182,6 +259,11 @@ private val PREDICT = buildString {
 // Real time -> number of fixed 60 Hz logic steps to run this frame.
 private val TICK = """
     sget v0, $C->fbxAcc:F
+    const/4 v3, 0x0
+    cmpl-float v2, v0, v3
+    if-gez v2, :acc_ok
+    const/4 v0, 0x0
+    :acc_ok
     move v1, p0
     const/4 v3, 0x0
     cmpl-float v2, v1, v3
@@ -211,45 +293,71 @@ private val TICK = """
     return v3
 """
 
-// Before a logic step: current record becomes previous (buffers sized from the sprite pool).
+// Before a logic step: current record becomes previous (buffers sized
+// from the sprite pool). Buffer references are kept in locals across the
+// swap instead of re-reading the statics, so a UI-thread fbxReset
+// nulling them mid-swap cannot put null or a mismatched size into the
+// count clamp; fbxPrevN is clamped against the buffer it now indexes
+// (the old fbxCur, in v0) and against going negative.
 private val BEGIN = """
     sget-object v0, $C->fbxCur:[F
-    if-nez v0, :swap
+    if-nez v0, :have_cur
     sget-object v0, $C->a:[Lorg/andengine/c/d/a;
+    if-nez v0, :alloc
+    return-void
+    :alloc
     array-length v0, v0
     mul-int/lit8 v0, v0, ${hex(N)}
-    new-array v1, v0, [F
-    sput-object v1, $C->fbxCur:[F
-    new-array v1, v0, [F
+    new-array v0, v0, [F
+    sput-object v0, $C->fbxCur:[F
+    array-length v1, v0
+    new-array v1, v1, [F
     sput-object v1, $C->fbxPrev:[F
-    :swap
-    sget-object v0, $C->fbxCur:[F
+    :have_cur
     sget-object v1, $C->fbxPrev:[F
+    if-nez v1, :swap
+    array-length v1, v0
+    new-array v1, v1, [F
+    :swap
     sput-object v0, $C->fbxPrev:[F
     sput-object v1, $C->fbxCur:[F
-    sget v0, $C->fbxCurN:I
-    sput v0, $C->fbxPrevN:I
-    sget-object v1, $C->fbxCur:[F
-    if-eqz v1, :clamped
-    array-length v1, v1
-    div-int/lit8 v1, v1, 0xf
-    if-le v0, v1, :clamped
+    sget v1, $C->fbxCurN:I
+    if-gez v1, :nonneg
+    const/4 v1, 0x0
+    :nonneg
+    if-eqz v0, :store
+    array-length v0, v0
+    div-int/lit8 v0, v0, 0xf
+    if-le v1, v0, :store
+    move v1, v0
+    :store
     sput v1, $C->fbxPrevN:I
-    :clamped
     return-void
 """
 
-// Record the sprite count, clamped to the pool size: PREDICT and the
-// emitters index the pool and the record buffers by it, so a count past
-// the pool (recordMethod already drops those sprites) must not survive.
+// Record the sprite count, clamped to the pool size and to the record
+// buffer capacity: PREDICT and the emitters index the pool and the record
+// buffers by it, so a count past either (recordMethod already drops those
+// sprites) must not survive. The buffer clamp matters if the pool was
+// recreated larger than the buffers BEGIN allocated.
 private val END = """
     sget v0, $C->c:I
     sget-object v1, $C->a:[Lorg/andengine/c/d/a;
+    if-eqz v1, :buffer
+    array-length v1, v1
+    if-le v0, v1, :buffer
+    move v0, v1
+    :buffer
+    sget-object v1, $C->fbxCur:[F
     if-eqz v1, :store
     array-length v1, v1
+    div-int/lit8 v1, v1, 0xf
     if-le v0, v1, :store
     move v0, v1
     :store
+    if-gez v0, :nonneg
+    const/4 v0, 0x0
+    :nonneg
     sput v0, $C->fbxCurN:I
     return-void
 """
@@ -274,7 +382,8 @@ private val TAG_CLEAR = """
 // The fbx* state is static, so it survives GameActivity being finished and
 // relaunched in the same process. Clear it on every onCreate, or the first
 // frames of the new session predict and interpolate from the previous
-// session's records.
+// session's records. The buffers are nulled too, so BEGIN reallocates
+// them against the current pool instead of reusing a stale size.
 private val RESET = """
     const/4 v0, 0x0
     sput v0, $C->fbxCurN:I
@@ -286,6 +395,8 @@ private val RESET = """
     sput v0, $C->fbxTr:F
     sput v0, $C->fbxTagged:F
     sput-boolean v0, $C->fbxTap:Z
+    sput-object v0, $C->fbxCur:[F
+    sput-object v0, $C->fbxPrev:[F
     return-void
 """
 
@@ -294,6 +405,7 @@ private fun scrollTag(pipes: Boolean) = buildString {
     appendLine("const/4 v0, 0x0")
     if (pipes) {
         appendLine("iget-object v1, p0, $SCENE_CLASS->J:$BIRD_CLASS")
+        appendLine("if-eqz v1, :set")
         appendLine("iget-boolean v1, v1, $BIRD_CLASS->w:Z")
         appendLine("if-nez v1, :set")
     }
@@ -302,6 +414,9 @@ private fun scrollTag(pipes: Boolean) = buildString {
     appendLine("int-to-float v0, v0")
     appendLine(":set")
     appendLine("sput v0, $C->fbxTx:F")
+    appendLine("const/4 v0, 0x0")
+    appendLine("sput v0, $C->fbxTy:F")
+    appendLine("sput v0, $C->fbxTr:F")
     appendLine("const/high16 v0, 0x3f800000")
     appendLine("sput v0, $C->fbxTagged:F")
     appendLine("return-void")
@@ -323,7 +438,7 @@ private val GROUND_Y = """
     aget-object v3, v0, v2
     invoke-virtual {v3}, Ljava/lang/reflect/Field;->getName()Ljava/lang/String;
     move-result-object v4
-    const-string v5, "adaptiveHeightMinus112"
+    const-string/jumbo v5, "adaptiveHeightMinus112"
     invoke-virtual {v4, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v4
     if-eqz v4, :next
@@ -345,7 +460,14 @@ private val GROUND_Y = """
 """
 
 // The bird's next physics step, run on copies of its fields (same rules as its update method).
+// The rotation lower clamp uses cmpl-float so a NaN rotation (cmpl returns
+// -1) falls into the clamp instead of passing through unclamped. The
+// velocity cap uses cmpg-float first (NaN returns +1, like over-cap),
+// then cmpl-float to tell NaN (not > cap) from a real over-cap value:
+// NaN velocity becomes 0, over-cap clamps to the cap.
 private val BIRD_TAG = """
+    const/4 v0, 0x0
+    sput v0, $C->fbxTx:F
     const/high16 v0, 0x3f800000
     sput v0, $C->fbxTagged:F
     iget-boolean v0, p0, $BIRD_CLASS->w:Z
@@ -383,8 +505,13 @@ private val BIRD_TAG = """
     :no_tap
     add-float/2addr v0, v1
     const/high16 v1, 0x41000000
-    cmpl-float v3, v0, v1
+    cmpg-float v3, v0, v1
     if-lez v3, :t_ok
+    cmpl-float v3, v0, v1
+    if-gtz v3, :t_cap
+    const/4 v0, 0x0
+    goto :t_ok
+    :t_cap
     move v0, v1
     :t_ok
     iget v4, p0, $BIRD_CLASS->c:I
@@ -404,7 +531,7 @@ private val BIRD_TAG = """
     iget v6, p0, $BIRD_CLASS->q:F
     add-float v7, v6, v2
     const/high16 v1, -0x3e600000
-    cmpg-float v3, v7, v1
+    cmpl-float v3, v7, v1
     if-gez v3, :r_lo
     move v7, v1
     :r_lo
@@ -418,7 +545,8 @@ private val BIRD_TAG = """
     return-void
 """
 
-// Ask the display for 120 Hz. preferredRefreshRate is API 21 and the
+// Ask the display for 120 Hz. preferredRefreshRate was added in API 21
+// (deprecated in API 23 in favor of preferredDisplayModeId) and the
 // patched manifest declares minSdk 14, so the field write is guarded;
 // below API 21 the display simply keeps its default rate. A fresh helper
 // method, so the forward branch label assembles as written.
@@ -447,6 +575,21 @@ private fun hex(v: Int) = "0x" + v.toString(16)
  * five-register and range forms occur at the tagged draws.
  */
 private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
+    // The tag call encodes p0 in 4 bits (v0..v15). p0 is not the last
+    // parameter, so check its actual index, not registerCount: a method
+    // with registerCount 17 and one argument has p0 at v15, which fits.
+    if (AccessFlags.STATIC.isSet(accessFlags)) {
+        throw PatchException("Tagged draw host $definingClass->$name is static; p0 is not this")
+    }
+    val paramRegisters = parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    } + 1
+    if (implementation!!.registerCount - paramRegisters > 15) {
+        throw PatchException(
+            "Tagged draw host $definingClass->$name p0 at v" +
+                "${implementation!!.registerCount - paramRegisters} exceeds 4-bit register encoding"
+        )
+    }
     val draw = getInstruction(index)
     // The reconstruction below hardcodes invoke-virtual; refuse any other
     // invoke kind so the re-emitted call cannot diverge from the original.
@@ -476,6 +619,115 @@ private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
     )
 }
 
+
+/**
+ * Path-sensitive liveness: [register] must be dead at [from], meaning no
+ * path starting there reads it before a clean overwrite. Branch, switch,
+ * and exception-handler edges are followed; a throwing write does not
+ * kill the register on the handler path, since the assignment never
+ * took effect there.
+ */
+internal fun MutableMethod.requireRegisterDeadOnAllPaths(
+    register: Int,
+    from: Int,
+    where: String,
+) {
+    val instrs = implementation!!.instructions
+    val edges = mutableMapOf<Int, MutableList<Int>>()
+    instrs.forEachIndexed { index, insn ->
+        if (insn is BuilderOffsetInstruction) {
+            val target = insn.target.location.instruction
+            if (target is BuilderSwitchPayload) {
+                target.switchElements.forEach { element ->
+                    edges.getOrPut(index) { mutableListOf() } +=
+                        element.target.location.index
+                }
+            } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                edges.getOrPut(index) { mutableListOf() } +=
+                    insn.target.location.index
+            }
+        }
+    }
+    val handlers = implementation!!.tryBlocks.flatMap { block ->
+        block.exceptionHandlers.map {
+            Triple(
+                block.start.location.index,
+                block.end.location.index,
+                it.handler.location.index,
+            )
+        }
+    }
+    val visited = mutableSetOf<Int>()
+    val queue = ArrayDeque<Int>()
+    queue.add(from)
+    while (queue.isNotEmpty()) {
+        val i = queue.removeFirst()
+        if (i !in instrs.indices || !visited.add(i)) continue
+        val insn = instrs[i]
+        val wide = insn.opcode.setsWideRegister() ||
+            insn.opcode.name.contains("WIDE") ||
+            insn.opcode.name.contains("LONG") ||
+            insn.opcode.name.contains("DOUBLE")
+        fun withWideHigh(list: List<Int>) =
+            if (wide) list + list.map { it + 1 } else list
+        val regs = when (insn) {
+            is ThreeRegisterInstruction -> withWideHigh(
+                listOf(insn.registerA, insn.registerB, insn.registerC)
+            )
+            is TwoRegisterInstruction ->
+                withWideHigh(listOf(insn.registerA, insn.registerB))
+            is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+            is FiveRegisterInstruction -> listOf(
+                insn.registerC, insn.registerD, insn.registerE,
+                insn.registerF, insn.registerG,
+            ).take(insn.registerCount)
+            is RegisterRangeInstruction ->
+                (insn.startRegister until
+                    insn.startRegister + insn.registerCount).toList()
+            else -> emptyList()
+        }
+        if (register in regs) {
+            val sources = when (insn) {
+                is ThreeRegisterInstruction ->
+                    withWideHigh(listOf(insn.registerB, insn.registerC))
+                is TwoRegisterInstruction -> withWideHigh(
+                    if (insn.opcode.name.endsWith("_2ADDR")) {
+                        listOf(insn.registerA, insn.registerB)
+                    } else {
+                        listOf(insn.registerB)
+                    }
+                )
+                else -> emptyList()
+            }
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            val writesFirst = ((insn.opcode.setsRegister() &&
+                regA == register) ||
+                (insn.opcode.setsWideRegister() &&
+                    (regA == register || regA == register - 1))) &&
+                register !in sources
+            if (!writesFirst) {
+                throw PatchException(
+                    "Scratch v$register is live in $where"
+                )
+            }
+            if (insn.opcode.canThrow()) {
+                handlers.forEach { (start, end, handler) ->
+                    if (i in start until end) queue.add(handler)
+                }
+            }
+            continue
+        }
+        if (insn.opcode.name.startsWith("RETURN")) continue
+        if (insn.opcode.name != "THROW") {
+            if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
+            queue.addAll(edges[i].orEmpty())
+        }
+        handlers.forEach { (start, end, handler) ->
+            if (i in start until end) queue.add(handler)
+        }
+    }
+}
+
 @Suppress("unused")
 val highRefreshRatePatch = bytecodePatch(
     name = "120 Hz rendering",
@@ -490,8 +742,9 @@ val highRefreshRatePatch = bytecodePatch(
     execute {
         // ---- sprite-pool scene: recording, prediction, fixed-step loop ----
         val scene = mutableClassDefBy(C)
-        listOf("fbxCur", "fbxPrev").forEach { scene.addStaticField(it, "[F") }
-        listOf("fbxCurN", "fbxPrevN", "fbxSteps").forEach { scene.addStaticField(it, "I", ImmutableIntEncodedValue(0)) }
+        listOf("fbxCur", "fbxPrev").forEach { scene.addVolatileStaticField(it, "[F") }
+        listOf("fbxCurN", "fbxPrevN").forEach { scene.addVolatileStaticField(it, "I", ImmutableIntEncodedValue(0)) }
+        scene.addStaticField("fbxSteps", "I", ImmutableIntEncodedValue(0))
         listOf("fbxAcc", "fbxTx", "fbxTy", "fbxTr", "fbxTagged").forEach { scene.addStaticField(it, "F") }
         scene.addStaticField("fbxTap", "Z")
 
@@ -509,11 +762,21 @@ val highRefreshRatePatch = bytecodePatch(
         scene.addSmaliMethod("fbxTagClear", emptyList(), "V", 1, TAG_CLEAR)
         scene.addSmaliMethod("fbxReset", emptyList(), "V", 1, RESET)
 
-        // Record every sprite the game emits.
-        scene.requireMethod("a", *f9.toTypedArray())
-            .addInstructions(0, "invoke-static/range {p0 .. p8}, $C->fbxRec9(IIIIFFFFF)V")
-        scene.requireMethod("a", *f10.toTypedArray())
-            .addInstructions(0, "invoke-static/range {p0 .. p9}, $C->fbxRec10(IIIIFFFFFF)V")
+        // Record every sprite the game emits. The range invokes pass
+        // p0 as the first recorded value, which only holds if c->a is
+        // static (p0 is then the first parameter, not this).
+        scene.requireMethod("a", *f9.toTypedArray()).apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("Sprite emit a(IIIIFFFFF) is not static")
+            }
+            addInstructions(0, "invoke-static/range {p0 .. p8}, $C->fbxRec9(IIIIFFFFF)V")
+        }
+        scene.requireMethod("a", *f10.toTypedArray()).apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("Sprite emit a(IIIIFFFFFF) is not static")
+            }
+            addInstructions(0, "invoke-static/range {p0 .. p9}, $C->fbxRec10(IIIIFFFFFF)V")
+        }
 
         // Mirror the queued-tap flag (scene field h) into a static the bird
         // prediction can read. Scan every class, not just the scene: a
@@ -556,9 +819,20 @@ val highRefreshRatePatch = bytecodePatch(
             if (implementation!!.registerCount - paramRegisters < 2) {
                 throw PatchException("Scene update has insufficient local scratch registers")
             }
+            // invoke-static {p1} below encodes p1 in 4 bits; p1 is the
+            // last register only in a non-static method.
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount > 16
+            ) {
+                throw PatchException("Scene update register layout exceeds 4-bit encoding")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString() == "Lorg/andengine/c/b/e;->a(F)V"
             }
+            // The step loop overwrites v0 (move-result) right after
+            // the super call; the original body must not read v0
+            // before rewriting it on any path.
+            requireRegisterDeadOnAllPaths(0, superCall + 1, "scene update")
             val returns = allIndices { it.opcode == Opcode.RETURN_VOID }
             if (returns.size != 1) throw PatchException("Expected one return in the scene update, found ${returns.size}")
             // the body's own v1 = 0 initialisation sits before the super call; restore it each step
@@ -613,13 +887,47 @@ val highRefreshRatePatch = bytecodePatch(
         game.addSmaliMethod("fbxTagPipe", listOf(SCENE_CLASS), "V", 2, scrollTag(pipes = true))
         game.addSmaliMethod("fbxTagGround", listOf(SCENE_CLASS), "V", 2, scrollTag(pipes = false))
         game.requireMethod("b", "F").apply {
+            // Branch and handler targets, for the atlasField merge check:
+            // switch edges are keyed by the switch instruction, not its
+            // payload, and fill-array-data is not a branch.
+            val mergeTargets = mutableListOf<Int>()
+            implementation!!.instructions.forEach { insn ->
+                if (insn is BuilderOffsetInstruction) {
+                    when (val targetInsn = insn.target.location.instruction) {
+                        is BuilderSwitchPayload -> targetInsn.switchElements.forEach {
+                            mergeTargets += it.target.location.index
+                        }
+                        else -> if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                            mergeTargets += insn.target.location.index
+                        }
+                    }
+                }
+            }
+            implementation!!.tryBlocks.forEach { tryBlock ->
+                (tryBlock as? BuilderTryBlock)?.exceptionHandlers?.forEach { handler ->
+                    mergeTargets += handler.handler.location.index
+                }
+            }
             val draw = "$SCENE_CLASS->a(Lcom/dotgears/i;IIF)V"
             // a draw's atlas entry comes from the nearest earlier iget-object into its first argument register
             fun atlasField(callIndex: Int): String? {
-                val reg = getInstruction<FiveRegisterInstruction>(callIndex).registerD
+                val callInsn = getInstruction(callIndex) as? FiveRegisterInstruction
+                    ?: throw PatchException(
+                        "Scene draw at $callIndex is not a five-register invoke"
+                    )
+                val reg = callInsn.registerD
                 for (j in callIndex - 1 downTo maxOf(0, callIndex - 12)) {
                     val insn = getInstruction(j)
-                    if (insn.opcode == Opcode.IGET_OBJECT && (insn as TwoRegisterInstruction).registerA == reg) {
+                    // Stop at the first write to reg: anything older is stale.
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    if ((insn.opcode.setsRegister() && regA == reg) ||
+                        (insn.opcode.setsWideRegister() && regA != null && regA + 1 == reg)
+                    ) {
+                        if (insn.opcode != Opcode.IGET_OBJECT) return null
+                        // A branch or handler merging between the load and
+                        // the draw could reach it with a different value
+                        // in reg; treat the load as unknown (untagged).
+                        if (mergeTargets.any { it in j + 1..callIndex }) return null
                         return insn.refString()
                     }
                 }
@@ -665,6 +973,23 @@ val highRefreshRatePatch = bytecodePatch(
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
             // No scratch registers needed: both calls take only p0 / nothing.
+            // The p0 invoke encodes in 4 bits (v0..v15); check p0's actual
+            // index (registerCount minus the parameter registers), since
+            // p0 is not the last parameter.
+            // p0 must be the activity: a static onCreate would pass
+            // the Bundle parameter to fbxRefreshRate instead.
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15
+            ) {
+                throw PatchException(
+                    "Unexpected GameActivity.onCreate register layout: " +
+                        "static=${AccessFlags.STATIC.isSet(accessFlags)}, " +
+                        "p0 at v${implementation!!.registerCount - paramRegisters}"
+                )
+            }
             addInstructions(
                 superCall + 1,
                 """

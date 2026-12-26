@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — base version **v1.163.0** (`main`) · **231 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — base version **v1.160.0** (`main`) · **292 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -88,6 +88,7 @@
 | **Locket Film Tones** | Apply warm film or monochrome tones to a photo copy. |
 | **Locket Forced-Update Bypass** | Skips mandatory version-wall prompts on patched Locket builds so updates never lock out the app. |
 | **Locket Gallery Photo Studio** | Preview a gallery photo and save a JPEG copy up to 2048 px. No automatic posting. |
+| **Locket Hardware Button Zoom** | Zoom the live camera with the phone's volume buttons. |
 | **Locket History Catch Up** | Use the native Catch Up viewer when available. |
 | **Locket Horizontal Photo Flip** | Mirror the selected photo horizontally in the studio. |
 | **Locket JPEG Metadata Cleanup** | Remove EXIF data and comments when encoding JPEG images. |
@@ -133,6 +134,77 @@
 
 ---
 
+## Messenger (com.facebook.orca)
+
+<img src="https://publicmetadata.co.uk/com.facebook.orca" width="48" height="48" alt="">
+
+**Supported versions:** `591.1.0.72.94`
+
+| Patch | Details |
+|---|---|
+| **Messenger Advertising ID Opt-out** | Remove the Google Play services advertising ID permission for Android 13 and later. Ads may still appear. |
+| **Messenger Allow Landscape** | Remove the portrait lock in the manifest and ignore the app's own orientation requests so screens rotate with the device. Layouts may look stretched, and full-screen video no longer forces landscape. |
+| **Messenger Allow Screenshots** | Stop the app from marking windows secure, so view-once media and protected screens can be captured. |
+| **Messenger Appear Offline** | Report yourself as not active, so your Active Now status is not shown. Other people's active dots keep working. Applies from the next time Messenger restarts. |
+| **Messenger Approximate Location Only** | Remove precise location permission and retain approximate access. Live location sharing may stop working. |
+| **Messenger Auto Reply** | Answer one-to-one message notifications with your own text, at most once per person every 30 minutes. Nothing is sent until you enter a text. |
+| **Messenger Block Screenshot Detection** | Do not listen for screenshots or screen recordings, so the other person is not told about them. |
+| **Messenger Block Telemetry Services** | Disable the analytics upload alarm and job service, the memory-dump uploader, the notification log service and the crash-loop bug report service. Other analytics paths inside the app are not touched, and queued logs stay on the device. |
+| **Messenger Block Update Prompts** | Do not start the in-app update screen. |
+| **Messenger Blur Behind Menus** | Blur the screen behind dialogs and menus on Android 12 and newer. |
+| **Messenger Custom Message Sound** | Play a notification sound you choose for messages. |
+| **Messenger Disable Audience Network** | Disable the Audience Network ad activity so it can no longer open. Other ad code is not touched. |
+| **Messenger Disable Typing Indicator** | Stop sending the typing indicator while you write, in regular and end-to-end encrypted chats. |
+| **Messenger Full Quality Photos** | Encode photos you send at the highest JPEG quality. Messenger may still resize them. Uploads are larger. |
+| **Messenger Hide AI Stickers** | Refuse the generated sticker tab and the AI sticker suggestion row. |
+| **Messenger Hide Ads and Promotions** | Refuse the business ad, marketing message and quick promotion plugins in the chat list and in chats. |
+| **Messenger Hide Avatar Stickers** | Refuse the avatar sticker tab and suggestion rows. |
+| **Messenger Hide Chat Info Items** | Remove Customize, Add friend and Moments entries from chat information. |
+| **Messenger Hide Clutter Prompts** | Hide people suggestions, friend request cards, upsell banners, event prompts, business reply suggestions and the Reels badge. |
+| **Messenger Hide Community Chat Suggestions** | Refuse suggested community chat lists. |
+| **Messenger Hide Extra Tabs** | Refuse the content of the People and Notifications tabs. |
+| **Messenger Hide Facebook Button** | Remove the Facebook shortcut button from the top bar of the chat list. |
+| **Messenger Hide Friend Cards** | Refuse friend request and people suggestion rows in the chat list and menu. |
+| **Messenger Hide Games** | Refuse the game entry points in the composer, the chat list and the games tab. |
+| **Messenger Hide Inbox Promotions** | Remove growth prompts and quick-promotion cards from the chat list. |
+| **Messenger Hide Inbox Subtabs** | Remove the row of inbox sub-tabs above the chat list. |
+| **Messenger Hide Instants** | Refuse the Instants toolbar button, notifications and feature plugins. |
+| **Messenger Hide Mark as Read** | Remove the Mark as read entry from the chat list long-press menu. |
+| **Messenger Hide Messages by Word** | Do not post a message notification that contains one of your words. The message stays in the chat. |
+| **Messenger Hide Meta AI** | Hide the Meta AI floating button, toolbar button, tabs and menu entries. Existing Meta AI chats still open. |
+| **Messenger Hide New Message Button** | Refuse the compose button in the chat list toolbar. |
+| **Messenger Hide QR Code** | Refuse the QR code toolbar button and menu entry. |
+| **Messenger Hide Quick Reaction Button** | Refuse the quick reaction button beside the composer. |
+| **Messenger Hide Read Receipts** | Stop reporting Seen to senders. Unread badges may stay, and marking a chat read by hand may not reach the sender or your other devices. |
+| **Messenger Hide Status Bar** | Hide the system status bar on Messenger screens. |
+| **Messenger Hide Stories Tray** | Remove the stories and notes row at the top of the chat list. |
+| **Messenger Hide Story Interstitial Cards** | Refuse the friend and active-now cards shown between stories. |
+| **Messenger Hide Tab Bar** | Hides the whole bottom tab bar (Chats, People, Meta AI, Notifications, Menu). Individual tabs cannot be hidden: they are drawn as one container whose children are not separately addressable. |
+| **Messenger Hide Video Call Button** | Remove the video call and join call buttons from the chat header. Incoming calls are not changed. |
+| **Messenger Highest Refresh Rate** | Ask for the fastest refresh rate the screen offers at its current resolution. Uses more battery. |
+| **Messenger Hold Stories** | Stay on a story when it finishes instead of moving on. Taps and swipes still move. |
+| **Messenger Keep a Message Log** | Save the text of notified messages on this phone, so it stays readable after an unsend. Only messages that raised a notification are kept. Stored unencrypted in app-private storage. |
+| **Messenger Limit Installed App List** | Answer the app's installed-package queries with system and Meta apps only. |
+| **Messenger Open Chat List From Notifications** | Tapping a message notification opens the chat list instead of the chat. |
+| **Messenger Open Links Externally** | Open web links in your default browser, without the redirect wrapper and tracking parameters. |
+| **Messenger Plain Search Bar** | Replace the chat list search bar hint "Ask Meta AI or search" with the app's default search hint. The bar still opens search, and Meta AI answers inside search results are not removed. |
+| **Messenger Quiet Mode** | Post message notifications on a silent channel. Calls are not changed. |
+| **Messenger Read-only Address Book** | Remove permission to write device contacts. Contact reads remain optional. Contact sync may be limited. |
+| **Messenger Remove Conflicting Permission Declarations** | Stop declaring the two permissions shared with other Meta apps, so a re-signed build can install beside them. Sharing data with those apps stops working. |
+| **Messenger Remove QuickSnap Entry Points** | Disable the QuickSnap widget reinstall receiver and any QuickSnap widget component still enabled. The in-app camera is unchanged. |
+| **Messenger Save Played Voice Messages** | Keep a copy of each voice message you play in Music/Messenger voice. Android 10 and newer. |
+| **Messenger Save Viewed Stories** | Download the photo or video of each story you view to Pictures/Messenger stories. |
+| **Messenger Separate Install** | Experimental separate package for a merged APK. Cross-app sign-in, sharing and notifications may be unavailable. |
+| **Messenger Settings Screen** | Adds a second launcher icon, Messenger Patches, with switches for the hide and privacy tweaks so they can be turned on and off without re-patching. |
+| **Messenger Silence Group Chats** | Post group chat notifications on a silent channel. |
+| **Messenger Spoof Version** | Change the version name and code shown to the system and to the server. A higher code blocks later stock updates.<br><sub>Options: Version name, Version code</sub> |
+| **Messenger Stop Device ID Sharing** | Disable the provider and receiver that exchange a family device ID with other Meta apps. Signing in from those apps may need a password again. |
+| **Messenger Stop Install Referrer** | Remove the Play install referrer permission and disable the referrer receiver, which ends install attribution. Check for startup errors after patching. |
+| **Messenger Stop Nearby Scans** | Remove the local network and legacy Bluetooth permissions. Bluetooth connect for headsets stays. LAN discovery may stop. |
+| **Messenger View Stories Anonymously** | Open stories without telling their author. Your own seen state is still kept on this phone. |
+
+---
+
 ## Netflix (com.netflix.mediaclient)
 
 <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="48" height="48" alt="">
@@ -157,7 +229,7 @@
 | **Declutter Home Feed &amp; Anti-Spoiler Blur** | Filters noisy Home feed rows (Podcasts, Vertical Clips, Top 10/Coming Soon), deduplicates rows, applies local keyword blacklists, and adds Anti-Spoiler episode blur.<br><sub>Options: Hide top Billboard hero banner, Hide Coming Soon / Reminders / Trailers, Hide Top 10 rows, +2 more</sub> |
 | **Default Fill-Screen Video Zoom** | Sets granular default video zoom (100%–135% and Fill-Screen crop-to-fill). |
 | **Disable Player Pause Timeout** | Prevents the player from exiting back to browse after being paused for a long time. |
-| **Disable Trailer &amp; Episode Autoplay** | Prevents automatic trailer and next-episode autoplay across browse and playback.<br><sub>Options: Stop preview autoplay, Stop next-episode autoplay</sub> |
+| **Disable Trailer &amp; Episode Autoplay** | Keeps trailers and the next episode from starting by themselves.<br><sub>Options: Trailers, Next episode</sub> |
 | **Fail-Closed Biometric &amp; PIN Lock** | Secures Netflix profiles and watch history behind fail-closed BiometricPrompt and device PIN.<br><sub>Options: App Lock re-lock timeout</sub> |
 | **Headphone Disconnect Auto-Pause** | Automatically pauses playback cleanly when wired or Bluetooth headphones disconnect. |
 | **Hide Cluttered Player Buttons** | Selectively hides player overlay buttons (Moments, Cast, Lock, Report, Next Episode, Key Plays).<br><sub>Options: Hide Moments button, Hide Cast / Altcast button, Hide Lock button, +1 more</sub> |
@@ -183,7 +255,7 @@
 | **Side-by-Side Netflix Clone Package** | [Opt-In] • Renames package ID (default: com.netflix.mediaclient.x0r) so patched Netflix installs beside stock Netflix.<br><sub>Options: Clone package name</sub> |
 | **Skip 'Are You Still Watching?'** | Automatically dismisses 'Are you still watching?' idle prompts during binge sessions. |
 | **Skip Startup Splash &amp; Tudum** | Skips the loud Netflix startup splash animation and Tudum intro sound. |
-| **Smart Auto-Skip Intros &amp; Recaps** | Automatically taps Skip Intro, Skip Recap, and Skip Credits buttons during playback.<br><sub>Options: Skip intros, Skip recaps, Auto-play Next Episode immediately</sub> |
+| **Smart Auto-Skip Intros &amp; Recaps** | Presses Skip Intro and Skip Recap for you, and can jump to the next episode.<br><sub>Options: Intros, Recaps, Next episode</sub> |
 | **Split-Screen, Double-Back Exit &amp; Watchlist Notes** | Enables split-screen multi-window, double-back exit guard, haptic feedback silencer, and offline watchlist/episode notes. |
 | **True-Black OLED Cinema Theme** | Remaps Netflix surfaces to true-black #000000 OLED backgrounds to save battery and eliminate gray glow.<br><sub>Options: Keep subtle elevated card contrast</sub> |
 | **Uncapped Cellular Streaming Bitrate** | Removes the restrictive 600 kbps cellular bitrate ceiling with an optional manual cap (0.5–15 Mbps). |
@@ -198,7 +270,7 @@
 
 <img src="https://publicmetadata.co.uk/com.zing.zalo" width="48" height="48" alt="">
 
-**Supported versions:** `26.12.01`
+**Supported versions:** `26.12.01` `experimental 26.12.02` `experimental 26.12.02.r1`
 
 | Patch | Details |
 |---|---|
@@ -232,7 +304,7 @@
 | **External Link Opener, Partial Copy &amp; Exact Time** | Opens links in external browser, unlocks partial substring &amp; zero-width-free copy, and shows exact HH:mm:ss timestamps. |
 | **Floating Mini Chat Heads &amp; Foldable Bounds Guard** | Enables touch-safe floating Mini Chat Heads, smart screen-edge clamping across rotations, and opt-in adaptive Dual-Pane split Messages layout on foldables &amp; tablets. |
 | **Glass Inbox Filter Chips, Tags &amp; Work Labels** | Adds Liquid Glass inbox filter chips, custom color chat tags, and unlocks Comm4Work chat classification labels. |
-| **Google Photos Picker Redirect** | [Opt-In] • Redirects Zalo's built-in Google Photos media picker &amp; queries manifest to a patched/cloned Google Photos package<br><sub>Options: Photos package name</sub> |
+| **Google Photos Picker Redirect** | Open your chosen Photos picker from Zalo. Falls back to Zalo's original picker path when unavailable.<br><sub>Options: Photos package name</sub> |
 | **Group Member Nicknames &amp; Quick Header Rename** | Enables custom group member nicknames and adds 1-tap quick contact rename in the chat header. |
 | **Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)** | Adds opt-in controls for partial quotes, pinned messages, GIF search, voice messages, media search, profile shortcuts and one-tap build information alongside the existing client labs. Some features require Zalo services or downloaded modules. |
 | **Highlighted Chat Filter** | Highlight individual conversations and filter the inbox to saved marks. |
@@ -244,7 +316,7 @@
 | **MicroG Dynamite Google Maps Location Bridge** | Routes Zalo's in-app location sharing map cleanly through 16KB-page-size crash-safe MicroG Dynamite Google Maps or an optional custom Google Maps API key (no MicroG required).<br><sub>Options: Custom Google Maps API key</sub> |
 | **MicroG-RE Drive Backup, OAuth, Intervals &amp; Media Age** | Restores Google Drive backup UI, bridges Drive tokens &amp; OAuth consent cleanly through MicroG-RE, bypasses Drive Contacts permission nags, unlocks 1h/3h/6h/12h intervals, and removes cloud media age cutoffs. |
 | **My Cloud PIN Lock, 10-Chat &amp; Share Pinning** | Unlocks My Cloud PIN protection, raises pinned-chat limit to 10, and pins favorite chats at top of Share/Forward sheet. |
-| **Non-Root Fast Push Accelerator &amp; Keep-Alive** | Eliminates delayed Zalo messages on aggressive OEM ROMs with rate-budgeted FCM WakeLock, 15s reconnect cap, and clean Keep-Alive. |
+| **Non-Root Fast Push Accelerator &amp; Keep-Alive** | Optional FCM wake budget, bounded reconnect delay, and a separately controlled Keep-Alive service. |
 | **Notification Burst Cooldown &amp; History Log** | Adds 500-entry offline notification history log and burst cooldown throttling. |
 | **Notification Quick Mark-Read, Promo &amp; Stranger Filter** | Adds 1-tap Mark as Read directly on notifications, silences OA promo blasts, and controls stranger message alerts. |
 | **OLED Night Comfort Dimmer &amp; 120Hz Refresh Lock** | Adds a touch-through OLED night and warm amber dimmer, plus a preferred refresh rate up to the display's supported maximum. |
@@ -255,7 +327,7 @@
 | **On-Device Image OCR, QR Scanner &amp; Media Inspector** | Extracts Vietnamese/English text and scans QR/VietQR codes offline from chat images, and inspects resolution, file size, EXIF camera metadata, and GPS risk live on photos &amp; videos. |
 | **Passcode Relock Grace Timer** | Configures background relock grace intervals before re-prompting for biometric/PIN lock. |
 | **Per-Contact Call Auto-Record &amp; Auto-Mute** | Confirm recording by contact. Optionally request mute after connection for listed foreground voice or video calls. Initial audio may be heard. |
-| **Personal Maps SDK Credential** | Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK.<br><sub>Options: Android-restricted Maps SDK key</sub> |
+| **Personal Maps SDK Credential** | Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK. (requires option)<br><sub>Options: Android-restricted Maps SDK key</sub> |
 | **PrismGlass AGSL Nav Dock, Chat &amp; Context Menu** | Renders Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode. |
 | **Pro Camera &amp; 1080p Video Capture** | Upgrades Camera2/CameraX capture JPEG quality (95%/100% Pro Lossless) and unlocks 1080p/60fps video uploads. |
 | **Protected Chat Screenshot &amp; Copy Freedom** | Adds opt-in screenshot, screen recording, forwarding, and copy freedom in protected conversations. |
@@ -269,8 +341,8 @@
 | **Recents Shield, Message Blur &amp; Lockscreen Redactor** | Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, and redacts lockscreen previews. |
 | **Rich Text Toolbar, Inline VN Calculator &amp; Quick Replies** | Adds Markdown/Rich Text toolbar (Aa), inline Vietnamese money/math calculator (=150k*3+30k + 1-tap VietQR), uncapped quick replies, and expandable input lines. |
 | **Scheduled Message Queue &amp; Birthday Auto-Sender** | Type /hen followed by text to schedule a local draft once, daily or yearly. Review with /hen in the same chat and send manually. |
-| **Sculpted Glass Chat Controls** | Add a gradient rim to glass chat controls. Includes the navigation glass and chat text color dependencies. |
-| **Side-by-side app clone** | [Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo<br><sub>Options: Clone package name, Clone app name</sub> |
+| **Sculpted Glass Chat Controls** | Add a gradient rim to glass chat controls. Includes the navigation glass renderer. |
+| **Side-by-side app clone** | [Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo (requires option)<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Smart Media &amp; Cache Auto-Purge** | Review old internal cache files and their size before confirming deletion. No unattended deletion. |
 | **Stealth Hidden Chat Search &amp; Biometric Shield** | Authenticate before opening bookmarks. Hide locked conversations in recent suggestions, contact results and compact message results. |
 | **Stealth Story Viewer, Online Status &amp; Peek** | Views stories &amp; online status privately and adds Read-Only Peek &amp; Pop chat preview without triggering read receipts. |
@@ -285,7 +357,7 @@
 | **Voice Note Mic Gain &amp; Noise Gate DSP** | Trim downloaded voice notes, adjust gain, gate quiet samples and preview a 16 kHz AAC copy before saving. Does not process the live microphone. |
 | **Wristwatch Video Speaker Routing** | Prefer the phone speaker when the only external call route is an identified watch. |
 | **Zalo Core &amp; Aurora Hub** | [11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios &amp; Undo • 1-Tap Safe Mode • Live Hook Health &amp; Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu<br><sub>Options: Feedback gateway URL</sub> |
-| **Zalo custom app name** | [Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package<br><sub>Options: Launcher app name</sub> |
+| **Zalo custom app name** | [Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package (requires option)<br><sub>Options: Launcher app name</sub> |
 | **Zero-Telemetry, Background Trackers &amp; QoS Blocker** | Strips Advertising ID &amp; Firebase Crashlytics, silences background GPS/WebView/MainTab/Timeline/QoS trackers and ZaloSDK preload wakeups, and blocks Zalo QoS tracking endpoints. |
 
 ---

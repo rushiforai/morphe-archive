@@ -42,7 +42,6 @@ val disableTrackingPatch: BytecodePatch = bytecodePatch(
         name = "Ultimea", packageName = "com.dynanic.ultimea",
         targets = listOf(
             AppTarget(version = "1.4.5", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 520)),
-            AppTarget(version = "1.4.4", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 495)),
         ),
     ))
     availability(requireArm64)

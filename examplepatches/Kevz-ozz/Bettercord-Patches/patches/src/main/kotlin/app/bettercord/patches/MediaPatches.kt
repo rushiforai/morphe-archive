@@ -14,10 +14,10 @@ import org.w3c.dom.Element
 internal const val BACKGROUND_MEDIA = "Lapp/bettercord/media/BackgroundMedia;"
 internal const val MEDIA_SERVICE = "app.bettercord.media.MediaService"
 private const val MAIN_ACTIVITY = "Lcom/discord/main/MainActivity;"
-private const val REACT_ACTIVITY = "Llo/g;"
+private const val REACT_ACTIVITY = "Lno/g;"
 private const val AUDIO_PLAYER_MANAGER = "Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerModule;"
 private const val MEDIA_VIEW = "Lcom/discord/chat/presentation/message/view/MediaView;"
-private const val MEDIA_VIEW_LIFECYCLE = "Lkc/d1;"
+private const val MEDIA_VIEW_LIFECYCLE = "Lmc/a1;"
 private const val MEDIA_PLAYBACK_PERMISSION = "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
 
 /**

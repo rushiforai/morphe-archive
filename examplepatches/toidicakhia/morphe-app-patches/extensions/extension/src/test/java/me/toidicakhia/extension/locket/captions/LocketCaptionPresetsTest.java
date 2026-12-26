@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
@@ -241,6 +242,59 @@ class LocketCaptionPresetsTest {
         pausedValues.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
         LocketRuntime.addOverlayItemsConfigConstant(pausedValues);
         assertEquals("[{\"section\":\"General\",\"items\":[]}]", pausedValues.get("overlay_items"));
+    }
+
+    @Test
+    void testStaleSectionEmissionsKeepCurrentlySavedCards() {
+        LocketSettings.markCustomCaptionsStudioPatchApplied();
+        String custom = LocketCaptionPresets.CUSTOM_SECTION_TITLE;
+        List<Object> withoutCustom = List.of("General", "Decorative");
+        List<Object> withStaleCustom = List.of("General", custom + ":old", "Decorative");
+
+        saveCards("");
+        assertEquals(List.of("General", "Decorative"), merge(withoutCustom));
+
+        // Added after launch: the startup catalog has no custom section at all.
+        saveCards("|test1|#112233|#445566");
+        assertEquals(List.of("General", "Decorative", custom + ":test1"), merge(withoutCustom));
+
+        // Edited after launch: the startup catalog still carries the old card.
+        saveCards("|edited|#112233|#445566");
+        assertEquals(List.of("General", "Decorative", custom + ":edited"), merge(withStaleCustom));
+
+        // Deleted after launch.
+        saveCards("");
+        assertEquals(List.of("General", "Decorative"), merge(withStaleCustom));
+
+        // A failed build must not be mistaken for "no cards".
+        saveCards("|test1|#112233|#445566");
+        assertNull(LocketCaptionPresets.mergeCustomSection(withStaleCustom, cards -> null, Object::toString));
+
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        assertEquals(List.of("General", "Decorative"), merge(withStaleCustom));
+    }
+
+    @Test
+    void testMergeCustomSectionLeavesUnmergeableListsUntouched() {
+        LocketSettings.markCustomCaptionsStudioPatchApplied();
+        saveCards("|test1|#112233|#445566");
+
+        assertNull(LocketCaptionPresets.mergeCustomSection(null));
+        List<Object> empty = new ArrayList<>();
+        assertSame(empty, LocketCaptionPresets.mergeCustomSection(empty));
+        // Locket's native builders do not exist on the JVM, so the section cannot be built.
+        List<Object> stock = List.of("General");
+        assertSame(stock, LocketCaptionPresets.mergeCustomSection(stock));
+    }
+
+    private void saveCards(String spec) {
+        prefs.edit().putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(), spec).apply();
+    }
+
+    private static List<Object> merge(List<Object> sections) {
+        return LocketCaptionPresets.mergeCustomSection(sections,
+                cards -> LocketCaptionPresets.CUSTOM_SECTION_TITLE + ":" + cards.get(0).text,
+                section -> section.toString().split(":")[0]);
     }
 
     private static void resetState(SharedPreferences mockPrefs) throws Exception {

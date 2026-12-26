@@ -84,6 +84,17 @@ public final class GboardPatchesSettingsActivitySourceTest {
         assertTrue(navigateBack.contains("scrollState.leaveFeature(returningToRoot)")); assertTrue(applyScreen.contains("finishScreenApply();"));
         assertContainsAll(finishScreenApply, "consumeRequestedScrollPositionOnNextScreenApply()");
         assertContainsAll(finishScreenApply, "scrollContentToPositionAfterLayout(requestedScrollY)");
+        assertTrue(applyScreen.contains("scrollYBeforeScreenApply = currentScrollY()"));
+        assertTrue(finishScreenApply.contains("else if (scrollYBeforeScreenApply > 0) scrollContentToPositionAfterLayout(scrollYBeforeScreenApply)"));
+        String scrollRestore = extractMethod(source, "private void scrollContentToPositionAfterLayout(");
+        assertContainsAll(scrollRestore, "addOnGlobalLayoutListener(listener)", "pendingScrollRestoreY");
+        assertTrue(source.contains("removeOnGlobalLayoutListener(listener)"));
+    }
+    @Test public void userTouchCancelsStaleScrollRestore() throws Exception {
+        String source = readModuleFile("src/main/java/dev/jason/gboardpatches/extension/settings/" + "GboardPatchesSettingsActivity.java");
+        String buildContentView = extractMethod(source, "private View buildContentView(");
+        assertContainsAll(buildContentView, "cancelPendingScrollRestore()", "MotionEvent.ACTION_DOWN");
+        assertTrue(source.contains("cancelPendingScrollRestore();"));
     }
     @Test public void screenPrimaryActionRendersBelowScrollableContent() throws Exception {
         String contractSource = readModuleFile("src/main/java/dev/jason/gboardpatches/extension/settings/" + "GboardPatchesSettingsContract.java");

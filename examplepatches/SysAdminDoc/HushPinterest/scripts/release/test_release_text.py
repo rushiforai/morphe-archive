@@ -319,7 +319,7 @@ class ReleaseTextTest(unittest.TestCase):
         self.put("patches-list.json", json.dumps(catalog(version="v0.0.6")))
         self.assertIn("not v0.0.7", self.index()[1])
         self.put("patches-list.json", json.dumps(catalog(builds=(("14.39.0", 14398020), ("14.38.0", 14388010)))))
-        self.assertIn("exactly one Pinterest build", self.index()[1])
+        self.assertIn("exactly one Pinterest version", self.index()[1])
         for name, text in before.items():
             self.assertEqual(self.text(name), text, name)
 

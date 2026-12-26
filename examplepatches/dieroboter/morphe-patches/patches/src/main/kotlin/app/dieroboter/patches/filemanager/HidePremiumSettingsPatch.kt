@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
+import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val SETTINGS_FRAGMENT = "Lax/c7/u1;"
 private const val PREFERENCE_SCREEN = "Landroidx/preference/PreferenceScreen;"
@@ -70,10 +71,30 @@ val hidePremiumSettingsPatch = bytecodePatch(
 
     execute {
         val refreshMethod = fileManagerMethod(SETTINGS_FRAGMENT, "y3", "", "V")
+        // The inserted block addresses p0 in 4-bit register encoding
+        // (iget-object v0, p0), so p0 must be the instance register and
+        // stay within v0..v15.
+        if (AccessFlags.STATIC.isSet(refreshMethod.accessFlags)) {
+            throw PatchException(
+                "Hide premium anchor failed: y3 is unexpectedly static."
+            )
+        }
+        if ((refreshMethod.implementation?.registerCount ?: 0) > 16) {
+            throw PatchException(
+                "Hide premium anchor failed: y3 registerCount " +
+                    "${refreshMethod.implementation?.registerCount} exceeds " +
+                    "4-bit register encoding."
+            )
+        }
         // p0 is the only parameter; v0/v1 must be true locals.
         if ((refreshMethod.implementation?.registerCount ?: 0) - 1 < 2) {
             throw PatchException(
                 "Hide premium anchor failed: y3 lacks 2 scratch registers."
+            )
+        }
+        if (refreshMethod.implementation?.instructions.isNullOrEmpty()) {
+            throw PatchException(
+                "Hide premium anchor failed: y3 has no instructions."
             )
         }
         val originalFirst = refreshMethod.getInstruction(0)
@@ -91,7 +112,7 @@ val hidePremiumSettingsPatch = bytecodePatch(
             """
             iget-object v0, p0, $SETTINGS_FRAGMENT->D1:$PREFERENCE_SCREEN
             if-eqz v0, :hide_premium_done
-            const-string v1, "payment_screen"
+            const-string/jumbo v1, "payment_screen"
             invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
             move-result-object v0
             if-eqz v0, :hide_premium_done

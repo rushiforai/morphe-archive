@@ -97,7 +97,13 @@ object Diagnostics {
     private const val LAST = "crash-last.txt"
     private const val SEEN = "crash-exit-seen.txt"
     private const val STRINGS = "bettercord-crash-strings.json"
+    private const val LAB_BUILD = "lab85"
     private const val JS_LOG = "bettercord-log.txt"
+    private const val BREADCRUMBS_FILE = "bettercord-breadcrumbs.json"
+    private const val PHOENIX_DIAG = "phoenix_diag.txt"
+    private const val LAST_AUTH_FILE = "bettercord-last-auth.txt"
+    @Volatile private var phoenixSaved = false
+    @Volatile private var settledSnapSaved = false
     private const val BOOT_GUARD = "boot-guard.txt"
     private const val SAFE_MODE = "safe-mode.flag"
     private const val BOOT_STABLE_MS = 20_000L
@@ -219,6 +225,37 @@ object Diagnostics {
             current = WeakReference(activity)
             // After Discord's first frames, so the page lands on top of its splash instead of under it.
             main.postDelayed(object : Runnable { override fun run() { showPending() } }, 700)
+            try {
+                val cls = (activity.javaClass.name as java.lang.String).toLowerCase(Locale.US) as String
+                val isPhoenixAct = (cls as java.lang.String).indexOf("nativeapp") >= 0 ||
+                    (cls as java.lang.String).indexOf("phoenix") >= 0
+                if (!phoenixSaved && isPhoenixAct) {
+                    phoenixSaved = true
+                    val ref = WeakReference(activity)
+                    main.postDelayed(object : Runnable {
+                        override fun run() {
+                            val act = ref.get() ?: return
+                            val c = app ?: act.applicationContext ?: return
+                            Thread(object : Runnable {
+                                override fun run() { savePhoenixSnapshot(c, act) }
+                            }, "bettercord-phoenix-snap").start()
+                        }
+                    }, 2000L)
+                }
+                if (!settledSnapSaved && (isPhoenixAct || (cls as java.lang.String).indexOf("mainactivity") >= 0)) {
+                    settledSnapSaved = true
+                    val ref = WeakReference(activity)
+                    main.postDelayed(object : Runnable {
+                        override fun run() {
+                            val act = ref.get() ?: return
+                            val c = app ?: act.applicationContext ?: return
+                            Thread(object : Runnable {
+                                override fun run() { savePhoenixSnapshot(c, act) }
+                            }, "bettercord-phoenix-snap-settled").start()
+                        }
+                    }, 6000L)
+                }
+            } catch (_: Throwable) { }
         }
         override fun onActivityPaused(activity: Activity) { }
         override fun onActivityStopped(activity: Activity) { }
@@ -266,6 +303,8 @@ object Diagnostics {
         out.append(trace.toString())
         details(out)
         threads(out, thread)
+        val ctx = app
+        if (ctx != null) breadcrumbs(out, ctx)
         val log = logcat(1500, true)
         section(out, "Logcat (this process, last 1500 lines)")
         out.append(if (log.length > 0) log else "(unavailable)\n")
@@ -293,6 +332,8 @@ object Diagnostics {
         if (c != null) {
             line(out, "Bettercord", bettercordRevision(c))
             line(out, "Discord", discordVersion(c))
+            val abi = if (android.os.Build.SUPPORTED_ABIS.isNotEmpty()) android.os.Build.SUPPORTED_ABIS[0] else "unknown"
+            line(out, "Lab build", LAB_BUILD + " (pid=" + android.os.Process.myPid() + ", abi=" + abi + ", phoenixMode=" + phoenixSaved + ")")
         }
     }
 
@@ -305,7 +346,9 @@ object Diagnostics {
     }
 
     /** Everything about the phone, Discord and Bettercord that can matter: shared by crash reports and Bettercord's log export. */
-    private fun details(out: java.lang.StringBuilder) {
+    private fun optBool(opts: JSONObject?, key: String, def: Boolean): Boolean = if (opts == null || !opts.has(key)) def else opts.optBoolean(key, def)
+
+    private fun details(out: java.lang.StringBuilder, opts: JSONObject? = null) {
         val c = app ?: return
         section(out, "Discord and Bettercord")
         line(out, "Bettercord", bettercordRevision(c))
@@ -316,6 +359,7 @@ object Diagnostics {
         line(out, "Runs as", (if (Build.VERSION.SDK_INT >= 23 && !Process.is64Bit()) "32-bit" else "64-bit") + " (native libraries in " + c.applicationInfo.nativeLibraryDir + ")")
         line(out, "Crash screen", if (screenOn) "on" else "off")
         line(out, "Safe mode", if (safeMode) "on" else "off")
+        if (optBool(opts, "device", true)) {
         section(out, "Device")
         line(out, "Model", Build.MANUFACTURER + " " + Build.MODEL + " (" + Build.DEVICE + ", " + Build.PRODUCT + ")")
         line(out, "Brand", Build.BRAND)
@@ -348,6 +392,8 @@ object Diagnostics {
             val activity = current?.get()
             if (activity != null && Build.VERSION.SDK_INT >= 30) line(out, "Refresh rate", activity.display?.refreshRate)
         } catch (_: Throwable) { }
+        }
+        if (optBool(opts, "memory", true)) {
         section(out, "Memory and storage")
         try {
             val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -375,10 +421,184 @@ object Diagnostics {
             line(out, "Data saver", when (net.restrictBackgroundStatus) { 3 -> "on"; 2 -> "on, Discord allowed"; else -> "off" })
             line(out, "Time zone", zone())
         } catch (_: Throwable) { }
-        section(out, "Bettercord settings")
-        out.append(bettercordSettings(c))
-        section(out, "Bettercord debug log")
-        out.append(logText(c))
+        }
+        if (optBool(opts, "settings", true)) {
+            section(out, "Bettercord settings")
+            out.append(bettercordSettings(c))
+        }
+        if (optBool(opts, "debugLog", true)) {
+            section(out, "Bettercord debug log")
+            out.append(logText(c))
+        }
+        phoenix(out, c)
+    }
+
+    private fun phoenix(out: java.lang.StringBuilder, c: Context) {
+        section(out, "Phoenix")
+        buildPhoenixSnapshot(out, c, current?.get())
+        try {
+            val saved = File(folder(c), PHOENIX_DIAG)
+            if (saved.isFile && saved.length() > 0L) {
+                section(out, "Last Phoenix Session")
+                out.append(cap(read(saved), 24 * 1024))
+                if (out.length > 0 && out.get(out.length - 1) != '\n') out.append('\n')
+            }
+        } catch (_: Throwable) { }
+        try {
+            val primary = File(c.filesDir, LAST_AUTH_FILE)
+            val authFile = if (primary.isFile && primary.length() > 0L) primary else File(folder(c), LAST_AUTH_FILE)
+            if (authFile.isFile && authFile.length() > 0L) {
+                section(out, "Last Auth / Logout Event")
+                out.append(cap(read(authFile), 4 * 1024))
+                if (out.length > 0 && out.get(out.length - 1) != '\n') out.append('\n')
+            }
+        } catch (_: Throwable) { }
+    }
+
+    private fun savePhoenixSnapshot(c: Context, activity: Activity) {
+        try {
+            val sb = java.lang.StringBuilder(8192)
+            line(sb, "Captured", stamp(System.currentTimeMillis()) + " (" + zone() + ")")
+            buildPhoenixSnapshot(sb, c, activity)
+            write(File(folder(c), PHOENIX_DIAG), cap(sb.toString(), 24 * 1024))
+        } catch (err: Throwable) {
+            try {
+                write(File(folder(c), PHOENIX_DIAG), "Captured: " + stamp(System.currentTimeMillis()) + "\nError: " + (err.message ?: err.toString()) + "\n")
+            } catch (_: Throwable) { }
+        }
+    }
+
+    private fun buildPhoenixSnapshot(out: java.lang.StringBuilder, c: Context, activity: Activity?) {
+        try {
+            line(out, "Activity", if (activity != null) activity.javaClass.name else "(none)")
+            val buildKind = try {
+                val ai = c.packageManager.getApplicationInfo(c.packageName, android.content.pm.PackageManager.GET_META_DATA)
+                ai.metaData?.get("com.discord.phoenix.build_kind")?.toString() ?: "(missing)"
+            } catch (_: Throwable) { "(unavailable)" }
+            line(out, "phoenix.build_kind", buildKind)
+            val mainPhoenixState = try {
+                val cn = android.content.ComponentName(c.packageName, "com.discord.main.MainPhoenix")
+                when (c.packageManager.getComponentEnabledSetting(cn)) {
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> "DEFAULT"
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> "ENABLED"
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> "DISABLED"
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> "DISABLED_USER"
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> "DISABLED_UNTIL_USED"
+                    else -> "UNKNOWN"
+                }
+            } catch (_: Throwable) { "(unavailable)" }
+            line(out, "activity-alias:com.discord.main.MainPhoenix", mainPhoenixState)
+            val prefMatches = java.util.TreeSet<String>()
+            val keyPat = Pattern.compile("name=\"([^\"]+)\"")
+            val hitPat = Pattern.compile("phoenix|fat_client|nativeapp", Pattern.CASE_INSENSITIVE)
+            val unhealthyPat = Pattern.compile("name=\"unhealthy_phoenix_launches\"[^>]*?(?:value=\"([^\"]*)\"|>([^<]*)<)")
+            var unhealthyPhoenix = "(not set)"
+            var prefsTruncated = false
+            try {
+                val dir = File(c.applicationInfo.dataDir, "shared_prefs")
+                val files = dir.listFiles()
+                if (files != null) {
+                    val ordered = java.util.ArrayList<File>(files.size)
+                    for (f in files) if (f.isFile && hitPat.matcher(f.name).find()) ordered.add(f)
+                    for (f in files) if (f.isFile && !hitPat.matcher(f.name).find()) ordered.add(f)
+                    for (f in ordered) {
+                        val fname = f.name
+                        if (hitPat.matcher(fname).find()) prefMatches.add(fname)
+                        if (f.length() > 512 * 1024L) { prefsTruncated = true; continue }
+                        val reader = BufferedReader(InputStreamReader(FileInputStream(f), StandardCharsets.UTF_8))
+                        try {
+                            var ln = reader.readLine()
+                            var count = 0
+                            while (ln != null && count < 2000) {
+                                if (prefMatches.size < 40) {
+                                    val m = keyPat.matcher(ln)
+                                    if (m.find()) {
+                                        val k = m.group(1)
+                                        if (k != null && hitPat.matcher(k).find()) {
+                                            prefMatches.add(fname + ":" + k)
+                                        }
+                                    }
+                                } else {
+                                    prefsTruncated = true
+                                }
+                                if (unhealthyPhoenix == "(not set)") {
+                                    val um = unhealthyPat.matcher(ln)
+                                    if (um.find()) {
+                                        val v = um.group(1) ?: um.group(2) ?: ""
+                                        if (v.isNotEmpty()) unhealthyPhoenix = v + " (" + fname + ")"
+                                    }
+                                }
+                                ln = reader.readLine()
+                                count++
+                            }
+                            if (ln != null) prefsTruncated = true
+                        } finally {
+                            try { reader.close() } catch (_: Throwable) { }
+                        }
+                    }
+                }
+            } catch (_: Throwable) { }
+            line(out, "unhealthy_phoenix_launches", if (unhealthyPhoenix == "(not set)" && prefsTruncated) "(not set; scan truncated)" else unhealthyPhoenix)
+            val prefsSummary = if (prefMatches.size > 0) TextUtils.join(", ", prefMatches) + (if (prefsTruncated) " [truncated]" else "") else if (prefsTruncated) "(none; scan truncated)" else "(none)"
+            line(out, "Prefs keys (redacted)", prefsSummary)
+
+            val soSet = java.util.TreeSet<String>()
+            val soPat = Pattern.compile("discord|discore|phoenix|hermes|reactnative|librn|libapp|worklets|jsi|rive|rust|leyline|folly|reanimated", Pattern.CASE_INSENSITIVE)
+            try {
+                val maps = BufferedReader(InputStreamReader(FileInputStream(File("/proc/self/maps")), StandardCharsets.UTF_8))
+                try {
+                    var ln = maps.readLine()
+                    while (ln != null) {
+                        if ((ln as java.lang.String).indexOf(".so") >= 0) {
+                            val slash = (ln as java.lang.String).lastIndexOf(47)
+                            val base = if (slash >= 0) ln.substring(slash + 1) else ln
+                            val end = (base as java.lang.String).indexOf(32)
+                            val name = if (end > 0) base.substring(0, end) else base
+                            if ((name as java.lang.String).indexOf(".so") >= 0 && soPat.matcher(name).find()) soSet.add(name)
+                        }
+                        ln = maps.readLine()
+                    }
+                } finally {
+                    try { maps.close() } catch (_: Throwable) { }
+                }
+            } catch (_: Throwable) { }
+            val soList = ArrayList<String>(soSet)
+            val soShown = if (soList.size > 60) soList.subList(0, 60) else soList
+            val soText = if (soShown.size > 0) TextUtils.join(", ", soShown) + (if (soList.size > 60) " (+" + (soList.size - 60) + " more)" else "") else "(none)"
+            line(out, "Loaded native libs", soText)
+
+            val viewLines = ArrayList<String>()
+            if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
+                val done = CountDownLatch(1)
+                main.post(object : Runnable {
+                    override fun run() {
+                        try {
+                            val root = activity.window?.decorView
+                            if (root != null) walkViews(root, 0, 2, viewLines)
+                        } catch (_: Throwable) { }
+                        done.countDown()
+                    }
+                })
+                try { done.await(400L, TimeUnit.MILLISECONDS) } catch (_: Throwable) { }
+            }
+            line(out, "View hierarchy (depth<=2)", if (viewLines.size > 0) TextUtils.join(" | ", viewLines) else "(unavailable)")
+        } catch (err: Throwable) {
+            line(out, "Error", err.message ?: err.toString())
+        }
+    }
+
+    private fun walkViews(v: View, depth: Int, maxDepth: Int, out: ArrayList<String>) {
+        if (out.size >= 40) return
+        val indent = if (depth == 0) "" else if (depth == 1) ">" else ">>"
+        out.add(indent + v.javaClass.name)
+        if (depth >= maxDepth || v !is ViewGroup) return
+        val n = v.childCount
+        var i = 0
+        while (i < n && out.size < 40) {
+            val child = v.getChildAt(i)
+            if (child != null) walkViews(child, depth + 1, maxDepth, out)
+            i++
+        }
     }
 
     private fun threads(out: java.lang.StringBuilder, crashed: Thread?) {
@@ -690,11 +910,49 @@ object Diagnostics {
 
     private fun logText(c: Context): String = try {
         val file = File(c.filesDir, JS_LOG)
-        if (file.isFile && file.length() > 0) cap(read(file), 400 * 1024) + "\n" else "(Debug logging is off, or nothing was recorded yet)\n"
+        if (file.isFile && file.length() > 0) {
+            val raw = cap(read(file), 400 * 1024)
+            logFreshness(raw) + raw + "\n"
+        } else "(Debug logging is off, or nothing was recorded yet)\n"
     } catch (_: Throwable) { "(unavailable)\n" }
 
+    private fun logFreshness(raw: String): String {
+        val r = raw as java.lang.String
+        val nl = r.indexOf(10)
+        val firstLine = (if (nl > 0) raw.substring(0, nl) else raw) as java.lang.String
+        val isCurrent = firstLine.indexOf("0.0.14-$LAB_BUILD ") >= 0 || firstLine.indexOf("+$LAB_BUILD ") >= 0
+        return if (isCurrent) "[FRESH: matches $LAB_BUILD, pid=" + android.os.Process.myPid() + "]\n"
+        else "[STALE: different build than $LAB_BUILD, pid=" + android.os.Process.myPid() + "]\n"
+    }
+
+    private fun breadcrumbs(out: java.lang.StringBuilder, c: Context) {
+        section(out, "JS crash breadcrumbs")
+        try {
+            val f = File(c.filesDir, BREADCRUMBS_FILE)
+            if (f.isFile && f.length() > 0L && f.length() < 16 * 1024L) {
+                val j = JSONObject(read(f))
+                val build = j.optString("labBuild", "")
+                val tag = if (build == LAB_BUILD) "FRESH" else "STALE ($build != $LAB_BUILD)"
+                line(out, "Build", "$tag")
+                line(out, "lastAction", j.optString("lastAction", "(none)"))
+                line(out, "lastTimer", j.optString("lastTimer", "(none)"))
+                line(out, "lastModuleProbe", j.optString("lastModuleProbe", "(none)"))
+                line(out, "lastPatchCallback", j.optString("lastPatchCallback", "(none)"))
+                val at = j.optLong("at", 0L)
+                if (at > 0L) line(out, "Updated", stamp(at) + " (" + zone() + ")")
+            } else {
+                out.append("(none recorded yet)\n")
+            }
+        } catch (_: Throwable) {
+            out.append("(unavailable)\n")
+        }
+    }
+
     private fun bettercordRevision(c: Context): String = try {
-        JSONObject(readAll(c.assets.open("bettercord/injection.json"), 4096)).optString("revision", "unknown")
+        val j = JSONObject(readAll(c.assets.open("bettercord/injection.json"), 4096))
+        val rev = j.optString("revision", "unknown")
+        val lab = j.optString("labBuild", "")
+        if (lab.isNotEmpty()) "$rev+$lab" else rev
     } catch (_: Throwable) { "unknown" }
 
     private fun discordVersion(c: Context): String = try {
@@ -709,14 +967,48 @@ object Diagnostics {
     private fun processName(): String = if (Build.VERSION.SDK_INT >= 28) Application.getProcessName() else Process.myPid().toString()
 
     /** The whole troubleshooting report Bettercord settings exports: the phone, Discord, Bettercord's log and Discord's logcat. */
-    private fun troubleshootingReport(): String {
+    private fun hasAny(line: String, tokens: Array<String>): Boolean {
+        val j = line as java.lang.String
+        var i = 0
+        while (i < tokens.size) {
+            if (j.indexOf(tokens[i]) >= 0) return true
+            i++
+        }
+        return false
+    }
+
+    private fun filterLogcat(raw: String, bettercordOnly: Boolean, filterNoise: Boolean): String {
+        if (raw.length == 0 || (!bettercordOnly && !filterNoise)) return raw
+        val out = java.lang.StringBuilder(raw.length)
+        val noise = arrayOf("Kumiho-Kumiho:", "AdrenoVK-0", "CCodec", "VRI[", "PlayCore", "BufferQueueProducer", "SurfaceFlinger", "libEGL", "InsetsController", "ImeTracker", "setRequestedFrameRate", "Draw requested for a non-attached controller", "Metric Monitor", "PlayAssetDelivery")
+        val bcTags = arrayOf("bettercord", "Bettercord", "ReactNativeJS", "Hermes", "AndroidRuntime", "FATAL EXCEPTION", "BETTERCORD_", "quests.web")
+        val lines = (raw as java.lang.String).split("\n")
+        var i = 0
+        while (i < lines.size) {
+            val ln = lines[i]
+            if (filterNoise && hasAny(ln, noise)) { i++; continue }
+            if (bettercordOnly && !hasAny(ln, bcTags)) { i++; continue }
+            out.append(ln).append('\n')
+            i++
+        }
+        return out.toString()
+    }
+
+    private fun troubleshootingReport(arg: String? = null): String {
+        val opts = try { if (arg != null && arg.length > 0) JSONObject(arg) else null } catch (_: Throwable) { null }
         val out = java.lang.StringBuilder(128 * 1024)
         header(out, "Troubleshooting report")
-        details(out)
-        threads(out, null)
-        section(out, "Logcat (this process, last 5000 lines, repeated stack traces shortened)")
-        val log = squeeze(logcat(5000, true))
-        out.append(if (log.length > 0) log else "(unavailable)\n")
+        details(out, opts)
+        if (optBool(opts, "threads", true)) threads(out, null)
+        val bcCtx = app
+        if (bcCtx != null) breadcrumbs(out, bcCtx)
+        if (optBool(opts, "logcat", true)) {
+            val bcOnly = optBool(opts, "logcatBettercordOnly", false)
+            val stripNoise = optBool(opts, "logcatFilterNoise", true)
+            section(out, if (bcOnly) "Logcat (Bettercord-only, filtered)" else if (stripNoise) "Logcat (this process, noise-filtered)" else "Logcat (this process, last 5000 lines)")
+            val log = squeeze(filterLogcat(logcat(5000, true), bcOnly, stripNoise))
+            out.append(if (log.length > 0) log else "(no matching logcat lines)\n")
+        }
         return cap(out.toString(), MAX_REPORT)
     }
 
@@ -1040,7 +1332,7 @@ object Diagnostics {
         if (c == null) { promise.reject("BETTERCORD_DIAG", "Not ready"); return true }
         when (action) {
             "report" -> Thread(object : Runnable { override fun run() {
-                try { promise.resolve(troubleshootingReport()) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+                try { promise.resolve(troubleshootingReport(argument)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             } }, "bettercord-report").start()
             "last" -> {
                 val file = File(folder(c), LAST)
@@ -1051,6 +1343,43 @@ object Diagnostics {
             } })
             "forget" -> { try { File(folder(c), LAST).delete() } catch (_: Throwable) { }; promise.resolve("ok") }
             "screen:on", "screen:off" -> { screenOn = action == "screen:on"; promise.resolve("ok") }
+            "lock:on" -> { BettercordLock.setEnabled(c, true); promise.resolve("ok") }
+            "lock:off" -> { BettercordLock.setEnabled(c, false); promise.resolve("ok") }
+            "lock:timeout" -> {
+                val sec = try { java.lang.Integer.parseInt(argument ?: "60") } catch (_: Throwable) { 60 }
+                BettercordLock.setTimeoutSec(c, sec)
+                promise.resolve("ok")
+            }
+            "lock:status" -> {
+                val obj = JSONObject()
+                    .put("perm", BettercordLock.hasBiometricPermission(c))
+                    .put("secure", BettercordLock.isDeviceSecure(c))
+                    .put("enabled", BettercordLock.isEnabled(c))
+                    .put("timeoutSec", BettercordLock.getTimeoutSec(c))
+                promise.resolve(obj.toString())
+            }
+            "lock:background" -> { BettercordLock.onBackground(); promise.resolve("ok") }
+            "lock:check" -> main.post(object : Runnable { override fun run() {
+                if (!BettercordLock.needsAuth(c)) { promise.resolve("skip"); return }
+                val activity = current?.get()
+                if (activity == null) { promise.resolve("no_activity"); return }
+                BettercordLock.prompt(activity, "Unlock Bettercord", "Verify to continue", object : BettercordLock.AuthCallback {
+                    override fun onResult(ok: Boolean, reason: String) {
+                        promise.resolve(if (ok) "ok" else "denied:" + reason)
+                    }
+                })
+            } })
+            "lock:prompt" -> main.post(object : Runnable { override fun run() {
+                val activity = current?.get()
+                if (activity == null) { promise.resolve("no_activity"); return }
+                BettercordLock.prompt(activity, "Unlock Bettercord", "Verify to continue", object : BettercordLock.AuthCallback {
+                    override fun onResult(ok: Boolean, reason: String) {
+                        promise.resolve(if (ok) "ok" else "denied:" + reason)
+                    }
+                })
+            } })
+            "dsp:set" -> { BettercordVoiceDsp.setConfig(c, true, argument ?: "off", 1.0); promise.resolve("ok") }
+            "dsp:clear" -> { BettercordVoiceDsp.setConfig(c, false, "off", 1.0); promise.resolve("ok") }
             "strings" -> {
                 try { if (argument != null && argument.length < 64 * 1024) write(File(folder(c), STRINGS), JSONObject(argument).toString()) } catch (_: Throwable) { }
                 promise.resolve("ok")
@@ -1080,6 +1409,12 @@ object Diagnostics {
             "trim" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(trimMemory(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             } }, "bettercord-trim").start()
+            "cacheStats" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(cacheStatsJson(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+            } }, "bettercord-cache-stats").start()
+            "clearCache" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(clearDiskCache(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+            } }, "bettercord-clear-cache").start()
             "upload" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(uploadPublicImage(c, argument ?: "")) } catch (error: Throwable) { promise.reject("BETTERCORD_UPLOAD", error.message ?: error.toString()) }
             } }, "bettercord-rpc-upload").start()
@@ -1328,6 +1663,14 @@ object Diagnostics {
                 if (c is android.app.Application) {
                     c.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
                 }
+                try {
+                    val fresco = Class.forName("com.facebook.drawee.backends.pipeline.Fresco")
+                    val pipeline = fresco.getMethod("getImagePipeline").invoke(null)
+                    if (pipeline != null) {
+                        pipeline.javaClass.getMethod("clearMemoryCaches").invoke(pipeline)
+                    }
+                } catch (_: Throwable) {
+                }
             } catch (_: Throwable) { }
             latch.countDown()
         } })
@@ -1367,6 +1710,66 @@ object Diagnostics {
         return obj.toString()
     }
 
+    private fun dirSize(f: File?): Long {
+        if (f == null || !f.exists()) return 0L
+        if (f.isFile) return f.length()
+        var total = 0L
+        val children = f.listFiles() ?: return 0L
+        var i = 0
+        while (i < children.size) {
+            total += dirSize(children[i])
+            i++
+        }
+        return total
+    }
+
+    private fun cacheStatsJson(c: Context): String {
+        val cacheBytes = dirSize(c.cacheDir)
+        val extBytes = dirSize(c.externalCacheDir)
+        val obj = JSONObject()
+        obj.put("cacheBytes", cacheBytes)
+        obj.put("externalCacheBytes", extBytes)
+        obj.put("totalBytes", cacheBytes + extBytes)
+        return obj.toString()
+    }
+
+    private fun cleanCacheDir(dir: File?) {
+        val files = dir?.listFiles() ?: return
+        var i = 0
+        while (i < files.size) {
+            val f = files[i]
+            val name = f.name
+            if (!(name as java.lang.String).startsWith("bettercord-")) {
+                if (f.isDirectory) {
+                    cleanCacheDir(f)
+                }
+                val deleted = try { f.delete() } catch (_: Throwable) { false }
+                if (deleted) { /* ok */ }
+            }
+            i++
+        }
+    }
+
+    private fun clearDiskCache(c: Context): String {
+        val before = dirSize(c.cacheDir) + dirSize(c.externalCacheDir)
+        try {
+            val fresco = Class.forName("com.facebook.drawee.backends.pipeline.Fresco")
+            val pipeline = fresco.getMethod("getImagePipeline").invoke(null)
+            if (pipeline != null) {
+                pipeline.javaClass.getMethod("clearCaches").invoke(pipeline)
+            }
+        } catch (_: Throwable) {
+        }
+        cleanCacheDir(c.cacheDir)
+        cleanCacheDir(c.externalCacheDir)
+        val after = dirSize(c.cacheDir) + dirSize(c.externalCacheDir)
+        val obj = JSONObject()
+        obj.put("beforeBytes", before)
+        obj.put("afterBytes", after)
+        obj.put("freedBytes", if (before > after) before - after else 0L)
+        return obj.toString()
+    }
+
     private fun hasPerm(c: Context, perm: String): Boolean =
         try { c.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
 
@@ -1382,7 +1785,7 @@ object Diagnostics {
         var fgsRunning = false
         var fgsType = "none"
         try {
-            val fgsManager = Class.forName("pe.c")
+            val fgsManager = Class.forName("qe.c")
             val refField = fgsManager.getDeclaredField("b")
             refField.isAccessible = true
             val ref = refField.get(null) as? WeakReference<*>

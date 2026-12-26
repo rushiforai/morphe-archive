@@ -49,6 +49,29 @@ internal object MusicCronetTelemetryListenerFingerprint : Fingerprint(
     ),
 )
 
+internal object MusicCronetSecondaryBuilderTelemetryFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    strings = listOf("Failed to construct CronetEngine with "),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/chromium/net/CronetEngine;",
+            name = "addRequestFinishedListener",
+        ),
+    ),
+)
+
+internal object MusicCronetWrapperTelemetryFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Lorg/chromium/net/CronetEngine;",
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/chromium/net/CronetEngine;",
+            name = "addRequestFinishedListener",
+        ),
+    ),
+)
+
 internal object CronetBuilderConfigFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
@@ -144,8 +167,13 @@ val optimizeNetworkAndQuicPatch = patch(
         }
 
         // 3. Skip per-request Cronet RequestFinishedInfo telemetry listeners when Network/QUIC optimization is enabled.
-        MusicCronetTelemetryListenerFingerprint.methodOrNull?.let { m ->
-            val cls = MusicCronetTelemetryListenerFingerprint.classDef
+        listOf(
+            MusicCronetTelemetryListenerFingerprint,
+            MusicCronetSecondaryBuilderTelemetryFingerprint,
+            MusicCronetWrapperTelemetryFingerprint,
+        ).forEach { fp ->
+            val m = fp.methodOrNull ?: return@forEach
+            val cls = fp.classDef
             val insns = m.instructions.toList()
             val listenerSites = insns.indices.filter { idx ->
                 val insn = insns[idx]

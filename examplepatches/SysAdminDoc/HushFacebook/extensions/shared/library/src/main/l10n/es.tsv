@@ -350,7 +350,7 @@ Pause, backup and diagnostics	Pausa, copia de seguridad y diagnóstico
 Updates	Actualizaciones
 Stop update prompts	Detener los avisos de actualización
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Detiene los avisos de actualización de Meta App Manager y oculta las promociones del chat para versiones antiguas. Un Facebook parcheado no puede usar las actualizaciones de Meta.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Oculta los reels y vídeos de Watch que Facebook marca como hechos con IA. Los que solo marcó su creador se quedan. Apagado por defecto, porque aún no se ha probado en una cuenta real.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Oculta los reels y vídeos de Watch que Facebook marca como hechos con IA. Los que solo marcó su creador se quedan, salvo que “Ocultar también publicaciones etiquetadas como IA” esté activado en “Feed”. Apagado por defecto, porque aún no se ha probado en una cuenta real.
 Don't send reel watch history	No enviar el historial de reels vistos
 Hold back analytics uploads	Retener las subidas de analíticas
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	Facebook deja de enviar estadísticas de uso en segundo plano y de ejecutar sus tareas de aprendizaje en el teléfono. Reinicia Facebook para ver el cambio.
@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	Ignorar los toques junto a los botones
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Un toque en la parte vacía de la fila debajo de una publicación, entre los botones y los iconos de reacciones, no hace nada en vez de abrir los comentarios o quién reaccionó. Los botones funcionan como antes.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	Iconos cuando los botones no caben
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Cuando los botones bajo una publicación no tienen espacio para sus iconos y sus palabras a la vez, conservan los iconos en lugar de las palabras. Un cambio se ve en las publicaciones que se carguen después.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	No se abre aquí. Mantén pulsado el logo de Facebook.
@@ -1071,7 +1075,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	Ocultar el enlace Seguir en las publicaciones
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	Oculta el enlace «Seguir» junto al nombre en las publicaciones de páginas y personas a las que no sigues. Al tocar el nombre se sigue abriendo el perfil. Un cambio se ve en las publicaciones que se carguen después.
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	Oculta el enlace «Seguir» junto al nombre en las publicaciones y los comentarios de páginas y personas a las que no sigues. Al tocar el nombre se sigue abriendo el perfil. Un cambio se ve en las publicaciones y los comentarios que se carguen después.
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	Ocultar el enlace Suscribirse en las publicaciones
 # context: description of that switch; "Subscribe" is Facebook's own word for the link
@@ -1317,6 +1321,8 @@ Keep the progress bar	Mantener la barra de progreso
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	La barra de progreso de un reel se queda a tamaño completo, lista para arrastrar. Los controles de un vídeo a pantalla completa se quedan hasta que tocas.
 Show a reel's time	Mostrar el tiempo de un reel
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	Con Mantener la barra de progreso activado, el tiempo transcurrido y el total de un reel se quedan encima de la barra. Desactivado, solo se ven mientras la arrastras.
+Put the time beside the bar	Poner el tiempo junto a la barra
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	Con Mostrar el tiempo de un reel activado, el tiempo va al final de la barra, en la misma línea, en lugar de encima, así no puede quedar sobre el texto.
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	Mantener el nombre y los botones al saltar
 # context: summary of that switch; the caption is the text under a reel
@@ -1958,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Mantiene el botón 
 Hide the Facebook logo	Ocultar el logotipo de Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Oculta el logotipo de Facebook en la barra superior. El hueco tiene el mismo tamaño y, al mantenerlo pulsado, sigue abriendo los ajustes de Hushfacebook. Reinicia Facebook para ver el cambio.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Ocultar la barra superior
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Quita toda la barra superior de Inicio, también el espacio que ocupaba, para que el feed empiece en la parte de arriba de la pantalla. Todo lo que hay en la barra se va con ella; si las pestañas están arriba, se quedan. La barra se queda si “Menú” está en ella. Los ajustes de Hushfacebook se siguen abriendo desde el acceso directo del icono de Facebook. Reinicia Facebook para ver el cambio.
 Hide the Create button	Ocultar el botón Crear
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Quita de la barra superior el botón + para crear publicaciones, reels e historias. Reinicia Facebook para ver el cambio.
 Hide the search button	Ocultar el botón de búsqueda
@@ -2005,7 +2015,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Ocultar la vista previa de reacciones en las publicaciones
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	Oculta los iconos de reacciones apilados y el número de reacciones bajo las publicaciones. El espacio se mantiene, así que tocar donde estaban sigue abriendo la lista de reacciones. Para quitar también el número del botón Me gusta, activa Ocultar los números en las publicaciones.
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	Oculta los iconos de reacciones apilados y el número de reacciones bajo las publicaciones. El espacio se mantiene, así que tocar donde estaban sigue abriendo la lista de reacciones. Las publicaciones en los resultados de búsqueda también pierden su número de reacciones. Para quitar también el número del botón Me gusta, activa Ocultar los números en las publicaciones.
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	Mostrar las reacciones en el botón Me gusta
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
@@ -3342,7 +3352,7 @@ Open your chats to pick one.	Abre tus chats para elegir uno.
 Post date after the caption	Fecha de publicación tras la descripción
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	Con «Mostrar la fecha de publicación en los reels» activado, pone la fecha al final de la descripción en vez de debajo del nombre, donde la canción y otras etiquetas la tapan. Un cambio se ve a partir del siguiente reel.
 Pinch to hide reel buttons	Ocultar los botones del reel con dos dedos
-Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	Separa dos dedos para ocultar los botones y la descripción de este reel. Júntalos para que vuelvan a aparecer. «Pellizcar para hacer zoom en reels» y «Llenar la pantalla con los reels» tienen prioridad.
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.	Separa dos dedos para ocultar los botones y la descripción de este reel. Júntalos para que vuelvan a aparecer. Con «Pellizcar para hacer zoom en reels» activado, separar los dedos hace zoom, así que júntalos para ocultarlos y otra vez para que vuelvan. «Llenar la pantalla con los reels» tiene prioridad.
 Fill every reel	Llenar la pantalla con todos los reels
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	Con «Llenar la pantalla con los reels» activado, cada reel llena la pantalla, aunque eso recorte mucho de los bordes. Pensado para plegables y tablets, donde la mayoría de los reels conservarían sus franjas.
 Chat background	Fondo de los chats
@@ -3438,9 +3448,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	Ocultar Mensaje en los perfiles
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Quita el botón Mensaje de la parte superior de los perfiles y las páginas, incluido Enviar mensaje. Se aplica la próxima vez que abras un perfil.
 Hide Add friend on profiles	Ocultar Agregar a amigos en los perfiles
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Quita Agregar a amigos de la parte superior de los perfiles de las personas a las que puedes enviar una solicitud. Amigos, Solicitud enviada y Responder se quedan. Se aplica la próxima vez que abras un perfil.
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	Quita Agregar a amigos de la parte superior de los perfiles de las personas a las que puedes enviar una solicitud, y de esas personas en los resultados de búsqueda. Amigos, Solicitud enviada y Responder se quedan. Se aplica la próxima vez que abras un perfil o busques.
 Hide Follow on profiles and Pages	Ocultar Seguir en los perfiles y las páginas
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Quita el botón Seguir de la parte superior de los perfiles y las páginas, incluido Siguiendo. El Me gusta de una página se queda. Se aplica la próxima vez que abras un perfil.
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	Quita el botón Seguir de la parte superior de los perfiles y las páginas y de las personas en los resultados de búsqueda, incluido Siguiendo. El Me gusta de una página se queda. Se aplica la próxima vez que abras un perfil o busques.
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	Tamaño de la foto en publicaciones
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	La foto de perfil en la parte superior de las publicaciones, en dp, de %1$s a %2$s. Facebook la dibuja en uno de sus propios tamaños, así que un tamaño intermedio pasa al más cercano. Déjalo en blanco para %3$s.
@@ -3760,7 +3770,7 @@ Your 3-dot menus will keep Facebook's order.	Tus menús de tres puntos mantendr�
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Tus menús de tres puntos pondrán arriba las opciones que elegiste.
 Hide photo posts in Reels	Ocultar publicaciones de fotos en Reels
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	La pestaña Reels omite las publicaciones de fotos fijas que Facebook mezcla entre los videos, a partir del siguiente lote que cargue Facebook. Desactivado de forma predeterminada.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	La pestaña Reels omite las publicaciones de fotos y de texto que Facebook mezcla entre los videos, a partir del siguiente lote que cargue Facebook. Desactivado de forma predeterminada.
 Upload photos in HD	Subir fotos en HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Las fotos que publicas en tu feed se suben con la subida HD del propio Facebook, hasta 6144 píxeles en el lado largo en lugar de 2048. Se aplica a la siguiente foto que publiques.
 Appear offline	Aparecer sin conexión
@@ -3790,7 +3800,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	Primero los grupos más grandes
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Los resultados de búsqueda muestran primero los grupos con más miembros y ordenan los resultados cargados hasta ahora tanda por tanda, a medida que Facebook los envía. Un grupo que no muestra su número de miembros se queda en su lugar.
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	Los resultados de búsqueda muestran primero los grupos con más miembros. Los grupos que se cargan mientras te desplazas se ordenan entre los que aún no has alcanzado, y los que ya viste se quedan donde están. Un grupo que no muestra su número de miembros se queda en su lugar.
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	Pestaña de búsqueda
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
@@ -3842,7 +3852,7 @@ Deletes a day	Borrados al día
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Las publicaciones y las revisiones de comentarios comparten un límite diario de %1$s a %2$s. Déjalo en blanco para usar %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Hasta %1$s al día, cada 3 segundos. Tras un error, un máximo de 25 al día, cada 5 segundos.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Hasta %1$s al día, cada 3 a 6 segundos. Tras un error, un máximo de 25 al día, cada 5 a 9 segundos.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Tus comentarios
 Review archived stories	Revisar historias archivadas
@@ -3896,6 +3906,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	Una publicación sin texto
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	Una publicación compartida sin texto
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	Borrar publicaciones antiguas de forma programada
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	Una vez al día, al abrir Facebook, borra tus publicaciones y publicaciones compartidas con más días que los de abajo, de entre las que mostró tu propio perfil mientras esto estaba activado. Mantiene el ritmo y el límite diario de la lista. Los comentarios se quedan, porque Facebook pregunta por cada uno. Desactívalo para pararlo.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	Borrar publicaciones con más de
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	Se borran las publicaciones y publicaciones compartidas con más de estos días, de %1$s a %2$s días. Déjalo en blanco para usar %3$s.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	Publicaciones con más de %1$s días.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	Las publicaciones antiguas se borrarán una vez al día.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	Borrando %1$d publicaciones antiguas tuyas.
 Saving the %1$d photos Facebook sent with the post.	Guardando las %1$d fotos que trajo la publicación.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	Guardando %1$d fotos...
@@ -3924,7 +3948,7 @@ Cancel selected	Cancelar seleccionadas
 Daily cancellation limit reached.	Alcanzaste el límite diario de cancelaciones.
 The list changed. Review sent requests again.	La lista cambió. Revisa las solicitudes.
 Keep story order	Mantener el orden de las historias
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Las historias nuevas van al final hasta que deslices hacia abajo para actualizar Inicio o reinicies Facebook. Se siguen respetando tus prioridades.
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	Las historias nuevas van al final hasta que deslices hacia abajo para actualizar Inicio o reinicies Facebook, y la fila se queda donde la dejaste. Se siguen respetando tus prioridades.
 Local profile badge	Insignia local del perfil
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	La próxima vez que abras tu perfil verás una marca azul junto a tu nombre. Solo la ves tú en este teléfono. No verifica tu cuenta.
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
@@ -3952,3 +3976,128 @@ Your list of Marketplace sellers to hide will be empty.	Tu lista de vendedores d
 Your list of Marketplace sellers to hide will hold %1$d seller.	Tu lista de vendedores de Marketplace que ocultar tendrá %1$d vendedor.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	Tu lista de vendedores de Marketplace que ocultar tendrá %1$d vendedores.
+Don't save profile visits	No guardar las visitas a perfiles
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	Los perfiles y páginas que abres, como uno que abres para ver la historia de alguien, no se añaden a tu historial de búsqueda de Facebook. Lo que buscas se sigue guardando.
+Hide Facebook Plus offers in stories	Ocultar ofertas de Facebook Plus en las historias
+Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	Mantener pulsada una historia abre el menú habitual de Facebook, sin la oferta de Facebook Plus para desbloquear las vistas previas de historias. Las historias funcionan como antes.
+# context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
+So does the screen a feed video opens in when you tap it.	La pantalla en la que se abre un video del feed al tocarlo también lo tiene.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Un video en el visor de Reels cuenta como reel, aunque lo hayas abierto desde el feed.
+Facebook links open in your browser	Los enlaces de Facebook se abren en el navegador
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android envía los enlaces de facebook.com al navegador hasta que se seleccionen las direcciones de esta app. Toca Abrir, activa Abrir enlaces compatibles y añade todas las direcciones.
+Hide this card for good	Ocultar esta tarjeta para siempre
+Keep a backup file	Mantener un archivo de copia de seguridad
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Elige una carpeta una vez y tu configuración se guarda en un archivo allí unos segundos después de cada cambio. El nombre del archivo lleva la versión de este Hushfacebook y de Facebook, e Importar configuración lo abre.
+That folder can't be kept. Pick another one.	No se puede conservar esa carpeta. Elige otra.
+Backup file saved in that folder.	Copia de seguridad guardada en esa carpeta.
+Backup not saved. Retried on the next change.	Copia no guardada. Se reintenta al cambiar algo.
+Can't reach the backup folder. Backups are off.	Sin acceso a la carpeta, copias desactivadas.
+Keep the profile tab	Mantener la pestaña del perfil
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Con Pestañas clásicas de Inicio y Menú activado, tu perfil conserva su pestaña al final de la barra y Menú sigue siendo un botón en la barra superior, como lo tienen las cuentas sin el diseño nuevo. Reinicia Facebook para ver el cambio.
+Feed column width	Ancho de la columna del feed
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Porcentaje del ancho de la pantalla que ocupa el feed centrado, de %1$s a %2$s. Déjalo en blanco para dos tercios de la pantalla, nunca menos de %3$s dp.
+The centered feed is %1$s percent of the screen wide.	El feed centrado ocupa el %1$s por ciento del ancho de la pantalla.
+The centered feed is two thirds of the screen wide.	El feed centrado ocupa dos tercios del ancho de la pantalla.
+Upload Story photos in HD	Subir fotos de historias en HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Las fotos que publicas en tu historia se guardan con la calidad JPEG completa, 100 en lugar del 90 de Facebook, antes de subirse. Facebook las vuelve a comprimir en sus servidores de todos modos. Se aplica a la próxima historia que publiques.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Total diario
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Cuando hayas usado Inicio, Feeds, Video y Reels durante el tiempo que elijas en un día, quedan cubiertos hasta la medianoche. La cuenta del día se queda en este teléfono, incluso si Facebook o el teléfono se reinician.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Tiempo por día
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Inicio, Feeds, Video y Reels quedan cubiertos el resto del día después de %1$s en ellos.
+# context: a choice in the Time per day list
+2 hours	2 horas
+# context: a choice in the Time per day list
+3 hours	3 horas
+# context: a choice in the Time per day list
+4 hours	4 horas
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Horas nocturnas
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Inicio, Feeds, Video y Reels quedan cubiertos entre las dos horas que elijas, según el reloj del teléfono.
+# context: title of the list picking the hour Night hours start
+Night hours start	Inicio de las horas nocturnas
+# context: title of the list picking the hour Night hours end
+Night hours end	Fin de las horas nocturnas
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Ya usaste el tiempo de hoy. Inicio, Feeds, Video y Reels se abren de nuevo a las %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Son horas nocturnas. Inicio, Feeds, Video y Reels se abren de nuevo a las %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Con Total diario activado, Inicio, Feeds, Video y Reels quedarán cubiertos el resto del día después de %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Las horas nocturnas empezarán a las %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Las horas nocturnas terminarán a las %1$s.
+Fix pale AV1 videos	Corregir vídeos AV1 pálidos
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Los vídeos AV1 de Facebook a veces no le indican a la pantalla su rango de color, así que se ven pálidos. Esto lo recupera y no gasta batería. Si los vídeos siguen viéndose pálidos con esto activado, prueba el interruptor de abajo.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Ocultar reels que ya has visto
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Los reels que reprodujiste unos segundos no vuelven entre los siguientes reels que se cargan, en la pestaña Reels y después de uno que abras desde Inicio. El reel que abriste y el que se está reproduciendo se quedan.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Activa %1$s en Feed para que no vuelvan en Reels.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Color de la insignia de Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Un código de color (#RRGGBB) para el número de no leídos del botón de Messenger arriba en Inicio, como #2ECC71. Déjalo vacío para el color de insignias de las pestañas.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	El número del botón de Messenger usa el color de insignias de las pestañas. Escribe un código de color para cambiarlo.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	El número del botón de Messenger arriba en Inicio es %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Si tu Facebook parcheado incluye Colores de insignias y logo, el número del botón de Messenger usará el color de insignias.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Si tu Facebook parcheado incluye Colores de insignias y logo, el número del botón de Messenger será %1$s.
+Stay zoomed on reels	Mantener el zoom en reels
+Slide between saved posts	Deslizar entre publicaciones guardadas
+Keyboard on a second tap	Teclado al tocar por segunda vez
+Classic search icon	Icono de búsqueda clásico
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Con «Mostrar publicaciones guardadas en la fila» activado, deslizar hacia arriba o hacia abajo en una publicación guardada te lleva directamente al siguiente elemento guardado o al anterior, incluso en una publicación larga que aún podrías desplazar.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	Con «Pellizcar para hacer zoom en reels» activado, el reel se queda ampliado al soltar y sigue reproduciéndose. Arrastra con un dedo o vuelve a pellizcar. Toca o pulsa Atrás cuando termines y luego desliza al siguiente reel.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	Con «Pestaña de búsqueda» activada, tocar la pestaña solo la abre. Tócala otra vez para empezar a escribir. Desactivado, el teclado aparece cada vez que abres la pestaña.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	Con «Pestaña de búsqueda» activada, la pestaña muestra la lupa sencilla de la barra superior en lugar del icono de búsqueda más nuevo de Facebook. Reinicia Facebook para ver el cambio.
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	Números cortos en las publicaciones
+Leave out the decimal on posts	Quitar el decimal en las publicaciones
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	Números cortos en los reels
+Leave out the decimal on reels	Quitar el decimal en los reels
+# context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
+Double tap a post's photo for comments	Tocar dos veces la foto de una publicación abre los comentarios
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	Color de énfasis en las insignias de verificación
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	Escribe en corto los números grandes de los botones Me gusta, Comentar y Compartir debajo de las publicaciones: 43,8K por 43.878 y 1,2M por 1.234.567. Ocultar los números en las publicaciones tiene prioridad. Un cambio se ve en las publicaciones que se carguen después.
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	Con Números cortos en las publicaciones activado, quita el decimal: 43K por 43.878. Un cambio se ve en las publicaciones que se carguen después.
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	Escribe en corto los números grandes debajo de los iconos Me gusta, Comentar y Compartir de un reel: 43,8K por 43.878 y 1,2M por 1.234.567. Ocultar los números en los reels tiene prioridad. Un cambio se ve a partir del siguiente reel.
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Con Números cortos en los reels activado, quita el decimal: 43K por 43.878, y también por el 43,8K que escribe Facebook. Un cambio se ve a partir del siguiente reel.
+A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Tocar dos veces la foto o el video de una publicación del feed abre sus comentarios. Un solo toque sigue abriendo la foto o el video, un momento después, porque espera a ver si llega un segundo toque. Tocar dos veces para saltar en videos del feed y Tocar muestra un botón de pausa en videos del feed conservan los toques de un video cuando están activados. Desactivado por defecto, porque aún no se ha probado con una cuenta real.
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	La insignia azul junto a un nombre verificado también toma tu color de énfasis, donde Facebook la dibuja con los colores de su tema. Reinicia Facebook para ver el cambio.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Color del texto de las publicaciones
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Color de los nombres
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Color de los nombres de las historias
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Color de los botones
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Color de los contadores
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Color del logo al abrir
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Las palabras de cada publicación del feed. Los enlaces, las menciones y los hashtags conservan su propio color.
+The name at the top of each post in the feed.	El nombre en la parte superior de cada publicación del feed.
+The names under the stories at the top of the feed.	Los nombres debajo de las historias en la parte superior del feed.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Las etiquetas Me gusta, Comentar y Compartir debajo de cada publicación. Un Me gusta pulsado conserva su propio color.
+The reaction, comment and share counts on each post.	Los contadores de reacciones, comentarios y veces compartido de cada publicación.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	El logo que muestra Facebook mientras se abre. En Android 12 y posteriores, el teléfono muestra primero el logo azul de Facebook un momento, y esto no puede cambiarlo.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	El color de Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	El color de Facebook. Toca para elegir uno.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Reinicia Facebook para ver el cambio.

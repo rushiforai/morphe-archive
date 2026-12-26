@@ -10,6 +10,11 @@
 Patches for use with [Morphe](https://github.com/MorpheApp). All apps ship in one patch bundle.
 Each app links to its own README with the full patch list, the supported versions and where to get the APK.
 
+The GmsCore support patch defaults to [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE) 8.0
+ (`app.morphe.android.gms`). Select `ReVanced` in the `gmsCoreProvider` option to use the legacy
+`app.revanced.android.gms` package. The two providers install separately. Repatch the app with the
+matching provider when switching, and sign in to the Google account in that provider.
+
 <table>
   <tr>
     <td align="center" width="160"><a href="apps/apkpure/README.md"><img src=".github/assets/icons/apkpure.png" alt="APKPure" width="56"></a></td>

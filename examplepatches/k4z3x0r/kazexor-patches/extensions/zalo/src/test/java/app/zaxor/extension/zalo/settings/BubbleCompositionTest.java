@@ -4,11 +4,14 @@
  */
 package app.zaxor.extension.zalo.settings;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.FrameLayout;
 import app.zaxor.extension.zalo.appearance.ChatTextColor;
 import app.zaxor.extension.zalo.navigation.ChatBubbleGlass;
 import org.junit.After;
@@ -52,6 +55,44 @@ public class BubbleCompositionTest {
                 if (strength > 0) assertEquals(LocalPolicy.contrast(original, dark, strength),
                     Studio.composeBubbleColor(original, 0, 0, dark, strength));
             }
+        }
+    }
+
+    @Test public void staleNestedChatDoesNotFallBackToAnotherAccountsOuterRoot() {
+        FrameLayout outer = new FrameLayout(RuntimeEnvironment.getApplication());
+        FrameLayout nested = new FrameLayout(outer.getContext());
+        View row = new View(outer.getContext());
+        outer.addView(nested);
+        nested.addView(row);
+        Object outerChat = new Object(), oldChat = new Object(), newChat = new Object();
+        Studio.bindChat(outerChat, outer, "qa-two");
+        Studio.bindChat(oldChat, nested, "qa-one");
+        assertSame(oldChat, Studio.chatOwner(row, "qa-one"));
+        assertNull(Studio.chatOwner(row, "qa-two"));
+        Studio.bindChat(oldChat, nested, null);
+        assertNull(Studio.chatOwner(row, "qa-two"));
+        Studio.bindChat(newChat, nested, "qa-two");
+        assertSame(newChat, Studio.chatOwner(row, "qa-two"));
+        assertNull(Studio.chatOwner(row, "default"));
+    }
+
+    @Test public void corruptTintAndContrastPreferencesDoNotDisableEachOther() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = ZaxorPrefs.of(context);
+        String tint = "test_bubble_tint", contrast = LocalPolicy.P + "strength";
+        int original = 0xff888888, side = 0xff0066ff;
+        try {
+            prefs.edit().putString(tint, "old").putInt(contrast, 3).apply();
+            assertEquals(LocalPolicy.contrast(side, true, 3),
+                Studio.bubbleColorFromPrefs(context, tint, true, original, side, true));
+
+            prefs.edit().putInt(tint, 2).putString(contrast, "old").apply();
+            assertEquals(LocalPolicy.contrast(Studio.shade(2, true), true, 2),
+                Studio.bubbleColorFromPrefs(context, tint, true, original, side, true));
+            assertEquals(Studio.shade(2, true),
+                Studio.bubbleColorFromPrefs(context, tint, false, original, side, true));
+        } finally {
+            prefs.edit().remove(tint).remove(contrast).apply();
         }
     }
 

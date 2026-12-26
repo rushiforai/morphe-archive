@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.bejeweled.profile
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.bejeweled.BEJEWELED_3
 import patapon888.morphe.patches.bejeweled.native.InstructionEdit
 import patapon888.morphe.patches.bejeweled.native.arm64OnlyPatch
@@ -13,7 +13,7 @@ private const val NOP = 0xd503201f.toInt()
  * "(" + Bej3App::GetSynergyId() + ")", a debug leftover showing the EA account id.
  */
 @Suppress("unused")
-val hideProfileIdPatch = resourcePatch(
+val hideProfileIdPatch = patch(
     name = "Hide profile id",
     description = "Removes the EA account number shown after the player name in the records. " +
         "Only the arm64-v8a library is kept."

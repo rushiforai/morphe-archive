@@ -41,8 +41,10 @@ private fun Method.iconCode() = implementation?.instructions?.toList().orEmpty()
 internal fun Method.isTabRenderInfo(): Boolean =
     iconCode().any { (it.iconRef() as? StringReference)?.string == TAB_ICON_TRACE }
 
-internal fun findTabIcons(classes: Iterable<ClassDef>): List<Method> =
-    classes.flatMap { it.methods }.filter { it.isTabRenderInfo() }
+internal fun findTabIcons(classes: Iterable<ClassDef>): List<Method> = tabRenderInfos.methods(classes)
+
+/** What [isTabRenderInfo] asks, answered from findControls' walk by string index. */
+internal val tabRenderInfos = MethodCheck(loadsString(TAB_ICON_TRACE))
 
 /**
  * The icon holder the builder hands every tab description, taken from the description's own constructor

@@ -79,18 +79,26 @@ public final class FeatureSwitches {
     private static Map<String, Claim> claims() {
         Map<String, Claim> claims = new HashMap<>();
         // Tumblr's own requests to its ad networks, and the pop-up and full-screen ads the timeline
-        // filter can't see. Ads the server puts in a page come whatever these say. The last two are
-        // the full-screen ad shown on opening a blog (47.3.0.110). With the first off, Tumblr's
-        // interstitial manager logs "Skipping: flag off" before it asks for or shows one, and never
-        // sets the ad source up; every blog open, from the dashboard, a reblog or anywhere else, goes
-        // through that check. The second only ends earlier the route that blog opens from
-        // notifications, messages and notes take into the manager.
+        // filter can't see. Ads the server puts in a page come whatever these say. The last three
+        // are the full-screen ad shown on opening a blog or a post. With
+        // MAKE_NIMBUS_INTERSTITIAL_CLIENT_AD_REQUESTS off, Tumblr's interstitial manager (crb.m in
+        // 47.7.0.108) logs "Skipping: flag off" before it asks for or shows one, and Tumblr never
+        // sets the ad source up (ju.f); every blog and post open, from anywhere, goes through that
+        // check. The two triggers only end their routes into the manager earlier:
+        // INTERSTITIAL_ADS_BLOG_OPENING_TRIGGERS the one a blog opened from notifications, messages
+        // and notes takes (crb.o), INTERSTITIAL_ADS_POST_OPEN_TRIGGER the one a post opened from
+        // notifications, notes and the post route sxg.a takes (crb.p). Two interstitial flags stay
+        // Tumblr's, and both are read only past the manager's check: CAP_ON_PRESENTATION (crb.m,
+        // after an ad has been shown) and CLIENT_COOLDOWN (orb.a, asked by crb.m and by the
+        // preloader arb.c, whose load wt.z tests the Nimbus flag again through iu.k's q59
+        // condition). Off, either one would take a limit away, not an ad.
         claim(claims, "HIDE_ADS", FamilyNames.HIDE_ADS,
                 "MAKE_ADX_REQUESTS", "MAKE_APS_AD_REQUESTS", "MAKE_DISPLAY_IO_REQUEST",
                 "MAKE_DISPLAY_IO_INTERSCROLLER_REQUEST", "MAKE_FAN_REQUESTS", "MAKE_NIMBUS_CLIENT_AD_REQUESTS",
                 "GOOGLE_BANNER_ADS", "GOOGLE_NATIVE_ADS", "GOOGLE_REWARDED_ADS", "SMART_BANNER_ADS",
                 "RENDER_NIMBUS_ADS", "RENDER_VUNGLE_ADS", "RENDER_DISPLAY_IO_INTERSCROLLER_S2S_ADS",
-                "MAKE_NIMBUS_INTERSTITIAL_CLIENT_AD_REQUESTS", "INTERSTITIAL_ADS_BLOG_OPENING_TRIGGERS");
+                "MAKE_NIMBUS_INTERSTITIAL_CLIENT_AD_REQUESTS", "INTERSTITIAL_ADS_BLOG_OPENING_TRIGGERS",
+                "INTERSTITIAL_ADS_POST_OPEN_TRIGGER");
         // Tumblr's own tracking: LiveRamp's ID on its requests, Open Measurement and Moat ad
         // measurement, its log of which flags you were shown, and its network, performance and ad
         // supply logging. The two Moat flags have no reader in 46.5.0.109 and are here for the
@@ -103,7 +111,7 @@ public final class FeatureSwitches {
         claim(claims, "HIDE_AD_FREE_BANNER", FamilyNames.HIDE_AD_FREE_BANNER,
                 "AD_FREE_CTA_BANNER");
         // The Tumblr TV tab in the bottom bar (RootActivity's tab list), and the jump to Tumblr TV
-        // at the end of sign-up.
+        // at the end of sign-up. Tumblr 47.7.0.108 has neither flag, since it took the tab out.
         claim(claims, "HIDE_TUMBLR_TV", FamilyNames.HIDE_TUMBLR_TV,
                 "TUMBLR_TV_MOBILE_NAV", "TUMBLR_TV_ONBOARDING_REDIRECT");
         // The Communities tips in the post editor (CanvasActivity). The tab's own flag,
@@ -138,6 +146,15 @@ public final class FeatureSwitches {
         // the moving picture, and asks for the still one it keeps for every blog without it.
         claim(claims, "PAUSE_ANIMATED_AVATARS", FamilyNames.PAUSE_ANIMATED_AVATARS,
                 "ANIMATED_AVATARS");
+        // The sort a post's replies open on. Its one reader, the replies sort holder's start value
+        // (guc.e in 47.7.0.108), reads this flag first: on, every replies screen opens on Tumblr's
+        // default, Best first while COMMENT_RANKING is on and Oldest first without it. Off, it opens
+        // on the pick Tumblr saved under sort_order_key, which it writes on every pick (guc$b), so
+        // the last pick carries to the next post and across restarts. COMMENT_RANKING stays
+        // Tumblr's, since the replies screen reads it as well (notes.view.replies.a) and this
+        // switch only keeps a pick, it doesn't change which sorts are offered.
+        claim(claims, "REMEMBER_COMMENT_SORT", FamilyNames.REMEMBER_COMMENT_SORT,
+                "NON_STICKY_COMMENT_SORT");
         return Collections.unmodifiableMap(claims);
     }
 

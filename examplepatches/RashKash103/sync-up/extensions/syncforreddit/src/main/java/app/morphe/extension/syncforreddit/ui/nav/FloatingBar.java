@@ -299,6 +299,18 @@ public final class FloatingBar {
         }
     }
 
+    /**
+     * Whether a floating button's actions would be laid out along the bar, read from the
+     * settings alone, for a settings screen that has no button to ask.
+     */
+    public static boolean actionsInARow() {
+        try {
+            return floating() && SyncUpSettings.flag(BESIDE, true) && (joined() || above());
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
     private static boolean joined() {
         return JOINED.equals(SyncUpSettings.word(SITS, "beside"));
     }

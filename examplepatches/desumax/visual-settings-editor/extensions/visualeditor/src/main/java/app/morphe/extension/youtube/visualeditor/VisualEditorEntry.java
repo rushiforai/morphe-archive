@@ -57,6 +57,15 @@ public final class VisualEditorEntry {
         return liveRoot.get();
     }
 
+    /** Injection point: Morphe notes the activity YouTube shows. Must never throw either. */
+    public static void onActivity(Activity activity) {
+        try {
+            EngineWarmup.soon(activity);
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "Visual editor: nothing made ready ahead");
+        }
+    }
+
     /**
      * Injection point, the first instruction of the settings fragment's initialize(). Runs the
      * real work once initialize() (and the fragment's onCreate) have finished building the list.

@@ -2,6 +2,53 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.3.2] - 2026-12-26
+
+### Fixed
+- **SwiftKey Smart Space Trim After a Picked Suggestion (Issue #256 follow-up):** Smart space trim now pulls back only a space that came from the Space key or a Rambler strip commit. When a word is picked from Gboard's own suggestion strip, Gboard's tracked auto-space is left for Gboard to remove on punctuation, so pressing `.`, `?`, `!` or `,` after a suggestion no longer replaces the word's last letter (e.g. `Information?` instead of `Informatio?`) in browsers and other web editors.
+- **Bangla AI Chips on the English Layout (Issue #268):** Bangla AI smart replies and context chips now stay on Bangla and mixed keyboards and no longer appear on the English layout. Generic smart replies without an incoming context are also skipped in browser form fields.
+
+### Testing
+- Added `GboardSwiftKeySensitivePunctTrimTest` cases covering Gboard auto-space vs. manual Space vs. Rambler strip commits, and `RamblerBanglaAiAuditFixesTest.banglaAiSmartRepliesStayOffTheEnglishKeyboardLayout`.
+
+## [44.3.1] - 2026-12-26
+
+### Fixed
+- **Clipboard Panel Header Buttons (Issue #253 follow-up):** The Search button in the clipboard panel header now responds to taps and opens clipboard history search. The tap fix also repairs the Select-all button in the same header, which previously only reacted to programmatic clicks. The header now delivers the initial press to its own buttons (so they get a real press/click sequence), and hiding the Select-all button no longer cancels an in-flight Search tap.
+- **Also fixed in this build:** all Patches-tab toggles, custom theming, Web Clipboard sync and option rows verified on the Android 15 emulator.
+
+### Testing
+- Added `GboardClipboardHeaderTapTest` (Robolectric): search tap launches the settings activity with `EXTRA_CLIPBOARD_SEARCH`, search tap still works after the Select-all button was created and hidden, and Select-all tap invokes selection.
+- Added `clipboard-search-e2e.yml` + `scripts/clip_search_e2e.py` (Android 15 emulator): taps header Search, filters live, taps a result, pastes it back.
+
+## [44.3.0] - 2026-12-26
+
+### Added
+- **Clipboard History Search (Issue #253):** A Search button in the clipboard panel header opens clipboard history search. Results filter live as you type, and tapping a result copies it back to the clipboard.
+
+### Fixed
+- **Gboard Theme Picker Marking (Issue #259):** When System Day/Night custom themes are active, Gboard's theme collection now ticks the Rambler slot theme that is actually drawn for the current day/night mode instead of a stale stock or Rboard theme, and follows system day/night changes.
+
+## [44.2.0] - 2026-12-26
+
+### Fixed
+- **SwiftKey Punctuation Isolation (Issue #256):** SwiftKey Mode no longer touches the `InputConnection` on punctuation presses unless **Smart space trim before punctuation** or **Auto-capitalize standalone "I"** is enabled. This removes the last remaining Rambler code path during stock Gboard suggestion → punctuation input in web/JS editors. Smart space trim now calls `finishComposingText()` before deleting the separator space so editors cannot fold the trailing space into the word's last glyph.
+- **Rambler Patch-Page Scroll Restore (Issue #258):** Scroll positions are preserved across async screen re-renders (feature refreshes, status blocks, voice-language queries) and re-applied after global layout instead of being lost when a rebuilt page is not yet tall enough. User touch cancels any pending restore.
+
+## [44.1.2] - 2026-12-25
+
+### Fixed
+- **Per-Language Voice Mode Follows Globe / Keyboard Switches:** Hooked Gboard's `onCurrentInputMethodSubtypeChanged` and input-view start so the active keyboard locale/layout is refreshed immediately when switching via the globe key or language picker. The effective per-language voice backend (`Standard`, `Rambler+`, or `Offline (Beta)`) is re-applied and the Gboard mic access-point icon is refreshed for the new keyboard without reopening the app.
+
+## [44.1.1] - 2026-12-25
+
+### Fixed
+- **Bengali Long-Press Currency (`৳` instead of `₹`):** Fixed the QWERTY `d`-key long-press hint on `abc → বাংলা` / `BN • EN` (`res/7Aq.xml`) so `bn-XU`, `bn-BD`, `bn-IN`, and `bn-Latn` map to Taka (`৳`) while non-Bengali Indian locales (`en-IN`, `hi`, etc.) keep `₹`.
+- **Issue #235 Follow-up (Mixed Bangla Repairs):** Added `অখন্নতা → অখণ্ডতা`, `স্রিনখলা → শৃঙ্খলা`, `রক্কাকারি → রক্ষাকারী`, `শৃঙ্খলা রাখা করার জন্য → শৃঙ্খলা রক্ষা করার জন্য`, and `যা করার প্রয়োজন টা করতে → যা করার প্রয়োজন, তা করতে`, preserving user-dictionary overrides and ordinary Bangla contexts.
+- **Pure Bangla on `abc → বাংলা` (Issue #236):** Added opt-in `Pure Bangla on abc → বাংলা` toggle (`pref_rambler_pure_bangla_on_mixed`, backed up) to dictate pure Bengali script on the mixed keyboard without changing voice routing.
+- **Per-Language Voice Mode Entry & Wheel Routing:** Added `Per-language voice mode` to Gboard's Voice typing settings via `rambler_voice_routing`; mic-wheel mode changes now update the active keyboard's override when one is set, and the first override preserves the implicit global mode.
+- **English Phrase Completion & Translation Undo Reliability:** English phrase chips append only the missing suffix (never duplicating typed prefixes), support contractions/boundaries, and Undo selection handling replaces only the selected translated text without affecting unrelated composing spans.
+
 ## [44.1.0] - 2026-12-25
 
 ### Added

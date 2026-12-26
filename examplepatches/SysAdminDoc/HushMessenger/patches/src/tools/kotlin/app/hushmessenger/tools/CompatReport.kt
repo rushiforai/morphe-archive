@@ -18,6 +18,7 @@ import app.hushmessenger.patches.controls.LEGACY_SECTION
 import app.hushmessenger.patches.controls.SETTINGS
 import app.hushmessenger.patches.controls.controlHooks
 import app.hushmessenger.patches.controls.controlTitles
+import app.hushmessenger.patches.controls.findControls
 import app.hushmessenger.patches.controls.hasNativeBubbleActivity
 import app.hushmessenger.patches.controls.hookId
 import app.hushmessenger.patches.controls.isFdsColorsShape
@@ -440,7 +441,8 @@ internal class SaveTo(val dir: Path, val desktop: Path?, val bundle: Path?)
  * writes the record of a build every check passed and Desktop patched. Exit 0 compatible, 1 not, 2 unreadable.
  */
 internal fun report(apk: File, root: Path, save: SaveTo?, out: (String) -> Unit, err: (String) -> Unit,
-    verify: (File, String, Path, Path) -> Boolean = { file, hash, desktop, bundle -> verifyPatch(file, hash, desktop, bundle, root) }): Int {
+    verify: (File, String, Path, Path) -> Boolean = { file, hash, desktop, bundle -> verifyPatch(file, hash, desktop, bundle, root) },
+    load: (File) -> List<ClassDef> = ::loadDex, controls: ControlWalk = ::findControls): Int {
     if (!apk.isFile) {
         err("File not found: $apk")
         return 2
@@ -485,12 +487,12 @@ internal fun report(apk: File, root: Path, save: SaveTo?, out: (String) -> Unit,
     }
 
     out("Loading DEX classes...")
-    val classes = loadDex(apk)
+    val classes = load(apk)
     out("Loaded ${classes.size} classes from ${apk.name}")
     out("")
     val byType = HashMap<String, ClassDef>(classes.size * 2).apply { classes.forEach { put(it.type, it) } }
     val classOf = { type: String -> byType[type] }
-    val discovery = discover(classes, code)
+    val discovery = discover(classes, code, controls = controls)
     val found = BuildRecord().apply {
         version = info?.versionName.orEmpty()
         this.code = code.orEmpty()

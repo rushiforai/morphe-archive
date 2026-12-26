@@ -1,3 +1,13 @@
+## [1.7.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.6.0...v1.7.0) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **ci:** keep the README versions table aligned for catch-all targets ([6bdb0dd](https://github.com/bigyank/morphe-patches-samsung/commit/6bdb0dd1612be546e960ef482f78bb333b9ba82c))
+
+### ✨ New Features
+
+* add diagnostics, health sharing and an experimental any-build target ([e124dce](https://github.com/bigyank/morphe-patches-samsung/commit/e124dce1a7e9f03e993fe403483a55e577372b36))
+
 ## [1.6.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.5.0...v1.6.0) (2026-12-22)
 
 ### ✨ New Features

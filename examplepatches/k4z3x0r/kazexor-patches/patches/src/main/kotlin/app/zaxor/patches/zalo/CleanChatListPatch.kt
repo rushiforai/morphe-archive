@@ -15,7 +15,7 @@ private const val NORMAL_MSG_VIEW = "Lcom/zing/zalo/ui/moduleview/message/Normal
 private const val COMMON_ITEM_VIEW = "Lcom/zing/zalo/ui/moduleview/message/TabMsgCommonItemModuleView;"
 
 internal val cleanChatListPatch = patch {
-    compatibleWith(ZALO_COMPATIBILITY)
+    compatibleWith(ZALO_AUDITED_RESOURCE_COMPATIBILITY)
 
     dependsOn(inboxRowAnchorPatch)
     extendWith(ZALO_EXTENSION_FILE)

@@ -19,8 +19,10 @@ import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val AD_ID_PERMISSION = "com.google.android.gms.permission.AD_ID"
@@ -79,6 +81,38 @@ internal object ThumbnailShareCopyFingerprint : Fingerprint(
     strings = listOf("GeneratedThumbnailsSelectorFragment", "clipboard"),
     filters = listOf(
         methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+    ),
+)
+
+// In YouTube 21.51.370+, R8 merges the copy-text command handler into a synthetic 2-arg CommandResolver
+// distinct from CopyLinkCommandFingerprint (which references "sectionListController").
+internal object CopyTextCommandFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.SYNTHETIC),
+    returnType = "V",
+    strings = listOf("clipboard"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+        methodCall(definingClass = "Landroid/content/ClipboardManager;", name = "setPrimaryClip"),
+    ),
+    custom = { method, _ ->
+        method.parameterTypes.size == 2 &&
+            method.implementation?.instructions?.none { insn ->
+                insn.opcode == Opcode.CONST_STRING &&
+                    (insn as? ReferenceInstruction)?.getReference<StringReference>()?.string ==
+                        "sectionListController"
+            } == true
+    },
+)
+
+// Modern Elements CopyToClipboardCommand copies rich text via newHtmlText and plain text via newPlainText.
+internal object ElementsCopyClipboardFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newHtmlText"),
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+        methodCall(definingClass = "Landroid/content/ClipboardManager;", name = "setPrimaryClip"),
     ),
 )
 
@@ -197,8 +231,69 @@ val disableAnalyticsPatch = patch(
         LogSamplerEnabledFingerprint.method.returnEarly(false)
         YouTubeLogSamplerTriggerFingerprint.methodOrNull?.returnEarly()
 
+        val sanitizedClipboardMethods = mutableSetOf<String>()
+        fun sanitizePlainTextOnce(fp: Fingerprint) {
+            val m = fp.methodOrNull ?: return
+            val sig = "${m.definingClass}->${m.name}${m.parameterTypes}"
+            if (!sanitizedClipboardMethods.add(sig)) return
+            val idx = fp.instructionMatches.first().index
+            m.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;")
+        }
+
         CopyLinkCommandFingerprint.sanitizeClipboardNewPlainText()
-        ThumbnailShareCopyFingerprint.sanitizeClipboardNewPlainText()
+        sanitizedClipboardMethods += "${CopyLinkCommandFingerprint.method.definingClass}->${CopyLinkCommandFingerprint.method.name}${CopyLinkCommandFingerprint.method.parameterTypes}"
+        sanitizePlainTextOnce(ThumbnailShareCopyFingerprint)
+        sanitizePlainTextOnce(CopyTextCommandFingerprint)
+        ElementsCopyClipboardFingerprint.methodOrNull?.let { m ->
+            val insns = m.instructions.toList()
+            val plainIdx = insns.indexOfFirst {
+                it.getReference<MethodReference>()?.let { mr ->
+                    mr.definingClass == "Landroid/content/ClipData;" && mr.name == "newPlainText"
+                } == true
+            }
+            val htmlIdx = insns.indexOfFirst {
+                it.getReference<MethodReference>()?.let { mr ->
+                    mr.definingClass == "Landroid/content/ClipData;" && mr.name == "newHtmlText"
+                } == true
+            }
+            // Apply edits in descending instruction index order so earlier indices stay valid.
+            val edits = listOfNotNull(
+                plainIdx.takeIf { it >= 0 }?.let { idx ->
+                    idx to { m.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;") }
+                },
+                htmlIdx.takeIf { it >= 0 }?.let { idx ->
+                    idx to {
+                        // Sanitize plain text (arg 1) and htmlText (arg 2) before ClipData.newHtmlText(label, text, htmlText).
+                        // Sanitize in a single insertion block so instruction indices never shift under the second edit.
+                        val invokeInsn = insns[idx]
+                        fun argReg(argIndex: Int): Int = when (invokeInsn) {
+                            is RegisterRangeInstruction -> invokeInsn.startRegister + argIndex
+                            is FiveRegisterInstruction -> listOf(
+                                invokeInsn.registerC,
+                                invokeInsn.registerD,
+                                invokeInsn.registerE,
+                                invokeInsn.registerF,
+                                invokeInsn.registerG,
+                            ).take(invokeInsn.registerCount).getOrNull(argIndex)
+                                ?: throw PatchException("Missing arg $argIndex in ${m.definingClass}->${m.name}")
+                            else -> throw PatchException("Unexpected invoke format at $idx in ${m.definingClass}->${m.name}")
+                        }
+                        val textReg = argReg(1)
+                        val htmlReg = argReg(2)
+                        m.addInstructions(
+                            idx,
+                            """
+                                invoke-static/range { v$textReg .. v$textReg }, $SHARE_PRIVACY_HELPER_DESCRIPTOR->sanitizeCharSequence(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                                move-result-object v$textReg
+                                invoke-static/range { v$htmlReg .. v$htmlReg }, $SHARE_PRIVACY_HELPER_DESCRIPTOR->sanitizeShareText(Ljava/lang/String;)Ljava/lang/String;
+                                move-result-object v$htmlReg
+                            """.trimIndent(),
+                        )
+                    }
+                },
+            ).sortedByDescending { it.first }
+            for ((_, apply) in edits) apply()
+        }
         ShareImageIntentFingerprint.method.sanitizeExtraTextPutExtra()
         ShareSubjectTextIntentFingerprint.method.sanitizeExtraTextPutExtra()
 
@@ -264,9 +359,17 @@ val disableAnalyticsPatch = patch(
                 val metaFlags = mapOf(
                     "firebase_analytics_collection_enabled" to "false",
                     "firebase_analytics_collection_deactivated" to "true",
+                    "firebase_data_collection_default_enabled" to "false",
                     "google_analytics_adid_collection_enabled" to "false",
                     "google_analytics_ssaid_collection_enabled" to "false",
+                    "google_analytics_automatic_screen_reporting_enabled" to "false",
                     "google_analytics_default_allow_ad_personalization_signals" to "false",
+                    "google_analytics_default_allow_ad_storage" to "false",
+                    "google_analytics_default_allow_ad_user_data" to "false",
+                    "google_analytics_default_allow_analytics_storage" to "false",
+                    "google_analytics_deferred_deep_link_enabled" to "false",
+                    "google_analytics_sgtm_upload_enabled" to "false",
+                    "google_analytics_tcf_data_enabled" to "false",
                 )
                 val existingMeta = mutableMapOf<String, Element>()
                 val appMeta = appElem.getElementsByTagName("meta-data")

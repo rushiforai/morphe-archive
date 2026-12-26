@@ -17,12 +17,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.13.0](https://github.com/NotknownnA/KnownnPatches/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.15.0](https://github.com/NotknownnA/KnownnPatches/releases/tag/v1.15.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**AccuWeather**](PATCHES.md#accuweather-comaccuweatherandroid) | 3 | `21.2.2-1-rc`, `21.2.1-1-rc` | [`com.accuweather.android`](https://play.google.com/store/apps/details?id=com.accuweather.android) |
-| 2 | [**Android File Viewer**](PATCHES.md#android-file-viewer-comsharpenedandroidfileviewer) | 3 | `5.2` | [`com.sharpened.androidfileviewer`](https://play.google.com/store/apps/details?id=com.sharpened.androidfileviewer) |
+| 1 | [**AccuWeather**](PATCHES.md#accuweather-comaccuweatherandroid) | 3 | `21.2.3-1-rc`, `21.2.2-1-rc`, `21.2.1-1-rc` | [`com.accuweather.android`](https://play.google.com/store/apps/details?id=com.accuweather.android) |
+| 2 | [**Android File Viewer**](PATCHES.md#android-file-viewer-comsharpenedandroidfileviewer) | 3 | `5.2.1` | [`com.sharpened.androidfileviewer`](https://play.google.com/store/apps/details?id=com.sharpened.androidfileviewer) |
 | 3 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 4 | `2.5.1.5` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
 | 4 | [**Fing**](PATCHES.md#fing-comoverlookandroidfing) | 2 | `12.13.7` | [`com.overlook.android.fing`](https://play.google.com/store/apps/details?id=com.overlook.android.fing) |
 | 5 | [**Madrid Transit Planner &amp; Times**](PATCHES.md#madrid-transit-planner--times-comoktransportemadrid) | 4 | `1.51` | [`com.oktransportemadrid`](https://play.google.com/store/apps/details?id=com.oktransportemadrid) |

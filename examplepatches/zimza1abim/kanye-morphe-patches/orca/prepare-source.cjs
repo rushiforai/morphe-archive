@@ -55,9 +55,13 @@ function prepareSource(sourceArg) {
   edit(layout, 'const morpheFontReady = loadMorpheFont()',
     layoutLanguageReady,
     layoutLanguageReady + '\nconst morpheFontReady = loadMorpheFont().catch(() => undefined)')
+  // 0.0.83 awaits the launch-place restore in the same startup batch; older builds await two.
+  const layoutReadyBatch = layoutText.includes('await Promise.all([appearanceReady, languageReady, launchPlaceReady()])')
+    ? 'await Promise.all([appearanceReady, languageReady, launchPlaceReady()])'
+    : 'await Promise.all([appearanceReady, languageReady])'
   edit(layout, 'appearanceReady, languageReady, morpheFontReady',
-    'await Promise.all([appearanceReady, languageReady])',
-    'await Promise.all([appearanceReady, languageReady, morpheFontReady])')
+    layoutReadyBatch,
+    layoutReadyBatch.replace('appearanceReady, languageReady', 'appearanceReady, languageReady, morpheFontReady'))
   const layoutAppearanceScreen = '                    <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />'
   edit(layout, 'name="morphe-font"',
     layoutAppearanceScreen,

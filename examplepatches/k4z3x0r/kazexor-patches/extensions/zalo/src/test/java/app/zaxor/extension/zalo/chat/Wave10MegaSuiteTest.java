@@ -177,6 +177,7 @@ public class Wave10MegaSuiteTest {
         assertEquals("en", res.detectedSource);
 
         assertNull(MessageTranslator.parseGtxResponse(""));
+        assertEquals("xin chào", MessageTranslator.parseGtxResponse("[[\"xin chào\",\"en\"]]").text);
         assertNull(MessageTranslator.parseGtxResponse("not-json"));
         assertEquals("zh-CN", MessageTranslator.normalizeLang("zh-cn"));
         assertEquals("vi", MessageTranslator.normalizeLang("unknown"));

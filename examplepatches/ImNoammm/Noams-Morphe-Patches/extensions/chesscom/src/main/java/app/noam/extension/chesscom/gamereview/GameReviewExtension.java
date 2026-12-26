@@ -54,14 +54,12 @@ public final class GameReviewExtension {
         return LocalAnalysisFlow.createFlow(flowClass, pgn);
     }
 
+    /** chess.com's own "everything allowed" permissions (no server-only Advanced Stats). */
     public static Object getFullGameAnalysisPermissions() {
         try {
-            Class<?> permClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-            Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-            Constructor<?> ctor = permClass.getConstructor(
-                boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-            );
-            return ctor.newInstance(true, true, true, true, null);
+            Field full = Class.forName("com.chess.entities.GameAnalysisPermissions").getDeclaredField("FULL");
+            full.setAccessible(true);
+            return full.get(null);
         } catch (Throwable t) {
             Log.e(TAG, "getFullGameAnalysisPermissions failed", t);
             return null;

@@ -1,60 +1,60 @@
 {
   "repo": "muhib-karim/Rambler-Bangla",
-  "generated_at": "2026-12-19T11:42:49Z",
-  "stars": 13,
+  "generated_at": "2026-12-26T03:27:31Z",
+  "stars": 16,
   "forks": 0,
-  "published_releases": 85,
-  "total_downloads": 15762,
-  "mpp_downloads": 14208,
-  "apk_downloads": 918,
-  "other_downloads": 636,
-  "latest_tag": "v41.1.1",
-  "latest_downloads": 874,
-  "issues_closed": 12,
+  "published_releases": 99,
+  "total_downloads": 20506,
+  "mpp_downloads": 18359,
+  "apk_downloads": 1218,
+  "other_downloads": 929,
+  "latest_tag": "v44.3.2",
+  "latest_downloads": 8,
+  "issues_closed": 26,
   "issues_open": 1,
-  "issues_total": 13,
-  "issue_resolution_pct": 92,
+  "issues_total": 27,
+  "issue_resolution_pct": 96,
   "patch_count": 70,
   "recent_releases": [
     {
-      "tag": "v40.21.0",
-      "date": "2026-12-16",
-      "downloads": 103
+      "tag": "v44.1.0-dev.1",
+      "date": "2026-12-25",
+      "downloads": 36
     },
     {
-      "tag": "v40.22.0",
-      "date": "2026-12-17",
-      "downloads": 301
+      "tag": "v44.1.0",
+      "date": "2026-12-25",
+      "downloads": 497
     },
     {
-      "tag": "v40.22.1",
-      "date": "2026-12-17",
-      "downloads": 203
+      "tag": "v44.1.1",
+      "date": "2026-12-25",
+      "downloads": 115
     },
     {
-      "tag": "v40.23.0",
-      "date": "2026-12-17",
-      "downloads": 246
+      "tag": "v44.1.2",
+      "date": "2026-12-25",
+      "downloads": 400
     },
     {
-      "tag": "offline-nmt-models-v1",
-      "date": "2026-12-17",
-      "downloads": 48
+      "tag": "v44.2.0",
+      "date": "2026-12-25",
+      "downloads": 115
     },
     {
-      "tag": "v41.0.0",
-      "date": "2026-12-17",
-      "downloads": 356
+      "tag": "v44.3.0",
+      "date": "2026-12-26",
+      "downloads": 106
     },
     {
-      "tag": "v41.1.0",
-      "date": "2026-12-17",
-      "downloads": 99
+      "tag": "v44.3.1",
+      "date": "2026-12-26",
+      "downloads": 108
     },
     {
-      "tag": "v41.1.1",
-      "date": "2026-12-17",
-      "downloads": 874
+      "tag": "v44.3.2",
+      "date": "2026-12-26",
+      "downloads": 8
     }
   ]
 }

@@ -17,46 +17,46 @@
 
 [rebuild]
 rewritten 0x7f15068c style/TimelineView [default] item 0x0101007f hex 0x02000000 -> dec 0x02000000
-renamed 0x7f0b0b72 id/scrollView is id/id_0x7f0b0b72
-renamed 0x7f0b0b77 id/scrollview is id/id_0x7f0b0b77
-renamed 0x7f0b0ba6 id/seekBar is id/id_0x7f0b0ba6
-renamed 0x7f0b0ba7 id/seekbar is id/id_0x7f0b0ba7
+renamed 0x7f0b0b79 id/scrollView is id/id_0x7f0b0b79
+renamed 0x7f0b0b7e id/scrollview is id/id_0x7f0b0b7e
+renamed 0x7f0b0bad id/seekBar is id/id_0x7f0b0bad
+renamed 0x7f0b0bae id/seekbar is id/id_0x7f0b0bae
 
 [Dark background color]
 added style/HushTumblrDarkBackground
 added style/HushTumblrDarkBackground [default] parent @null
 added style/HushTumblrDarkBackground [default] item 0x01010031 #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f04061e attr/st_chrome #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040626 attr/st_chrome_mobile #{option+13}
-added style/HushTumblrDarkBackground [default] item 0x7f040628 attr/st_chrome_panel #{option+13}
-added style/HushTumblrDarkBackground [default] item 0x7f040653 attr/st_content_mobile_container #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040655 attr/st_content_panel #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040683 attr/st_modal #{option+13}
-added style/HushTumblrDarkBackground [default] item 0x7f040688 attr/st_side_menu #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040692 attr/st_top_menu #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040769 attr/themeHighlightedContentBackgroundColor #{option+13}
-added style/HushTumblrDarkBackground [default] item 0x7f04076d attr/themeMainContentBackgroundColor #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040773 attr/themeNavigationBarColor #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040777 attr/themePrimaryColor #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f040778 attr/themePrimaryColorDark #{option}
-added style/HushTumblrDarkBackground [default] item 0x7f04077b attr/themeSecondaryMainContentBackgroundColor #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f04062c attr/st_chrome #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040634 attr/st_chrome_mobile #{option+13}
+added style/HushTumblrDarkBackground [default] item 0x7f040636 attr/st_chrome_panel #{option+13}
+added style/HushTumblrDarkBackground [default] item 0x7f040661 attr/st_content_mobile_container #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040663 attr/st_content_panel #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040691 attr/st_modal #{option+13}
+added style/HushTumblrDarkBackground [default] item 0x7f040696 attr/st_side_menu #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f0406a0 attr/st_top_menu #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040779 attr/themeHighlightedContentBackgroundColor #{option+13}
+added style/HushTumblrDarkBackground [default] item 0x7f04077d attr/themeMainContentBackgroundColor #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040783 attr/themeNavigationBarColor #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040787 attr/themePrimaryColor #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f040788 attr/themePrimaryColorDark #{option}
+added style/HushTumblrDarkBackground [default] item 0x7f04078b attr/themeSecondaryMainContentBackgroundColor #{option}
 added style/HushTumblrDarkBackgroundWallpaper
 added style/HushTumblrDarkBackgroundWallpaper [default] parent @null
 added style/HushTumblrDarkBackgroundWallpaper [default] item 0x01010031 @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04061e attr/st_chrome @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040626 attr/st_chrome_mobile @0x0106004e
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040628 attr/st_chrome_panel @0x0106004e
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040653 attr/st_content_mobile_container @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040655 attr/st_content_panel @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040683 attr/st_modal @0x0106004e
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040688 attr/st_side_menu @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040692 attr/st_top_menu @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040769 attr/themeHighlightedContentBackgroundColor @0x0106004e
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04076d attr/themeMainContentBackgroundColor @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040773 attr/themeNavigationBarColor @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040777 attr/themePrimaryColor @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040778 attr/themePrimaryColorDark @0x0106004f
-added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04077b attr/themeSecondaryMainContentBackgroundColor @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04062c attr/st_chrome @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040634 attr/st_chrome_mobile @0x0106004e
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040636 attr/st_chrome_panel @0x0106004e
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040661 attr/st_content_mobile_container @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040663 attr/st_content_panel @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040691 attr/st_modal @0x0106004e
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040696 attr/st_side_menu @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f0406a0 attr/st_top_menu @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040779 attr/themeHighlightedContentBackgroundColor @0x0106004e
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04077d attr/themeMainContentBackgroundColor @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040783 attr/themeNavigationBarColor @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040787 attr/themePrimaryColor @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f040788 attr/themePrimaryColorDark @0x0106004f
+added style/HushTumblrDarkBackgroundWallpaper [default] item 0x7f04078b attr/themeSecondaryMainContentBackgroundColor @0x0106004f
 
 [HushTumblr settings]
 added string/hushtumblr_settings_row

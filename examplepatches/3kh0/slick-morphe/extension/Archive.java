@@ -9,9 +9,11 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +31,12 @@ public final class Archive {
           r -> new Thread(r, "Slick-history"),
           (r, executor) -> Log.w("Slick", "History queue full; event not archived"));
   private static SQLiteOpenHelper helper;
+
+  // Leave room for user actions even when a large history sync fills the capture queue.
+  private static void capture(Runnable task) {
+    if (io.getQueue().remainingCapacity() > 16) io.execute(task);
+    else Log.w("Slick", "History queue busy; event not archived");
+  }
 
   public static void begin(Object source) {
     handler.remove();
@@ -60,7 +68,7 @@ public final class Archive {
         String user = Host.string(message, "user");
         long time = timestamp(Host.string(message, "ts"));
         if (user.matches("[UW][A-Z0-9]+") && time > 0)
-          io.execute(() -> saveActivity(scope, user, time));
+          capture(() -> saveActivity(scope, user, time));
       }
     } catch (ReflectiveOperationException | RuntimeException e) {
       failed(e);
@@ -94,7 +102,7 @@ public final class Archive {
           ts = (String) call(event, "getDeletedTs");
       Object previous = cached(source, channel, ts);
       if (previous != null) snapshot(scope, channel, previous, "Deleted");
-      else io.execute(() -> save(scope, channel, ts, "", null, "Deleted", null));
+      else capture(() -> save(scope, channel, ts, "", null, "Deleted", null));
     } catch (ReflectiveOperationException | RuntimeException e) {
       failed(e);
     }
@@ -106,7 +114,7 @@ public final class Archive {
     Optional<?> r =
         (Optional<?>)
             p.getClass().getMethod("getMessage", String.class, String.class).invoke(p, channel, ts);
-    return r.isPresent() ? Host.get(r.get(), "obj") : null;
+    return r.isPresent() ? Host.persisted(r.get()) : null;
   }
 
   public static void history(Object owner, Object chunk, String thread, Object trace) {
@@ -114,6 +122,7 @@ public final class Archive {
     try {
       String scope = Accounts.scope(Host.get(owner, "requestJobs")),
           channel = Host.string(chunk, "conversationId");
+      if (excluded(scope, channel)) return;
       Object dao = Host.get(owner, "fetchResult");
       Method get =
           Class.forName("slack.persistence.messages.MessageDao")
@@ -125,7 +134,7 @@ public final class Archive {
       for (Object message : (List<?>) Host.get(chunk, "messages")) {
         Object old =
             thread == null
-                ? Host.get(get.invoke(dao, channel, Host.string(message, "ts"), trace), "obj")
+                ? Host.persisted(get.invoke(dao, channel, Host.string(message, "ts"), trace))
                 : null;
         boolean edited =
             old != null && !Host.string(old, "text").equals(Host.string(message, "text"));
@@ -134,10 +143,10 @@ public final class Archive {
       }
       for (Object d : (List<?>) Host.get(chunk, "deletedMessages")) {
         String ts = (String) d;
-        Object old = thread == null ? Host.get(get.invoke(dao, channel, ts, trace), "obj") : null;
+        Object old = thread == null ? Host.persisted(get.invoke(dao, channel, ts, trace)) : null;
         if (old != null) snapshot(scope, channel, old, "Deleted");
         else
-          io.execute(
+          capture(
               () -> save(scope, channel, ts, "", null, "Deleted", thread == null ? "" : thread));
       }
     } catch (ReflectiveOperationException | RuntimeException e) {
@@ -153,13 +162,19 @@ public final class Archive {
   private static void snapshot(
       String scope, String channel, Object message, String status, String requestThread)
       throws ReflectiveOperationException {
-    if (!Settings.enabled("message_logger") || message == null) return;
+    if (!Settings.enabled("message_logger") || message == null || excluded(scope, channel)) return;
     String ts = Host.string(message, "ts"),
         user = Host.string(message, "user"),
         text = Host.string(message, "text"),
         bounded = text.substring(0, Math.min(4000, text.length())),
         thread = requestThread == null ? Host.string(message, "threadTs") : requestThread;
-    io.execute(() -> save(scope, channel, ts, user, bounded, status, thread));
+    capture(() -> save(scope, channel, ts, user, bounded, status, thread));
+  }
+
+  // Locally edited messages may go straight from persistence to the row binder without RTM.
+  static void displayed(String scope, String channel, Object message, boolean edited)
+      throws ReflectiveOperationException {
+    snapshot(scope, channel, message, edited ? "Displayed edit" : "Displayed");
   }
 
   static long timestamp(String value) {
@@ -200,14 +215,46 @@ public final class Archive {
     return helper.getWritableDatabase();
   }
 
+  static int days(String scope) {
+    return Settings.preferences.getInt("history.days." + scope, 30);
+  }
+
+  static int limit(String scope) {
+    return Settings.preferences.getInt("history.limit." + scope, 1000);
+  }
+
+  static Set<String> exclusions(String scope) {
+    return Settings.preferences.getStringSet("history.exclude." + scope, Collections.emptySet());
+  }
+
+  private static boolean excluded(String scope, String channel) {
+    return exclusions(scope).contains(channel);
+  }
+
   private static void prune(SQLiteDatabase db, String scope) {
-    String[] cutoff = {Long.toString(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30))};
-    db.delete("log", "recorded < ?", cutoff);
-    db.delete("activity", "seen < ?", cutoff);
+    db.delete(
+        "log",
+        "scope=? AND recorded < ?",
+        new String[] {
+          scope, Long.toString(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days(scope)))
+        });
+    // Keep a separate rolling buffer for ordinary messages. Evict changed messages as a unit.
     db.execSQL(
-        "DELETE FROM log WHERE scope=? AND id NOT IN (SELECT id FROM log WHERE scope=? ORDER BY id"
-            + " DESC LIMIT 1000)",
-        new Object[] {scope, scope});
+        "DELETE FROM log WHERE id IN (SELECT id FROM log WHERE scope=? AND status='Received' ORDER"
+            + " BY id DESC LIMIT -1 OFFSET 1000)",
+        new Object[] {scope});
+    db.execSQL(
+        "DELETE FROM log WHERE scope=? AND (channel,ts) IN (SELECT channel,ts FROM log WHERE"
+            + " scope=? AND status!='Received' GROUP BY channel,ts ORDER BY MAX(id) DESC LIMIT -1"
+            + " OFFSET ?)",
+        new Object[] {scope, scope, limit(scope)});
+  }
+
+  private static void pruneActivity(SQLiteDatabase db, String scope) {
+    db.delete(
+        "activity",
+        "seen < ?",
+        new String[] {Long.toString(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30))});
     db.execSQL(
         "DELETE FROM activity WHERE scope=? AND user NOT IN (SELECT user FROM activity WHERE"
             + " scope=? ORDER BY seen DESC LIMIT 2000)",
@@ -222,52 +269,67 @@ public final class Archive {
       String text,
       String status,
       String thread) {
-    if (scope == null || channel.isEmpty() || ts.isEmpty()) return;
+    if (scope == null || channel.isEmpty() || ts.isEmpty() || excluded(scope, channel)) return;
     try {
       SQLiteDatabase db = database();
-      prune(db, scope);
-      String oldText = null, oldUser = null, oldThread = null;
-      try (Cursor last =
-          db.rawQuery(
-              "SELECT text,user,status,thread FROM log WHERE scope=? AND channel=? AND ts=? ORDER"
-                  + " BY id DESC LIMIT 1",
-              new String[] {scope, channel, ts})) {
-        if (last.moveToFirst()) {
-          String t = last.getString(0),
-              u = last.getString(1),
-              st = last.getString(2),
-              th = last.getString(3);
-          if (text == null) {
-            text = t;
-            user = u;
+      db.beginTransaction();
+      try {
+        try (Cursor last =
+            db.rawQuery(
+                "SELECT text,user,status,thread,id FROM log WHERE scope=? AND channel=? AND ts=?"
+                    + " AND recorded>=? ORDER BY id DESC LIMIT 1",
+                new String[] {
+                  scope,
+                  channel,
+                  ts,
+                  Long.toString(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days(scope)))
+                })) {
+          if (last.moveToFirst()) {
+            if (status.equals("Displayed")) return;
+            String previous = last.getString(0), state = last.getString(2);
+            if (text == null) text = previous;
+            if (user == null || user.isEmpty()) user = last.getString(1);
+            if (thread == null) thread = last.getString(3);
+            if (state.equals("Deleted")) return;
+            if (status.equals("Deleted")) {
+              if (state.equals("Received"))
+                db.execSQL(
+                    "UPDATE log SET status='Before deletion' WHERE id=?",
+                    new Object[] {last.getLong(4)});
+            } else {
+              if (text.equals(previous)) return;
+              // Reuse the captured row and its timestamp instead of duplicating every revision.
+              if (!state.equals("Before edit"))
+                db.execSQL(
+                    "UPDATE log SET status='Before edit' WHERE id=?",
+                    new Object[] {last.getLong(4)});
+              if (!status.equals("Before edit")) status = "Edited";
+            }
           }
-          if (thread == null) thread = th;
-          if (status.equals("Observed") && !st.equals("Deleted")) {
-            if (text.equals(t)) return;
-            oldText = t;
-            oldUser = u;
-            oldThread = th;
-          }
-          if (text.equals(t) && status.equals(st)) return;
         }
+        if (status.equals("Observed")
+            || status.equals("Displayed")
+            || status.equals("Displayed edit")) status = "Received";
+        ContentValues row = new ContentValues();
+        row.put("scope", scope);
+        row.put("channel", channel);
+        row.put("ts", ts);
+        row.put("user", user);
+        row.put("text", text == null ? "[Content not observed]" : text);
+        row.put("status", status);
+        row.put("recorded", System.currentTimeMillis());
+        row.put("thread", thread);
+        db.insertOrThrow("log", null, row);
+        db.execSQL(
+            "DELETE FROM log WHERE scope=? AND channel=? AND ts=? AND id NOT IN (SELECT id FROM log"
+                + " WHERE scope=? AND channel=? AND ts=? ORDER BY id DESC LIMIT 19) AND id !="
+                + " (SELECT MIN(id) FROM log WHERE scope=? AND channel=? AND ts=?)",
+            new Object[] {scope, channel, ts, scope, channel, ts, scope, channel, ts});
+        prune(db, scope);
+        db.setTransactionSuccessful();
+      } finally {
+        db.endTransaction();
       }
-      if (oldText != null) save(scope, channel, ts, oldUser, oldText, "Before edit", oldThread);
-      if (status.equals("Observed")) status = oldText == null ? "Received" : "Edited";
-      ContentValues row = new ContentValues();
-      row.put("scope", scope);
-      row.put("channel", channel);
-      row.put("ts", ts);
-      row.put("user", user);
-      row.put("text", text == null ? "[Content not observed]" : text);
-      row.put("status", status);
-      row.put("recorded", System.currentTimeMillis());
-      row.put("thread", thread);
-      db.insertOrThrow("log", null, row);
-      db.execSQL(
-          "DELETE FROM log WHERE scope=? AND channel=? AND ts=? AND id NOT IN (SELECT id FROM log"
-              + " WHERE scope=? AND channel=? AND ts=? ORDER BY id DESC LIMIT 20)",
-          new Object[] {scope, channel, ts, scope, channel, ts});
-      prune(db, scope);
       InlineHistory.invalidate(scope, channel);
     } catch (RuntimeException e) {
       failed(e);
@@ -281,7 +343,7 @@ public final class Archive {
           "INSERT INTO activity(scope,user,seen) VALUES(?,?,?) ON CONFLICT(scope,user) DO UPDATE"
               + " SET seen=MAX(seen,excluded.seen)",
           new Object[] {scope, user, time});
-      prune(db, scope);
+      pruneActivity(db, scope);
     } catch (RuntimeException e) {
       failed(e);
     }
@@ -301,7 +363,7 @@ public final class Archive {
     });
   }
 
-  static void read(String scope, boolean activity, Consumer<String> callback) {
+  static void activity(String scope, Consumer<String> callback) {
     if (scope == null) {
       callback.accept("No workspace identity available.");
       return;
@@ -309,42 +371,147 @@ public final class Archive {
     io.execute(() -> {
       try {
         SQLiteDatabase db = database();
-        prune(db, scope);
+        pruneActivity(db, scope);
         StringBuilder text =
-            new StringBuilder(
-                activity
-                    ? "Latest observed message activity (not last online).\n\n"
-                    : "Latest 100 local text records.\n\n");
-        String sql =
-            activity
-                ? "SELECT user,seen FROM activity WHERE scope=? ORDER BY seen DESC LIMIT 100"
-                : "SELECT channel,ts,user,text,status,recorded FROM log WHERE scope=? ORDER BY id"
-                    + " DESC LIMIT 100";
-        try (Cursor rows = db.rawQuery(sql, new String[] {scope})) {
+            new StringBuilder("Latest observed message activity (not last online).\n\n");
+        try (Cursor rows =
+            db.rawQuery(
+                "SELECT user,seen FROM activity WHERE scope=? ORDER BY seen DESC LIMIT 100",
+                new String[] {scope})) {
           if (rows.getCount() == 0) text.append("No records yet.");
-          while (rows.moveToNext()) {
-            if (activity)
-              text.append(rows.getString(0))
-                  .append(" — ")
-                  .append(DateFormat.getDateTimeInstance().format(new Date(rows.getLong(1))));
-            else
-              text.append(rows.getString(4))
-                  .append(" · ")
-                  .append(rows.getString(0))
-                  .append(" · ")
-                  .append(rows.getString(1))
-                  .append("\n")
-                  .append(rows.getString(2))
-                  .append(": ")
-                  .append(rows.getString(3));
-            text.append("\n\n");
-          }
+          while (rows.moveToNext())
+            text.append(rows.getString(0))
+                .append(" — ")
+                .append(DateFormat.getDateTimeInstance().format(new Date(rows.getLong(1))))
+                .append("\n\n");
         }
         callback.accept(text.toString());
       } catch (RuntimeException e) {
         failed(e);
         callback.accept("Could not read local history.");
       }
+    });
+  }
+
+  static void configure(
+      String scope, int days, int limit, Set<String> excluded, Consumer<Boolean> callback) {
+    change(
+        scope,
+        db -> {
+          Settings.preferences
+              .edit()
+              .putInt("history.days." + scope, days)
+              .putInt("history.limit." + scope, limit)
+              .putStringSet("history.exclude." + scope, excluded)
+              .apply();
+          for (String channel : excluded)
+            db.delete("log", "scope=? AND channel=?", new String[] {scope, channel});
+          prune(db, scope);
+        },
+        callback);
+  }
+
+  static void forget(String scope, String channel, String ts, Consumer<Boolean> callback) {
+    change(
+        scope,
+        db -> db.delete("log", "scope=? AND channel=? AND ts=?", new String[] {scope, channel, ts}),
+        callback);
+  }
+
+  private static void change(
+      String scope, Consumer<SQLiteDatabase> action, Consumer<Boolean> callback) {
+    io.execute(() -> {
+      try {
+        SQLiteDatabase db = database();
+        db.beginTransaction();
+        try {
+          action.accept(db);
+          db.setTransactionSuccessful();
+        } finally {
+          db.endTransaction();
+        }
+        InlineHistory.invalidate(scope, null);
+        callback.accept(true);
+      } catch (RuntimeException e) {
+        failed(e);
+        callback.accept(false);
+      }
+    });
+  }
+
+  static final class Record {
+    final String channel, ts, user, text, status;
+    final long recorded;
+
+    Record(Cursor c) {
+      channel = c.getString(0);
+      ts = c.getString(1);
+      user = c.getString(2);
+      text = c.getString(3);
+      status = c.getString(4);
+      recorded = c.getLong(5);
+    }
+  }
+
+  static void find(
+      String scope,
+      String query,
+      String channel,
+      String author,
+      long since,
+      String event,
+      int offset,
+      Consumer<List<Record>> callback) {
+    // Match any retained version, but display the latest state of each matching message.
+    String sql =
+        "SELECT channel,ts,user,text,status,recorded FROM log WHERE id IN (SELECT MAX(id) FROM log"
+            + " WHERE scope=? AND (?='' OR channel=?) GROUP BY channel,ts HAVING"
+            + " MAX(instr(lower(text),lower(?))>0 AND (?='' OR user=?) AND recorded>=CAST(? AS"
+            + " INTEGER))=1 AND (?='' OR MAX(status=?)=1) ORDER BY MAX(id) DESC LIMIT 51 OFFSET ? )"
+            + " ORDER BY id DESC";
+    readLog(
+        scope,
+        sql,
+        new String[] {
+          scope,
+          channel,
+          channel,
+          query,
+          author,
+          author,
+          Long.toString(since),
+          event,
+          event,
+          Integer.toString(offset)
+        },
+        callback);
+  }
+
+  static void timeline(String scope, String channel, String ts, Consumer<List<Record>> callback) {
+    readLog(
+        scope,
+        "SELECT channel,ts,user,text,status,recorded FROM log WHERE scope=? AND channel=? AND ts=?"
+            + " ORDER BY id",
+        new String[] {scope, channel, ts},
+        callback);
+  }
+
+  private static void readLog(
+      String scope, String sql, String[] args, Consumer<List<Record>> callback) {
+    io.execute(() -> {
+      List<Record> result = new ArrayList<>();
+      try {
+        SQLiteDatabase db = database();
+        prune(db, scope);
+        try (Cursor rows = db.rawQuery(sql, args)) {
+          while (rows.moveToNext()) result.add(new Record(rows));
+        }
+      } catch (RuntimeException e) {
+        failed(e);
+        callback.accept(null);
+        return;
+      }
+      callback.accept(result);
     });
   }
 
@@ -360,6 +527,36 @@ public final class Archive {
     }
   }
 
+  // Row models are recreated on edits. Resolve history by Slack message identity instead.
+  static void revisions(
+      String scope, String channel, String ts, String current, Consumer<List<String>> callback) {
+    io.execute(() -> {
+      Set<String> versions = new java.util.LinkedHashSet<>();
+      try {
+        if (!excluded(scope, channel)) {
+          try (Cursor rows =
+              database()
+                  .rawQuery(
+                      "SELECT text FROM log WHERE scope=? AND channel=? AND ts=? AND status='Before"
+                          + " edit' AND recorded>=? ORDER BY id",
+                      new String[] {
+                        scope,
+                        channel,
+                        ts,
+                        Long.toString(
+                            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days(scope)))
+                      })) {
+            while (rows.moveToNext()) versions.add(rows.getString(0));
+          }
+        }
+      } catch (RuntimeException e) {
+        failed(e);
+      }
+      versions.remove(current);
+      callback.accept(new ArrayList<>(versions));
+    });
+  }
+
   static void inline(String scope, String channel, Consumer<List<Entry>> callback) {
     io.execute(() -> {
       List<Entry> result = new ArrayList<>();
@@ -368,8 +565,8 @@ public final class Archive {
         prune(db, scope);
         try (Cursor rows =
             db.rawQuery(
-                "SELECT ts,user,text,status,thread FROM log WHERE scope=? AND channel=? ORDER BY id"
-                    + " ASC",
+                "SELECT ts,user,text,status,thread FROM log WHERE scope=? AND channel=? AND status"
+                    + " = 'Deleted' ORDER BY id ASC",
                 new String[] {scope, channel})) {
           while (rows.moveToNext())
             result.add(

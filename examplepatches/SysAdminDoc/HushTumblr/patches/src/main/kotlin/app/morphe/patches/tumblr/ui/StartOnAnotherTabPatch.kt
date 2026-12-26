@@ -78,8 +78,8 @@ internal class StartTabHook(val method: MutableMethod, val index: Int, val regis
 /**
  * The main screen's one `(Bundle)int` method that logs [START_TAB_LOG]. It begins by reading the tab
  * enum's `Dashboard`, asking a static `(tab)int` for its place and keeping the answer (Tumblr
- * 47.6.0.109: `c4`, indexes 0 to 2). The call goes in right after that, on the same register, so
- * both the usual answer and the fallback see the picked tab. Found by reading 47.6.0.109 (2026-12-21).
+ * 47.7.0.108: `e4`, indexes 0 to 2). The call goes in right after that, on the same register, so
+ * both the usual answer and the fallback see the picked tab. Found by reading 47.7.0.108 (2026-12-25).
  */
 internal fun BytecodePatchContext.resolveStartTab(): StartTabHook {
     requireExtensionHook(WHAT, START_TAB_HOOK)

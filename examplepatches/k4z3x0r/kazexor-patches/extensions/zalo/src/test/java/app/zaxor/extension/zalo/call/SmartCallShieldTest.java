@@ -61,6 +61,16 @@ public class SmartCallShieldTest {
     }
 
     @Test
+    public void blockingFromTheChatMenuEnablesOnlyTheBlocklist() {
+        assertTrue(SmartCallShield.toggleBlocked(activity, "123"));
+        assertTrue(ZaxorPrefs.bool(activity, ZaxorPrefs.CALL_SHIELD_ENABLED, false));
+        assertEquals(SmartCallShield.SCOPE_BLOCKLIST_ONLY,
+            ZaxorPrefs.integer(activity, ZaxorPrefs.CALL_SHIELD_SCOPE, 0));
+        assertFalse(SmartCallShield.toggleBlocked(activity, "123"));
+        assertFalse(SmartCallShield.loadState(activity).blocked.contains("123"));
+    }
+
+    @Test
     public void quietWindowHandlesOvernightDaytimeAndFullDayCleanly() {
         // Overnight 22:00 -> 07:00
         assertTrue(SmartCallShield.isWithinQuietWindow(22, 22, 7));

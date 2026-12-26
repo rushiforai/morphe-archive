@@ -207,6 +207,9 @@ public final class M3eNoticesScreen implements M3eScreen {
     }
 
     public void setFilter(int filterIndex) {
+        if (readerOpen) {
+            listView.closeReaderOverlay();
+        }
         int target = (!isNewsEnabled() && filterIndex == FILTER_NEWS) ? FILTER_ALL : filterIndex;
         int clamped = Math.max(FILTER_IMPORTANT, Math.min(maxFilterIndex(), target));
         boolean changed = (this.activeFilter != clamped);

@@ -74,6 +74,7 @@ final class OfflineCenterPage implements HarpyPage {
         content.addView(buildCachedTimelineCard(), topMargin(12));
         content.addView(buildMediaCacheCard(), topMargin(12));
         content.addView(buildDurableQueueCard(), topMargin(12));
+        content.addView(buildLocalStateCard(), topMargin(12));
     }
 
     private View buildHeader() {
@@ -243,6 +244,95 @@ final class OfflineCenterPage implements HarpyPage {
             card.addView(btns, topMargin(10));
         }
         return card;
+    }
+
+    private View buildLocalStateCard() {
+        LinearLayout card = makeCard();
+        card.addView(cardTitle(HarpyI18n.t("offline.local_data", "local-only data")));
+        card.addView(cardSub(HarpyI18n.t("offline.local_data_desc",
+                "stored on this device only; never synced to X")), topMargin(4));
+
+        final int drafts = DraftStore.list(activity).size();
+        addLocalDataRow(card, HarpyI18n.t("offline.local_drafts", "local drafts"),
+                drafts, new Runnable() {
+                    @Override
+                    public void run() {
+                        DraftStore.clearAll(activity);
+                    }
+                });
+
+        final int folders = BookmarkFoldersStore.list(activity).size();
+        addLocalDataRow(card, HarpyI18n.t("offline.local_bookmark_folders",
+                        "bookmark folders"), folders, new Runnable() {
+                    @Override
+                    public void run() {
+                        BookmarkFoldersStore.clearAll(activity);
+                    }
+                });
+
+        final int dmPrefs = DmLocalPrefs.countActiveScopeEntries(activity);
+        addLocalDataRow(card, HarpyI18n.t("offline.local_dm_prefs",
+                        "DM local preferences"), dmPrefs, new Runnable() {
+                    @Override
+                    public void run() {
+                        DmLocalPrefs.clearActiveScope(activity);
+                    }
+                });
+
+        final int history = SearchHistory.load(activity, SearchHistory.KIND_TWEETS).size()
+                + SearchHistory.load(activity, SearchHistory.KIND_USERS).size();
+        addLocalDataRow(card, HarpyI18n.t("offline.local_search_history",
+                        "search history"), history, new Runnable() {
+                    @Override
+                    public void run() {
+                        SearchHistory.clear(activity, SearchHistory.KIND_TWEETS);
+                        SearchHistory.clear(activity, SearchHistory.KIND_USERS);
+                    }
+                });
+
+        final int queued = DurableActionsQueue.count(activity);
+        addLocalDataRow(card, HarpyI18n.t("offline.local_pending_actions",
+                        "pending offline actions"), queued, new Runnable() {
+                    @Override
+                    public void run() {
+                        DurableActionsQueue.clear(activity);
+                    }
+                });
+
+        return card;
+    }
+
+    private void addLocalDataRow(LinearLayout card, String label, int count,
+                                 final Runnable clearAction) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
+
+        TextView name = new TextView(activity);
+        name.setText(label + " · " + count);
+        name.setTextSize(13);
+        name.setTypeface(Fonts.openSans(activity, false));
+        name.setTextColor(theme.text);
+        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        if (count > 0) {
+            TextView clear = makePillButton(
+                    HarpyI18n.t("offline.clear", "clear"),
+                    HarpyTheme.withAlpha(theme.error, 0x1A), theme.error,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            clearAction.run();
+                            HarpyToast.show(activity, theme,
+                                    HarpyI18n.t("offline.local_data_cleared",
+                                            "local data cleared"), false);
+                            render();
+                        }
+                    });
+            row.addView(clear);
+        }
+        card.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private LinearLayout makeCard() {

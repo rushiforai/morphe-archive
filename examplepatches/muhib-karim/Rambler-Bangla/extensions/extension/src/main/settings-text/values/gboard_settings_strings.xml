@@ -1089,6 +1089,12 @@
     <string name="gboard_patches_shift_delete_summary">Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard. Hold to repeat; releasing Shift restores backward deletion.</string>
     <string name="gboard_clipboard_no_items">No clips in this list</string>
     <string name="gboard_clipboard_no_unpinned">No unpinned clips in this list</string>
+    <string name="gboard_clipboard_search_action">Search clipboard history</string>
+    <string name="gboard_clipboard_search_title">Search clipboard</string>
+    <string name="gboard_clipboard_search_summary">Find any item in your clipboard history and copy it back to the clipboard.</string>
+    <string name="gboard_clipboard_search_hint">Type to search clipboard history</string>
+    <string name="gboard_clipboard_search_empty">No matching clipboard items</string>
+    <string name="gboard_clipboard_search_copied">Copied to clipboard</string>
     <string name="gboard_clipboard_select_all_toggle">Add a Select All button in edit mode</string>
     <string name="gboard_clipboard_select_all_summary">Select multiple clipboard items, then tap Delete to remove them together.</string>
     <string name="gboard_clipboard_exclude_pinned">Exclude pinned clips</string>

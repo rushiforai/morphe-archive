@@ -1,3 +1,27 @@
+# Changelog
+
+All notable changes to this repository are documented in this file.
+
+## [1.4.0](https://github.com/NaxonM/morphe-jumpjump-patches/compare/v1.3.1...v1.4.0) (2026-12-25)
+
+### ✨ New Features
+
+* **Bypass Iran domains & IPs**: Replaced stock `geoip.dat`/`geosite.dat` (~27 MB → 8.3 MB) with [Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) (`geoip-lite` + full `geosite` including `PRIVATE`), routing `.ir`, `geosite:ir`, `geoip:ir`, and `geoip:private` direct and blocking `geosite:ads` ([0d4a736](https://github.com/NaxonM/morphe-jumpjump-patches/commit/0d4a736256fc0d11c0f77d331d5428658687111b), [9a4b60a](https://github.com/NaxonM/morphe-jumpjump-patches/commit/9a4b60ada4753f80f68ecc1b40887f636a5d6f09)).
+* **Custom DNS & LAN bypass**: Added customizable `primaryDns`/`secondaryDns` options, `setMetered(false)` (Android 10+), and RFC1918 LAN `excludeRoute` (Android 13+) ([0d4a736](https://github.com/NaxonM/morphe-jumpjump-patches/commit/0d4a736256fc0d11c0f77d331d5428658687111b)).
+* **Expanded Iran app bypass list**: Increased default Split Tunneling bypass list from 21 to 48 Iranian apps ([0d4a736](https://github.com/NaxonM/morphe-jumpjump-patches/commit/0d4a736256fc0d11c0f77d331d5428658687111b)).
+* **Centered Mod Info dialog**: Replaced the bottom sheet (and removed the fake drag handle and temporary startup HUD) with a clean centered modal dialog and isolated Android 13+ `LocaleManager` for Android 12 ART safety ([72413bd](https://github.com/NaxonM/morphe-jumpjump-patches/commit/72413bd4cd09d5cfa1fb0d88595468d67fb2d142), [0d4a736](https://github.com/NaxonM/morphe-jumpjump-patches/commit/0d4a736256fc0d11c0f77d331d5428658687111b)).
+* **Deep APK debloat (-32.4 MiB total)**: Removed `libpag.so`/`libffavc.so`, `explorestack/`, `org/apache/tika/`, dead ad/media/compose/billing SDKs, `FirebaseSessions`/`Transport` registrars, and dead `GeneratedPluginRegistrant` entries — **57,924** dead classes stripped (`166.12 MiB` → `133.71 MiB`) ([7cf262a](https://github.com/NaxonM/morphe-jumpjump-patches/commit/7cf262acb76cc6064f6622d8e45c16d45a05461f), [55de1b0](https://github.com/NaxonM/morphe-jumpjump-patches/commit/55de1b0696ddd063b65a39f1f90cc6b32df27608)).
+
+### 🐛 Bug Fixes
+
+* Fixed `RunCoreLibDaemon` crash on VPN disconnect (`NoClassDefFoundError` on R8-merged `androidx.privacysandbox.ads.adservices.topics.a`) and `PackageInfoPlugin` crash (`gms.internal.ads.p`) by keeping 32 required R8-merged synthetics ([55de1b0](https://github.com/NaxonM/morphe-jumpjump-patches/commit/55de1b0696ddd063b65a39f1f90cc6b32df27608)).
+* Fixed `proxyConnectorStart` hook to target `registerE` (`connectorStartOptions` JSON) and switched to full `geosite.dat` for `geosite:private` support ([9a4b60a](https://github.com/NaxonM/morphe-jumpjump-patches/commit/9a4b60ada4753f80f68ecc1b40887f636a5d6f09)).
+* Added `dependsOn(bypassLimitsAndUnlocksPatch)` to `Hide locked VIP servers` and fixed regex-safe response rewriting ([72413bd](https://github.com/NaxonM/morphe-jumpjump-patches/commit/72413bd4cd09d5cfa1fb0d88595468d67fb2d142)).
+
+### 📝 Documentation
+
+* Added Persian README ([README.fa.md](README.fa.md)) and language switcher ([0e6b2eb](https://github.com/NaxonM/morphe-jumpjump-patches/commit/0e6b2eb)).
+
 ## [1.3.1](https://github.com/NaxonM/morphe-jumpjump-patches/compare/v1.3.0...v1.3.1) (2026-12-24)
 
 ### 🐛 Bug Fixes

@@ -1,15 +1,12 @@
 package app.noam.patches.chesscom.home
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.noam.patches.chesscom.misc.settings.settingsPatch
 import app.noam.patches.chesscom.shared.Constants
+import app.noam.patches.chesscom.shared.fieldForLabel
+import app.noam.patches.chesscom.shared.filterStores
 import app.noam.patches.chesscom.shared.markFeaturePatched
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val HOME_LAYOUT = "${Constants.EXTENSION_PACKAGE}/home/HomeLayout;"
 
@@ -21,12 +18,19 @@ internal object HomeContentToStringFingerprint : Fingerprint(
     strings = listOf("Content(showOfflineBanner="),
 )
 
-/** What the Home screen's section classes print. */
-private val SECTIONS = listOf(
-    "HeaderSection(", "StatsSection(", "GameHistorySection(", "FriendsSection(", "ChallengesSection(",
-    "DailyGameSection(", "ActivityFeedSection(",
+/** The parts of the Home screen's content, as it prints them, and what the extension does with each. */
+private val PARTS = mapOf(
+    "recommendedActivitiesSection" to "recommendedActivities",
+    "quickPlay" to "quickPlay",
+    "headerSection" to "section",
+    "statsSection" to "section",
+    "gameHistorySection" to "section",
+    "friendsSection" to "section",
+    "challengesSection" to "section",
+    "dailyGameSection" to "section",
+    "activityFeedSection" to "section",
+    "onlineNow" to "onlineNow",
 )
-private const val ACTIVITIES = "Lcom/chess/home/play/RecommendedActivitiesSection;"
 
 @Suppress("unused")
 val customHomePatch = bytecodePatch(
@@ -40,41 +44,11 @@ val customHomePatch = bytecodePatch(
     execute {
         markFeaturePatched("customHomePatched")
 
-        // The Home screen's Content receives every section in its constructor.
-        val content = HomeContentToStringFingerprint.originalClassDef
-        mutableClassDefBy(content).methods.filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }
-            ?.apply {
-                val hooks = parameterTypes.mapIndexedNotNull { index, parameter ->
-                    val type = parameter.toString()
-                    val method = when {
-                        type == ACTIVITIES -> "recommendedActivities"
-                        type == "Ljava/util/List;" -> "onlineNow"
-                        printedName(type)?.let { name -> SECTIONS.any { name.startsWith(it) } } == true -> "section"
-                        else -> return@mapIndexedNotNull null
-                    }
-                    val register = "p${index + 1}"
-                    """
-                        invoke-static/range { $register .. $register }, $HOME_LAYOUT->$method(Ljava/lang/Object;)Ljava/lang/Object;
-                        move-result-object $register
-                        check-cast $register, $type
-                    """
-                }
-                if (hooks.size != SECTIONS.size + 2) {
-                    throw PatchException("Found ${hooks.size} of ${SECTIONS.size + 2} Home sections")
-                }
-                addInstructions(0, hooks.joinToString("\n"))
-            } ?: throw PatchException("The Home content constructor was not found")
+        mutableClassDefBy(HomeContentToStringFingerprint.originalClassDef).apply {
+            PARTS.forEach { (part, method) ->
+                filterStores(fieldForLabel(", $part="), "$HOME_LAYOUT->$method(Ljava/lang/Object;)Ljava/lang/Object;")
+            }
+            filterStores(fieldForLabel(", showYearInChessBanner=", "Z"), "$HOME_LAYOUT->yearInChess(Z)Z")
+        }
     }
 }
-
-/**
- * The name a class's toString() prints ("StatsSection(stats="), or null. R8 may load the labels in
- * any order, so it is the one constant that starts with a capital and opens a parenthesis.
- */
-context(context: app.morphe.patcher.patch.BytecodePatchContext)
-private fun printedName(type: String): String? =
-    context.classDefByOrNull { it.type == type }?.methods?.firstOrNull { it.name == "toString" }
-        ?.implementation?.instructions?.mapNotNull { instruction ->
-            if (instruction.opcode != Opcode.CONST_STRING) return@mapNotNull null
-            ((instruction as ReferenceInstruction).reference as StringReference).string
-        }?.firstOrNull { it.isNotEmpty() && it[0].isUpperCase() && '(' in it }

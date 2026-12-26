@@ -451,13 +451,13 @@ public final class RamblerVoiceOrbRuntime {
                 boolean opened;
                 if (mode == RamblerRadialWheelView.MODE_MIC_VOICE_WHEEL) {
                     RamblerVoiceTranslateSettings.Snapshot tCfg = RamblerVoiceTranslateSettings.snapshot(c);
-                    opened = wheel.openMicVoiceWheel(RamblerEnhancementsSettings.readVoiceTypingMode(c), tCfg.enabled,
+                    opened = wheel.openMicVoiceWheel(RamblerEnhancementsSettings.readEffectiveVoiceTypingMode(c), tCfg.enabled,
                             RamblerMicWheelRuntime.formatWheelTranslateBadge(tCfg), ax, ay, px, py, safe);
                 } else if (mode == RamblerRadialWheelView.MODE_ORB_WHEEL) {
                     RamblerVoiceTranslateSettings.Snapshot tCfg = RamblerVoiceTranslateSettings.snapshot(c);
                     opened = wheel.openOrbWithVoiceControls(RamblerVoiceOrbLanguageBridge.getEnabledLanguages(c),
                             RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(c),
-                            RamblerEnhancementsSettings.readVoiceTypingMode(c), tCfg.enabled,
+                            RamblerEnhancementsSettings.readEffectiveVoiceTypingMode(c), tCfg.enabled,
                             RamblerMicWheelRuntime.formatWheelTranslateBadge(tCfg), ax, ay, px, py, safe);
                 } else {
                     opened = wheel.open(mode, RamblerVoiceOrbLanguageBridge.getEnabledLanguages(c), ax, ay, px, py, safe, false);

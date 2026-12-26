@@ -296,7 +296,6 @@ public class EffectsTest {
     @Test
     public void songSpeedsPlay() {
         Planner.Settings s = new Planner.Settings();
-        s.version = 3;
         // Stay x0.97 into Cold Water x1.03 (BUDGET #5): tempos 100 and 94.2 BPM, matched at 97 by the speeds
         Analysis a = PlannerTest.song("a", 100, 200, 0.9), b = PlannerTest.song("b", 94.2, 180, 0.9);
         Planner.Plan auto = Planner.plan(s, "a", "b", a, b, a.durationSec, 60, 60 + PlannerTest.EARLIEST_LEAD, null, null);

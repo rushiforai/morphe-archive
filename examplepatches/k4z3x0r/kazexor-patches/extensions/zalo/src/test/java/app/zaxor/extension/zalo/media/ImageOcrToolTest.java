@@ -7,6 +7,12 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class ImageOcrToolTest {
+    @org.junit.Test public void resultRequiresTheOriginalSignedInAccount() {
+        org.junit.Assert.assertTrue(ImageOcrTool.sameOcrAccount("qa-one", "qa-one"));
+        org.junit.Assert.assertFalse(ImageOcrTool.sameOcrAccount("qa-one", "qa-two"));
+        org.junit.Assert.assertFalse(ImageOcrTool.sameOcrAccount(null, null));
+        org.junit.Assert.assertFalse(ImageOcrTool.sameOcrAccount("default", "default"));
+    }
 
     @Test
     public void computesPowerOfTwoInSampleSizeWithinBounds() {

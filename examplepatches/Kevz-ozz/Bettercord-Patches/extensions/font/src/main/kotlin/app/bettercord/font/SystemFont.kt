@@ -109,16 +109,25 @@ object SystemFont {
                 .getMethod("requestRestartFromExtension", Context::class.java)
                 .invoke(null, context)
             return true
-        } catch (_: Throwable) { }
+        } catch (t: Throwable) { logFont(android.util.Log.WARN, "restart trampoline: " + t.javaClass.simpleName) }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             try {
                 val restartIntent = android.content.Intent.makeRestartActivityTask(launch)
                 restartIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 context.startActivity(restartIntent)
-            } catch (_: Throwable) { }
+            } catch (t: Throwable) { logFont(android.util.Log.WARN, "restart fallback: " + t.javaClass.simpleName) }
             android.os.Process.killProcess(android.os.Process.myPid())
         }, 250)
         return true
+    }
+
+    private fun logFont(level: Int, msg: String) {
+        try {
+            android.util.Log.println(level, "BettercordFont", msg)
+            return
+        } catch (_: Throwable) {
+            return
+        }
     }
 
     /** {"name", "size", "active"} for the imported font, or {} when there is none. */
@@ -211,7 +220,10 @@ object SystemFont {
 
     private fun make(family: String, nearestStyle: Int): Typeface? {
         val match = discordFamily.matcher(family)
-        if (!match.lookingAt()) return null
+        if (!match.lookingAt()) {
+            if (cache.size < 48) logFont(android.util.Log.DEBUG, "skip custom family=" + family)
+            return null
+        }
         val suffix = match.group(2) ?: ""
         var weight = when {
             extraBold.matcher(suffix).find() -> 800

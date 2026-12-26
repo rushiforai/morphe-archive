@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.3.1",
   "patches": [
     {
       "name": "Allow screenshots",
@@ -11,7 +11,7 @@
         {
           "packageName": "com.cnn.mobile.android.tv",
           "name": "CNN",
-          "description": "The Android TV app. Patch the Android TV build: version code 10894 for 26.10.1.",
+          "description": "The Android TV app, a separate app from the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#CC0000",
           "signatures": null,
@@ -24,6 +24,18 @@
                 "ARMEABI_V7A": 10894,
                 "X86_64": 10894,
                 "X86": 10894
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.0",
+              "versionCodes": {
+                "ARM64_V8A": 11029,
+                "ARMEABI_V7A": 11029,
+                "X86_64": 11029,
+                "X86": 11029
               },
               "isExperimental": false,
               "minSdk": null,
@@ -74,6 +86,18 @@
               "description": null
             },
             {
+              "version": "17.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 170500,
+                "ARMEABI_V7A": 170500,
+                "X86_64": 170500,
+                "X86": 170500
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "17.0.2",
               "versionCodes": {
                 "ARM64_V8A": 170202,
@@ -114,6 +138,59 @@
           "required": true,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Auto-skip",
+      "description": "Skips recaps and intros for you. Choose which in its options.",
+      "default": false,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "name": "Prime Video",
+          "description": "The Prime Video app for Android TV.",
+          "apkFileType": "APKM",
+          "appIconColor": "#1399FF",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "skipIntros",
+          "title": "Skip intros",
+          "description": "Skips a show's opening titles.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "skipRecaps",
+          "title": "Skip recaps",
+          "description": "Skips the recap of earlier episodes.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         }
       ]
@@ -173,6 +250,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -188,7 +289,7 @@
         {
           "packageName": "com.abc.abcnews",
           "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -217,6 +318,62 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "11.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 53550583,
+                "ARMEABI_V7A": 53550583,
+                "X86_64": 53550583,
+                "X86": 53550583
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block analytics & tracking",
+      "description": "Stops the app's analytics, ad measurement, and marketing services.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amcplus.amcandroidtv",
+          "name": "AMC+",
+          "description": "The AMC+ Android TV app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#171717",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001206,
+                "ARMEABI_V7A": 200001206,
+                "X86_64": 200001206,
+                "X86": 200001206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001234,
+                "ARMEABI_V7A": 200001234,
+                "X86_64": 200001234,
+                "X86": 200001234
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -227,7 +384,7 @@
       "name": "Block analytics & tracking",
       "description": "Reduces Apple's usage metrics and stops playback reports. The app also stops downloading updates to its screens between app updates.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.apple.atve.androidtv.appletv",
@@ -257,6 +414,18 @@
                 "ARMEABI_V7A": 170400,
                 "X86_64": 170400,
                 "X86": 170400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 170500,
+                "ARMEABI_V7A": 170500,
+                "X86_64": 170500,
+                "X86": 170500
               },
               "isExperimental": false,
               "minSdk": null,
@@ -320,7 +489,7 @@
         {
           "packageName": "com.cnn.mobile.android.tv",
           "name": "CNN",
-          "description": "The Android TV app. Patch the Android TV build: version code 10894 for 26.10.1.",
+          "description": "The Android TV app, a separate app from the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#CC0000",
           "signatures": null,
@@ -337,6 +506,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.11.0",
+              "versionCodes": {
+                "ARM64_V8A": 11029,
+                "ARMEABI_V7A": 11029,
+                "X86_64": 11029,
+                "X86": 11029
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -347,12 +528,12 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.disney.disneyplus",
           "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
+          "description": "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#113CCF",
           "signatures": null,
@@ -388,6 +569,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": {
+                "ARM64_V8A": 1797547030,
+                "ARMEABI_V7A": 1797547030,
+                "X86_64": 1797547030,
+                "X86": 1797547030
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -398,7 +591,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.espn.score_center",
@@ -412,6 +605,18 @@
             {
               "version": "6.13.2",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 1109834,
+                "ARMEABI_V7A": 1109834,
+                "X86_64": 1109834,
+                "X86": 1109834
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -430,7 +635,7 @@
         {
           "packageName": "air.com.vudu.air.DownloaderTablet",
           "name": "Fandango at Home",
-          "description": "The Android TV app, formerly Vudu. Patch the Android TV build: version code 179219068 for 10.20.a016.",
+          "description": "The Android TV app, formerly Vudu. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#3D7CF4",
           "signatures": null,
@@ -443,6 +648,18 @@
                 "ARMEABI_V7A": 179219068,
                 "X86_64": 179219068,
                 "X86": 179219068
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.21.a012",
+              "versionCodes": {
+                "ARM64_V8A": 179632798,
+                "ARMEABI_V7A": 179632798,
+                "X86_64": 179632798,
+                "X86": 179632798
               },
               "isExperimental": false,
               "minSdk": null,
@@ -462,7 +679,7 @@
         {
           "packageName": "com.fox.fts.android",
           "name": "Fox Local",
-          "description": "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#031840",
           "signatures": null,
@@ -491,6 +708,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 202612031,
+                "ARMEABI_V7A": 202612031,
+                "X86_64": 202612031,
+                "X86": 202612031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.19.3",
+              "versionCodes": {
+                "ARM64_V8A": 202612081,
+                "ARMEABI_V7A": 202612081,
+                "X86_64": 202612081,
+                "X86": 202612081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -506,7 +747,7 @@
         {
           "packageName": "com.foxnews.android",
           "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#003366",
           "signatures": null,
@@ -533,7 +774,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.fox.foxone",
@@ -574,6 +815,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -584,7 +837,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.wbd.hbomax",
@@ -614,6 +867,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -649,6 +914,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -714,6 +991,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -738,6 +1039,18 @@
             {
               "version": "241.0.2026241001",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "244.0.2026244001",
+              "versionCodes": {
+                "ARM64_V8A": 2026244001,
+                "ARMEABI_V7A": 2026244001,
+                "X86_64": 2026244001,
+                "X86": 2026244001
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -795,7 +1108,7 @@
         {
           "packageName": "com.moviesanywhere.goo",
           "name": "Movies Anywhere",
-          "description": "The Android TV app. Patch the Android TV build: version code 46063572 for 1.33.0-tv.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#5A2D82",
           "signatures": null,
@@ -822,7 +1135,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.nbaimd.gametime.nba2011",
@@ -858,6 +1171,30 @@
               "description": null
             },
             {
+              "version": "1.5.0.20261130160807",
+              "versionCodes": {
+                "ARM64_V8A": 6164020,
+                "ARMEABI_V7A": 6164020,
+                "X86_64": 6164020,
+                "X86": 6164020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.6.0.20261209170255",
+              "versionCodes": {
+                "ARM64_V8A": 6165020,
+                "ARMEABI_V7A": 6165020,
+                "X86_64": 6165020,
+                "X86": 6165020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.1.0.20261026155843",
               "versionCodes": null,
               "isExperimental": false,
@@ -878,7 +1215,7 @@
         {
           "packageName": "com.cnbc.client",
           "name": "CNBC",
-          "description": "The Android TV app. Patch the Android TV build: version code 15050 for 7.10.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#005594",
           "signatures": null,
@@ -901,7 +1238,7 @@
         {
           "packageName": "com.zumobi.msnbc",
           "name": "NBC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 1720220050 for 7.9.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -924,7 +1261,7 @@
         {
           "packageName": "com.nbcnews.msnbc.mobile",
           "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A2240",
           "signatures": null,
@@ -938,7 +1275,7 @@
                 "X86_64": 220050,
                 "X86": 220050
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -951,7 +1288,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the apps' analytics, attribution, and audience-measurement services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.nexstar.newsnation",
@@ -995,7 +1332,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.gotv.nflgamecenter.us.lite",
@@ -1036,6 +1373,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "18.30.0",
+              "versionCodes": {
+                "ARM64_V8A": 101397600,
+                "ARMEABI_V7A": 101397600,
+                "X86_64": 101397600,
+                "X86": 101397600
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1046,7 +1395,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.pbs.video",
@@ -1063,6 +1412,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.28.0",
+              "versionCodes": {
+                "ARM64_V8A": 515814,
+                "ARMEABI_V7A": 515814,
+                "X86_64": 515814,
+                "X86": 515814
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1073,7 +1434,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.peacocktv.peacockandroid",
@@ -1112,7 +1473,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.plexapp.android",
@@ -1129,6 +1490,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": {
+                "ARM64_V8A": 971050610,
+                "ARMEABI_V7A": 971050610,
+                "X86_64": 971050610,
+                "X86": 971050610
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -1139,7 +1519,7 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "tv.pluto.android",
@@ -1150,6 +1530,18 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "17.4.0",
               "versionCodes": null,
@@ -1230,12 +1622,12 @@
       "name": "Block analytics & tracking",
       "description": "Stops the app's analytics, ad measurement, and marketing services.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.bydeluxe.d3.android.program.starz",
           "name": "Starz",
-          "description": "The Starz app. Patch the Android TV build: version code 9511 for 6.12.1, or 9510 for 6.12.0.",
+          "description": "The Starz app for Android TV. Its version codes start with 9, and the phone app's start with 4.",
           "apkFileType": "APKM",
           "appIconColor": "#000000",
           "signatures": null,
@@ -1272,6 +1664,18 @@
                 "ARMEABI_V7A": 9516,
                 "X86_64": 9516,
                 "X86": 9516
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.12.4",
+              "versionCodes": {
+                "ARM64_V8A": 9518,
+                "ARMEABI_V7A": 9518,
+                "X86_64": 9518,
+                "X86": 9518
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1339,6 +1743,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1368,7 +1796,7 @@
                 "X86_64": 3010033,
                 "X86": 3010033
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -1398,6 +1826,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "244.0.2026244001",
+              "versionCodes": {
+                "ARM64_V8A": 2026244001,
+                "ARMEABI_V7A": 2026244001,
+                "X86_64": 2026244001,
+                "X86": 2026244001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1406,7 +1846,7 @@
     },
     {
       "name": "Disable Pairip license check",
-      "description": "Lets the patched app start by skipping Google's Pairip license check.",
+      "description": "Lets the patched app start by skipping Google's Pairip license check, including on devices without the Play Store.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1449,6 +1889,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1481,6 +1933,45 @@
                 "X86_64": 2000094,
                 "X86": 2000094
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Integrity check",
+      "description": "Stops the app from checking the patched install with Google Play Integrity, so it cannot show an error screen for it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.peacocktv.peacockandroid",
+          "name": "Peacock",
+          "description": "The Peacock app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "7.11.200",
+              "versionCodes": {
+                "ARM64_V8A": 230711200,
+                "ARMEABI_V7A": 230711200,
+                "X86_64": 230711200,
+                "X86": 230711200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.10.200",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1540,13 +2031,37 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.disney.disneyplus",
           "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
+          "description": "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#113CCF",
           "signatures": null,
@@ -1582,6 +2097,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": {
+                "ARM64_V8A": 1797547030,
+                "ARMEABI_V7A": 1797547030,
+                "X86_64": 1797547030,
+                "X86": 1797547030
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1594,6 +2121,18 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "17.4.0",
               "versionCodes": null,
@@ -1642,6 +2181,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1673,6 +2224,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1725,6 +2288,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "244.0.2026244001",
+              "versionCodes": {
+                "ARM64_V8A": 2026244001,
+                "ARMEABI_V7A": 2026244001,
+                "X86_64": 2026244001,
+                "X86": 2026244001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1767,13 +2342,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.bydeluxe.d3.android.program.starz",
           "name": "Starz",
-          "description": "The Starz app. Patch the Android TV build: version code 9511 for 6.12.1, or 9510 for 6.12.0.",
+          "description": "The Starz app for Android TV. Its version codes start with 9, and the phone app's start with 4.",
           "apkFileType": "APKM",
           "appIconColor": "#000000",
           "signatures": null,
@@ -1816,6 +2403,18 @@
               "description": null
             },
             {
+              "version": "6.12.4",
+              "versionCodes": {
+                "ARM64_V8A": 9518,
+                "ARMEABI_V7A": 9518,
+                "X86_64": 9518,
+                "X86": 9518
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "6.12.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1839,6 +2438,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.28.0",
+              "versionCodes": {
+                "ARM64_V8A": 515814,
+                "ARMEABI_V7A": 515814,
+                "X86_64": 515814,
+                "X86": 515814
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1854,6 +2465,18 @@
             {
               "version": "6.13.2",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 1109834,
+                "ARMEABI_V7A": 1109834,
+                "X86_64": 1109834,
+                "X86": 1109834
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1899,6 +2522,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "18.30.0",
+              "versionCodes": {
+                "ARM64_V8A": 101397600,
+                "ARMEABI_V7A": 101397600,
+                "X86_64": 101397600,
+                "X86": 101397600
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -1930,6 +2565,30 @@
                 "ARMEABI_V7A": 6163020,
                 "X86_64": 6163020,
                 "X86": 6163020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.5.0.20261130160807",
+              "versionCodes": {
+                "ARM64_V8A": 6164020,
+                "ARMEABI_V7A": 6164020,
+                "X86_64": 6164020,
+                "X86": 6164020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.6.0.20261209170255",
+              "versionCodes": {
+                "ARM64_V8A": 6165020,
+                "ARMEABI_V7A": 6165020,
+                "X86_64": 6165020,
+                "X86": 6165020
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1989,6 +2648,30 @@
                 "ARMEABI_V7A": 2648002,
                 "X86_64": 2648002,
                 "X86": 2648002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2064,7 +2747,7 @@
         {
           "packageName": "com.moviesanywhere.goo",
           "name": "Movies Anywhere",
-          "description": "The Android TV app. Patch the Android TV build: version code 46063572 for 1.33.0-tv.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#5A2D82",
           "signatures": null,
@@ -2087,7 +2770,7 @@
         {
           "packageName": "air.com.vudu.air.DownloaderTablet",
           "name": "Fandango at Home",
-          "description": "The Android TV app, formerly Vudu. Patch the Android TV build: version code 179219068 for 10.20.a016.",
+          "description": "The Android TV app, formerly Vudu. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#3D7CF4",
           "signatures": null,
@@ -2104,13 +2787,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.21.a012",
+              "versionCodes": {
+                "ARM64_V8A": 179632798,
+                "ARMEABI_V7A": 179632798,
+                "X86_64": 179632798,
+                "X86": 179632798
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.cnbc.client",
           "name": "CNBC",
-          "description": "The Android TV app. Patch the Android TV build: version code 15050 for 7.10.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#005594",
           "signatures": null,
@@ -2133,7 +2828,7 @@
         {
           "packageName": "com.zumobi.msnbc",
           "name": "NBC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 1720220050 for 7.9.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -2156,7 +2851,7 @@
         {
           "packageName": "com.nbcnews.msnbc.mobile",
           "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A2240",
           "signatures": null,
@@ -2170,7 +2865,7 @@
                 "X86_64": 220050,
                 "X86": 220050
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -2179,7 +2874,7 @@
         {
           "packageName": "com.abc.abcnews",
           "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -2204,6 +2899,18 @@
                 "ARMEABI_V7A": 53550569,
                 "X86_64": 53550569,
                 "X86": 53550569
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "11.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 53550583,
+                "ARMEABI_V7A": 53550583,
+                "X86_64": 53550583,
+                "X86": 53550583
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2237,7 +2944,7 @@
         {
           "packageName": "com.cnn.mobile.android.tv",
           "name": "CNN",
-          "description": "The Android TV app. Patch the Android TV build: version code 10894 for 26.10.1.",
+          "description": "The Android TV app, a separate app from the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#CC0000",
           "signatures": null,
@@ -2254,13 +2961,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.11.0",
+              "versionCodes": {
+                "ARM64_V8A": 11029,
+                "ARMEABI_V7A": 11029,
+                "X86_64": 11029,
+                "X86": 11029
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.fox.fts.android",
           "name": "Fox Local",
-          "description": "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#031840",
           "signatures": null,
@@ -2289,13 +3008,37 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 202612031,
+                "ARMEABI_V7A": 202612031,
+                "X86_64": 202612031,
+                "X86": 202612031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.19.3",
+              "versionCodes": {
+                "ARM64_V8A": 202612081,
+                "ARMEABI_V7A": 202612081,
+                "X86_64": 202612081,
+                "X86": 202612081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.foxnews.android",
           "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#003366",
           "signatures": null,
@@ -2308,6 +3051,85 @@
                 "ARMEABI_V7A": 2026101618,
                 "X86_64": 2026101618,
                 "X86": 2026101618
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.amcplus.amcandroidtv",
+          "name": "AMC+",
+          "description": "The AMC+ Android TV app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#171717",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001206,
+                "ARMEABI_V7A": 200001206,
+                "X86_64": 200001206,
+                "X86": 200001206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001234,
+                "ARMEABI_V7A": 200001234,
+                "X86_64": 200001234,
+                "X86": 200001234
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable over-the-air updates",
+      "description": "Keeps the app on the code that shipped in the APK, so the AMC+ server cannot replace it with a downloaded update that could undo the other patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amcplus.amcandroidtv",
+          "name": "AMC+",
+          "description": "The AMC+ Android TV app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#171717",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001206,
+                "ARMEABI_V7A": 200001206,
+                "X86_64": 200001206,
+                "X86": 200001206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001234,
+                "ARMEABI_V7A": 200001234,
+                "X86_64": 200001234,
+                "X86": 200001234
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2327,7 +3149,7 @@
         {
           "packageName": "com.abc.abcnews",
           "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -2352,6 +3174,18 @@
                 "ARMEABI_V7A": 53550569,
                 "X86_64": 53550569,
                 "X86": 53550569
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "11.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 53550583,
+                "ARMEABI_V7A": 53550583,
+                "X86_64": 53550583,
+                "X86": 53550583
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2422,7 +3256,7 @@
         {
           "packageName": "air.com.vudu.air.DownloaderTablet",
           "name": "Fandango at Home",
-          "description": "The Android TV app, formerly Vudu. Patch the Android TV build: version code 179219068 for 10.20.a016.",
+          "description": "The Android TV app, formerly Vudu. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#3D7CF4",
           "signatures": null,
@@ -2435,6 +3269,18 @@
                 "ARMEABI_V7A": 179219068,
                 "X86_64": 179219068,
                 "X86": 179219068
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.21.a012",
+              "versionCodes": {
+                "ARM64_V8A": 179632798,
+                "ARMEABI_V7A": 179632798,
+                "X86_64": 179632798,
+                "X86": 179632798
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2473,7 +3319,7 @@
         {
           "packageName": "com.fox.fts.android",
           "name": "Fox Local",
-          "description": "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#031840",
           "signatures": null,
@@ -2502,6 +3348,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 202612031,
+                "ARMEABI_V7A": 202612031,
+                "X86_64": 202612031,
+                "X86": 202612031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.19.3",
+              "versionCodes": {
+                "ARM64_V8A": 202612081,
+                "ARMEABI_V7A": 202612081,
+                "X86_64": 202612081,
+                "X86": 202612081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2517,7 +3387,7 @@
         {
           "packageName": "com.foxnews.android",
           "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#003366",
           "signatures": null,
@@ -2549,7 +3419,7 @@
         {
           "packageName": "com.moviesanywhere.goo",
           "name": "Movies Anywhere",
-          "description": "The Android TV app. Patch the Android TV build: version code 46063572 for 1.33.0-tv.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#5A2D82",
           "signatures": null,
@@ -2606,6 +3476,13 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "6.24.13+v16.0.1.93-allAbis",
               "versionCodes": null,
@@ -2669,6 +3546,30 @@
                 "ARMEABI_V7A": 2648002,
                 "X86_64": 2648002,
                 "X86": 2648002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2780,7 +3681,7 @@
         {
           "packageName": "com.nbcnews.msnbc.mobile",
           "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A2240",
           "signatures": null,
@@ -2794,38 +3695,6 @@
                 "X86_64": 220050,
                 "X86": 220050
               },
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide device identifiers",
-      "description": "Gives the app's web pages a zeroed advertising ID with ad tracking limited.",
-      "default": false,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.cnn.mobile.android.tv",
-          "name": "CNN",
-          "description": "The Android TV app. Patch the Android TV build: version code 10894 for 26.10.1.",
-          "apkFileType": "APKM",
-          "appIconColor": "#CC0000",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "26.10.1",
-              "versionCodes": {
-                "ARM64_V8A": 10894,
-                "ARMEABI_V7A": 10894,
-                "X86_64": 10894,
-                "X86": 10894
-              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -2837,842 +3706,10 @@
     },
     {
       "name": "Hide device identifiers",
-      "description": "Hides details about your device from the app. Choose which ones in the patch options.",
+      "description": "Hides details about your device from the app. Choose which ones in the patch options. Works on any app.",
       "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "air.com.vudu.air.DownloaderTablet",
-          "name": "Fandango at Home",
-          "description": "The Android TV app, formerly Vudu. Patch the Android TV build: version code 179219068 for 10.20.a016.",
-          "apkFileType": "APKM",
-          "appIconColor": "#3D7CF4",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "10.20.a016",
-              "versionCodes": {
-                "ARM64_V8A": 179219068,
-                "ARMEABI_V7A": 179219068,
-                "X86_64": 179219068,
-                "X86": 179219068
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.moviesanywhere.goo",
-          "name": "Movies Anywhere",
-          "description": "The Android TV app. Patch the Android TV build: version code 46063572 for 1.33.0-tv.",
-          "apkFileType": "APKM",
-          "appIconColor": "#5A2D82",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.33.0-tv",
-              "versionCodes": {
-                "ARM64_V8A": 46063572,
-                "ARMEABI_V7A": 46063572,
-                "X86_64": 46063572,
-                "X86": 46063572
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.abc.abcnews",
-          "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0A0A0A",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "11.12.0",
-              "versionCodes": {
-                "ARM64_V8A": 53550563,
-                "ARMEABI_V7A": 53550563,
-                "X86_64": 53550563,
-                "X86": 53550563
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "11.13.0",
-              "versionCodes": {
-                "ARM64_V8A": 53550569,
-                "ARMEABI_V7A": 53550569,
-                "X86_64": 53550569,
-                "X86": 53550569
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.cbsnews.ott",
-          "name": "CBS News",
-          "description": "The Android TV app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0A0A0A",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.6.0-1792693002",
-              "versionCodes": {
-                "ARM64_V8A": 100002032,
-                "ARMEABI_V7A": 100002032,
-                "X86_64": 100002032,
-                "X86": 100002032
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.cnbc.client",
-          "name": "CNBC",
-          "description": "The Android TV app. Patch the Android TV build: version code 15050 for 7.10.0.",
-          "apkFileType": "APKM",
-          "appIconColor": "#005594",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "7.10.0",
-              "versionCodes": {
-                "ARM64_V8A": 15050,
-                "ARMEABI_V7A": 15050,
-                "X86_64": 15050,
-                "X86": 15050
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.zumobi.msnbc",
-          "name": "NBC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 1720220050 for 7.9.1.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0A0A0A",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "7.9.1",
-              "versionCodes": {
-                "ARM64_V8A": 1720220050,
-                "ARMEABI_V7A": 1720220050,
-                "X86_64": 1720220050,
-                "X86": 1720220050
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.nbcnews.msnbc.mobile",
-          "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
-          "apkFileType": "APKM",
-          "appIconColor": "#0A2240",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "7.10.2",
-              "versionCodes": {
-                "ARM64_V8A": 220050,
-                "ARMEABI_V7A": 220050,
-                "X86_64": 220050,
-                "X86": 220050
-              },
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.fox.fts.android",
-          "name": "Fox Local",
-          "description": "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
-          "apkFileType": "APKM",
-          "appIconColor": "#031840",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "2.18.1",
-              "versionCodes": {
-                "ARM64_V8A": 202610272,
-                "ARMEABI_V7A": 202610272,
-                "X86_64": 202610272,
-                "X86": 202610272
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.19.1",
-              "versionCodes": {
-                "ARM64_V8A": 202611202,
-                "ARMEABI_V7A": 202611202,
-                "X86_64": 202611202,
-                "X86": 202611202
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.foxnews.android",
-          "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
-          "apkFileType": "APKM",
-          "appIconColor": "#003366",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "5.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 2026101618,
-                "ARMEABI_V7A": 2026101618,
-                "X86_64": 2026101618,
-                "X86": 2026101618
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.tubitv",
-          "name": "Tubi",
-          "description": "The Tubi app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#E9181C",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "10.44.5001",
-              "versionCodes": {
-                "ARM64_V8A": 1067,
-                "ARMEABI_V7A": 1067,
-                "X86_64": 1067,
-                "X86": 1067
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "10.46.5000",
-              "versionCodes": {
-                "ARM64_V8A": 1069,
-                "ARMEABI_V7A": 1069,
-                "X86_64": 1069,
-                "X86": 1069
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "10.48.5000",
-              "versionCodes": {
-                "ARM64_V8A": 1073,
-                "ARMEABI_V7A": 1073,
-                "X86_64": 1073,
-                "X86": 1073
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.disney.disneyplus",
-          "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
-          "apkFileType": "APKM",
-          "appIconColor": "#113CCF",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "26.20.0+rc3-2026.11.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.21.0+rc3-2026.11.17",
-              "versionCodes": {
-                "ARM64_V8A": 1794879420,
-                "ARMEABI_V7A": 1794879420,
-                "X86_64": 1794879420,
-                "X86": 1794879420
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.22.0+rc3-2026.12.02",
-              "versionCodes": {
-                "ARM64_V8A": 1796250390,
-                "ARMEABI_V7A": 1796250390,
-                "X86_64": 1796250390,
-                "X86": 1796250390
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "tv.pluto.android",
-          "name": "Pluto TV",
-          "description": "The Pluto TV app. Its version codes start with 5, and the phone app's start with 4.",
-          "apkFileType": "APKM",
-          "appIconColor": "#B8B004",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "17.4.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "17.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.wbd.hbomax",
-          "name": "HBO Max",
-          "description": "The HBO Max app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#002BE7",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "22.0.0.36",
-              "versionCodes": {
-                "ARM64_V8A": 1842000036,
-                "ARMEABI_V7A": 1842000036,
-                "X86_64": 1842000036,
-                "X86": 1842000036
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "22.1.0.82",
-              "versionCodes": {
-                "ARM64_V8A": 1842010082,
-                "ARMEABI_V7A": 1842010082,
-                "X86_64": 1842010082,
-                "X86": 1842010082
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.wbd.stream",
-          "name": "HBO Max",
-          "description": "The HBO Max app as the Play Store installs it.",
-          "apkFileType": "APKM",
-          "appIconColor": "#002BE7",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "22.0.0.36",
-              "versionCodes": {
-                "ARM64_V8A": 1842000036,
-                "ARMEABI_V7A": 1842000036,
-                "X86_64": 1842000036,
-                "X86": 1842000036
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "22.1.0.82",
-              "versionCodes": {
-                "ARM64_V8A": 1842010082,
-                "ARMEABI_V7A": 1842010082,
-                "X86_64": 1842010082,
-                "X86": 1842010082
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.peacocktv.peacockandroid",
-          "name": "Peacock",
-          "description": "The Peacock app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "7.11.200",
-              "versionCodes": {
-                "ARM64_V8A": 230711200,
-                "ARMEABI_V7A": 230711200,
-                "X86_64": 230711200,
-                "X86": 230711200
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.10.200",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.epix.epix.now",
-          "name": "MGM+",
-          "description": "The MGM+ app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#C9A227",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "241.0.2026241001",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.fox.foxone",
-          "name": "Fox One",
-          "description": "The Fox One app. Needs the Pairip license-check patch to run once re-signed.",
-          "apkFileType": "APKM",
-          "appIconColor": "#030B1A",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.20.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.21.0",
-              "versionCodes": {
-                "ARM64_V8A": 520261111,
-                "ARMEABI_V7A": 520261111,
-                "X86_64": 520261111,
-                "X86": 520261111
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.22.0",
-              "versionCodes": {
-                "ARM64_V8A": 520261120,
-                "ARMEABI_V7A": 520261120,
-                "X86_64": 520261120,
-                "X86": 520261120
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.bydeluxe.d3.android.program.starz",
-          "name": "Starz",
-          "description": "The Starz app. Patch the Android TV build: version code 9511 for 6.12.1, or 9510 for 6.12.0.",
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "6.12.1",
-              "versionCodes": {
-                "ARM64_V8A": 9511,
-                "ARMEABI_V7A": 9511,
-                "X86_64": 9511,
-                "X86": 9511
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "6.12.2",
-              "versionCodes": {
-                "ARM64_V8A": 9512,
-                "ARMEABI_V7A": 9512,
-                "X86_64": 9512,
-                "X86": 9512
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "6.12.3",
-              "versionCodes": {
-                "ARM64_V8A": 9516,
-                "ARMEABI_V7A": 9516,
-                "X86_64": 9516,
-                "X86": 9516
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "6.12.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.pbs.video",
-          "name": "PBS",
-          "description": "The PBS app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#2638C4",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "5.27.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.espn.score_center",
-          "name": "ESPN",
-          "description": "The ESPN app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#CC0000",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "6.13.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.gotv.nflgamecenter.us.lite",
-          "name": "NFL",
-          "description": "The NFL app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#013369",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "18.27.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.28.0",
-              "versionCodes": {
-                "ARM64_V8A": 101397113,
-                "ARMEABI_V7A": 101397113,
-                "X86_64": 101397113,
-                "X86": 101397113
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.29.0",
-              "versionCodes": {
-                "ARM64_V8A": 101397380,
-                "ARMEABI_V7A": 101397380,
-                "X86_64": 101397380,
-                "X86": 101397380
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.nbaimd.gametime.nba2011",
-          "name": "NBA",
-          "description": "The NBA app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#1D428A",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.2.0.20261103221954",
-              "versionCodes": {
-                "ARM64_V8A": 6161027,
-                "ARMEABI_V7A": 6161027,
-                "X86_64": 6161027,
-                "X86": 6161027
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.4.0.20261113201204",
-              "versionCodes": {
-                "ARM64_V8A": 6163020,
-                "ARMEABI_V7A": 6163020,
-                "X86_64": 6163020,
-                "X86": 6163020
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.1.0.20261026155843",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.justwatch.justwatch",
-          "name": "JustWatch",
-          "description": "The JustWatch streaming guide app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FBC500",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "26.43.8",
-              "versionCodes": {
-                "ARMEABI_V7A": 12643008,
-                "ARM64_V8A": 2643008
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.44.5",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.45.4",
-              "versionCodes": {
-                "ARM64_V8A": 2645004,
-                "ARMEABI_V7A": 2645004,
-                "X86_64": 2645004,
-                "X86": 2645004
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.48.2",
-              "versionCodes": {
-                "ARM64_V8A": 2648002,
-                "ARMEABI_V7A": 2648002,
-                "X86_64": 2648002,
-                "X86": 2648002
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.bamnetworks.mobile.android.gameday.atbat",
-          "name": "MLB",
-          "description": "The MLB app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#002D72",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "26.21.0.76",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.22.0.23",
-              "versionCodes": {
-                "ARM64_V8A": 1750000286,
-                "ARMEABI_V7A": 1750000286,
-                "X86_64": 1750000286,
-                "X86": 1750000286
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.nexstar.newsnation",
-          "name": "NewsNation",
-          "description": "The NewsNation app.",
-          "apkFileType": "APKM",
-          "appIconColor": "#13284B",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "4.94",
-              "versionCodes": {
-                "ARM64_V8A": 8335,
-                "ARMEABI_V7A": 8335,
-                "X86_64": 8335,
-                "X86": 8335
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.71",
-              "versionCodes": {
-                "ARM64_V8A": 8294,
-                "ARMEABI_V7A": 8294,
-                "X86_64": 8294,
-                "X86": 8294
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.roku.web.trc",
-          "name": "The Roku Channel",
-          "description": "The Roku Channel Android TV app. Needs the Pairip license-check patch to run once re-signed.",
-          "apkFileType": "APKM",
-          "appIconColor": "#6F1AB1",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "2.0.90",
-              "versionCodes": {
-                "ARM64_V8A": 2000090,
-                "ARMEABI_V7A": 2000090,
-                "X86_64": 2000090,
-                "X86": 2000090
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.0.94",
-              "versionCodes": {
-                "ARM64_V8A": 2000094,
-                "ARMEABI_V7A": 2000094,
-                "X86_64": 2000094,
-                "X86": 2000094
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
+      "category": "Universal",
+      "compatiblePackages": null,
       "options": [
         {
           "key": "deviceIds",
@@ -3755,6 +3792,18 @@
                 "ARMEABI_V7A": 170400,
                 "X86_64": 170400,
                 "X86": 170400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 170500,
+                "ARMEABI_V7A": 170500,
+                "X86_64": 170500,
+                "X86": 170500
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3871,13 +3920,37 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.disney.disneyplus",
           "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
+          "description": "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#113CCF",
           "signatures": null,
@@ -3913,6 +3986,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": {
+                "ARM64_V8A": 1797547030,
+                "ARMEABI_V7A": 1797547030,
+                "X86_64": 1797547030,
+                "X86": 1797547030
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -3925,6 +4010,18 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "17.4.0",
               "versionCodes": null,
@@ -3973,6 +4070,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -4004,6 +4113,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4056,6 +4177,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "244.0.2026244001",
+              "versionCodes": {
+                "ARM64_V8A": 2026244001,
+                "ARMEABI_V7A": 2026244001,
+                "X86_64": 2026244001,
+                "X86": 2026244001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -4098,13 +4231,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
         {
           "packageName": "com.bydeluxe.d3.android.program.starz",
           "name": "Starz",
-          "description": "The Starz app. Patch the Android TV build: version code 9511 for 6.12.1, or 9510 for 6.12.0.",
+          "description": "The Starz app for Android TV. Its version codes start with 9, and the phone app's start with 4.",
           "apkFileType": "APKM",
           "appIconColor": "#000000",
           "signatures": null,
@@ -4147,6 +4292,18 @@
               "description": null
             },
             {
+              "version": "6.12.4",
+              "versionCodes": {
+                "ARM64_V8A": 9518,
+                "ARMEABI_V7A": 9518,
+                "X86_64": 9518,
+                "X86": 9518
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "6.12.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -4170,6 +4327,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.28.0",
+              "versionCodes": {
+                "ARM64_V8A": 515814,
+                "ARMEABI_V7A": 515814,
+                "X86_64": 515814,
+                "X86": 515814
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -4187,6 +4356,25 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": {
+                "ARM64_V8A": 971050610,
+                "ARMEABI_V7A": 971050610,
+                "X86_64": 971050610,
+                "X86": 971050610
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4240,6 +4428,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -4255,6 +4467,18 @@
             {
               "version": "6.13.2",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 1109834,
+                "ARMEABI_V7A": 1109834,
+                "X86_64": 1109834,
+                "X86": 1109834
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4300,6 +4524,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "18.30.0",
+              "versionCodes": {
+                "ARM64_V8A": 101397600,
+                "ARMEABI_V7A": 101397600,
+                "X86_64": 101397600,
+                "X86": 101397600
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -4331,6 +4567,30 @@
                 "ARMEABI_V7A": 6163020,
                 "X86_64": 6163020,
                 "X86": 6163020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.5.0.20261130160807",
+              "versionCodes": {
+                "ARM64_V8A": 6164020,
+                "ARMEABI_V7A": 6164020,
+                "X86_64": 6164020,
+                "X86": 6164020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.6.0.20261209170255",
+              "versionCodes": {
+                "ARM64_V8A": 6165020,
+                "ARMEABI_V7A": 6165020,
+                "X86_64": 6165020,
+                "X86": 6165020
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4428,6 +4688,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4454,6 +4738,25 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": {
+                "ARM64_V8A": 971050610,
+                "ARMEABI_V7A": 971050610,
+                "X86_64": 971050610,
+                "X86": 971050610
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4512,6 +4815,30 @@
                 "ARMEABI_V7A": 2648002,
                 "X86_64": 2648002,
                 "X86": 2648002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4577,6 +4904,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4592,7 +4943,7 @@
         {
           "packageName": "com.abc.abcnews",
           "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -4617,6 +4968,18 @@
                 "ARMEABI_V7A": 53550569,
                 "X86_64": 53550569,
                 "X86": 53550569
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "11.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 53550583,
+                "ARMEABI_V7A": 53550583,
+                "X86_64": 53550583,
+                "X86": 53550583
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4673,6 +5036,110 @@
                 "ARMEABI_V7A": 1073,
                 "X86_64": 1073,
                 "X86": 1073
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide video quality survey",
+      "description": "Stops the \"How is your video quality?\" question during live channels.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.tubitv",
+          "name": "Tubi",
+          "description": "The Tubi app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E9181C",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "10.44.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1067,
+                "ARMEABI_V7A": 1067,
+                "X86_64": 1067,
+                "X86": 1067
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.46.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1069,
+                "ARMEABI_V7A": 1069,
+                "X86_64": 1069,
+                "X86": 1069
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.48.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1073,
+                "ARMEABI_V7A": 1073,
+                "X86_64": 1073,
+                "X86": 1073
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4738,6 +5205,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4794,6 +5285,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4809,7 +5324,7 @@
         {
           "packageName": "air.com.vudu.air.DownloaderTablet",
           "name": "Fandango at Home",
-          "description": "The Android TV app, formerly Vudu. Patch the Android TV build: version code 179219068 for 10.20.a016.",
+          "description": "The Android TV app, formerly Vudu. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#3D7CF4",
           "signatures": null,
@@ -4822,6 +5337,18 @@
                 "ARMEABI_V7A": 179219068,
                 "X86_64": 179219068,
                 "X86": 179219068
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.21.a012",
+              "versionCodes": {
+                "ARM64_V8A": 179632798,
+                "ARMEABI_V7A": 179632798,
+                "X86_64": 179632798,
+                "X86": 179632798
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4907,6 +5434,18 @@
           "formFactor": "TV",
           "targets": [
             {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "17.4.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -4916,6 +5455,96 @@
             {
               "version": "17.3.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "translate",
+          "title": "Show it in your language",
+          "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Mask live ad breaks",
+      "description": "Covers live ad breaks with a \"We'll be right back!\" screen and mutes them.",
+      "default": false,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.tubitv",
+          "name": "Tubi",
+          "description": "The Tubi app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E9181C",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "10.44.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1067,
+                "ARMEABI_V7A": 1067,
+                "X86_64": 1067,
+                "X86": 1067
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.46.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1069,
+                "ARMEABI_V7A": 1069,
+                "X86_64": 1069,
+                "X86": 1069
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.48.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1073,
+                "ARMEABI_V7A": 1073,
+                "X86_64": 1073,
+                "X86": 1073
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4976,7 +5605,7 @@
         {
           "packageName": "com.fox.fts.android",
           "name": "Fox Local",
-          "description": "The Android TV app. Patch the Android TV build: version code 202610272 for 2.18.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#031840",
           "signatures": null,
@@ -5005,6 +5634,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 202612031,
+                "ARMEABI_V7A": 202612031,
+                "X86_64": 202612031,
+                "X86": 202612031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.19.3",
+              "versionCodes": {
+                "ARM64_V8A": 202612081,
+                "ARMEABI_V7A": 202612081,
+                "X86_64": 202612081,
+                "X86": 202612081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5020,7 +5673,7 @@
         {
           "packageName": "com.foxnews.android",
           "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#003366",
           "signatures": null,
@@ -5088,6 +5741,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "18.30.0",
+              "versionCodes": {
+                "ARM64_V8A": 101397600,
+                "ARMEABI_V7A": 101397600,
+                "X86_64": 101397600,
+                "X86": 101397600
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -5125,6 +5790,30 @@
               "description": null
             },
             {
+              "version": "1.5.0.20261130160807",
+              "versionCodes": {
+                "ARM64_V8A": 6164020,
+                "ARMEABI_V7A": 6164020,
+                "X86_64": 6164020,
+                "X86": 6164020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.6.0.20261209170255",
+              "versionCodes": {
+                "ARM64_V8A": 6165020,
+                "ARMEABI_V7A": 6165020,
+                "X86_64": 6165020,
+                "X86": 6165020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.1.0.20261026155843",
               "versionCodes": null,
               "isExperimental": false,
@@ -5138,7 +5827,7 @@
     },
     {
       "name": "Remove social sign-in",
-      "description": "Removes the Continue with Google sign-in option.",
+      "description": "Removes the Continue with Google sign-in option and stops the Google account picker from opening.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -5182,6 +5871,30 @@
                 "ARMEABI_V7A": 1073,
                 "X86_64": 1073,
                 "X86": 1073
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5232,6 +5945,18 @@
               "description": null
             },
             {
+              "version": "17.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 170500,
+                "ARMEABI_V7A": 170500,
+                "X86_64": 170500,
+                "X86": 170500
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "17.0.2",
               "versionCodes": {
                 "ARM64_V8A": 170202,
@@ -5270,7 +5995,7 @@
         {
           "packageName": "com.abc.abcnews",
           "name": "ABC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 53550563 for 11.12.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -5295,6 +6020,18 @@
                 "ARMEABI_V7A": 53550569,
                 "X86_64": 53550569,
                 "X86": 53550569
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "11.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 53550583,
+                "ARMEABI_V7A": 53550583,
+                "X86_64": 53550583,
+                "X86": 53550583
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5366,7 +6103,7 @@
         {
           "packageName": "com.disney.disneyplus",
           "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
+          "description": "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#113CCF",
           "signatures": null,
@@ -5402,6 +6139,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": {
+                "ARM64_V8A": 1797547030,
+                "ARMEABI_V7A": 1797547030,
+                "X86_64": 1797547030,
+                "X86": 1797547030
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5429,6 +6178,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.14.0",
+              "versionCodes": {
+                "ARM64_V8A": 1109834,
+                "ARMEABI_V7A": 1109834,
+                "X86_64": 1109834,
+                "X86": 1109834
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5444,7 +6205,7 @@
         {
           "packageName": "com.foxnews.android",
           "name": "Fox News",
-          "description": "The Android TV app. Patch the Android TV build: version code 2026101618 for 5.6.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#003366",
           "signatures": null,
@@ -5512,6 +6273,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5556,6 +6329,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -5587,6 +6372,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5676,6 +6473,30 @@
               "description": null
             },
             {
+              "version": "1.5.0.20261130160807",
+              "versionCodes": {
+                "ARM64_V8A": 6164020,
+                "ARMEABI_V7A": 6164020,
+                "X86_64": 6164020,
+                "X86": 6164020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.6.0.20261209170255",
+              "versionCodes": {
+                "ARM64_V8A": 6165020,
+                "ARMEABI_V7A": 6165020,
+                "X86_64": 6165020,
+                "X86": 6165020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.1.0.20261026155843",
               "versionCodes": null,
               "isExperimental": false,
@@ -5696,7 +6517,7 @@
         {
           "packageName": "com.cnbc.client",
           "name": "CNBC",
-          "description": "The Android TV app. Patch the Android TV build: version code 15050 for 7.10.0.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#005594",
           "signatures": null,
@@ -5719,7 +6540,7 @@
         {
           "packageName": "com.zumobi.msnbc",
           "name": "NBC News",
-          "description": "The Android TV app. Patch the Android TV build: version code 1720220050 for 7.9.1.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A0A0A",
           "signatures": null,
@@ -5742,7 +6563,7 @@
         {
           "packageName": "com.nbcnews.msnbc.mobile",
           "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A2240",
           "signatures": null,
@@ -5756,7 +6577,7 @@
                 "X86_64": 220050,
                 "X86": 220050
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -5854,6 +6675,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "18.30.0",
+              "versionCodes": {
+                "ARM64_V8A": 101397600,
+                "ARMEABI_V7A": 101397600,
+                "X86_64": 101397600,
+                "X86": 101397600
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5878,6 +6711,18 @@
             {
               "version": "5.27.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.0",
+              "versionCodes": {
+                "ARM64_V8A": 515814,
+                "ARMEABI_V7A": 515814,
+                "X86_64": 515814,
+                "X86": 515814
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -5947,6 +6792,25 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": {
+                "ARM64_V8A": 971050610,
+                "ARMEABI_V7A": 971050610,
+                "X86_64": 971050610,
+                "X86": 971050610
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -5968,6 +6832,18 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "17.4.0",
               "versionCodes": null,
@@ -6002,6 +6878,13 @@
           "signatures": null,
           "formFactor": "TV",
           "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "6.24.13+v16.0.1.93-allAbis",
               "versionCodes": null,
@@ -6108,6 +6991,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6137,9 +7044,53 @@
                 "X86_64": 401003320,
                 "X86": 401003320
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": "Android TV build, Android 12 or later"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ads (experimental)",
+      "description": "Skips the ads in videos for plans that have them. Not yet tested on a plan with ads.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.amcplus.amcandroidtv",
+          "name": "AMC+",
+          "description": "The AMC+ Android TV app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#171717",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001206,
+                "ARMEABI_V7A": 200001206,
+                "X86_64": 200001206,
+                "X86": 200001206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 200001234,
+                "ARMEABI_V7A": 200001234,
+                "X86_64": 200001234,
+                "X86": 200001234
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6169,7 +7120,7 @@
                 "X86_64": 3010033,
                 "X86": 3010033
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -6187,7 +7138,7 @@
         {
           "packageName": "com.disney.disneyplus",
           "name": "Disney+",
-          "description": "The Disney+ app. Patch the build with version code 1793662190.",
+          "description": "The Disney+ app for Android TV. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#113CCF",
           "signatures": null,
@@ -6223,6 +7174,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": {
+                "ARM64_V8A": 1797547030,
+                "ARMEABI_V7A": 1797547030,
+                "X86_64": 1797547030,
+                "X86": 1797547030
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6245,6 +7208,18 @@
           "formFactor": "TV",
           "targets": [
             {
+              "version": "17.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 520001075,
+                "ARMEABI_V7A": 520001075,
+                "X86_64": 520001075,
+                "X86": 520001075
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "17.4.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -6254,6 +7229,86 @@
             {
               "version": "17.3.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip launch video",
+      "description": "Opens the app without the animated Tubi logo and its sound.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.tubitv",
+          "name": "Tubi",
+          "description": "The Tubi app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E9181C",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "10.44.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1067,
+                "ARMEABI_V7A": 1067,
+                "X86_64": 1067,
+                "X86": 1067
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.46.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1069,
+                "ARMEABI_V7A": 1069,
+                "X86_64": 1069,
+                "X86": 1069
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.48.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1073,
+                "ARMEABI_V7A": 1073,
+                "X86_64": 1073,
+                "X86": 1073
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.49.5000",
+              "versionCodes": {
+                "ARM64_V8A": 1077,
+                "ARMEABI_V7A": 1077,
+                "X86_64": 1077,
+                "X86": 1077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "10.50.5001",
+              "versionCodes": {
+                "ARM64_V8A": 1081,
+                "ARMEABI_V7A": 1081,
+                "X86_64": 1081,
+                "X86": 1081
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -6284,6 +7339,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "244.0.2026244001",
+              "versionCodes": {
+                "ARM64_V8A": 2026244001,
+                "ARMEABI_V7A": 2026244001,
+                "X86_64": 2026244001,
+                "X86": 2026244001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6299,7 +7366,7 @@
         {
           "packageName": "com.bydeluxe.d3.android.program.starz",
           "name": "Starz",
-          "description": "The Starz app. Patch the Android TV build: version code 9511 for 6.12.1, or 9510 for 6.12.0.",
+          "description": "The Starz app for Android TV. Its version codes start with 9, and the phone app's start with 4.",
           "apkFileType": "APKM",
           "appIconColor": "#000000",
           "signatures": null,
@@ -6336,6 +7403,18 @@
                 "ARMEABI_V7A": 9516,
                 "X86_64": 9516,
                 "X86": 9516
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.12.4",
+              "versionCodes": {
+                "ARM64_V8A": 9518,
+                "ARMEABI_V7A": 9518,
+                "X86_64": 9518,
+                "X86": 9518
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6394,6 +7473,18 @@
                 "ARMEABI_V7A": 520261120,
                 "X86_64": 520261120,
                 "X86": 520261120
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.23.0",
+              "versionCodes": {
+                "ARM64_V8A": 520261209,
+                "ARMEABI_V7A": 520261209,
+                "X86_64": 520261209,
+                "X86": 520261209
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6459,6 +7550,30 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.48.9",
+              "versionCodes": {
+                "ARM64_V8A": 2648009,
+                "ARMEABI_V7A": 2648009,
+                "X86_64": 2648009,
+                "X86": 2648009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.49.8",
+              "versionCodes": {
+                "ARM64_V8A": 2649008,
+                "ARMEABI_V7A": 2649008,
+                "X86_64": 2649008,
+                "X86": 2649008
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6474,7 +7589,7 @@
         {
           "packageName": "com.nbcnews.msnbc.mobile",
           "name": "MS NOW",
-          "description": "The Android TV app. Patch the Android TV build: version code 220050 for 7.10.2.",
+          "description": "The Android TV app. Patch the Android TV build, not the phone build.",
           "apkFileType": "APKM",
           "appIconColor": "#0A2240",
           "signatures": null,
@@ -6488,7 +7603,7 @@
                 "X86_64": 220050,
                 "X86": 220050
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -6535,6 +7650,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -6566,6 +7693,18 @@
                 "ARMEABI_V7A": 1842010082,
                 "X86_64": 1842010082,
                 "X86": 1842010082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "22.2.0.77",
+              "versionCodes": {
+                "ARM64_V8A": 1842020077,
+                "ARMEABI_V7A": 1842020077,
+                "X86_64": 1842020077,
+                "X86": 1842020077
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6632,6 +7771,30 @@
                 "ARMEABI_V7A": 803300320,
                 "X86_64": 803300320,
                 "X86": 803300320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.07.301",
+              "versionCodes": {
+                "ARM64_V8A": 807301320,
+                "ARMEABI_V7A": 807301320,
+                "X86_64": 807301320,
+                "X86": 807301320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.07.302",
+              "versionCodes": {
+                "ARM64_V8A": 807302320,
+                "ARMEABI_V7A": 807302320,
+                "X86_64": 807302320,
+                "X86": 807302320
               },
               "isExperimental": false,
               "minSdk": null,

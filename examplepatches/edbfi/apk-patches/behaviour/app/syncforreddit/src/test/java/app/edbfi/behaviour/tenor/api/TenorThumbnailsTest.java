@@ -27,7 +27,7 @@ public class TenorThumbnailsTest {
 
     /** Tenor's oEmbed with the given thumbnail, and a share link redirecting to {@link #VIEW}. */
     private static TenorThumbnails.Transport tenor(String thumbnail, List<String> asked) {
-        return (method, url, followRedirects) -> {
+        return (method, url) -> {
             asked.add(method + " " + url);
             if (url.startsWith(OEMBED)) return reply(200, "{\"thumbnail_url\":\"" + thumbnail + "\"}", null);
             if (method.equals("HEAD")) return reply(301, "", VIEW);
@@ -63,20 +63,9 @@ public class TenorThumbnailsTest {
     }
 
     @Test
-    public void followsNoRedirect() throws Exception {
-        List<Boolean> follows = new ArrayList<>();
-        TenorThumbnails.Transport tenor = tenor("https://media.tenor.com/x/cat.png", new ArrayList<>());
-        TenorThumbnails.thumbnail("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> {
-            follows.add(followRedirects);
-            return tenor.send(method, url, followRedirects);
-        });
-        assertEquals(List.of(false, false), follows);
-    }
-
-    @Test
     public void takesARedirectedOembedAnswerAsTenors() {
         List<String> asked = new ArrayList<>();
-        Exception failure = fails(VIEW, (method, url, followRedirects) -> {
+        Exception failure = fails(VIEW, (method, url) -> {
             asked.add(url);
             return reply(302, "", "https://evil.example/oembed");
         });
@@ -133,26 +122,26 @@ public class TenorThumbnailsTest {
     @Test
     public void failsWithoutAGifPage() {
         // A share link redirecting off Tenor, a missing GIF, and a page that isn't a GIF.
-        fails("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> reply(301, "", "https://evil.example/view/x"));
-        fails(VIEW, (method, url, followRedirects) -> reply(404, "", null));
-        fails("https://tenor.com/search/cat-gifs", (method, url, followRedirects) -> reply(200, "", null));
+        fails("https://tenor.com/bA1cD.gif", (method, url) -> reply(301, "", "https://evil.example/view/x"));
+        fails(VIEW, (method, url) -> reply(404, "", null));
+        fails("https://tenor.com/search/cat-gifs", (method, url) -> reply(200, "", null));
     }
 
     @Test
     public void throwsIoExceptionOnlyForALostConnection() {
         IOException offline = new IOException("offline");
-        assertSame(offline, fails(VIEW, (method, url, followRedirects) -> {
+        assertSame(offline, fails(VIEW, (method, url) -> {
             throw offline;
         }));
-        assertSame(offline, fails("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> {
+        assertSame(offline, fails("https://tenor.com/bA1cD.gif", (method, url) -> {
             throw offline;
         }));
         // Tenor's answers: a status, a malformed body, an image off its hosts, and a share link that doesn't redirect.
-        assertTrue(fails(VIEW, (method, url, followRedirects) -> reply(503, "", null)) instanceof IllegalStateException);
-        Exception malformed = fails(VIEW, (method, url, followRedirects) -> reply(200, "not json", null));
+        assertTrue(fails(VIEW, (method, url) -> reply(503, "", null)) instanceof IllegalStateException);
+        Exception malformed = fails(VIEW, (method, url) -> reply(200, "not json", null));
         assertTrue(malformed instanceof IllegalStateException && malformed.getCause() instanceof JSONException);
         assertTrue(fails(VIEW, tenor("https://evil.example/x.png", new ArrayList<>())) instanceof IllegalStateException);
-        assertTrue(fails("https://tenor.com/bA1cD.gif", (method, url, followRedirects) -> reply(200, "", null))
+        assertTrue(fails("https://tenor.com/bA1cD.gif", (method, url) -> reply(200, "", null))
                 instanceof IllegalStateException);
     }
 }

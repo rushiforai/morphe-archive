@@ -35,7 +35,7 @@ internal const val ACTIVITY_STATE_TEXT = "ActivityNotificationsState(selectedBlo
 internal class ActivityPagingPlan(val state: MutableMethod, val at: Int, val empty: Int, val next: Int)
 
 /**
- * The activity screen's state (`oj` in Tumblr 47.6.0.109, 2026-12-21) works two things out as it's
+ * The activity screen's state (`jk` in Tumblr 47.7.0.108, 2026-12-25) works two things out as it's
  * built: whether its list is empty, from one `isEmpty()`, and then whether there's more to load,
  * from its three loading flags and the link to the next page, its one text parameter. The link is
  * already stored by then and only its length is still read, so an answer in its register changes

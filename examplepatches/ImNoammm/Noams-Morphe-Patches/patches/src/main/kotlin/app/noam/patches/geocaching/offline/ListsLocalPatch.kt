@@ -15,10 +15,10 @@ import app.noam.patches.geocaching.shared.forcePremiumIn
 import com.android.tools.smali.dexlib2.Opcode
 
 internal object ListHubPageFingerprint : Fingerprint(
-    definingClass = "Lcom/groundspeak/geocaching/intro/listhub/n;",
+    definingClass = "Lcom/groundspeak/geocaching/intro/listhub/o;",
     name = "c",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Lkj8;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
+    parameters = listOf("Lhg9;", "Lh42;"),
 )
 
 internal object ListDetailsOnCreateFingerprint : Fingerprint(
@@ -44,17 +44,17 @@ internal object ListDetailsOnStopFingerprint : Fingerprint(
 
 internal object CreateListFingerprint : Fingerprint(
     definingClass = "Lcom/groundspeak/geocaching/intro/activities/CreateListActivity;",
-    name = "A",
+    name = "B",
     returnType = "V",
     parameters = emptyList(),
 )
 
 /** ListHubRepository.deleteList: the server delete behind the hub's Delete list. */
 internal object ListHubDeleteFingerprint : Fingerprint(
-    definingClass = "Lcom/groundspeak/geocaching/intro/listhub/l;",
+    definingClass = "Lcom/groundspeak/geocaching/intro/listhub/m;",
     name = "a",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/String;", "Lou1;"),
+    parameters = listOf("Ljava/lang/String;", "Lh42;"),
 )
 
 internal object ListDetailsMenuFingerprint : Fingerprint(
@@ -148,7 +148,7 @@ internal val listsLocalPatch = bytecodePatch(
                 invoke-static/range { p1 .. p1 }, ${Constants.GC_LOCAL_LISTS}->deleteIfLocal(Ljava/lang/String;)Z
                 move-result v0
                 if-eqz v0, :noam_server_delete
-                sget-object v0, Lszb;->a:Lszb;
+                sget-object v0, Le9d;->a:Le9d;
                 return-object v0
             """,
             ExternalLabel("noam_server_delete", ListHubDeleteFingerprint.method.getInstruction(0)),

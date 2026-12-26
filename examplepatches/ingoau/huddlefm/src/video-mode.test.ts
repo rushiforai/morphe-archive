@@ -380,7 +380,7 @@ test("video mode waits for a screen share slot and the server's limit", async ()
   await saveMode(full.coordinator, "video");
   expect(full.coordinator.videoMode).toBeFalse();
   expect(full.ephemeral.at(-1)?.text).toBe(
-    "Video mode is in use in 2 other huddles, the limit on this server.",
+    "Video mode is at the server limit (2 huddles).",
   );
   await full.coordinator.endFromSlack();
 
@@ -388,7 +388,7 @@ test("video mode waits for a screen share slot and the server's limit", async ()
   await saveMode(off.coordinator, "video");
   expect(off.coordinator.videoMode).toBeFalse();
   expect(off.ephemeral.at(-1)?.text).toBe(
-    "Video mode is turned off on this server.",
+    "Video mode is disabled on this server.",
   );
   await off.coordinator.endFromSlack();
 });
@@ -483,12 +483,10 @@ test("Jump to offers the video's chapters and a time, and seeks there", async ()
   expect(result.media.at(-1)).toEqual({ type: "seek", seconds: 245 });
   await submit({ time: { value: { value: "soon" } } });
   expect(result.ephemeral.at(-1)?.text).toBe(
-    "Times look like 42:10 or 1:23:45.",
+    "Enter a time like 42:10 or 1:23:45.",
   );
   await submit({ time: { value: { value: "11:00" } } });
-  expect(result.ephemeral.at(-1)?.text).toBe(
-    "That is past the end; it runs 10:00.",
-  );
+  expect(result.ephemeral.at(-1)?.text).toBe("That’s past the end (10:00).");
   await result.coordinator.endFromSlack();
 });
 
@@ -611,7 +609,7 @@ test("a video link in music mode gets a hint, and the host can add it and switch
     state,
   });
   const hinted = result.updatedModals.at(-1)![2];
-  expect(JSON.stringify(hinted.blocks)).toContain("This looks like a video");
+  expect(JSON.stringify(hinted.blocks)).toContain("This will play as audio.");
   expect(buttons(hinted.blocks)).toContain("add_with_video_mode");
   expect(JSON.stringify(hinted.blocks)).toContain(
     "Add and switch to video mode",
@@ -633,7 +631,7 @@ test("a video link in music mode gets a hint, and the host can add it and switch
   });
   expect(result.coordinator.videoMode).toBeTrue();
   expect(JSON.stringify(result.updatedModals.at(-1)![2])).toContain(
-    "Added, and switched to video mode.",
+    "Added. Switched to video mode.",
   );
   await until(() => result.media.some((message) => message.type === "play"));
   await result.coordinator.endFromSlack();
@@ -673,7 +671,7 @@ test("anyone else asks the host, more asks join the request, and not now pauses 
     messageTs: "dm-1",
   });
   expect(result.updates.filter((update) => update[0] === "D1").at(-1)![2]).toBe(
-    "Not now. Nobody can ask again for 15 minutes.",
+    "Video requests paused for 15 minutes.",
   );
   // The hint no longer offers to ask.
   result.references.set(
@@ -689,7 +687,7 @@ test("anyone else asks the host, more asks join the request, and not now pauses 
     },
   });
   const hinted = result.updatedModals.at(-1)![2];
-  expect(JSON.stringify(hinted.blocks)).toContain("This looks like a video");
+  expect(JSON.stringify(hinted.blocks)).toContain("This will play as audio.");
   expect(buttons(hinted.blocks)).not.toContain("add_with_video_mode");
   await result.coordinator.endFromSlack();
 });
@@ -746,13 +744,13 @@ test("a share that fails tells whoever added the video", async () => {
   await result.coordinator.mediaEvent("share_failed", { reason: "refused" });
   expect(result.ephemeral.at(-1)).toEqual({
     user: "guest",
-    text: "Couldn’t share the screen in the huddle, so videos will play as audio for now.",
+    text: "Screen share failed. Videos will play as audio for now.",
   });
   await result.coordinator.mediaEvent("video_failed", {
     entryId: result.media.find((message) => message.type === "play").entryId,
   });
   expect(result.ephemeral.at(-1)?.text).toBe(
-    "Couldn’t show the video for A clip, so it’s playing as audio.",
+    "Can’t show the video for A clip. Playing audio only.",
   );
   await result.coordinator.endFromSlack();
 });

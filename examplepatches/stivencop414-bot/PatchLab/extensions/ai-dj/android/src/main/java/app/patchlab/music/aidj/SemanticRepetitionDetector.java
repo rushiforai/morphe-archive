@@ -30,13 +30,38 @@ public final class SemanticRepetitionDetector {
             "no te muevas de ahi",
             "aqui en tu estacion",
             "que tal parceros",
+            "deja que corra la musica",
+            "dejala correr",
+            "pura buena vibra",
+            "ya estamos al aire",
+            "estamos al aire",
+            "en cabina",
+            "cabina encendida",
+            "dj en cabina",
+            "manteniendo el buen ambiente",
+            "que buen ambiente",
+            "que bien suena",
+            "esto apenas arranca",
+            "sin afan",
+            "en su punto",
+            "sigue firme",
+            "seguimos fluyendo",
+            "buena energia por aqui",
+            "disfruta la vibra",
             "hey what is up",
             "turn up the volume",
-            "i have something special for you"
+            "i have something special for you",
+            "feel the vibe",
+            "let the music roll",
+            "keeping the vibe alive",
+            "pure good vibes",
+            "booth is open",
+            "live in the booth",
+            "dj on air"
     };
 
     private static final String[] OVERUSED_OPENERS = new String[] {
-            "ey", "hey", "hola", "que mas", "uy", "bueno", "oye"
+            "ey", "hey", "hola", "que mas", "uy", "bueno", "oye", "seguimos", "ahora", "mira", "atento"
     };
 
     private static final Set<String> STOPWORDS = new HashSet<>(Arrays.asList(
@@ -60,6 +85,13 @@ public final class SemanticRepetitionDetector {
             this.reason = reason;
         }
     }
+
+    public static final String[] BANNED_CLICHES_FOR_PROMPT = new String[] {
+            "deja que corra la música", "pura buena vibra", "ya estamos al aire",
+            "en cabina", "manteniendo el buen ambiente", "esto apenas arranca",
+            "déjala correr", "sube el volumen", "en su punto", "feel the vibe",
+            "let the music roll", "pure good vibes", "booth is open"
+    };
 
     private SemanticRepetitionDetector() {}
 

@@ -28,7 +28,6 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 @Suppress("unused")
@@ -43,15 +42,19 @@ val enableGoldenPlatinumPatch =
             RifMembers.ASK_THEME_SHOP.mutable().alwaysReturn()
 
             document("res/values/strings.xml").use { strings ->
-                val requiresAds = strings.elements("string").mapNotNull { text -> ProTexts.withoutRequiresAds(text.textContent)?.let { text to it } }
+                val texts = strings.elements("string")
+                val requiresAds = texts.mapNotNull { text -> ProTexts.withoutRequiresAds(text.textContent)?.let { text to it } }
                 if (requiresAds.size != ProTexts.REQUIRE_ADS) throw PatchException("Expected ${ProTexts.REQUIRE_ADS} settings that say they need ads on, found ${requiresAds.size}")
                 requiresAds.forEach { (text, rest) -> text.textContent = rest }
-                strings.named("string", "pref_ads_enabled").textContent = ProTexts.ADS_TITLE
-                strings.named("string", "pref_ads_enabled_summary").textContent = ProTexts.ADS_SUMMARY
+                texts.named("pref_ads_enabled").textContent = ProTexts.ADS_TITLE
+                texts.named("pref_ads_enabled_summary").textContent = ProTexts.ADS_SUMMARY
             }
             for (name in ProScreens.SCREENS) editXml("res/xml/$name.xml") { ProScreens.edit(name, it) }
-            document("res/layout/theme_activity.xml").use { themes -> ProScreens.SHOP_VIEWS.forEach { ProScreens.hideShopView(DomNode(themes.withId(it))) } }
-            document("res/menu/themeshop.xml").use { ProScreens.hideShopRefresh(DomNode(it.withId(ProScreens.SHOP_REFRESH))) }
+            document("res/layout/theme_activity.xml").use { themes ->
+                val views = themes.elements("*")
+                for (id in ProScreens.SHOP_VIEWS) ProScreens.hideShopView(DomNode(views.withId(id)))
+            }
+            document("res/menu/themeshop.xml").use { ProScreens.hideShopRefresh(DomNode(it.elements("*").withId(ProScreens.SHOP_REFRESH))) }
         }
     }
 
@@ -99,18 +102,9 @@ private fun unlockFeatures() {
     for (check in listOf(RifMembers.SYNCCIT_ENABLED, RifMembers.NEW_POSTS_ENABLED, RifMembers.NEW_POST_PUSH_AVAILABLE)) check.mutable().alwaysReturn(false)
 }
 
-private fun Document.named(
-    tag: String,
-    name: String,
-): Element {
-    val found = elements(tag).filter { it.getAttribute("name") == name }
-    return found.one("$tag $name")
-}
+private fun List<Element>.named(name: String): Element = filter { it.getAttribute("name") == name }.one("string $name")
 
-private fun Document.withId(id: String): Element {
-    val found = elements("*").filter { it.getAttribute("android:id").substringAfter('/') == id }
-    return found.one("element with id $id")
-}
+private fun List<Element>.withId(id: String): Element = filter { it.getAttribute("android:id").substringAfter('/') == id }.one("element with id $id")
 
 /** Skips rif's lookups of the rows [ProScreens] removes, which would crash without them. */
 private fun skipRetiredRows() {

@@ -83,7 +83,7 @@ public class DownloadFormatTest {
         java.io.File file = java.io.File.createTempFile("id3", ".flac");
         try {
             java.nio.file.Files.write(file.toPath(), f);
-            assertNull(Fetch.formatRefusal(file, "flac", Pick.HIRES, null));
+            assertNull(Fetch.formatRefusal(file, Pick.HIRES, null));
         } finally {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
@@ -112,7 +112,7 @@ public class DownloadFormatTest {
         java.io.File file = java.io.File.createTempFile("alac", ".m4a");
         try {
             java.nio.file.Files.write(file.toPath(), f);
-            assertNull(Fetch.formatRefusal(file, "m4a", Pick.HIRES, null));
+            assertNull(Fetch.formatRefusal(file, Pick.HIRES, null));
         } finally {
             //noinspection ResultOfMethodCallIgnored
             file.delete();

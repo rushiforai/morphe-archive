@@ -36,7 +36,7 @@ val locketCameraFiltersPatch = patch(
                 if (insns[index].opcode != Opcode.RETURN_OBJECT) continue
                 val ctorNearby = (index - 1 downTo maxOf(0, index - 3)).any { c ->
                     (insns[c] as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Lpb4;-><init>") == true
+                        ?.contains("Ldc4;-><init>") == true
                 }
                 if (ctorNearby) {
                     returns += index to (insns[index] as OneRegisterInstruction).registerA

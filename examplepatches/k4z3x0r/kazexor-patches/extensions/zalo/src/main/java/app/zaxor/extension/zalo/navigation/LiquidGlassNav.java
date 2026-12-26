@@ -33,7 +33,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
-import android.view.WindowInsetsController;
 import android.widget.AbsListView;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -819,9 +818,11 @@ public final class LiquidGlassNav {
 
     /** Returns true when Android 18 Material 3 Expressive tonal style is active. */
     public static boolean isAndroid18M3Style(Context context) {
-        if (context == null) return false;
-        return normalizeDesignStyle(ZaxorPrefs.integer(context, ZaxorPrefs.UI_DESIGN_STYLE, DESIGN_STYLE_IOS27_GLASS))
-            == DESIGN_STYLE_ANDROID18_M3;
+        return designStyle(context) == DESIGN_STYLE_ANDROID18_M3;
+    }
+
+    public static int designStyle(Context context) {
+        return normalizeDesignStyle(ZaxorPrefs.integer(context, ZaxorPrefs.UI_DESIGN_STYLE, DESIGN_STYLE_IOS27_GLASS));
     }
 
     /** Creates an authentic Android 18 Material 3 Expressive tonal container drawable. */
@@ -846,20 +847,19 @@ public final class LiquidGlassNav {
     public static void applyDesignStyle(Context context, int style) {
         if (context == null) return;
         int norm = normalizeDesignStyle(style);
-        GlassConfig cfg = GlassConfig.fromPrefs(context);
-        if (norm == DESIGN_STYLE_ANDROID18_M3) {
-            cfg.applyPreset(GlassConfig.PRESET_ANDROID18_M3);
-            cfg.drop = true;
-            cfg.drag = true;
-            cfg.press = true;
-        } else {
-            cfg.applyPreset(GlassConfig.PRESET_IOS27_RC);
-            cfg.drop = true;
-            cfg.drag = true;
-            cfg.press = true;
-        }
-        cfg.save(context);
-        ZaxorPrefs.of(context).edit().putInt(ZaxorPrefs.UI_DESIGN_STYLE, norm).apply();
+        GlassConfig cfg = GlassConfig.defaults();
+        cfg.applyPreset(norm == DESIGN_STYLE_ANDROID18_M3
+            ? GlassConfig.PRESET_ANDROID18_M3 : GlassConfig.PRESET_IOS27_RC);
+        // Listeners must see the renderer and its optical values together. The preset
+        // does not own the independent gesture, label, or dock enable preferences.
+        ZaxorPrefs.of(context).edit()
+            .putInt(ZaxorPrefs.UI_DESIGN_STYLE, norm)
+            .putInt(ZaxorPrefs.LIQUID_GLASS_BLUR_DP, cfg.blurDp)
+            .putInt(ZaxorPrefs.LIQUID_GLASS_REFRACT_DP, cfg.refractDp)
+            .putInt(ZaxorPrefs.LIQUID_GLASS_TINT_LIGHT, cfg.tintLight)
+            .putInt(ZaxorPrefs.LIQUID_GLASS_TINT_DARK, cfg.tintDark)
+            .putInt(ZaxorPrefs.LIQUID_GLASS_DISPERSION, cfg.dispersion)
+            .apply();
         applyConfig(context);
         try {
             app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);
@@ -1403,19 +1403,7 @@ public final class LiquidGlassNav {
     }
 
     static void applySearchStatusBar(View anchor) {
-        if (anchor == null) return;
         ChatScreenGlass.applyTransparentStatusBar(anchor);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = anchor.getWindowInsetsController();
-            if (controller != null) {
-                boolean dark = ZaloUi.isDarkMode(anchor.getContext(), anchor);
-                int flag = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
-                int desired = dark ? 0 : flag;
-                if ((controller.getSystemBarsAppearance() & flag) != desired) {
-                    controller.setSystemBarsAppearance(desired, flag);
-                }
-            }
-        }
     }
 
     private static final ColorFilter WHITE_ICON_FILTER =

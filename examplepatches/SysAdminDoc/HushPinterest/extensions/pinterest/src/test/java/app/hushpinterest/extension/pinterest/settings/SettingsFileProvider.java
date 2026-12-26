@@ -45,6 +45,8 @@ public final class SettingsFileProvider extends ContentProvider {
     static volatile boolean refusesTruncate;
     /** Thrown by every open for reading, when set. */
     static volatile RuntimeException readFailure;
+    /** Thrown by every open for writing, when set, as a deleted file's app does. */
+    static volatile RuntimeException writeFailure;
     /** Holds every open until it's counted down, or until the open's signal is cancelled. */
     static volatile CountDownLatch stall;
     /** A held open waits for the latch alone, as an app that ignores the cancel signal does. */
@@ -62,6 +64,7 @@ public final class SettingsFileProvider extends ContentProvider {
     static void install(String authority) {
         refusesTruncate = false;
         readFailure = null;
+        writeFailure = null;
         stall = null;
         ignoresCancel = false;
         cancels.set(0);
@@ -118,6 +121,8 @@ public final class SettingsFileProvider extends ContentProvider {
             RuntimeException failure = readFailure;
             if (failure != null) throw failure;
             answer = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        } else if (writeFailure != null) {
+            throw writeFailure;
         } else if ("wt".equals(mode) && refusesTruncate) {
             throw new IllegalArgumentException("Unsupported mode: wt");
         } else {

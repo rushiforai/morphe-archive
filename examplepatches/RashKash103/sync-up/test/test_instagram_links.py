@@ -24,6 +24,20 @@ import tempfile
 
 
 STUBS = {
+    "android/view/View.java": """
+package android.view;
+public class View {}
+""",
+    "app/morphe/extension/syncforreddit/ui/ScreenMap.java": """
+package app.morphe.extension.syncforreddit.ui;
+public class ScreenMap<K, V> extends java.util.WeakHashMap<K, V> {}
+""",
+    "app/morphe/extension/syncforreddit/settings/StyleLocks.java": """
+package app.morphe.extension.syncforreddit.settings;
+public final class StyleLocks {
+    static Object locked(android.content.SharedPreferences settings, String key) { return null; }
+}
+""",
     "androidx/annotation/NonNull.java": """
 package androidx.annotation;
 public @interface NonNull {}

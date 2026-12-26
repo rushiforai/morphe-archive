@@ -1,3 +1,10 @@
+## [0.7.5](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.4...v0.7.5) (2026-12-25)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.83 and OpenBot 1.4.19
+
+
 ## [0.7.4](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.3...v0.7.4) (2026-12-24)
 
 ### 🚀 Updated App Support

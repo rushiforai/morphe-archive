@@ -14,22 +14,26 @@ import app.noam.patches.geocaching.shared.Constants
 import app.noam.patches.geocaching.shared.enableFeature
 import app.noam.patches.geocaching.shared.forcePremiumIn
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 internal object PreferredMapTypeFingerprint : Fingerprint(
-    definingClass = "Lk4c;",
-    name = "e",
+    definingClass = "Lcom/groundspeak/geocaching/intro/sharedprefs/a;",
+    name = "f",
     returnType = "Lcom/groundspeak/geocaching/intro/map/type/MapType;",
     parameters = emptyList(),
 )
 
-/** cr7 case 2: the MapLibre map's "map ready" callback, which loads the style URL. */
-private const val STYLE_URL_FIELD = "Lcom/groundspeak/geocaching/intro/mainmap/map/n;->F:Ljava/lang/String;"
-private const val TO_GOOGLE_MAP = 0x7f0a0567
+/** pl8 case 2: the MapLibre map's "map ready" callback, which loads the style URL. */
+private const val STYLE_URL_FIELD = "Lcom/groundspeak/geocaching/intro/mainmap/map/p;->F:Ljava/lang/String;"
+private const val TO_GOOGLE_MAP = 0x7f0a0557
 internal const val MAPLIBRE_FRAGMENT = "Lcom/groundspeak/geocaching/intro/mainmap/map/MapLibreFragment;"
+
+private fun Instruction.isLocationStore() = opcode == Opcode.IPUT_OBJECT && (this as ReferenceInstruction).reference.toString() ==
+    "Lcom/groundspeak/geocaching/intro/mainmap/map/SharedMapViewModel;->E0:Landroid/location/Location;"
 
 /** The app keeps being told Trails (its MapLibre map); a layer picked in the picker lives in the saved preference. */
 internal val nativeMapPatch = bytecodePatch(
@@ -50,7 +54,7 @@ internal val nativeMapPatch = bytecodePatch(
         )
 
         // Style URL for the picked layer.
-        mutableClassDefBy("Lcr7;").methods.first { it.name == "a" }.apply {
+        mutableClassDefBy("Lpl8;").methods.first { it.name == "a" }.apply {
             val index = instructions.indexOfFirst {
                 it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference.toString() == STYLE_URL_FIELD
             }
@@ -61,10 +65,10 @@ internal val nativeMapPatch = bytecodePatch(
         }
 
         // The map type picker gets "is Premium" to lock Trails; Trails is this map, so it stays open.
-        forcePremiumIn("Ljy6;", "invoke")
+        forcePremiumIn("Lio7;", "invoke")
 
         // Map type picker result: reload with the new layer instead of opening the Google map.
-        mutableClassDefBy("Lhy6;").methods.first { it.name == "invoke" }.apply {
+        mutableClassDefBy("Lho7;").methods.first { it.name == "invoke" }.apply {
             val google = instructions.indexOfFirst {
                 it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == TO_GOOGLE_MAP
             }
@@ -78,15 +82,35 @@ internal val nativeMapPatch = bytecodePatch(
                 navigation - 1,
                 """
                     invoke-static/range { p0 .. p0 }, ${Constants.GC_MAP_STYLES}->reloadMap(Ljava/lang/Object;)V
-                    sget-object p0, Lszb;->a:Lszb;
+                    sget-object p0, Le9d;->a:Le9d;
                     return-object p0
                 """,
             )
         }
 
+        // Only the Google map tells the rest of the app where you are (kw4.i: distances, sorting Finds and Hides by
+        // distance, weather); do the same when this map stores a location.
+        mutableClassDefBy("Lj80;").apply {
+            val method = methods.first { method ->
+                method.implementation?.instructions?.any { it.isLocationStore() } == true
+            }
+            val store = method.instructions.indexOfFirst { it.isLocationStore() }
+            val (location, model) = method.getInstruction<TwoRegisterInstruction>(store).let { it.registerA to it.registerB }
+            method.addInstructionsWithLabels(
+                store + 1,
+                """
+                    if-eqz v$location, :no_location
+                    invoke-static { v$location }, Lh97;->e(Landroid/location/Location;)Lcom/google/android/gms/maps/model/LatLng;
+                    move-result-object v$model
+                    sput-object v$model, Lkw4;->i:Lcom/google/android/gms/maps/model/LatLng;
+                """,
+                ExternalLabel("no_location", method.getInstruction(store + 1)),
+            )
+        }
+
         // A new account's "suggested cache" screens (right after sign-in, and "Suggest another" after a first find)
         // are a Google map, blank without the key: skip them, as the app does once an account has a few finds.
-        mutableClassDefBy("Li14;").methods.filter { it.name == "d" || it.name == "e" }.forEach {
+        mutableClassDefBy("Lcf4;").methods.filter { it.name == "d" || it.name == "e" }.forEach {
             it.replaceInstructions(
                 0,
                 """
@@ -111,10 +135,10 @@ internal val extraMapLayersPatch = bytecodePatch(
         enableFeature("mapLayers")
 
         // The map type picker highlights the layer actually picked, not the Trails the app is told.
-        mutableClassDefBy("Lvw4;").methods.first { it.name == "invoke" }.apply {
+        mutableClassDefBy("Lr85;").methods.first { it.name == "invoke" }.apply {
             val index = instructions.indexOfFirst {
                 it.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (it as ReferenceInstruction).reference.toString() == "Lk4c;->e()Lcom/groundspeak/geocaching/intro/map/type/MapType;"
+                    (it as ReferenceInstruction).reference.toString() == "Lcom/groundspeak/geocaching/intro/sharedprefs/a;->f()Lcom/groundspeak/geocaching/intro/map/type/MapType;"
             }
             require(index >= 0) { "Map type picker selection not found" }
             replaceInstruction(index, "invoke-static { }, ${Constants.GC_MAP_STYLES}->selectedType()Ljava/lang/Object;")
@@ -135,11 +159,11 @@ internal val keepMapPositionPatch = bytecodePatch(
         mutableClassDefBy(MAPLIBRE_FRAGMENT).methods.first { it.name == "onResume" }.apply {
             val start = instructions.indexOfFirst {
                 it.opcode == Opcode.NEW_INSTANCE &&
-                    (it as ReferenceInstruction).reference.toString() == "Lcom/groundspeak/geocaching/intro/mainmap/map/j;"
+                    (it as ReferenceInstruction).reference.toString() == "Lcom/groundspeak/geocaching/intro/mainmap/map/l;"
             }
             val call = instructions.indexOfFirst {
                 it.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (it as ReferenceInstruction).reference.toString() == "Lorg/maplibre/android/maps/MapView;->a(Lq28;)V"
+                    (it as ReferenceInstruction).reference.toString() == "Lorg/maplibre/android/maps/MapView;->a(Luy8;)V"
             }
             require(start >= 0 && call > start) { "Map resume camera placement not found" }
             val register = getInstruction<OneRegisterInstruction>(start).registerA

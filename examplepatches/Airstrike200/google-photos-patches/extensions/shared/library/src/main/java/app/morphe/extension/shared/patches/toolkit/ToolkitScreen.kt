@@ -17,16 +17,12 @@ import android.widget.TextView
 import android.widget.Toast
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
-import app.morphe.extension.shared.patches.toolkit.source.FilterPage
-import app.morphe.extension.shared.patches.toolkit.source.FilterText
-import app.morphe.extension.shared.patches.toolkit.source.ItemFilter
 import app.morphe.extension.shared.patches.toolkit.source.Purpose
 import app.morphe.extension.shared.patches.toolkit.source.Source
 import app.morphe.extension.shared.patches.toolkit.source.SourceLabels
 import app.morphe.extension.shared.patches.toolkit.source.SourcePicker
 import app.morphe.extension.shared.patches.toolkit.source.Sources
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme
-import app.morphe.extension.shared.ui.Dialogs
 import app.morphe.extension.shared.ui.ListPage
 import app.morphe.extension.shared.ui.RadioChoice
 import java.util.concurrent.Executor
@@ -60,13 +56,9 @@ internal class ToolkitScreen(
 
     private var source: Source = Source.Everything
     private var action: OffloadAction = OffloadAction.FREE_UP
-
-    // Starts empty each time the page opens: a filter forgotten from last week would hide items.
-    private var filter: ItemFilter = ItemFilter.NONE
     private var found: Found = Found.Reading
 
     private val sourceField = rows.dropdown("Photos", LABELS.describe(source), onClick = ::pickSource)
-    private val filterField = rows.dropdown("Filters", NO_FILTERS, onClick = ::pickFilters)
     private val actionField =
         rows.dropdown("Action", action.title, action.summary(source), ::pickAction)
 
@@ -82,7 +74,6 @@ internal class ToolkitScreen(
                 ?: ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal))
             .apply { isIndeterminate = true }
 
-    private val listButton = rows.outlinedButton("See these items", ::listItems)
     private val runButton = rows.filledButton(action.title, ::runSelectedAction)
 
     private val queueSummary =
@@ -106,8 +97,8 @@ internal class ToolkitScreen(
         page.add(
             rows.card {
                 addView(sourceField.view)
-                addView(filterField.view)
                 addView(actionField.view)
+                addView(wifiOnlyRow())
             }
         )
 
@@ -135,7 +126,6 @@ internal class ToolkitScreen(
                 )
             }
         )
-        page.add(listButton)
         page.add(runButton)
 
         page.add(rows.header("Export queue"))
@@ -168,6 +158,19 @@ internal class ToolkitScreen(
                 val next = if (checked) now + part else now - part
                 prefs.setCarried(next)
             }
+        }
+    }
+
+    private fun wifiOnlyRow(): View {
+        val prefs = OffloadPrefs(activity)
+        return rows.switchRow(
+            "Wi-Fi only",
+            "Download and upload only on Wi-Fi. On mobile data or a metered hotspot the queue " +
+                "waits, then goes on by itself.",
+            prefs.wifiOnly(),
+        ) { checked ->
+            prefs.setWifiOnly(checked)
+            WifiGuard.settingChanged(activity)
         }
     }
 
@@ -241,9 +244,9 @@ internal class ToolkitScreen(
     private fun renderAction() {
         rows.setDropdownValue(actionField, action.title, action.summary(source))
         runButton.text = action.title
-        val any = (found as? Found.Items)?.items?.isNotEmpty() == true
-        rows.setButtonEnabled(runButton, source is Source.Folder || any)
-        rows.setButtonEnabled(listButton, any)
+        val ready =
+            source is Source.Folder || ((found as? Found.Items)?.items?.isNotEmpty() == true)
+        rows.setButtonEnabled(runButton, ready)
     }
 
     private fun runSelectedAction() {
@@ -252,13 +255,13 @@ internal class ToolkitScreen(
         when {
             // The folder's files are read one by one; the library's view of them may lag.
             current is Source.Folder ->
-                launcher.offloadFolder(current.folder, filter) { queueSummary.text = it }
+                launcher.offloadFolder(current.folder) { queueSummary.text = it }
             found is Found.Unreadable -> toast(UNREADABLE)
             items == null -> toast("Still reading your photos")
-            items.isEmpty() -> toast(nothingFound())
+            items.isEmpty() -> toast("Nothing here uses storage")
             else ->
                 when (action) {
-                    OffloadAction.FREE_UP -> launcher.confirmSafeOffload(items, filter)
+                    OffloadAction.FREE_UP -> launcher.confirmSafeOffload(items)
                     OffloadAction.SAVE_COPIES -> launcher.export(items, ExportMode.COPY)
                 }
         }
@@ -267,72 +270,21 @@ internal class ToolkitScreen(
     private fun read() {
         val seq = reads.incrementAndGet()
         val reading = source
-        val narrowing = filter
         found = Found.Reading
         statusText.text = READING
         progress.visibility = View.VISIBLE
         renderAction()
         io.execute {
-            val items = Sources.filtered(account, reading, Purpose.OFFLOAD, narrowing)
+            val items = Sources.itemsOrNull(account, reading, Purpose.OFFLOAD)
             main.post {
                 if (seq == reads.get()) {
                     found = items?.let { Found.Items(it) } ?: Found.Unreadable
                     progress.visibility = View.GONE
-                    statusText.text =
-                        when {
-                            items == null -> UNREADABLE
-                            items.isEmpty() -> nothingFound()
-                            else -> OffloadAction.found(items, narrowing.order)
-                        }
+                    statusText.text = items?.let { OffloadAction.found(it) } ?: UNREADABLE
                     renderAction()
                 }
             }
         }
-    }
-
-    private fun nothingFound(): String =
-        if (filter.isSet) {
-            "Nothing that uses storage passes your filters"
-        } else {
-            "Nothing here uses storage"
-        }
-
-    private fun pickFilters() {
-        io.execute {
-            val support = Sources.filterSupport(account)
-            main.post {
-                when {
-                    activity.isFinishing || activity.isDestroyed -> Unit
-                    support == null -> toast(UNREADABLE)
-                    else ->
-                        FilterPage(activity, theme, io, account, support, filter).show {
-                            filter = it
-                            rows.setDropdownValue(
-                                filterField,
-                                FilterText.describe(it).ifEmpty { NO_FILTERS },
-                            )
-                            read()
-                        }
-                }
-            }
-        }
-    }
-
-    /** The items by name, to check a filter by before anything runs. */
-    private fun listItems() {
-        val items = (found as? Found.Items)?.items.orEmpty()
-        val shown = items.take(MAX_LISTED).map { OffloadAction.line(it) }.toTypedArray()
-        val title =
-            if (items.size > MAX_LISTED) {
-                "First $MAX_LISTED of ${items.size} items"
-            } else {
-                "${items.size} items"
-            }
-        Dialogs.builder(activity)
-            .setTitle(title)
-            .setItems(shown, null)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
     }
 
     private fun showQueue() {
@@ -345,6 +297,7 @@ internal class ToolkitScreen(
                     snap.pendingCount + snap.activeCount,
                     snap.downloadedBytes,
                     snap.totalEstimatedBytes,
+                    snap.statusNote,
                 )
             main.post { queueSummary.text = line?.text ?: NOTHING_QUEUED }
         }
@@ -361,9 +314,7 @@ internal class ToolkitScreen(
     companion object {
         const val TITLE = "Free up Google storage"
         private const val READING = "Reading…"
-        private const val NO_FILTERS = "None"
         private const val UNREADABLE = "Photos' library could not be read. Try again in a moment"
-        private const val MAX_LISTED = 300
         private const val NOTHING_QUEUED = "Nothing in progress"
         private val LABELS =
             SourceLabels(

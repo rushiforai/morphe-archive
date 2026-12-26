@@ -17,7 +17,7 @@ import java.util.Locale;
 import app.noam.extension.chesscom.lichesspuzzle.San;
 
 /**
- * A review by Lichess's servers: the game is imported and analysed on Lichess (with the user's
+ * A review by Lichess's servers: the game is imported and analyzed on Lichess (with the user's
  * Lichess account), then read back through Lichess's game export API.
  */
 final class LichessServerReview {
@@ -27,7 +27,7 @@ final class LichessServerReview {
     private static final long USUAL_MS = 45_000;
     /** How Lichess's comment on a move that let a forced mate go starts (lila MateLost). */
     private static final String LOST_MATE = "Lost forced checkmate sequence";
-    /** Lichess analyses this many plies at most. */
+    /** Lichess analyzes this many plies at most. */
     private static final int MAX_PLIES = 300;
 
     /** Shows how long the wait is so far, and stops it when the review is closed. */
@@ -38,7 +38,7 @@ final class LichessServerReview {
     private LichessServerReview() {}
 
     static ReviewData review(String pgn, String[] fens, int plies, Waiting waiting) throws Throwable {
-        String id = LichessSession.analyse(pgn);
+        String id = LichessSession.analyze(pgn);
         long start = System.currentTimeMillis();
         int wanted = Math.min(plies, MAX_PLIES) - 1;
         while (true) {
@@ -119,7 +119,7 @@ final class LichessServerReview {
                 // The checkmated position has no eval: the mover has won.
                 ply.scoreAfter = white ? LichessMath.MATE_SCORE : -LichessMath.MATE_SCORE;
             } else {
-                // Past what Lichess analyses: nothing new is known.
+                // Past what Lichess analyzes: nothing new is known.
                 ply.scoreAfter = before;
                 ply.mateAfter = mateBefore;
             }

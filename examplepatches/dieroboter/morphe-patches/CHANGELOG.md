@@ -1,3 +1,220 @@
+## [1.8.0](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating in File Manager microG support ([b8577ee](https://github.com/dieroboter/morphe-patches/commit/b8577eeb04892d08f259d1a55fbd0108b820044e))
+* assert before mutating manifest in Solitaire ([47ca189](https://github.com/dieroboter/morphe-patches/commit/47ca189b2c955a257f1360a543e0c4e7be90f5da))
+* assert before mutating manifest in WiFi FTP Server ([fdeaf00](https://github.com/dieroboter/morphe-patches/commit/fdeaf0087926a4f24a6dacc3e034c079ba2c4944))
+* assert before mutating premium strings in MediaInfo ([43e8241](https://github.com/dieroboter/morphe-patches/commit/43e82410f7c518c1292450c056c9aabda3179d03))
+* assert before mutating pro button in WiFi FTP Server ([0d25e5c](https://github.com/dieroboter/morphe-patches/commit/0d25e5c5daabef812e0828087fbd3b39a8b67650))
+* assert before mutating settings rows in GIF Maker ([4c54837](https://github.com/dieroboter/morphe-patches/commit/4c54837161b2d313b6c3aea88c22a43e2474b404))
+* assert before removing permissions in Solitaire ([324bfea](https://github.com/dieroboter/morphe-patches/commit/324bfea7dc947725c6fef931a0e8c6174ef0c3f2))
+* assert each stripped component in WiFi FTP Server ([71c7456](https://github.com/dieroboter/morphe-patches/commit/71c745650b59dfdada795fc675e54ec8c025f548))
+* assert single home-tools array in GIF Maker ([c37cdc7](https://github.com/dieroboter/morphe-patches/commit/c37cdc714ccb477733c624c53f7bc0a9ac5285d1))
+* bounds-check before multiply and merge guard in Flappy Bird ([388523a](https://github.com/dieroboter/morphe-patches/commit/388523a43caedd3939b8c3c1e4fc7590e40d7592))
+* CFG and register guards in Flappy Bird widescreen and audio patches ([a9bfddc](https://github.com/dieroboter/morphe-patches/commit/a9bfddc0404147d542d839b5ef753ed7c11b84c9))
+* CFG-aware consent scan and register guards in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([86e8a35](https://github.com/dieroboter/morphe-patches/commit/86e8a35d634f054cab0f27180e3b67158101aae2))
+* CFG-aware liveness guard and buffer clamps in Flappy Bird ([9e088c0](https://github.com/dieroboter/morphe-patches/commit/9e088c0bcb0e549ddd788ec5e04a4609d8bb7b59))
+* close all string documents in MediaInfo ([3e10fc1](https://github.com/dieroboter/morphe-patches/commit/3e10fc1865870cc5aad4df5eb6570f729ebaadde))
+* close backward-edge gap in GIF Maker merge guard ([e63c4c8](https://github.com/dieroboter/morphe-patches/commit/e63c4c86858c61686f015fa1e6df791fbc9d8600))
+* close CFG guard gaps in Flappy Bird ([de54034](https://github.com/dieroboter/morphe-patches/commit/de54034cf6fc82bb66c94d857b8833be870abc7c))
+* close CFG guard gaps in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([912e32a](https://github.com/dieroboter/morphe-patches/commit/912e32a3813ea1bb7253345a88aa06f9d36a0317))
+* consent call uniqueness and liveness in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([c19874f](https://github.com/dieroboter/morphe-patches/commit/c19874fd2e1abe2bcc5137b994401e03c09e9e68))
+* correct v4 liveness scan and register checks in Flappy Bird ([daf20d3](https://github.com/dieroboter/morphe-patches/commit/daf20d3437866a559152644490ef2855ceeab8be))
+* deletion and liveness guards in Flappy Bird patches ([1b52f84](https://github.com/dieroboter/morphe-patches/commit/1b52f848b6d114f7b4a1dfd9a3113e6ad9bbe3e4))
+* empty method guard in File Manager hide premium patch ([88dd3e1](https://github.com/dieroboter/morphe-patches/commit/88dd3e101de91b58c66e4fb2aee618fcf4d17450))
+* exact manifest assertions and jumbo strings in File Manager ([e98bde3](https://github.com/dieroboter/morphe-patches/commit/e98bde3fdef8c75ee44a6f1672eba6bd723a6d03))
+* exact p0 register check in GIF Maker rate prompts patch ([fadfe85](https://github.com/dieroboter/morphe-patches/commit/fadfe852e17ba773b3469af11221d0319e2db57b))
+* exact provider assertions in Solitaire ([f0aacc9](https://github.com/dieroboter/morphe-patches/commit/f0aacc9634a576e94d9a7539223fe92bdbcd1ff5))
+* fail loud on unexpected try blocks in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([44ae8f8](https://github.com/dieroboter/morphe-patches/commit/44ae8f8d8013fb45f3c9523db37dc5f306083bbb))
+* handler merge check in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World consent patch ([3dfb8c0](https://github.com/dieroboter/morphe-patches/commit/3dfb8c0bdcfd8e4ae0b84e0c8bd9c6c4599eb801))
+* handler-aware liveness and register asserts in Flappy Bird ([8654a1b](https://github.com/dieroboter/morphe-patches/commit/8654a1bb83cb32393e4460c41bded8b5fcb3c16b))
+* harden File Manager microG support and hide premium patches ([15a7b95](https://github.com/dieroboter/morphe-patches/commit/15a7b95e72274b721dc6379e0252213e809e99b3))
+* harden Flappy Bird audio, rotation clamp, and manifest assertions ([cbfc1bb](https://github.com/dieroboter/morphe-patches/commit/cbfc1bbcb4b8a49df7749150bb297b838b7db86b))
+* harden Flappy Bird patches against branch bypass and stale register matches ([bb37a01](https://github.com/dieroboter/morphe-patches/commit/bb37a011d5e3546ad6fe5423fd0a84ce1208031d))
+* liveness and null guards in Flappy Bird patches ([e8c42a3](https://github.com/dieroboter/morphe-patches/commit/e8c42a34d380f8400ffaa0d11b20bbbe52acac02))
+* manifest duplicate handling and jumbo string in File Manager ([4ae5f48](https://github.com/dieroboter/morphe-patches/commit/4ae5f488b4a76a99d1a64d81afd2104b333a1519))
+* merge and deletion guards in Flappy Bird patches ([85cf83a](https://github.com/dieroboter/morphe-patches/commit/85cf83a6ee10aae4f42f2566a70f4e30554e2dbd))
+* merge guard on home tools load scan in GIF Maker ([bb2cf36](https://github.com/dieroboter/morphe-patches/commit/bb2cf36173de20dfea7af015150254eb07a6ba0c))
+* namespace-aware attribute reads in MediaInfo ([ac86913](https://github.com/dieroboter/morphe-patches/commit/ac869132c31353312e239ee6af1ba44bb5f3dcf2))
+* null and capacity guards in Flappy Bird interpolation and ads patches ([fa31e61](https://github.com/dieroboter/morphe-patches/commit/fa31e61d7bf7a6201cdeb8cbc0379e3c6978b137))
+* null and liveness guards in Flappy Bird patches ([dda1b53](https://github.com/dieroboter/morphe-patches/commit/dda1b534f0024df86c090b00f17ca52b0fd066fa))
+* per-key premium string counts in MediaInfo ([e09ae3e](https://github.com/dieroboter/morphe-patches/commit/e09ae3e01eaa7ea3cfce8e1ff74b6c3cb0eeeb7a))
+* per-method Crashlytics counts in WiFi FTP Server ([c51c3c9](https://github.com/dieroboter/morphe-patches/commit/c51c3c9704d44e407f6cc0a9469728c7dd727404))
+* register and duplicate assertions in GIF Maker ([f9e7803](https://github.com/dieroboter/morphe-patches/commit/f9e780326ee687d507b8ef90584f333b8beb85c8))
+* register and title assertions in MediaInfo ([7d66cd5](https://github.com/dieroboter/morphe-patches/commit/7d66cd5d872e7825284ce02904bd1ebd3b005a8b))
+* register encoding assert in File Manager microG support ([2528153](https://github.com/dieroboter/morphe-patches/commit/25281531ae6894842816fc5b2c6e1b3be963a455))
+* register guard and meta-data dedupe in WiFi FTP Server ([4d3a99e](https://github.com/dieroboter/morphe-patches/commit/4d3a99e95b124442ee09f112b5101246d694171e))
+* remove redundant null assertion in GIF Maker ([1d5c37f](https://github.com/dieroboter/morphe-patches/commit/1d5c37f9fa504821c92198a12b75e3b7a599ae99))
+* span disjointness and duplicate updates in Flappy Bird ([9c5675f](https://github.com/dieroboter/morphe-patches/commit/9c5675f90a9ebf79e4df5fe0b54a2b93913fafb4))
+* strip sdk-23 tracking permissions in GIF Maker and assert removed set ([53ff97b](https://github.com/dieroboter/morphe-patches/commit/53ff97b79d0570b6cae49fd5629374c6dd09c887))
+* strip sdk-23 tracking permissions in Solitaire ([6c16fce](https://github.com/dieroboter/morphe-patches/commit/6c16fce04ed781409d54aa3f050ab1abe8301410))
+* update all duplicate icon colors in WiFi FTP Server ([b791d05](https://github.com/dieroboter/morphe-patches/commit/b791d05d03e6cbf70df671d31ed0f0230ade908f))
+* use Morphe MicroG package name in File Manager microG support ([75e05b0](https://github.com/dieroboter/morphe-patches/commit/75e05b02e8bf6d95f70995df4de478901eb420fd))
+* validate all string files before blanking in MediaInfo ([bbf02d5](https://github.com/dieroboter/morphe-patches/commit/bbf02d501d4d4dedeafd0047c7eff17457997a84))
+* validate before mutating in File Manager patches ([1b5514a](https://github.com/dieroboter/morphe-patches/commit/1b5514a624d5df50d2df3c16c4d2a8fdf4ec1579))
+* validate before mutating in Flappy Bird patches ([32e8f16](https://github.com/dieroboter/morphe-patches/commit/32e8f16a0b44066fe14aefa8967f3a5a4d12891e))
+* validate before mutating in GIF Maker ([a2bf3fb](https://github.com/dieroboter/morphe-patches/commit/a2bf3fbe0ba7738f3caece90a7eed594c58cf211))
+* validate before mutating in MediaInfo ([a5be60e](https://github.com/dieroboter/morphe-patches/commit/a5be60e672adcf0de04d41e9e1b5fc0ed92c4a96))
+* validate before mutating in WiFi FTP Server ([ac8ef17](https://github.com/dieroboter/morphe-patches/commit/ac8ef174752f50748827dc671ff5f0e2dffba7d5))
+* volatile interpolation buffers and UV compare in Flappy Bird ([f478d56](https://github.com/dieroboter/morphe-patches/commit/f478d56d2725a63d2cff926ff25f6033bf1e703b))
+
+### New Features
+
+* iOS graphics patch for Flappy Bird ([c90b093](https://github.com/dieroboter/morphe-patches/commit/c90b093103feb1bb00b2be2ff5eb0462ece1207c))
+
+## [1.8.0-dev.19](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.18...v1.8.0-dev.19) (2026-12-26)
+
+### Bug Fixes
+
+* per-method Crashlytics counts in WiFi FTP Server ([c51c3c9](https://github.com/dieroboter/morphe-patches/commit/c51c3c9704d44e407f6cc0a9469728c7dd727404))
+* register encoding assert in File Manager microG support ([2528153](https://github.com/dieroboter/morphe-patches/commit/25281531ae6894842816fc5b2c6e1b3be963a455))
+* volatile interpolation buffers and UV compare in Flappy Bird ([f478d56](https://github.com/dieroboter/morphe-patches/commit/f478d56d2725a63d2cff926ff25f6033bf1e703b))
+
+## [1.8.0-dev.18](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.17...v1.8.0-dev.18) (2026-12-26)
+
+### Bug Fixes
+
+* close all string documents in MediaInfo ([3e10fc1](https://github.com/dieroboter/morphe-patches/commit/3e10fc1865870cc5aad4df5eb6570f729ebaadde))
+* fail loud on unexpected try blocks in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([44ae8f8](https://github.com/dieroboter/morphe-patches/commit/44ae8f8d8013fb45f3c9523db37dc5f306083bbb))
+* span disjointness and duplicate updates in Flappy Bird ([9c5675f](https://github.com/dieroboter/morphe-patches/commit/9c5675f90a9ebf79e4df5fe0b54a2b93913fafb4))
+* validate before mutating in GIF Maker ([a2bf3fb](https://github.com/dieroboter/morphe-patches/commit/a2bf3fbe0ba7738f3caece90a7eed594c58cf211))
+* validate before mutating in WiFi FTP Server ([ac8ef17](https://github.com/dieroboter/morphe-patches/commit/ac8ef174752f50748827dc671ff5f0e2dffba7d5))
+
+## [1.8.0-dev.17](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.16...v1.8.0-dev.17) (2026-12-26)
+
+### Bug Fixes
+
+* update all duplicate icon colors in WiFi FTP Server ([b791d05](https://github.com/dieroboter/morphe-patches/commit/b791d05d03e6cbf70df671d31ed0f0230ade908f))
+* validate all string files before blanking in MediaInfo ([bbf02d5](https://github.com/dieroboter/morphe-patches/commit/bbf02d501d4d4dedeafd0047c7eff17457997a84))
+* validate before mutating in File Manager patches ([1b5514a](https://github.com/dieroboter/morphe-patches/commit/1b5514a624d5df50d2df3c16c4d2a8fdf4ec1579))
+* validate before mutating in Flappy Bird patches ([32e8f16](https://github.com/dieroboter/morphe-patches/commit/32e8f16a0b44066fe14aefa8967f3a5a4d12891e))
+
+## [1.8.0-dev.16](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.15...v1.8.0-dev.16) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating manifest in Solitaire ([47ca189](https://github.com/dieroboter/morphe-patches/commit/47ca189b2c955a257f1360a543e0c4e7be90f5da))
+* assert before mutating manifest in WiFi FTP Server ([fdeaf00](https://github.com/dieroboter/morphe-patches/commit/fdeaf0087926a4f24a6dacc3e034c079ba2c4944))
+* deletion and liveness guards in Flappy Bird patches ([1b52f84](https://github.com/dieroboter/morphe-patches/commit/1b52f848b6d114f7b4a1dfd9a3113e6ad9bbe3e4))
+
+## [1.8.0-dev.15](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.14...v1.8.0-dev.15) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating in File Manager microG support ([b8577ee](https://github.com/dieroboter/morphe-patches/commit/b8577eeb04892d08f259d1a55fbd0108b820044e))
+* merge and deletion guards in Flappy Bird patches ([85cf83a](https://github.com/dieroboter/morphe-patches/commit/85cf83a6ee10aae4f42f2566a70f4e30554e2dbd))
+* validate before mutating in MediaInfo ([a5be60e](https://github.com/dieroboter/morphe-patches/commit/a5be60e672adcf0de04d41e9e1b5fc0ed92c4a96))
+
+## [1.8.0-dev.14](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.13...v1.8.0-dev.14) (2026-12-26)
+
+### Bug Fixes
+
+* null and liveness guards in Flappy Bird patches ([dda1b53](https://github.com/dieroboter/morphe-patches/commit/dda1b534f0024df86c090b00f17ca52b0fd066fa))
+
+## [1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.12...v1.8.0-dev.13) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating premium strings in MediaInfo ([43e8241](https://github.com/dieroboter/morphe-patches/commit/43e82410f7c518c1292450c056c9aabda3179d03))
+* assert before mutating pro button in WiFi FTP Server ([0d25e5c](https://github.com/dieroboter/morphe-patches/commit/0d25e5c5daabef812e0828087fbd3b39a8b67650))
+* assert before mutating settings rows in GIF Maker ([4c54837](https://github.com/dieroboter/morphe-patches/commit/4c54837161b2d313b6c3aea88c22a43e2474b404))
+* handler-aware liveness and register asserts in Flappy Bird ([8654a1b](https://github.com/dieroboter/morphe-patches/commit/8654a1bb83cb32393e4460c41bded8b5fcb3c16b))
+
+## [1.8.0-dev.12](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.11...v1.8.0-dev.12) (2026-12-26)
+
+### Bug Fixes
+
+* liveness and null guards in Flappy Bird patches ([e8c42a3](https://github.com/dieroboter/morphe-patches/commit/e8c42a34d380f8400ffaa0d11b20bbbe52acac02))
+* namespace-aware attribute reads in MediaInfo ([ac86913](https://github.com/dieroboter/morphe-patches/commit/ac869132c31353312e239ee6af1ba44bb5f3dcf2))
+
+## [1.8.0-dev.11](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.10...v1.8.0-dev.11) (2026-12-26)
+
+### Bug Fixes
+
+* CFG and register guards in Flappy Bird widescreen and audio patches ([a9bfddc](https://github.com/dieroboter/morphe-patches/commit/a9bfddc0404147d542d839b5ef753ed7c11b84c9))
+
+## [1.8.0-dev.10](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.9...v1.8.0-dev.10) (2026-12-25)
+
+### Bug Fixes
+
+* empty method guard in File Manager hide premium patch ([88dd3e1](https://github.com/dieroboter/morphe-patches/commit/88dd3e101de91b58c66e4fb2aee618fcf4d17450))
+* null and capacity guards in Flappy Bird interpolation and ads patches ([fa31e61](https://github.com/dieroboter/morphe-patches/commit/fa31e61d7bf7a6201cdeb8cbc0379e3c6978b137))
+* per-key premium string counts in MediaInfo ([e09ae3e](https://github.com/dieroboter/morphe-patches/commit/e09ae3e01eaa7ea3cfce8e1ff74b6c3cb0eeeb7a))
+* remove redundant null assertion in GIF Maker ([1d5c37f](https://github.com/dieroboter/morphe-patches/commit/1d5c37f9fa504821c92198a12b75e3b7a599ae99))
+
+## [1.8.0-dev.9](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.8...v1.8.0-dev.9) (2026-12-25)
+
+### Bug Fixes
+
+* close backward-edge gap in GIF Maker merge guard ([e63c4c8](https://github.com/dieroboter/morphe-patches/commit/e63c4c86858c61686f015fa1e6df791fbc9d8600))
+
+## [1.8.0-dev.8](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.7...v1.8.0-dev.8) (2026-12-25)
+
+### Bug Fixes
+
+* bounds-check before multiply and merge guard in Flappy Bird ([388523a](https://github.com/dieroboter/morphe-patches/commit/388523a43caedd3939b8c3c1e4fc7590e40d7592))
+* handler merge check in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World consent patch ([3dfb8c0](https://github.com/dieroboter/morphe-patches/commit/3dfb8c0bdcfd8e4ae0b84e0c8bd9c6c4599eb801))
+* merge guard on home tools load scan in GIF Maker ([bb2cf36](https://github.com/dieroboter/morphe-patches/commit/bb2cf36173de20dfea7af015150254eb07a6ba0c))
+
+## [1.8.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.6...v1.8.0-dev.7) (2026-12-25)
+
+### Bug Fixes
+
+* close CFG guard gaps in Flappy Bird ([de54034](https://github.com/dieroboter/morphe-patches/commit/de54034cf6fc82bb66c94d857b8833be870abc7c))
+* close CFG guard gaps in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([912e32a](https://github.com/dieroboter/morphe-patches/commit/912e32a3813ea1bb7253345a88aa06f9d36a0317))
+
+## [1.8.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.5...v1.8.0-dev.6) (2026-12-25)
+
+### Bug Fixes
+
+* CFG-aware consent scan and register guards in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([86e8a35](https://github.com/dieroboter/morphe-patches/commit/86e8a35d634f054cab0f27180e3b67158101aae2))
+* CFG-aware liveness guard and buffer clamps in Flappy Bird ([9e088c0](https://github.com/dieroboter/morphe-patches/commit/9e088c0bcb0e549ddd788ec5e04a4609d8bb7b59))
+* manifest duplicate handling and jumbo string in File Manager ([4ae5f48](https://github.com/dieroboter/morphe-patches/commit/4ae5f488b4a76a99d1a64d81afd2104b333a1519))
+* register and duplicate assertions in GIF Maker ([f9e7803](https://github.com/dieroboter/morphe-patches/commit/f9e780326ee687d507b8ef90584f333b8beb85c8))
+* register guard and meta-data dedupe in WiFi FTP Server ([4d3a99e](https://github.com/dieroboter/morphe-patches/commit/4d3a99e95b124442ee09f112b5101246d694171e))
+
+## [1.8.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-25)
+
+### Bug Fixes
+
+* use Morphe MicroG package name in File Manager microG support ([75e05b0](https://github.com/dieroboter/morphe-patches/commit/75e05b02e8bf6d95f70995df4de478901eb420fd))
+
+## [1.8.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-25)
+
+### Bug Fixes
+
+* assert single home-tools array in GIF Maker ([c37cdc7](https://github.com/dieroboter/morphe-patches/commit/c37cdc714ccb477733c624c53f7bc0a9ac5285d1))
+* consent call uniqueness and liveness in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([c19874f](https://github.com/dieroboter/morphe-patches/commit/c19874fd2e1abe2bcc5137b994401e03c09e9e68))
+* exact manifest assertions and jumbo strings in File Manager ([e98bde3](https://github.com/dieroboter/morphe-patches/commit/e98bde3fdef8c75ee44a6f1672eba6bd723a6d03))
+* exact provider assertions in Solitaire ([f0aacc9](https://github.com/dieroboter/morphe-patches/commit/f0aacc9634a576e94d9a7539223fe92bdbcd1ff5))
+* harden Flappy Bird audio, rotation clamp, and manifest assertions ([cbfc1bb](https://github.com/dieroboter/morphe-patches/commit/cbfc1bbcb4b8a49df7749150bb297b838b7db86b))
+* register and title assertions in MediaInfo ([7d66cd5](https://github.com/dieroboter/morphe-patches/commit/7d66cd5d872e7825284ce02904bd1ebd3b005a8b))
+
+## [1.8.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-25)
+
+### Bug Fixes
+
+* assert before removing permissions in Solitaire ([324bfea](https://github.com/dieroboter/morphe-patches/commit/324bfea7dc947725c6fef931a0e8c6174ef0c3f2))
+* correct v4 liveness scan and register checks in Flappy Bird ([daf20d3](https://github.com/dieroboter/morphe-patches/commit/daf20d3437866a559152644490ef2855ceeab8be))
+* exact p0 register check in GIF Maker rate prompts patch ([fadfe85](https://github.com/dieroboter/morphe-patches/commit/fadfe852e17ba773b3469af11221d0319e2db57b))
+
+## [1.8.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-25)
+
+### Bug Fixes
+
+* assert each stripped component in WiFi FTP Server ([71c7456](https://github.com/dieroboter/morphe-patches/commit/71c745650b59dfdada795fc675e54ec8c025f548))
+* harden File Manager microG support and hide premium patches ([15a7b95](https://github.com/dieroboter/morphe-patches/commit/15a7b95e72274b721dc6379e0252213e809e99b3))
+* harden Flappy Bird patches against branch bypass and stale register matches ([bb37a01](https://github.com/dieroboter/morphe-patches/commit/bb37a011d5e3546ad6fe5423fd0a84ce1208031d))
+* strip sdk-23 tracking permissions in GIF Maker and assert removed set ([53ff97b](https://github.com/dieroboter/morphe-patches/commit/53ff97b79d0570b6cae49fd5629374c6dd09c887))
+* strip sdk-23 tracking permissions in Solitaire ([6c16fce](https://github.com/dieroboter/morphe-patches/commit/6c16fce04ed781409d54aa3f050ab1abe8301410))
+
+## [1.8.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-25)
+
+### New Features
+
+* iOS graphics patch for Flappy Bird ([c90b093](https://github.com/dieroboter/morphe-patches/commit/c90b093103feb1bb00b2be2ff5eb0462ece1207c))
+
 ## [1.7.0](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0) (2026-12-25)
 
 ### Bug Fixes

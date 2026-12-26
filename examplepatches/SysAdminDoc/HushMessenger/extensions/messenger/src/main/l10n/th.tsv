@@ -24,7 +24,7 @@ settings	การตั้งค่า HushMessenger
 preview_title	ตัวอย่างหน้าตา HushMessenger
 preview_notice	ตัวอย่างหน้าตา UI ตัวควบคุมเหล่านี้จะไม่เปลี่ยนแปลง Messenger จริง
 mounted_build_mismatch	เวอร์ชันนี้ได้รับการแพตช์จาก Messenger %1$d แต่ใน Android ติดตั้งเวอร์ชัน %2$d ไว้ โปรดแพตช์เวอร์ชัน %2$d สำหรับ Root Mount มิฉะนั้นฟองสบู่แชทและหน้าจออื่นๆ อาจขัดข้องได้
-gmscore_without_microg	แพตช์ GmsCore support ไว้แล้ว แต่ไม่ได้ติดตั้ง microG-RE หรือปิดไว้อยู่ Messenger จึงรับการแจ้งเตือนผ่านบริการพุชของ Google ไม่ได้ ติดตั้ง microG-RE หรือแพตช์ใหม่โดยไม่เลือก GmsCore support
+gmscore_without_microg	แพตช์ GmsCore support ไว้แล้ว แต่ไม่ได้ติดตั้ง %1$s หรือปิดไว้อยู่ Messenger จึงรับการแจ้งเตือนผ่านบริการพุชของ Google ไม่ได้ ติดตั้ง %1$s หรือแพตช์ใหม่โดยไม่เลือก GmsCore support
 open_messenger	เปิด Messenger
 back	ย้อนกลับ
 page_up	เลื่อนขึ้นหนึ่งหน้า
@@ -165,6 +165,9 @@ call_recording_notify	แจ้งเตือนเมื่อบันทึ�
 call_recording_notify_help	แจ้งเตือนทันทีที่เขียนไฟล์เสร็จ พร้อมชื่อไฟล์ แตะเพื่อเล่น กด "ส่งในแชท" เพื่อเก็บไว้ในแชทของคุณเอง หรือแชร์เพื่อส่งไปที่อื่น
 call_recording_hide_buttons	ซ่อนหยุดชั่วคราวและหยุดขณะบันทึก
 call_recording_hide_buttons_help	ปุ่มหยุดชั่วคราวและหยุดจะไม่แสดงบนหน้าจอการโทรขณะกำลังบันทึก หยุดการบันทึกได้จากการแจ้งเตือนการบันทึกหรือวางสาย หาก Messenger แสดงการแจ้งเตือนไม่ได้ หรือคุณปัดการแจ้งเตือนนั้นออก ปุ่มจะกลับมา
+call_recording_video	บันทึกหน้าจอด้วย
+call_recording_video_help	เมื่อเริ่มบันทึก ระบบจะขอให้ Android บันทึกหน้าจอด้วย หากคุณตกลง การโทรจะถูกบันทึกเป็นวิดีโอเดียวที่มีเสียงของทั้งสองฝ่าย ใน Movies/Messenger Calls หรือโฟลเดอร์ที่คุณเลือก แทนไฟล์เสียง Android จะถามทุกครั้ง และตั้งแต่ Android 14 ไม่มีทางข้ามคำถามนี้ได้ หากคุณปฏิเสธ หรือสร้างวิดีโอไม่ได้ คุณจะได้ไฟล์เสียงตามปกติ ทุกอย่างบนหน้าจอจะถูกบันทึก รวมถึงการแจ้งเตือนด้วย การโทรที่เริ่มบันทึกเองขณะ Messenger ทำงานอยู่เบื้องหลังจะบันทึกแค่เสียง
+call_recording_video_on	กำลังบันทึกหน้าจอ
 call_recording_saved_channel	ไฟล์บันทึกเสียงการโทรที่บันทึกไว้
 call_recording_saved_title	บันทึกเสียงการโทรแล้ว
 call_recording_share	แชร์
@@ -210,7 +213,7 @@ copy_transcript_failed	ไม่สามารถคัดลอกข้อค
 local_pin_kept	ปักหมุดไว้ในโทรศัพท์เครื่องนี้แล้ว
 local_pin_removed	เลิกปักหมุดแล้ว
 pinned_chats_by_activity	เรียงแชทที่ปักหมุดตามข้อความล่าสุด
-pinned_chats_by_activity_help	เรียงแชทที่ปักหมุดไว้ตามข้อความล่าสุด โดยแชทล่าสุดอยู่บนสุด ทั้งแชทที่ Messenger ปักหมุดไว้และแชทที่ปักหมุดไว้ในโทรศัพท์เครื่องนี้ แชทอื่นๆ อยู่ที่เดิม
+pinned_chats_by_activity_help	เรียงแชทที่ปักหมุดไว้ตามข้อความล่าสุด โดยแชทล่าสุดอยู่บนสุด ทั้งแชทที่ Messenger ปักหมุดไว้และแชทที่ปักหมุดไว้ในโทรศัพท์เครื่องนี้ แชทอื่นๆ อยู่ที่เดิม ใช้ได้แม้ปิดปักหมุดแชทได้มากขึ้นไว้ และจะเรียงเฉพาะแชทที่ Messenger ปักหมุดไว้
 hidden_chats_hide	ซ่อนจากรายการแชท
 hidden_chats_show	แสดงในรายการแชท
 hidden_chats_hidden	ซ่อนจากรายการแชทของคุณแล้ว
@@ -310,6 +313,81 @@ chat_export_header	ส่งออกเมื่อ %1$s จากข้อค�
 chat_export_cut	ไฟล์นี้มีเฉพาะ %1$d ข้อความล่าสุด
 # context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
 chat_export_unnamed	แชท
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	เพิ่มลงโฟลเดอร์
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	เปลี่ยนโฟลเดอร์
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	โฟลเดอร์ของ %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	ยังไม่มีโฟลเดอร์ สร้างได้ที่นี่ หรือกดค้างที่แชทในรายการแชทแล้วแตะ "เพิ่มลงโฟลเดอร์"
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	ยังไม่มีโฟลเดอร์ ตั้งชื่อโฟลเดอร์ด้านล่าง แล้วแชทนี้จะอยู่ในโฟลเดอร์นั้น
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	ชื่อโฟลเดอร์ เช่น ครอบครัว หรือ งาน
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	โฟลเดอร์ใหม่
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	สร้างโฟลเดอร์แล้ว
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d แชท
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d แชท
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d แชท กำลังแสดงในรายการแชท
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d แชท กำลังแสดงในรายการแชท
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	แสดง
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	แสดงแชททั้งหมด
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	แชท
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	แชทในโฟลเดอร์นี้ แชทที่นำออกจากที่นี่จะยังอยู่ในโฟลเดอร์อื่นของคุณ
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	ยังไม่มีแชทในโฟลเดอร์นี้ กดค้างที่แชทในรายการแชทแล้วแตะ "เพิ่มลงโฟลเดอร์"
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	นำออก
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	เปลี่ยนชื่อ
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	เปลี่ยนชื่อโฟลเดอร์
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	ลบ
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	ลบ %1$s แล้ว
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	บันทึก
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	ยกเลิก
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	เสร็จสิ้น
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	แสดงในรายการแชท
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	เลือกโฟลเดอร์ หรือ "แชททั้งหมด" เพื่อดูทุกแชทอีกครั้ง
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	แชททั้งหมด
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (กำลังแสดง)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	การตั้งค่า HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	กำลังแสดง %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	กำลังแสดงแชททั้งหมด
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	พิมพ์ชื่อโฟลเดอร์
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	มีโฟลเดอร์ชื่อนี้อยู่แล้ว
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	มีโฟลเดอร์ครบจำนวนสูงสุดแล้ว
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	บันทึกไม่ได้ เปิดรายการแชทก่อน
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	โฟลเดอร์แชท
+chat_folders.description	เพิ่มตัวเลือก "เพิ่มลงโฟลเดอร์" ในเมนูที่ขึ้นเมื่อกดแชทค้างไว้ เพื่อให้คุณจัดแชทลงโฟลเดอร์ของคุณเอง เช่น ครอบครัว หรือ งาน กดค้างที่โลโก้ Messenger ด้านบนของรายการแชทเพื่อแสดงโฟลเดอร์เดียว แล้วชื่อโฟลเดอร์จะแสดงแทนโลโก้จนกว่าคุณจะเลือก "แชททั้งหมด" โฟลเดอร์จะอยู่เฉพาะในโทรศัพท์เครื่องนี้ ส่วนการค้นหาและการแจ้งเตือนยังครอบคลุมทุกแชท สร้าง เปลี่ยนชื่อ และลบโฟลเดอร์ได้ด้านล่าง
 message_actions_sent	ข้อความที่คุณส่ง
 message_actions_got	ข้อความที่คุณได้รับ
 message_actions_empty_sent	กดค้างที่ข้อความที่คุณส่ง แล้วการดำเนินการของข้อความจะแสดงขึ้นที่นี่
@@ -775,7 +853,7 @@ message_log_restore_failed	ไม่สามารถกู้คืนปร�
 message_log_now	เมื่อสักครู่
 message_log_ago	%s ที่แล้ว
 message_log_quiet_chats	บันทึกแชทที่ไม่แจ้งเตือน
-message_log_quiet_chats_help	บันทึกข้อความจากแชทที่คุณปิดเสียงและแชทที่คุณจำกัดไว้ด้วยโดยไม่มีการแจ้งเตือน แชทที่ถูกจำกัดและเข้ารหัสจะไม่ส่งข้อมูลมายังเครื่องของคุณ จึงจะแสดงเฉพาะเมื่อคุณค้นหาชื่อบุคคลนั้นเท่านั้น
+message_log_quiet_chats_help	บันทึกข้อความจากแชทที่คุณปิดเสียงและแชทที่คุณจำกัดไว้ด้วยโดยไม่มีการแจ้งเตือน ถ้าปิดการแจ้งเตือนของ Messenger ในการตั้งค่า Android ไว้ จะบอก Facebook ว่าเปิดอยู่ ข้อความจึงยังส่งมาถึงโทรศัพท์เพื่อบันทึก และ Android ก็ยังไม่แสดงอะไร แชทที่ถูกจำกัดและเข้ารหัสจะไม่ส่งข้อมูลมายังเครื่องของคุณ จึงจะแสดงเฉพาะเมื่อคุณค้นหาชื่อบุคคลนั้นเท่านั้น
 message_log_save_expiring	บันทึกข้อความก่อนถูกลบออก
 message_log_save_expiring_help	ก่อนที่ประวัติจะลบข้อความออก ข้อความจะถูกเพิ่มลงในไฟล์ข้อความในโฟลเดอร์ Download/Messenger เดือนละหนึ่งไฟล์ ไฟล์นี้ไม่มีการเข้ารหัส แอปที่สามารถอ่านไฟล์ในเครื่องได้จะสามารถอ่านได้
 message_log_search	ค้นหาข้อความและชื่อ

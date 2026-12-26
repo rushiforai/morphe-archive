@@ -4,8 +4,8 @@
   "generated_at": "2026-12-16T17:02:17Z",
   "repositories_probed": 400,
   "active_external_providers": 21,
-  "portfolio_apps_count": 5,
-  "total_live_kazexor_patches": 215,
+  "portfolio_apps_count": 6,
+  "total_live_kazexor_patches": 275,
   "total_unique_external_candidates": 269,
   "global_status_counts": {
     "EXCLUDED": 105,
@@ -298,7 +298,7 @@
       "target_version": "2.6.2",
       "target_version_code": 688,
       "apk_sha256": "1b7b2868c935472312e6373013adf2e58762a803b83b8cb4d7a33c2793972c47",
-      "our_patch_count": 59,
+      "our_patch_count": 60,
       "external_providers_count": 4,
       "external_providers": [
         {
@@ -5345,6 +5345,17 @@
       "target_version_code": 20800100,
       "apk_sha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
       "our_patch_count": 2,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": []
+    },
+    "com.facebook.orca": {
+      "app_name": "Messenger",
+      "package_name": "com.facebook.orca",
+      "target_version": "591.1.0.72.94",
+      "target_version_code": 348119500,
+      "apk_sha256": "c86fbb8f11d259b5236fa6d823a28c922e5f185431f1bb251375fb883155b84f",
+      "our_patch_count": 60,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": []

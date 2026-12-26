@@ -172,6 +172,8 @@ final class M3eScheduleLoader {
                     } else {
                         self.renderBody(M3eScheduleScreen.ANIM_NONE);
                     }
+                } else if (self.conflictsOnly) {
+                    renderBodyPreservingScroll();
                 }
                 return;
             }
@@ -180,7 +182,6 @@ final class M3eScheduleLoader {
                 self.loadingExams = false;
                 self.examTerms = new ArrayList<>();
                 self.exams = new ArrayList<>();
-                self.pendingExamDateIso = null;
                 self.showingCachedExams = termsRes.fromCache;
                 self.examsStaleError = termsStale;
                 if (force && !termsStale.isEmpty() && self.section == M3eScheduleScreen.SECTION_EXAMS && self.host != null) {
@@ -188,9 +189,7 @@ final class M3eScheduleLoader {
                 }
                 self.examSection.recomputeExamWeekBounds();
                 syncRefreshBar();
-                if (self.section == M3eScheduleScreen.SECTION_EXAMS) {
-                    renderBodyPreservingScroll();
-                }
+                renderBodyPreservingScroll();
                 return;
             }
             self.examTerms = new ArrayList<>(termsRes.data);
@@ -212,50 +211,48 @@ final class M3eScheduleLoader {
                 self.loadingExams = false;
                 syncRefreshBar();
                 if (exRes != null && exRes.ok && exRes.data != null) {
-                    String loadedTermId = self.activeExamTerm != null && self.activeExamTerm.termId != null
-                            ? self.activeExamTerm.termId
-                            : "";
-                    boolean termChanged = self.lastLoadedExamTermId == null || !loadedTermId.equals(self.lastLoadedExamTermId);
-                    self.lastLoadedExamTermId = loadedTermId;
                     self.showingCachedExams = termsRes.fromCache || exRes.fromCache;
                     String exStale = exRes.isStaleFallback() ? exRes.staleError : termsStale;
                     self.examsStaleError = exStale;
                     if (force && !exStale.isEmpty() && self.section == M3eScheduleScreen.SECTION_EXAMS && self.host != null) {
                         self.host.showToast(exStale);
                     }
-                    self.exams = new ArrayList<>(exRes.data);
-                    if (termChanged) {
-                        self.examWeekMondayIso = null;
-                        self.selectedExamDateIso = null;
-                        self.fsScrollY = 0;
-                        self.examGridAnimateEntrance = true;
-                    }
-                    String pending = self.pendingExamDateIso;
-                    if (pending != null) {
-                        self.examWeekMondayIso = M3eScheduleUi.mondayOfIso(pending);
-                        self.selectedExamDateIso = pending;
-                        // Old data may lack the exam; the fresh result that follows gets another try.
-                        if (!exRes.interim || self.hasExamOn(pending)) {
-                            self.pendingExamDateIso = null;
-                        }
-                    }
-                    self.examSection.recomputeExamWeekBounds();
+                    applyExams(exRes.data);
                     self.examsError = null;
                     renderBodyPreservingScroll();
                 } else {
                     self.examsError = exRes != null ? exRes.errorMessage : TdtuM3eStrings.get("error_generic");
-                    if (self.section == M3eScheduleScreen.SECTION_EXAMS) {
-                        if (!self.exams.isEmpty()) {
-                            if (self.host != null && force) {
-                                self.host.showToast(self.examsError);
-                            }
-                        } else {
-                            self.renderBody(M3eScheduleScreen.ANIM_NONE);
+                    if (self.section == M3eScheduleScreen.SECTION_EXAMS && !self.exams.isEmpty()) {
+                        if (self.host != null && force) {
+                            self.host.showToast(self.examsError);
                         }
+                    } else if (self.section == M3eScheduleScreen.SECTION_EXAMS || self.conflictsOnly) {
+                        renderBodyPreservingScroll();
                     }
                 }
             });
         });
+    }
+
+    /** Takes over a loaded exam list; a new term resets the shown week, but not a widget-opened day. */
+    void applyExams(List<TdtuM3eModels.ExamItem> data) {
+        String loadedTermId = self.activeExamTerm != null && self.activeExamTerm.termId != null
+                ? self.activeExamTerm.termId
+                : "";
+        boolean termChanged = self.lastLoadedExamTermId == null || !loadedTermId.equals(self.lastLoadedExamTermId);
+        self.lastLoadedExamTermId = loadedTermId;
+        self.exams = new ArrayList<>(data);
+        if (termChanged) {
+            self.examWeekMondayIso = null;
+            self.selectedExamDateIso = null;
+            self.fsScrollY = 0;
+            self.examGridAnimateEntrance = true;
+        }
+        if (self.widgetExamDateIso != null) {
+            self.examWeekMondayIso = M3eScheduleUi.mondayOfIso(self.widgetExamDateIso);
+            self.selectedExamDateIso = self.widgetExamDateIso;
+        }
+        self.examSection.recomputeExamWeekBounds();
     }
 
     TdtuM3eModels.TermData resolveAutoTimetableTerm() {
@@ -293,6 +290,11 @@ final class M3eScheduleLoader {
         int matched = TdtuM3eModels.findWeekIndexForDate(self.bundle.weeks, self.selectedDateIso);
         if (matched >= 0) {
             self.activeWeekIndex = matched;
+            return;
+        }
+        // A day opened from a widget stays put; with no teaching week it renders from the date alone.
+        if (self.selectedDateIso != null && self.selectedDateIso.equals(self.widgetTimetableDateIso)) {
+            self.activeWeekIndex = -1;
             return;
         }
         if (self.bundle.activeWeekIndex >= 0 && self.bundle.activeWeekIndex < self.bundle.weeks.size()) {

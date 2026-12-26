@@ -1,15 +1,10 @@
 package app.template.extension.zalo.vault;
 
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -20,8 +15,8 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
+import app.template.extension.zalo.ui.TourScreen;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -29,83 +24,24 @@ import app.template.extension.zalo.ui.ZaloUi;
  * files deleted. These are the real pages ({@link VaultDashboard}, {@link VaultFiles}, {@link VaultPreview}) with
  * made-up files, shrunk; nothing is read from or sent to the server.
  */
-public final class VaultTour extends FrameLayout {
-    /** Width the pages are laid out for, as on a phone. */
-    private static final int WIDTH_DP = 400;
+public final class VaultTour extends TourScreen {
     private static final long MB = 1L << 20;
     private static final long DAY = 24L * 60 * 60 * 1000;
     private static final int SLIDE_MS = 280;
 
-    private final Context context;
-    private final boolean dark;
-    private final boolean vi;
-    private final FrameLayout screen;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    /** When the next {@link #then} runs, from the start of the round. */
-    private long clock;
-    private View finger;
     private List<VaultEntry> bucket;
     private VaultDashboard dashboard;
     private VaultFiles files;
 
     public VaultTour(Context context, boolean dark, boolean vi) {
-        super(context);
-        this.context = context;
-        this.dark = dark;
-        this.vi = vi;
-        screen = new FrameLayout(context);
-        screen.setPivotX(0);
-        screen.setPivotY(0);
-        addView(screen);
+        super(context, dark, vi, 400);
         build();
-    }
-
-    // ==================== frame ====================
-
-    @Override
-    protected void onMeasure(int widthSpec, int heightSpec) {
-        int width = MeasureSpec.getSize(widthSpec);
-        int height = MeasureSpec.getSize(heightSpec);
-        setMeasuredDimension(width, height);
-        float scale = scale(width);
-        screen.setScaleX(scale);
-        screen.setScaleY(scale);
-        screen.measure(MeasureSpec.makeMeasureSpec(px(WIDTH_DP), MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(Math.round(height / scale), MeasureSpec.EXACTLY));
-    }
-
-    @Override
-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        screen.layout(0, 0, screen.getMeasuredWidth(), screen.getMeasuredHeight());
-    }
-
-    private float scale(int width) {
-        return width <= 0 ? 1 : (float) width / px(WIDTH_DP);
-    }
-
-    /** The pages are to look at: touches go to the carousel, for its swipe. */
-    @Override
-    public boolean onInterceptTouchEvent(MotionEvent event) {
-        return true;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        // "Remove animations" on: a still dashboard.
-        if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return;
-        play();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        handler.removeCallbacksAndMessages(null);
-        super.onDetachedFromWindow();
     }
 
     // ==================== story ====================
 
-    private void build() {
+    @Override
+    protected void build() {
         screen.removeAllViews();
         long now = System.currentTimeMillis();
         bucket = sampleBucket(now);
@@ -114,20 +50,11 @@ public final class VaultTour extends FrameLayout {
         files = new VaultFiles(context, dark, vi, VaultEntry.Kind.VIDEO, null, () -> bucket);
         files.filter();
         addPage(dashboard.page);
-        finger = new View(context);
-        GradientDrawable touch = new GradientDrawable();
-        touch.setShape(GradientDrawable.OVAL);
-        touch.setColor((ZaloUi.primaryText(context, dark) & 0x00FFFFFF) | 0x40000000);
-        finger.setBackground(touch);
-        finger.setAlpha(0);
-        // On top of pages added later, without the shadow.
-        finger.setElevation(px(8));
-        finger.setOutlineProvider(null);
-        screen.addView(finger, new FrameLayout.LayoutParams(px(38), px(38)));
+        addFinger();
     }
 
-    private void play() {
-        clock = 0;
+    @Override
+    protected void play() {
         // Before the first scroll shows them.
         then(0, () -> {
             for (int card = 1; card <= 3; card++) for (View bar : bars(card)) grow(bar, 0, 0);
@@ -188,41 +115,7 @@ public final class VaultTour extends FrameLayout {
             files.filter();
             toast(VaultDelete.done(gone.size(), VaultDelete.bytes(gone), vi));
         });
-        // The next round starts when the fade is really over: on a clock of its own, a late fade would blank it.
-        then(2100, () -> screen.animate().alpha(0).setDuration(250).withEndAction(() -> {
-            if (!isAttachedToWindow()) return;
-            build();
-            screen.setAlpha(1);
-            play();
-        }).start());
-    }
-
-    /** Runs {@code action} {@code delay} ms after the one before it. */
-    private void then(long delay, Runnable action) {
-        clock += delay;
-        handler.postDelayed(action, clock);
-    }
-
-    /** A finger on the middle of {@code target}, looked up at that moment. */
-    private void tap(Supplier<View> target) {
-        then(0, () -> {
-            View view = target.get();
-            // Nothing there (a very small screen, a huge font): go on without the finger.
-            if (view == null) return;
-            int[] own = new int[2];
-            int[] other = new int[2];
-            getLocationInWindow(own);
-            view.getLocationInWindow(other);
-            float scale = scale(getWidth());
-            finger.setTranslationX((other[0] - own[0]) / scale + (view.getWidth() - finger.getWidth()) / 2f);
-            finger.setTranslationY((other[1] - own[1]) / scale + (view.getHeight() - finger.getHeight()) / 2f);
-            finger.setScaleX(0.6f);
-            finger.setScaleY(0.6f);
-            finger.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180)
-                .withEndAction(() -> finger.animate().alpha(0).setStartDelay(120).setDuration(150)
-                    .withEndAction(() -> finger.animate().setStartDelay(0)).start()).start();
-        });
-        then(420, () -> { });
+        repeat(2100);
     }
 
     private void tick(int position) {
@@ -373,9 +266,5 @@ public final class VaultTour extends FrameLayout {
         entry.size = (long) (megabytes * MB);
         entry.sentAt = entry.uploadedAt = time;
         return entry;
-    }
-
-    private int px(float dp) {
-        return ZaloUi.px(context, dp);
     }
 }

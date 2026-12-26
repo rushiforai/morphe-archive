@@ -7,6 +7,7 @@ package app.fakh.patches.muslimpro
 
 import app.fakh.patches.muslimpro.shared.Constants.COMPATIBILITY_MUSLIMPRO
 import app.fakh.patches.muslimpro.shared.duplicateApplicationNamePatch
+import app.fakh.patches.shared.gms.gmsCoreProviderOption
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.offOnMount
@@ -37,18 +38,19 @@ private object GetSignInIntentFingerprint : Fingerprint(
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Makes \"Continue with Google\" work by signing in through microG RE (GmsCore) instead of Google " +
-        "Play services. Needs microG RE installed and signed in to a Google account.",
+    description = "Makes \"Continue with Google\" work by signing in through Morphe MicroG (or legacy ReVanced MicroG) (GmsCore) instead of Google " +
+        "Play services. Needs Morphe MicroG (or legacy ReVanced MicroG) installed and signed in to a Google account.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MUSLIMPRO)
     category("Feature")
     availability(offOnMount)
     extendWith("extensions/extension.mpe")
-    dependsOn(duplicateApplicationNamePatch, gmsCoreSupportResourcePatch(MUSLIMPRO_PACKAGE, MUSLIMPRO_SIGNATURE))
+    val provider = gmsCoreProviderOption()
+    dependsOn(duplicateApplicationNamePatch, gmsCoreSupportResourcePatch(MUSLIMPRO_PACKAGE, MUSLIMPRO_SIGNATURE, provider))
 
     execute {
-        redirectToGmsCore(MUSLIMPRO_SIGNATURE)
+        redirectToGmsCore(MUSLIMPRO_SIGNATURE, provider)
         GetSignInIntentFingerprint.method.addInstructions(0, "invoke-static { }, Lapp/fakh/extension/muslimpro/GmsCore;->require()V")
     }
 }

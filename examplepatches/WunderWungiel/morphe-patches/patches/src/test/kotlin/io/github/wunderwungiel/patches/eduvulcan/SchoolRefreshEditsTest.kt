@@ -13,94 +13,94 @@ import kotlin.test.*
 
 class SchoolRefreshEditsTest {
     private val originals = mapOf(
-        0xb9e548 to "53f0f597",
-        0xb9e54c to "a0031ff8",
-        0xbc6bc0 to "a1835ff8",
-        0xbc6bc8 to "ef031daa",
-        0xc0fc48 to "22f002b80dd4f297a1035ff8",
-        0xc106a8 to "22f002b875d1f297a1835ff8",
-        0xc113ec to "22f002b824cef297a1835ff8",
-        0xc29248 to "820080d2",
-        0xc293a8 to "bbc4f397",
-        0xc37c24 to "9c8af397",
-        0xc37c28 to "a0831ef8",
-        0xc37c3c to "62f74091",
-        0xcf4d78 to "a1035ff8",
-        0xcf4e10 to "a1035ff808000094",
-        0xd673b8 to "a0035ff8",
-        0xd6f070 to "a3035ff8",
-        0xd6f1c0 to "35adee97",
-        0xd76348 to "e20300aa",
-        0xd76d64 to "61f74091",
-        0xd76ed4 to "f08dee97",
-        0xd8e200 to "11000094",
-        0xd8e204 to "e10300aa",
-        0xd8e210 to "e00316aa",
-        0xd8fee4 to "7f000094",
-        0xd8fee8 to "e10300aa",
-        0xd90018 to "e20300aa",
-        0xd900b4 to "ef031daa",
-        0xd9072c to "d52e1494",
-        0xd907b0 to "a3835df8",
-        0xd9080c to "19b3f097",
-        0xd90810 to "e00316aa",
-        0xdc85c0 to "e10300aa",
-        0xdc85d8 to "ef031daa",
-        0xdc85f8 to "a1835ff8",
-        0xdc8600 to "ef031daa",
-        0xdcf65c to "a1835ff8",
-        0xdcf6b4 to "ef031daa",
-        0xdd0638 to "a1835ff8",
-        0xdd0690 to "ef031daa",
-        0xdd193c to "a1835ff8",
-        0xdd1994 to "ef031daa",
-        0xdd6ea8 to "e10300aa",
-        0xdd6f08 to "ef031daa",
-        0xdd7248 to "61f76bf9",
-        0xdd7280 to "ef031daa",
-        0xdd7d64 to "e10300aa",
-        0xdd7d80 to "ef031daa",
-        0xdd7dc4 to "a0835ff8",
-        0xe19acc to "61df4091",
-        0xe1d8c0 to "75f3eb97",
-        0xe1d8c4 to "a0831ef8",
-        0xe3443c to "e00301aa",
-        0xe34484 to "19d0f397",
-        0xe34488 to "210080d2",
-        0xe44864 to "410080d2",
-        0xe44b58 to "e00301aa",
-        0xe44b94 to "a0835ff8",
-        0xe50710 to "ef031daa",
-        0xe5078c to "ef031daa",
-        0xe50838 to "e10300aa",
-        0xe50854 to "a0835ff8",
-        0xe521a0 to "e10300aa",
-        0xe521bc to "a0835ff8",
-        0xe521e4 to "ef031daa",
-        0xe52258 to "ef031daa",
-        0xf5f5d0 to "e00316aa",
-        0xf5f618 to "61000054",
-        0xf5f624 to "e00316aa",
+        0xc67e14 to "eba8f597",
+        0xc67e18 to "a0031ff8",
+        0xc8babc to "a1835ff8",
+        0xc8bac4 to "ef031daa",
+        0xcca570 to "22f002b84edcef97a1035ff8",
+        0xccafd0 to "22f002b8b6d9ef97a1835ff8",
+        0xccbd14 to "22f002b865d6ef97a1835ff8",
+        0xce39fc to "820080d2",
+        0xce3b5c to "99b9f397",
+        0xcf1948 to "1e82f397",
+        0xcf194c to "a0831ef8",
+        0xcf1960 to "62f74091",
+        0xb2adf0 to "a1035ff8",
+        0xb2ae88 to "a1035ff808000094",
+        0xd68f88 to "a0035ff8",
+        0xd70c2c to "a3035ff8",
+        0xd70d7c to "1185f197",
+        0xd77efc to "e20300aa",
+        0xd78918 to "61f74091",
+        0xd78a88 to "ce65f197",
+        0xd8fa40 to "11000094",
+        0xd8fa44 to "e10300aa",
+        0xd8fa50 to "e00316aa",
+        0xd91734 to "7f000094",
+        0xd91738 to "e10300aa",
+        0xd91868 to "e20300aa",
+        0xd91904 to "ef031daa",
+        0xd91f7c to "272a1494",
+        0xd92000 to "a3835df8",
+        0xd9205c to "6840f197",
+        0xd92060 to "e00316aa",
+        0xdc9de0 to "e10300aa",
+        0xdc9df8 to "ef031daa",
+        0xdc9e18 to "a1835ff8",
+        0xdc9e20 to "ef031daa",
+        0xdd0e80 to "a1835ff8",
+        0xdd0ed8 to "ef031daa",
+        0xdd1e4c to "a1835ff8",
+        0xdd1ea4 to "ef031daa",
+        0xdd3150 to "a1835ff8",
+        0xdd31a8 to "ef031daa",
+        0xdd86bc to "e10300aa",
+        0xdd871c to "ef031daa",
+        0xdd8a5c to "61f76bf9",
+        0xdd8a94 to "ef031daa",
+        0xdd9578 to "e10300aa",
+        0xdd9594 to "ef031daa",
+        0xdd95d8 to "a0835ff8",
+        0xe1b910 to "61df4091",
+        0xe1f704 to "afcaee97",
+        0xe1f708 to "a0831ef8",
+        0xe36274 to "e00301aa",
+        0xe362bc to "d11df797",
+        0xe362c0 to "210080d2",
+        0xe466fc to "410080d2",
+        0xe469f0 to "e00301aa",
+        0xe46a2c to "a0835ff8",
+        0xe525a8 to "ef031daa",
+        0xe52624 to "ef031daa",
+        0xe526d0 to "e10300aa",
+        0xe526ec to "a0835ff8",
+        0xe54038 to "e10300aa",
+        0xe54054 to "a0835ff8",
+        0xe5407c to "ef031daa",
+        0xe540f0 to "ef031daa",
+        0xf529d4 to "e00316aa",
+        0xf52a1c to "61000054",
+        0xf52a28 to "e00316aa",
     )
 
     @Test
     fun `school hooks displace only the expected instructions and enter the payload`() {
         assertEquals(originals.size, SchoolRefreshEdits.edits.size)
         // A call keeps the mapped return address of the one it replaces.
-        val calls = setOf(0xd8e200, 0xd9072c, 0xd9080c)
+        val calls = setOf(0xd8fa40, 0xd91f7c, 0xd9205c)
         for ((pc, original) in originals) {
             val edit = hook(pc)
             assertEquals(32, edit.offset)
             assertEquals(64, edit.pattern.bytes.size)
             assertContentEquals(hex(original), edit.before, edit.name)
             when (pc) {
-                0xf5f618 -> assertEquals(0x540001e1, edit.bytes.word(0)) // b.ne to the epilogue at 0xf5f654
+                0xf52a1c -> assertEquals(0x540001e1, edit.bytes.word(0)) // b.ne to the epilogue at 0xf52a58
                 else -> for (offset in edit.bytes.indices step 4) {
                     val word = edit.bytes.word(offset)
                     val target = branch(word, pc + offset)
                     assertEquals(if (offset == 4 || pc in calls) 37 else 5, word ushr 26, edit.name)
-                    if (offset == 4 && pc != 0xcf4e10) {
-                        assertEquals(0x8c4c80, target) // original Scaffold call
+                    if (offset == 4 && pc != 0xb2ae88) {
+                        assertEquals(0x8c16ac, target) // original Scaffold call
                     } else {
                         assertTrue(target in addresses, edit.name)
                     }
@@ -112,12 +112,12 @@ class SchoolRefreshEditsTest {
     @Test
     fun `allocator return addresses follow the loaded image at every mapped call site`() {
         val expected = setOf(
-            0xc0fc50, 0xc106b0, 0xc113f4, 0xdcf65c, 0xdd0638, 0xdd193c,
-            0xdc85c0, 0xdc85f8, 0xbc6bc0, 0xdd6ea8, 0xdd7248, 0xdd7d64, 0xc37c28,
-            0xd76348, 0xe1d8c4, 0xe41c1c, 0xe44864, 0xe44b94,
-            0xe34488, 0xd76d64, 0xd6f070, 0xc29248,
-            0xd8e204, 0xd8e210, 0xd907f8, 0xd8fee8, 0xd90018,
-            0xb9e54c, 0xe50838, 0xe521a0, 0xcf4e10,
+            0xcca578, 0xccafd8, 0xccbd1c, 0xdd0e80, 0xdd1e4c, 0xdd3150,
+            0xdc9de0, 0xdc9e18, 0xc8babc, 0xdd86bc, 0xdd8a5c, 0xdd9578, 0xcf194c,
+            0xd77efc, 0xe1f708, 0xe43ab0, 0xe466fc, 0xe46a2c,
+            0xe362c0, 0xd78918, 0xd70c2c, 0xce39fc,
+            0xd8fa44, 0xd8fa50, 0xd92048, 0xd91738, 0xd91868,
+            0xc67e18, 0xe526d0, 0xe54038, 0xb2ae88,
         )
         for (base in listOf(0x100000000L, 0x7f830ea000L)) {
             val targets = mutableSetOf<Int>()
@@ -146,11 +146,11 @@ class SchoolRefreshEditsTest {
 
     @Test
     fun `manual sync validates the captured account and controllers before reloading`() {
-        val dispatch = entry(0xcf4e10, 1)
+        val dispatch = entry(0xb2ae88, 1)
         val stale = dispatch - 4
-        assertEquals(0xcf4e24, branch(word(stale), stale))
-        assertEquals(0xcf4e14, branch(word(stale - 4), stale - 4))
-        val guards = (entry(0xcf4e10) until stale step 4).mapNotNull { pc ->
+        assertEquals(0xb2ae9c, branch(word(stale), stale))
+        assertEquals(0xb2ae8c, branch(word(stale - 4), stale - 4))
+        val guards = (entry(0xb2ae88) until stale step 4).mapNotNull { pc ->
             val word = word(pc)
             when (word ushr 24) {
                 0x54 -> if (pc + (((word shl 8) shr 11) and -4) == stale) word and 15 else null
@@ -163,9 +163,9 @@ class SchoolRefreshEditsTest {
         val reloads = branches(dispatch).filter { it !in addresses }.take(14)
         assertEquals(
             listOf(
-                0xf5f5e8, 0xf5f584, 0xdc74b8, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0,
-                0xb88b44, 0xd78350, 0xcf4e34, 0xd6f358, 0xd8e138,
-                0xb9f548, 0xba0450,
+                0xf529ec, 0xf52988, 0xdc8cd8, 0xd744e0, 0xd73860, 0xd71f04, 0xe1e624,
+                0xc56870, 0xd79f04, 0xb2aeac, 0xd70f14, 0xd8f978,
+                0xaf2c2c, 0xaf4080,
             ),
             reloads,
         )
@@ -175,22 +175,22 @@ class SchoolRefreshEditsTest {
     fun `wrappers resume at the original continuations and reach their allocators`() {
         val targets = branches().toSet()
         val continuations = listOf(
-            0xc0fc54, 0xc106b4, 0xc113f8, 0xdcf660, 0xdd063c, 0xdd1940, 0xdc85c4, 0xdc85fc, 0xd673bc,
-            0xbc6bc4, 0xdd6eac, 0xdd724c, 0xdd7d68, 0xdd7dc8, 0xc37c2c, 0xc37c44,
-            0xd7634c, 0xe44868, 0xe1d8c8, 0xe19ad0,
-            0xe3448c, 0xd76ed8, 0xd76d68, 0xd6f074, 0xd6f1c4, 0xc293ac, 0xc2924c,
-            0xd8e208, 0xd8e214, 0xd907b4, 0xd90814, 0xd8feec, 0xd9001c,
-            0xb9e550, 0xe5083c, 0xe521a4,
+            0xcca57c, 0xccafdc, 0xccbd20, 0xdd0e84, 0xdd1e50, 0xdd3154, 0xdc9de4, 0xdc9e1c, 0xd68f8c,
+            0xc8bac0, 0xdd86c0, 0xdd8a60, 0xdd957c, 0xdd95dc, 0xcf1950, 0xcf1968,
+            0xd77f00, 0xe46700, 0xe1f70c, 0xe1b914,
+            0xe362c4, 0xd78a8c, 0xd7891c, 0xd70c30, 0xd70d80, 0xce3b60, 0xce3a00,
+            0xd8fa48, 0xd8fa54, 0xd92004, 0xd92064, 0xd9173c, 0xd9186c,
+            0xc67e1c, 0xe526d4, 0xe5403c,
         )
         // Scroll view, Context, closure, indicator, Screen, Scaffold, Expanded and array barrier.
         // Then the Calendar's warmup span and its await, both sync kinds, options and async return.
         // The lesson plan reuses the Calendar's range sync and awaits it itself.
         // The other school screens ask for their own dataset: domain lookup and six queries.
         val helpers = listOf(
-            0xb63c04, 0x129c280, 0x129c660, 0xb8abc4, 0x91a694, 0x8c4c80, 0xb284e8, 0x129d674,
-            0xd8e244, 0xd8e20c, 0x87c86c, 0x9bd470, 0x87e8bc, 0x1288084,
-            0xd906f8, 0x12882e4,
-            0x9701cc, 0x9beb24, 0xd78554, 0xd6f4f4, 0xd7487c, 0xd721d4, 0xe1ccdc,
+            0xc34884, 0x129c818, 0x129cbf8, 0xc588f0, 0x9d21c0, 0x8c16ac, 0xbfda00, 0x129dc0c,
+            0xd8fa84, 0xd8fa4c, 0x8791c8, 0x9e21fc, 0x87b21c, 0x128861c,
+            0xd91f48, 0x128887c,
+            0x9e6f98, 0x9e3840, 0xd7a108, 0xd710b0, 0xd76438, 0xd73d98, 0xe1eb20,
         )
         for (target in continuations + helpers) assertTrue(target in targets, "missing ${target.toString(16)}")
     }
@@ -199,7 +199,7 @@ class SchoolRefreshEditsTest {
     fun `calendar reload passes warmup the config instead of its cubit state`() {
         // warmup reads the day count at config+0xf. The state holds only the config at +7,
         // so passing the state reads the next heap object and syncs an endless range.
-        val call = addresses.single { branch(word(it), it) == 0xd8e138 }
+        val call = addresses.single { branch(word(it), it) == 0xd8f978 }
         assertContentEquals(hex("22b141b842801c8b423041b842801c8b427040b842801c8b"), code(call - 24, 24))
     }
 
@@ -207,13 +207,13 @@ class SchoolRefreshEditsTest {
     fun `homework and exams capture the pull target from the body that is still tracked`() {
         // sliver list, data, safe area, agenda, callback and its Context. Exams goes on to the BuildContext.
         val agenda = "a9035ff8297145b829811c8b29f140b829811c8b293141b829811c8b29b140b829811c8b297141b829811c8b29f141b829811c8b"
-        assertEquals(listOf(entry(0xc293a8), entry(0xd76ed4)).sorted(), find(agenda).sorted())
-        assertContentEquals(hex("a9831ff8"), code(entry(0xd76ed4) + 52, 4))
-        assertContentEquals(hex("293141b829811c8ba9831ef8"), code(entry(0xc293a8) + 52, 12))
+        assertEquals(listOf(entry(0xce3b5c), entry(0xd78a88)).sorted(), find(agenda).sorted())
+        assertContentEquals(hex("a9831ff8"), code(entry(0xd78a88) + 52, 4))
+        assertContentEquals(hex("293141b829811c8ba9831ef8"), code(entry(0xce3b5c) + 52, 12))
         // Column, children, data, week switcher, options, callback, Context, cubit.
         val portrait = "a9835ff8e00309aa293142b829811c8b29b140b829811c8b29f140b829811c8b29f140b829811c8b" +
             "29b140b829811c8b29b140b829811c8b29f141b829811c8b293141b829811c8ba9831ef8"
-        assertEquals(listOf(entry(0xd6f1c0)), find(portrait))
+        assertEquals(listOf(entry(0xd70d7c)), find(portrait))
     }
 
     @Test
@@ -222,17 +222,17 @@ class SchoolRefreshEditsTest {
         // Children, data, Flexible, GestureDetector, onHorizontalDragEnd, Context, BuildContext.
         val capture = "a0831ff809b040b829811c8b29f140b829811c8b29b141b829811c8b29b140b829811c8b" +
             "29b14bb829811c8b29f141b829811c8b293141b829811c8ba9031ff8"
-        assertEquals(listOf(entry(0xd900b4)), find(capture))
+        assertEquals(listOf(entry(0xd91904)), find(capture))
     }
 
     @Test
     fun `lesson plan lists wrap both empty results and the populated list`() {
-        for ((empties, list) in listOf(listOf(0xe50710, 0xe5078c) to 0xe50854, listOf(0xe521e4, 0xe52258) to 0xe521bc)) {
+        for ((empties, list) in listOf(listOf(0xe525a8, 0xe52624) to 0xe526ec, listOf(0xe5407c, 0xe540f0) to 0xe54054)) {
             val empty = entry(empties[0])
             assertEquals(empty, entry(empties[1]))
             assertContentEquals(hex("490080d2"), code(empty, 4)) // scroll view first
             // The list with always-scrollable physics, wrapped without another scroll view.
-            assertContentEquals(hex("a0835ff869e74091295941b909b001b8c90080d2"), code(entry(list), 20))
+            assertContentEquals(hex("a0835ff869e74091298141b909b001b8c90080d2"), code(entry(list), 20))
             // Stage and child in the builder's arguments. Both tracked locals are dead by now.
             assertContentEquals(hex("a91300f9a00b00f9b65b3fa9"), code(entry(list) + 20, 12))
         }
@@ -244,7 +244,7 @@ class SchoolRefreshEditsTest {
         // Slivers, data, header, Column, children, data, Container, TabBar, controller, listeners,
         // the State's own listener, State, element.
         val fields = listOf(0x57, 0xf, 0xf, 0xb, 0xb, 0xf, 0xf, 0xb, 0xf, 0xf, 0xf, 0x1f, 0xf)
-        val start = entry(0xb9e548)
+        val start = entry(0xc67e14)
         assertContentEquals(hex("a0835ff8a9835ef809b004b8"), code(start, 12))
         val loads = fields.indices.map { word(start + 12 + it * 8) }
         assertEquals(fields, loads.map { (it ushr 12) and 0x1ff })
@@ -256,11 +256,11 @@ class SchoolRefreshEditsTest {
     fun `range sync runs only for the screens whose reload has a dataset query`() {
         // movz x10, #0x21d0, lsl #16; movk x10, #0x2000, lsl #48; lsr x10, x10, x17; tbz w10, #0
         val load = find("0a3aa4d20a00e4f24a25d19a").single()
-        assertTrue(load in entry(0xcf4e10) until entry(0xcf4e10, 1))
+        assertTrue(load in entry(0xb2ae88) until entry(0xb2ae88, 1))
         assertEquals(0x36, word(load + 12) ushr 24)
         val mask = (((word(load) ushr 5) and 0xffff).toLong() shl 16) or (((word(load + 4) ushr 5) and 0xffff).toLong() shl 48)
         // Homework, Grades summary, current and subject list, Exams and Attendance week, counted from TimetableCubit.
-        assertEquals(setOf(4506, 4508, 4509, 4510, 4515, 4547), (0..63).filter { mask ushr it and 1 == 1L }.map { it + 4486 }.toSet())
+        assertEquals(setOf(4504, 4506, 4507, 4508, 4513, 4545), (0..63).filter { mask ushr it and 1 == 1L }.map { it + 4484 }.toSet())
     }
 
     @Test
@@ -275,10 +275,10 @@ class SchoolRefreshEditsTest {
     @Test
     fun `wrappers clear the dead slots that a borrowed stack map tracks`() {
         // stp x22, x22, [x29, #-0x30] in Exams portrait and [x29, #-0x20] in Calendar.
-        assertEquals(entry(0xd6f1c0) + 76, find("b65b3da9").single())
-        assertEquals(entry(0xd900b4) + 64, find("b65b3ea9").single())
+        assertEquals(entry(0xd70d7c) + 76, find("b65b3da9").single())
+        assertEquals(entry(0xd91904) + 64, find("b65b3ea9").single())
         // Homework's empty list overwrites -8 before its first allocation.
-        assertContentEquals(hex("a1831ff8"), code(entry(0xe3443c), 4))
+        assertContentEquals(hex("a1831ff8"), code(entry(0xe36274), 4))
     }
 
     @Test
@@ -292,10 +292,10 @@ class SchoolRefreshEditsTest {
         val patched = RefreshEdits.apply(original)
         // The stock Week event handler still passes synchronize:false. The account
         // method still creates the single-domain list, forces sync and awaits twice.
-        assertContentEquals(hex("d0c20091"), patched.copyOfRange(0xf5f5b4, 0xf5f5b8))
-        for (range in listOf(0xcf4d7c until 0xcf4e10, 0xcf4e18 until 0xcf4e2c)) {
+        assertContentEquals(hex("d0c20091"), patched.copyOfRange(0xf529b8, 0xf529bc))
+        for (range in listOf(0xb2adf4 until 0xb2ae88, 0xb2ae90 until 0xb2aea4)) {
             assertContentEquals(original.sliceArray(range), patched.sliceArray(range))
         }
-        for (pc in listOf(0xcf4e0c, 0xcf4e20)) assertEquals(0x12882e4, branch(patched.word(pc), pc))
+        for (pc in listOf(0xb2ae84, 0xb2ae98)) assertEquals(0x128887c, branch(patched.word(pc), pc))
     }
 }

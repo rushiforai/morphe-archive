@@ -37,6 +37,12 @@ private const val STYLE_SCREEN_ID = "8601"
 private const val STYLE_TITLE = "Style"
 private const val ICON = "outline_color_lens_24"
 
+private const val PREVIEW_KEY = "sync_up_style_preview"
+private const val PREVIEW_LAYOUT = "sync_up_style_preview"
+private const val PREVIEW_VIEW = "app.morphe.extension.syncforreddit.ui.style.StylePreviewView"
+/** The rounded panel Sync's onboarding draws its pictures in. */
+private const val PANEL = "com.laurencedawson.reddit_sync.ui.views.onboarding.OnboardingFrameLayout"
+
 private const val CATEGORY_HEADER =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
 private const val LIST =
@@ -161,6 +167,22 @@ internal val stylePagePatch = resourcePatch(
             theme.setAttribute("app:preference_ref", "@integer/$STYLE_REFERENCE")
             theme.getAttribute("app:custom_icon")
         }
+        // The pictures of each style, and the row on the Style page that shows the one chosen.
+        StylePreviews.write(this)
+        get("res/layout/$PREVIEW_LAYOUT.xml").writeText(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "    android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\"\n" +
+                "    android:paddingLeft=\"16dp\" android:paddingRight=\"16dp\"\n" +
+                "    android:paddingTop=\"8dp\" android:paddingBottom=\"8dp\">\n" +
+                "    <$PANEL android:layout_width=\"match_parent\"\n" +
+                "        android:layout_height=\"wrap_content\">\n" +
+                "        <$PREVIEW_VIEW android:layout_width=\"match_parent\"\n" +
+                "            android:layout_height=\"160dp\" android:layout_margin=\"32dp\" />\n" +
+                "    </$PANEL>\n" +
+                "</FrameLayout>\n",
+        )
+
         // Written now with Stock's row, since the settings search reads it as the patches
         // finish; each other style's row is added once every patch has run. Built line by line:
         // an indented template is trimmed after what goes into it, which would put spaces in
@@ -170,6 +192,9 @@ internal val stylePagePatch = resourcePatch(
                 "<PreferenceScreen xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
                 "    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n" +
                 "    <$HEADER app:title=\"$STYLE_TITLE\" />\n" +
+                // A picture of the style chosen, above the choice, as the onboarding shows it.
+                "    <Preference android:key=\"$PREVIEW_KEY\" android:selectable=\"false\"\n" +
+                "        android:layout=\"@layout/$PREVIEW_LAYOUT\" />\n" +
                 "    <PreferenceCategory>\n" +
                 "        <$CATEGORY_HEADER app:categoryTitle=\"Style\" />\n" +
                 // With the same icon as the page's own row, so its words line up with the rows

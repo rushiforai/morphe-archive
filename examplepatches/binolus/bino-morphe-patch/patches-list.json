@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. Regenerate it on every release by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.6",
+  "version": "1.0.9",
   "patches": [
     {
       "name": "Bypass certificate checks",
       "description": "Makes the app's signature checks see the original signing certificate.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -32,7 +32,7 @@
     {
       "name": "Bypass certificate checks",
       "description": "Makes the app's signature checks see the original signing certificate.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -59,7 +59,7 @@
     {
       "name": "Bypass native signature check",
       "description": "Disables the native liblpcore signature check so the repatched APK can decrypt its resources.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -86,7 +86,7 @@
     {
       "name": "Bypass native signature check",
       "description": "Disables the native liblpcore signature check so the repatched APK can decrypt its resources.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -112,7 +112,7 @@
     },
     {
       "name": "Google login via MicroG-RE",
-      "description": "Routes Google sign-in to MicroG-RE (app.revanced.android.gms), spoofs the original package and signing certificate, and forces the legacy Google Sign-In flow. Requires MicroG-RE installed and signed in.",
+      "description": "Routes Google sign-in to MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages), spoofs the original package and signing certificate, and forces the legacy Google Sign-In flow. Requires MicroG-RE installed and signed in.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -139,7 +139,34 @@
     },
     {
       "name": "Google login via MicroG-RE",
-      "description": "Routes Google Sign-In to MicroG-RE (app.revanced.android.gms) and spoofs the original package and signing certificate. Requires MicroG-RE installed and signed in.",
+      "description": "Routes Google sign-in to MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages). Requires MicroG-RE installed and signed in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "menloseweight.loseweightappformen.weightlossformen",
+          "name": "Lose Weight App for Men",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF5722",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.45",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google login via MicroG-RE",
+      "description": "Routes Google Sign-In to MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages) and spoofs the original package and signing certificate. Requires MicroG-RE installed and signed in.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -154,33 +181,6 @@
           "targets": [
             {
               "version": "1.10.8",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Google login via MicroG-RE (Experimental)",
-      "description": "Experimental: routes Google sign-in to MicroG-RE. Requires MicroG-RE installed and signed in.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "menloseweight.loseweightappformen.weightlossformen",
-          "name": "Lose Weight App for Men",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FF5722",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.45",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

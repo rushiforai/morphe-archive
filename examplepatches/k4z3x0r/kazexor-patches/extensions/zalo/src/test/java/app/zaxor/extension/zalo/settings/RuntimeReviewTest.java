@@ -24,6 +24,15 @@ import static org.junit.Assert.*;
 public class RuntimeReviewTest {
     @Rule public TemporaryFolder tmp = new TemporaryFolder();
 
+    @Test public void cacheReviewNeverAuthorizesAnotherOrUnknownAccount() {
+        assertTrue(CacheReview.sameOwner("qa-one", "qa-one"));
+        assertFalse(CacheReview.sameOwner("qa-one", "qa-two"));
+        assertFalse(CacheReview.sameOwner("qa-one", null));
+        assertFalse(CacheReview.sameOwner(null, null));
+        assertFalse(CacheReview.sameOwner("default", "default"));
+        assertFalse(CacheReview.isApplied());
+    }
+
     @Test public void registrationAndObservationNeverImplySuccess() {
         assertEquals(PatchDiagnostics.State.ABSENT, PatchDiagnostics.state(false, true, false, true));
         assertEquals(PatchDiagnostics.State.UNAVAILABLE, PatchDiagnostics.state(true, false, false, true));

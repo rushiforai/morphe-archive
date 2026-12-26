@@ -22,6 +22,7 @@ public final class Features {
     public static final String NO_RATING_PROMPTS = "no_rating_prompts";
     public static final String STOCKFISH = "stockfish";
     public static final String LICHESS_PUZZLES = "lichess_puzzles";
+    public static final String NEXT_PUZZLE = "next_puzzle";
     public static final String BOT_UNLOCK = "bot_unlock";
     public static final String UNLIMITED_COACH = "unlimited_coach";
     public static final String PREMIUM_UNLOCK = "premium_unlock";
@@ -34,6 +35,8 @@ public final class Features {
     public static final String PAGE_ACCENT = "accent";
     public static final String PAGE_STOCKFISH = "stockfish";
     public static final String PAGE_PUZZLES = "lichess_puzzles";
+    public static final String PAGE_PUZZLE_THEME = "lichess_puzzle_theme";
+    public static final String PAGE_PUZZLE_STRENGTHS = "lichess_puzzle_strengths";
     public static final String PAGE_GAME_REVIEW = "game_review";
     /** The screens shown the first time the patched app opens. */
     public static final String PAGE_WELCOME = "welcome";
@@ -87,7 +90,7 @@ public final class Features {
             "Pure black backgrounds instead of chess.com's dark gray. Restart the app after switching it.",
             null, Features::amoledPatched),
         new Feature(ACCENT, "Look", "glyph_element_droplet", "Accent color",
-            "Your own color in place of chess.com's green: buttons, highlights, icons and text. "
+            "Your own color, or your wallpaper's, in place of chess.com's green: buttons, highlights, icons and text. "
                 + "Restart the app after changing it.",
             PAGE_ACCENT, Features::accentPatched),
         new Feature(CUSTOM_HOME, "Look", "glyph_dots_grid_3x3", "Home screen",
@@ -107,8 +110,12 @@ public final class Features {
             PAGE_STOCKFISH, Features::stockfishPatched),
         new Feature(LICHESS_PUZZLES, "Games", "glyph_game_type_puzzle", "Lichess Puzzles",
             "Puzzles from Lichess is the Puzzles tab's big button: Lichess's puzzles in chess.com's "
-                + "own puzzle screen, rated on your phone the way Lichess rates them.",
+                + "own puzzle screen, rated on your phone the way Lichess rates them. Pick a theme, play the "
+                + "ones you missed again, or go for a streak of ever harder ones.",
             PAGE_PUZZLES, Features::lichessPuzzlesPatched),
+        new Feature(NEXT_PUZZLE, "Games", "glyph_game_puzzle_next", "Jump to next puzzle",
+            "After you solve a puzzle, the next one comes by itself, as on Lichess. Touch the screen to stay.",
+            null, Features::nextPuzzlePatched),
         new Feature(BOT_UNLOCK, "Games", "glyph_device_computer_versus", "Unlock all bots",
             "Every bot in Versus Bots can be played, including ones only Premium members may play.",
             null, Features::botUnlockPatched),
@@ -137,7 +144,8 @@ public final class Features {
             null, Features::hidePremiumPatched),
         new Feature(NO_ADS, "Less clutter", "glyph_circle_block_megaphone", "No ads",
             "Banner, full-screen and game-over ads are not loaded or shown, as for members, and "
-                + "neither are their Remove Ads links. Restart the app after switching it.",
+                + "neither are their Remove Ads links. The ad tracker doesn't start. Restart the app after "
+                + "switching it.",
             null, Features::noAdsPatched),
         new Feature(NO_RATING_PROMPTS, "Less clutter", "glyph_element_star_hollow", "No rating prompts",
             "The app doesn't ask you to rate it on Google Play.",
@@ -161,6 +169,7 @@ public final class Features {
     public static boolean noRatingPromptsPatched() { return false; }
     public static boolean stockfishPatched() { return false; }
     public static boolean lichessPuzzlesPatched() { return false; }
+    public static boolean nextPuzzlePatched() { return false; }
     public static boolean botUnlockPatched() { return false; }
     public static boolean unlimitedCoachPatched() { return false; }
     public static boolean premiumUnlockPatched() { return false; }
@@ -172,9 +181,10 @@ public final class Features {
         return list;
     }
 
+    /** On until switched off, except jumping to the next puzzle: that is off at first, as on Lichess. */
     public static boolean isEnabled(String id) {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(id, true);
+        return preferences == null || preferences.getBoolean(id, !id.equals(NEXT_PUZZLE));
     }
 
     public static void setEnabled(String id, boolean enabled) {

@@ -679,14 +679,29 @@ public final class UiHooks {
     /**
      * The grid Save to sheet's opening height, in percent of the screen. Pinterest opens it part way
      * up for anything under 100. While the switch is on with Full screen picked it opens all the way.
-     * Fit your boards keeps Pinterest's height, which that sheet sizes for the three boards or fewer
-     * it shows, and so does Pinterest's own height. Off or paused, it opens at the height Pinterest gave.
+     * Fit your boards opens it at Pinterest's height and {@link #saveSheetView} then fits it to the
+     * boards. Pinterest's own height keeps it as it is. Off or paused, it opens at the height Pinterest gave.
      */
     public static int saveSheetHeight(int percent) {
         if (!enabled(FamilyNames.EXPAND_BOARD_LIST, Settings.EXPAND_BOARD_LIST) || percent >= FULL_SHEET) return percent;
         if (!BoardSheet.FULL.equals(BoardSheet.size())) return percent;
         HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "sheet opened all the way");
         return FULL_SHEET;
+    }
+
+    /**
+     * Called with the grid Save to sheet's view first thing in its onViewCreated. With Fit your
+     * boards picked, the sheet takes the height of its boards once they're laid out, so Create new
+     * board sits right under the last one rather than at the bottom of a sheet sized for three.
+     */
+    public static void saveSheetView(View sheet) {
+        if (sheet == null || !enabled(FamilyNames.EXPAND_BOARD_LIST, Settings.EXPAND_BOARD_LIST)) return;
+        if (!BoardSheet.FIT.equals(BoardSheet.size())) return;
+        try {
+            BoardSheet.gridSheet(sheet);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "grid sheet size", failure);
+        }
     }
 
     /**

@@ -238,12 +238,15 @@ public final class LocketAvatarHook {
             return createFailure.invoke(null, unwrapped);
         } catch (Throwable ignored) {
         }
-        try {
-            Class<?> failureClass = Class.forName("kotlin.Result$Failure", false, cl);
-            Constructor<?> ctor = failureClass.getDeclaredConstructor(Throwable.class);
-            ctor.setAccessible(true);
-            return ctor.newInstance(unwrapped);
-        } catch (Throwable ignored) {
+        // 2.6.2 renames kotlin.Result$Failure to h2d and drops ResultKt.
+        for (String name : new String[] {"kotlin.Result$Failure", "h2d"}) {
+            try {
+                Class<?> failureClass = Class.forName(name, false, cl);
+                Constructor<?> ctor = failureClass.getDeclaredConstructor(Throwable.class);
+                ctor.setAccessible(true);
+                return ctor.newInstance(unwrapped);
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }

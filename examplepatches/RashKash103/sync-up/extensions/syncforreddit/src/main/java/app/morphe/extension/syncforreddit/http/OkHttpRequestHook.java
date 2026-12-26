@@ -186,6 +186,8 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Answers a request Reddit no longer serves outright, so it goes before anything that
         // would read Reddit's answer.
         interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.mature.MatureNotice());
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.video.GifVideos());
         // Answers the list of a subreddit's flairs outright where Reddit refuses it.
         interceptors.add(new app.morphe.extension.syncforreddit.http.posts.FlairListPatch());
         // Outside everything that reads a comment's answer, so each of them, and Sync, is
@@ -200,6 +202,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         interceptors.add(new SuperscriptBracketsPatch());
         // Fills in what a crosspost of a gallery leaves out; touches nothing the others rewrite.
         interceptors.add(new app.morphe.extension.syncforreddit.http.posts.CrosspostGalleriesPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.previews.GalleryCounts());
         // Felt as a vote, a save, or something sent leaves; it changes nothing it passes on.
         interceptors.add(new app.morphe.extension.syncforreddit.ui.haptics.HapticsInterceptor());
         interceptors.add(new ArchivedProfilePatch());

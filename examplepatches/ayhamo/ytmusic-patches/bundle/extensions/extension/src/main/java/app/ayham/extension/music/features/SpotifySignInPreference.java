@@ -99,7 +99,14 @@ public class SpotifySignInPreference extends Preference {
     private void signIn(Context c) {
         Activity a = activity(c);
         Dialog dialog = new Dialog(c, android.R.style.Theme_DeviceDefault_NoActionBar);
-        WebView web = new WebView(c);
+        WebView web;
+        try {
+            web = new WebView(c);
+        } catch (RuntimeException e) {
+            // Android's web view is off or being updated
+            Toast.makeText(c, "Android System WebView isn't available right now", Toast.LENGTH_LONG).show();
+            return;
+        }
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         CookieManager.getInstance().setAcceptCookie(true);
@@ -115,6 +122,13 @@ public class SpotifySignInPreference extends Preference {
             @Override
             public void onPageFinished(WebView view, String url) {
                 check();
+            }
+
+            /** The page's own process ended (memory): the screen closes; unhandled, Android ends the app. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                dismiss(dialog);
+                return true;
             }
 
             /** Signed in once Spotify's own page has set its session cookie. */

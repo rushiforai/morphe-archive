@@ -62,7 +62,14 @@ def regular(path):
     return instancer.instantiateVariableFont(font, location)
 
 
+# Fonts whose name may only be used for the font as published, though their license reserves
+# none: Google Sans Flex's TRADEMARKS.md ties the name to the original font software.
+AS_PUBLISHED = {"googlesansflex"}
+
+
 def reserved(path, font):
+    if path.stem in AS_PUBLISHED:
+        return True
     family = (font["name"].getDebugName(1) or "").strip().lower()
     license = path.with_name(path.stem + "-OFL.txt").read_text(encoding="utf-8")
     names = re.findall(r'Reserved Font Names?\s*["“]([^"”]+)', license)

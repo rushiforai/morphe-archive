@@ -25,6 +25,7 @@ import {
   checked,
   defaultUserSettings,
   dialogMetadata,
+  endChannelSessionAction,
   listenBrainzTokenView,
   mergeForm,
   parseSettingsMetadata,
@@ -36,6 +37,7 @@ import {
   submittedScrobbleServices,
   withoutUserForm,
   yourDataView,
+  type ActiveSessionView,
   type ChannelsView,
   type FormState,
   type SettingsTab,
@@ -136,8 +138,7 @@ export async function deleteUserData(
     const save = (kind === "own_save" ? data.saves : data.channelSaves).find(
       (save) => save.id === saveId,
     );
-    if (!save)
-      return { count: 0, notice: "That saved session is no longer there." };
+    if (!save) return { count: 0, notice: "That save is unavailable." };
     store.deleteSessionSave(save.id);
     return { count: 1, notice: `Deleted “${escape(save.name)}”.` };
   }
@@ -152,8 +153,7 @@ export async function deleteUserData(
     await Promise.all([forgetJellyfin, forgetWrapped]);
     return {
       count: 0,
-      notice:
-        "Deleted everything kept about you, apart from sessions you saved to channels.",
+      notice: "Deleted your data except sessions you saved to channels.",
     };
   }
   const count =
@@ -204,7 +204,7 @@ export function lastFmLoginView(
     close: plain("Cancel"),
     blocks: [
       section(
-        "Authorize HuddleFM in Last.fm, return here, then press Continue.",
+        "Approve HuddleFM on Last.fm, then come back and press Continue.",
       ),
       actions("lastfm_login_actions", [
         button("open_lastfm_authorization", plain("Authorize Last.fm"), {
@@ -284,13 +284,20 @@ export type SessionsHook = {
   addedForgotten?(userId: string): void;
   /** HuddleFM was turned off in a channel: its sessions end. */
   channelBlocked?(channelId: string, userId: string): Promise<void>;
+  /** The session running now in a channel. */
+  active?(channelId: string): ActiveSessionView | undefined;
+  /**
+   * Ends a session for someone whose right to was checked; whether it was
+   * still running.
+   */
+  end?(sessionId: string, userId: string, reason: string): Promise<boolean>;
 };
 
 export class UserSettings {
   private jellyfinUi?: JellyfinUi;
-  // The channel last picked on each Settings' Channels tab, so the redraw
-  // for a pick whose role lookup was slower can't replace a later one's.
-  private picks = new Map<string, string>();
+  // How many times each Settings has moved to another tab or channel, so a
+  // slower redraw for what it showed before can't pull it back.
+  private moves = new Map<string, number>();
 
   constructor(
     private services: {
@@ -356,7 +363,7 @@ export class UserSettings {
     if (this.jellyfinUi?.handles(interaction))
       return this.jellyfinUi.action(interaction);
     if (interaction.type === "view_closed") {
-      if (interaction.viewId) this.picks.delete(interaction.viewId);
+      if (interaction.viewId) this.moves.delete(interaction.viewId);
       return;
     }
     if (interaction.type === "view_submission") {
@@ -375,6 +382,7 @@ export class UserSettings {
       [allowChannelAction]: () => this.allowChannel(interaction),
       [allowHuddleAction]: () => this.allowHuddle(interaction),
       [pickChannelAction]: () => this.pickChannel(interaction),
+      [endChannelSessionAction]: () => this.endChannelSession(interaction),
       block_channel: () => this.setChannelBlock(interaction, true),
       unblock_channel: () => this.setChannelBlock(interaction, false),
       enable_channel_auto_join: () =>
@@ -436,6 +444,9 @@ export class UserSettings {
       return { manage: false, block: false, saves: [] };
     const roles = await channelAccess.roles(channelId, userId);
     const blocked = roles.block ? store.channelBlock(channelId) : undefined;
+    const session = roles.block
+      ? this.services.sessions?.active?.(channelId)
+      : undefined;
     const autoJoin = roles.manage
       ? store.channelAutoJoin(channelId)
       : undefined;
@@ -447,6 +458,7 @@ export class UserSettings {
       channelId,
       ...roles,
       ...(blocked ? { blocked } : {}),
+      ...(session ? { session } : {}),
       ...(autoJoin ? { autoJoin } : {}),
       ...(defaults ? { defaults } : {}),
       // A manager may delete any of the channel's saves, as in a session.
@@ -533,25 +545,38 @@ export class UserSettings {
     );
   }
 
+  // Moves Settings to another tab or channel; whether it is still there.
+  private move(viewId: string) {
+    const moves = (this.moves.get(viewId) ?? 0) + 1;
+    this.moves.delete(viewId);
+    this.moves.set(viewId, moves);
+    // Settings closed without saying so leave theirs behind; the oldest go.
+    if (this.moves.size > 500)
+      this.moves.delete(this.moves.keys().next().value!);
+    return this.unmoved(viewId);
+  }
+
+  // Whether Settings is still where it is now, once something slow is done.
+  private unmoved(viewId = "") {
+    const moves = this.moves.get(viewId);
+    return () => this.moves.get(viewId) === moves;
+  }
+
   private async switchTab(interaction: Interaction, tab: SettingsTab) {
-    if (!personalTabs.includes(tab)) return;
-    await this.redraw(interaction, interaction.viewId, { tab });
+    const { viewId } = interaction;
+    if (!viewId || !personalTabs.includes(tab)) return;
+    await this.redraw(interaction, viewId, { tab }, this.move(viewId));
   }
 
   private async pickChannel(interaction: Interaction) {
     const channelId = interaction.value;
     const { viewId } = interaction;
     if (!viewId || !/^[CG][A-Z0-9]+$/.test(channelId)) return;
-    this.picks.delete(viewId);
-    this.picks.set(viewId, channelId);
-    // Settings closed without saying so leave theirs behind; the oldest go.
-    if (this.picks.size > 500)
-      this.picks.delete(this.picks.keys().next().value!);
     await this.redraw(
       interaction,
       viewId,
       { tab: "channels", channelId },
-      () => this.picks.get(viewId) === channelId,
+      this.move(viewId),
     );
   }
 
@@ -563,21 +588,29 @@ export class UserSettings {
   ) {
     const { channelId } = this.context(interaction);
     if (!channelId || !this.services.channelAccess) return undefined;
+    const unmoved = this.unmoved(interaction.viewId);
     const roles = await this.services.channelAccess.roles(
       channelId,
       interaction.userId,
     );
     if (roles[role]) return channelId;
-    await this.redraw(interaction, interaction.viewId, {
-      notice:
-        role === "manage"
-          ? `Only <#${channelId}>’s channel managers can change that.`
-          : `Only <#${channelId}>’s channel managers and workspace admins can turn HuddleFM on or off there.`,
-    });
+    await this.redraw(
+      interaction,
+      interaction.viewId,
+      {
+        notice:
+          role === "manage"
+            ? `Only channel managers for <#${channelId}> can change that.`
+            : `Only channel managers for <#${channelId}> and workspace admins can end sessions or turn HuddleFM on or off there.`,
+      },
+      unmoved,
+    );
     return undefined;
   }
 
   private async setChannelBlock(interaction: Interaction, on: boolean) {
+    // Turning it off ends the channel's session, which takes a while.
+    const unmoved = this.unmoved(interaction.viewId);
     const channelId = await this.pickedChannel(interaction, "block");
     if (!channelId) return;
     const { store, audit, sessions } = this.services;
@@ -588,11 +621,47 @@ export class UserSettings {
       { channelId, source: "personal_settings" },
     );
     if (on) await sessions?.channelBlocked?.(channelId, interaction.userId);
-    await this.redraw(interaction, interaction.viewId, {
-      notice: on
-        ? `HuddleFM is off in <#${channelId}>.`
-        : `HuddleFM is on in <#${channelId}> again.`,
-    });
+    await this.redraw(
+      interaction,
+      interaction.viewId,
+      {
+        notice: on
+          ? `HuddleFM is off in <#${channelId}>.`
+          : `HuddleFM is back on in <#${channelId}>.`,
+      },
+      unmoved,
+    );
+  }
+
+  // Ends the session the Channels tab showed, and not one started since.
+  private async endChannelSession(interaction: Interaction) {
+    const unmoved = this.unmoved(interaction.viewId);
+    const channelId = await this.pickedChannel(interaction, "block");
+    if (!channelId) return;
+    const { sessions, channelAccess } = this.services;
+    const { userId, viewId, value: sessionId } = interaction;
+    let ended = false;
+    if (sessions?.active?.(channelId)?.sessionId === sessionId) {
+      const manager = (await channelAccess?.roles(channelId, userId))?.manage;
+      ended =
+        (await sessions.end?.(
+          sessionId,
+          userId,
+          `ended by a ${manager ? "channel manager" : "workspace admin"}`,
+        )) ?? false;
+    }
+    await this.redraw(
+      interaction,
+      viewId,
+      {
+        // One that lost its connection comes back, so it can't be said to be
+        // over.
+        notice: ended
+          ? `Ended the session in <#${channelId}>.`
+          : "That session isn’t running. If it’s reconnecting, reopen Settings shortly to end it.",
+      },
+      unmoved,
+    );
   }
 
   private async setChannelAutoJoin(interaction: Interaction, on: boolean) {
@@ -623,7 +692,7 @@ export class UserSettings {
       source: "personal_settings",
     });
     await this.redraw(interaction, interaction.viewId, {
-      notice: `Cleared. New sessions in <#${channelId}> will start with the usual settings.`,
+      notice: `Restored the default settings for new sessions in <#${channelId}>.`,
     });
   }
 
@@ -648,7 +717,7 @@ export class UserSettings {
     await this.redraw(interaction, interaction.viewId, {
       notice: save
         ? `Deleted “${escape(save.name)}”.`
-        : "That saved session is no longer there.",
+        : "That save is unavailable.",
     });
   }
 
@@ -660,8 +729,8 @@ export class UserSettings {
     if (!channelAccess || !/^[CG][A-Z0-9]+$/.test(channelId)) return;
     const roles = await channelAccess.roles(channelId, interaction.userId);
     const text = !roles.block
-      ? `Only <#${channelId}>’s channel managers and workspace admins can turn HuddleFM back on there.`
-      : `HuddleFM is on in <#${channelId}> again. Invite me to the huddle, or mention me in its thread.`;
+      ? `Only channel managers for <#${channelId}> and workspace admins can turn HuddleFM back on.`
+      : `HuddleFM is back on in <#${channelId}>. Invite me or mention me in the huddle thread.`;
     if (roles.block && store.channelBlock(channelId)) {
       store.setChannelBlock(channelId, undefined);
       audit.record("channel_block.disabled", interaction.userId, {
@@ -691,10 +760,10 @@ export class UserSettings {
       ? await channelAccess.roles(block.channelId, interaction.userId)
       : undefined;
     const text = !block
-      ? "HuddleFM isn’t blocked from that huddle anymore. Invite me to the huddle, or mention me in its thread."
+      ? "That huddle is already unblocked. Invite me or mention me in the huddle thread."
       : !roles?.block
-        ? `Only <#${block.channelId}>’s channel managers and workspace admins can remove the block.`
-        : "The block is removed. Invite me to the huddle, or mention me in its thread.";
+        ? `Only channel managers for <#${block.channelId}> and workspace admins can remove the block.`
+        : "Block removed. Invite me or mention me in the huddle thread.";
     if (block && roles?.block) {
       store.setHuddleBlock(callId, undefined);
       audit.record("huddle_block.removed", interaction.userId, {

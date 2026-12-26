@@ -2,6 +2,7 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
+import app.edbfi.behaviour.rifisfun.app.AppTokenKeys
 import app.edbfi.behaviour.rifisfun.app.RifMembers
 import app.edbfi.behaviour.rifisfun.app.RifUrls
 import app.edbfi.patches.rifisfun.Catalog
@@ -15,7 +16,6 @@ import app.edbfi.patches.shared.fillStandIn
 import app.edbfi.patches.shared.insert
 import app.edbfi.patches.shared.mutable
 import app.edbfi.patches.shared.only
-import app.edbfi.patches.shared.pass
 import app.edbfi.patches.shared.registers
 import app.edbfi.patches.shared.replace
 import app.edbfi.patches.shared.replaceBody
@@ -24,10 +24,8 @@ import app.edbfi.patches.shared.rewriteStrings
 import app.edbfi.patches.shared.smali
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.Opcode
 
 private val SPOOF = facade("SpoofClient")
 
@@ -84,10 +82,8 @@ val spoofClientPatch =
                     return p0
                 """,
             )
-            // The note of which client the token was issued to is kept in the app's preferences.
-            RifMembers.APP_START.mutable().insert(0, "invoke-static/range { p0 .. p0 }, ${SPOOF["init"]}")
-            RifMembers.APP_TOKEN.mutable().keepAppTokenOfThisClient()
-            fillStandIn(SPOOF.method("clientId"), id)
+            // A token of another client would fail every logged-out request until it expires: each client gets its own.
+            for (method in RifMembers.STORED_APP_TOKEN) method.mutable().rewriteStrings(1, "app-only token's key") { AppTokenKeys.ofClient(it, id) }
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
             val settings = RifMembers.LOGIN_SETTINGS.mutable()
@@ -95,26 +91,6 @@ val spoofClientPatch =
             RifMembers.USER_AGENT.mutable().alwaysReturn(agent)
         }
     }
-
-/**
- * Makes the app-only token getter get a new token when the cached one wasn't issued to this client ID, and note each
- * token it hands out; see SpoofClient.appTokenExpiry.
- */
-private fun MutableMethod.keepAppTokenOfThisClient() {
-    // It reads the token, then its expiry, a long.
-    val read = only(
-        "cached token and its expiry",
-        methodCall(parameters = listOf(), returnType = "Ljava/lang/String;"),
-        opcode(Opcode.MOVE_RESULT_OBJECT),
-        methodCall(parameters = listOf(), returnType = "J"),
-        opcode(Opcode.MOVE_RESULT_WIDE),
-    )
-    val token = registers(read + 1).first()
-    val expiry = registers(read + 3).first()
-    val end = only("return", opcode(Opcode.RETURN_OBJECT))
-    insert(end, "invoke-static { v${registers(end).first()} }, ${SPOOF["appTokenIssued"]}")
-    pass(read + 4, "v$expiry", SPOOF.method("appTokenExpiry"), "v$token, v$expiry, v${expiry + 1}")
-}
 
 /**
  * Makes the login WebView's callback take only Reddit's answer at the [redirect] URI's address: its prefix check becomes

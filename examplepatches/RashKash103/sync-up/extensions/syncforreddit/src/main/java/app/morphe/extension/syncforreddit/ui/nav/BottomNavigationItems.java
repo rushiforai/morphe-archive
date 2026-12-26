@@ -25,92 +25,49 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 
 /**
- * Choosing what the bottom navigation bar shows.
+ * Drawing the bottom bar and the side bar as {@link NavButtons} says: which buttons, and in
+ * what order.
  *
- * <p>The bar is a menu of four: Posts, Actions, Explore and Inbox. Each of them can be left as
- * it is, taken off, or <i>replaced</i> — the button stays where it is and carries out one of the
- * actions from Sync's own actions sheet instead, drawn with the name and the icon Sync gives it
- * there. One further button is added beside them for the one place Material leaves spare.
+ * <p>Material caps the bottom bar at five items and the side bar at seven, and the count it
+ * checks is {@code menu.size()}, which counts the items a bar is not drawing as well as the ones
+ * it is. The bottom bar declares four and the side bar five, so one item of ours is added to
+ * each, and a second to the side bar, and that is all the room there is. Every button is one of
+ * those items: a destination of Sync's is drawn on its own item, so Sync's own dispatch, its
+ * checked mark, and its unread badge all find it by its id as they always have, and an action
+ * is drawn on whichever item is left over, under the action's own name and icon.
  *
- * <p>Replacing rather than only hiding is what makes more than one extra button possible at all.
- * Material caps the bottom bar at five items and the rail at seven, and the count it checks is
- * {@code menu.size()}, which counts the items the bar is not drawing as well as the ones it is —
- * so taking an item off does not make room for another, and the bar, which already declares
- * four, has room for exactly one more. A replaced button needs no room: it is an item the app
- * already had.
+ * <p>The order is the menu's own. Material draws a bar's items in the order its menu holds them,
+ * so where the order asked for is not the order held, the items are taken out and put back in
+ * it, each as it was, and the one that was checked is checked again.
  *
- * <p>Where a button is left alone, what the app itself decided still decides. Sync hides Actions
- * unless its own setting asks for it and hides Inbox while nobody is signed in, and a switch of
- * ours that put either back would be overruling the app rather than adding to it. So what is
- * remembered is the bar as the app left it, and showing is only ever within that. Replacing is
- * different, and deliberately so: a button carrying out an action is no longer the thing the app
- * made that decision about, so a reader who has turned Sync's own actions item off can still put
- * an action of their choosing in its place.
+ * <p>Where the app takes one of its own off — Inbox while nobody is signed in — that still
+ * decides: the button is left off rather than put back over the app.
  *
  * <p>The unread badge follows the inbox. Sync draws it on the inbox item by id, from a method
- * this stands in for entirely, so wherever the inbox has been put — left where it was, chosen as
- * the action on another button, or on the added one — that is where the count is drawn, and no
- * other button is left wearing it.
- *
- * <p>The tablet rail is the same class of thing and is covered the same way. Its fifth item,
- * Settings, has a row of its own, which the bottom bar never finds an item for.
+ * this stands in for entirely, so wherever the inbox is — its own tab, or the inbox action on
+ * another button — that is where the count is drawn, and no other button is left wearing it.
  */
 public final class BottomNavigationItems {
-    /**
-     * Each item, as the name of its id in the app's resources beside the name of the setting
-     * that says what to do with it.
-     *
-     * <p>In the order the bottom bar draws them, which is the order the settings are read in and
-     * the order the last button standing is chosen from. The rail draws the same four in an order
-     * of its own — Posts, Explore, Inbox, Actions — so this is not the order of either bar as
-     * such, and nothing here may depend on it beyond settling a tie.
-     */
+    /** Each of the app's own items, as the name of its id beside the button it is. */
     private static final String[][] OURS = {
-            {"menu_posts", "sync_up_nav_posts"},
-            {"menu_actions", "sync_up_nav_actions"},
-            {"menu_explore", "sync_up_nav_explore"},
-            {"menu_messages", "sync_up_nav_inbox"},
-            // Only the rail has it, so on the bottom bar it is simply never found.
-            {"menu_settings", "sync_up_nav_settings"},
+            {"menu_posts", NavButtons.POSTS},
+            {"menu_actions", NavButtons.ACTIONS},
+            {"menu_explore", NavButtons.EXPLORE},
+            {"menu_messages", NavButtons.INBOX},
+            // Only the side bar has it, so on the bottom bar it is simply never found.
+            {"menu_settings", NavButtons.SETTINGS},
     };
 
-    /** Where the inbox sits in the list above, since the badge is about that one. */
-    private static final int INBOX = 3;
-
-    /** Where the actions button sits, since Sync's own switch for it is answered from here. */
-    private static final int ACTIONS = 1;
-
     /**
-     * Sync's own switch for whether the actions button is on the bar, which the second row has
-     * taken over. Its own row is hidden, and what the reader chooses here is written back to it.
-     *
-     * <p>Written rather than merely ignored: it is a setting of Sync's like any other, it travels
-     * in a backup, and the bar's constructor is what reads it, so leaving it saying one thing
-     * while the bar shows another would come back as a bug the next time the app starts.
-     */
-    private static final String ITS_OWN_ACTIONS = "navigation_bottom_actions";
-
-    /** The button added beside the app's own, for the one place Material leaves spare. */
-    private static final String EXTRA_KEY = "sync_up_nav_extra";
-
-    /** What every one of those settings begins with, which is what is listened for. */
-    private static final String PREFIX = "sync_up_nav_";
-
-    /**
-     * What the added button is marked with. Ours to choose, since nothing looks it up in the
-     * app's resources, and well clear of the ids the app's own are given.
+     * What the items of ours are marked with. Ours to choose, since nothing looks them up in the
+     * app's resources, and well clear of the ids the app's own are given. The second is only
+     * ever on the side bar, which has room for it.
      */
     private static final int EXTRA_ID = 0x7E0000A1;
+    private static final int EXTRA_TWO_ID = 0x7E0000A2;
 
-
-    /** Left as the app drew it. The default, so that the bar is Sync's until something is asked. */
-    private static final int SHOW = -2;
-
-    /** Taken off the bar. */
-    private static final int HIDE = -1;
-
-    /** What the added button holds when it holds nothing. */
-    private static final int NOTHING = -1;
+    /** What every one of the settings begins with, which is what is listened for. */
+    private static final String PREFIX = "sync_up_nav_";
 
     /**
      * Sync's own number for the inbox among its actions, which is the one the unread count
@@ -143,6 +100,9 @@ public final class BottomNavigationItems {
 
         /** Whether the items of ours have been put on this bar, which is done once. */
         boolean carriesOurs;
+
+        /** What each item drawn holds: a destination's name, or an action's number. */
+        final Map<Integer, String> holds = new java.util.HashMap<>();
     }
 
     /**
@@ -190,26 +150,32 @@ public final class BottomNavigationItems {
             if (item == null || !item.isSelected()) {
                 return false;
             }
-            int id = item.getId();
-            int action = NOTHING;
-            if (id == EXTRA_ID) {
-                action = extra();
-            } else {
-                for (int at = 0; at < OURS.length; at++) {
-                    if (id != 0 && idOf(at) == id) {
-                        int chosen = choice(at);
-                        action = chosen == SHOW || chosen == HIDE ? NOTHING : chosen;
-                        break;
-                    }
-                }
-            }
-            if (action == NOTHING || action < 0) {
+            int action = actionOn(barAbove(item), item.getId());
+            if (action < 0) {
                 return false;
             }
             return action != INBOX_ACTION || !inboxShowing(item);
         } catch (Throwable ex) {
             return false;
         }
+    }
+
+    /** @return The bar a view inside one belongs to, or null. */
+    @Nullable
+    private static NavigationBarView barAbove(View view) {
+        android.view.ViewParent at = view.getParent();
+        while (at != null) {
+            if (at instanceof NavigationBarView) return (NavigationBarView) at;
+            at = at.getParent();
+        }
+        return null;
+    }
+
+    /** @return The action this item of this bar carries out, or -1 where it carries out none. */
+    private static int actionOn(@Nullable NavigationBarView bar, int id) {
+        Its its = bar == null ? null : bars.get(bar);
+        String held = its == null ? null : its.holds.get(id);
+        return held == null ? -1 : NavButtons.actionOf(held);
     }
 
     /** @return Whether the inbox is what the window this view is in is showing. */
@@ -311,6 +277,9 @@ public final class BottomNavigationItems {
             if (wears != EXTRA_ID) {
                 bar.o(EXTRA_ID);
             }
+            if (wears != EXTRA_TWO_ID) {
+                bar.o(EXTRA_TWO_ID);
+            }
             if (wears == 0) {
                 Logger.printDebug(() -> "nav: the inbox is not on the bar, so neither is its count");
                 return;
@@ -347,20 +316,15 @@ public final class BottomNavigationItems {
             if (item == null) {
                 return false;
             }
-            int id = item.getItemId();
-            int action = NOTHING;
-            if (id == EXTRA_ID) {
-                action = extra();
-            } else {
-                for (int at = 0; at < OURS.length; at++) {
-                    if (idOf(at) == id) {
-                        int chosen = choice(at);
-                        action = chosen >= 0 ? chosen : NOTHING;
-                        break;
-                    }
+            int action = -1;
+            for (NavigationBarView bar : new ArrayList<>(bars.keySet())) {
+                Menu menu = bar == null ? null : bar.g();
+                if (menu != null && menu.findItem(item.getItemId()) == item) {
+                    action = actionOn(bar, item.getItemId());
+                    break;
                 }
             }
-            if (action == NOTHING) {
+            if (action < 0) {
                 return false;
             }
             carryOut(context, action);
@@ -370,10 +334,6 @@ public final class BottomNavigationItems {
             return false;
         }
     }
-
-
-
-
 
     /** Carries out one of Sync's own actions, the way Sync's own actions sheet carries it out. */
     private static void carryOut(Context context, int action) {
@@ -456,6 +416,9 @@ public final class BottomNavigationItems {
         // every frame.
         its.carriesOurs = true;
         add(bar, menu, EXTRA_ID, "the added button");
+        if (onTheSideBar(bar)) {
+            add(bar, menu, EXTRA_TWO_ID, "the second added button");
+        }
     }
 
     /** Puts one item of ours on the bar, hidden, if there is room for it. */
@@ -481,94 +444,182 @@ public final class BottomNavigationItems {
         }
     }
 
+    /** @return Whether this is the side bar rather than the bottom bar. */
+    private static boolean onTheSideBar(NavigationBarView bar) {
+        return bar.getClass().getName().contains("Rail");
+    }
+
     /** Draws the bar as the settings ask, within what the app itself was showing. */
     private static void apply(NavigationBarView bar, Menu menu) {
         Its its = bars.get(bar);
         if (its == null) {
             return;
         }
+        boolean side = onTheSideBar(bar);
+        List<String> asked = side ? NavButtons.rail() : NavButtons.bar();
 
-        reconcile();
-
-        int[] wanted = new int[OURS.length];
-        int keeping = 0;
+        // The items there are to draw on: the app's own, then ours.
+        List<Integer> spare = new ArrayList<>();
         for (int at = 0; at < OURS.length; at++) {
             int id = idOf(at);
-            int chosen = choice(at);
-            if (id == 0 || (chosen == SHOW && !ours(at) && !holds(its.shown, id))) {
-                // Not on this bar, or left alone and the app is not showing it. Either way not
-                // ours to draw. A replacement is drawn whether the app was showing it or not:
-                // the button is no longer the thing the app decided about.
-                wanted[at] = HIDE;
-                continue;
-            }
-            wanted[at] = chosen;
-            if (chosen != HIDE) {
-                keeping++;
-            }
+            if (id != 0 && menu.findItem(id) != null) spare.add(id);
         }
-
-        int added = extra();
-        if (added != NOTHING) {
-            keeping++;
+        for (int id : new int[] {EXTRA_ID, EXTRA_TWO_ID}) {
+            if (menu.findItem(id) != null) spare.add(id);
         }
+        int room = spare.size();
 
-        // Something has to be left to tap. Where every button has been turned off, the first
-        // the bar had stays as it was — an empty bar is a strip of nothing taking up room, and
-        // the app's own Use bottom navigation is what takes the bar away.
-        if (keeping == 0 && !anythingElse(its.shown)) {
+        // What can be drawn here, in order, as far as there is room.
+        List<String> drawn = new ArrayList<>();
+        for (String button : asked) {
+            if (drawn.size() >= room) break;
+            if (NavButtons.destination(button)) {
+                int id = idFor(button);
+                if (id == 0 || menu.findItem(id) == null) continue;
+                // The app keeps the last word on whether its own tabs appear, Actions apart,
+                // whose switch the list now answers.
+                if (!NavButtons.ACTIONS.equals(button) && !holds(its.shown, id)) continue;
+            }
+            drawn.add(button);
+        }
+        // Something has to be left to tap. Where nothing could be drawn, the first of the app's
+        // own that it was showing stays as it was.
+        if (drawn.isEmpty()) {
             for (int at = 0; at < OURS.length; at++) {
                 int id = idOf(at);
                 if (id != 0 && holds(its.shown, id)) {
-                    wanted[at] = SHOW;
-                    Logger.printDebug(() -> "nav: keeping the first button, since all were off");
+                    drawn.add(OURS[at][1]);
                     break;
                 }
             }
         }
 
-        for (int at = 0; at < OURS.length; at++) {
-            int id = idOf(at);
-            if (id == 0) {
-                continue;
+        // Each destination on its own item, so that Sync finds it by its id; each action on
+        // whichever item is left.
+        Map<Integer, String> holding = new java.util.HashMap<>();
+        for (String button : drawn) {
+            if (NavButtons.destination(button)) {
+                int id = idFor(button);
+                holding.put(id, button);
+                spare.remove(Integer.valueOf(id));
             }
-            MenuItem item = menu.findItem(id);
-            if (item == null) {
-                continue;
-            }
-            dress(item, wanted[at], its.titles[at], its.icons[at]);
         }
+        List<Integer> order = new ArrayList<>();
+        for (String button : drawn) {
+            int id;
+            if (NavButtons.destination(button)) {
+                id = idFor(button);
+            } else {
+                if (spare.isEmpty()) continue;
+                id = spare.remove(0);
+                holding.put(id, button);
+            }
+            order.add(id);
+        }
+        // The rest after them, hidden.
+        for (int at = 0; at < menu.size(); at++) {
+            int id = menu.getItem(at).getItemId();
+            if (!order.contains(id)) order.add(id);
+        }
+        its.holds.clear();
+        its.holds.putAll(holding);
 
-        MenuItem extra = menu.findItem(EXTRA_ID);
-        if (extra != null) {
-            dress(extra, added, null, null);
+        inOrder(menu, order);
+
+        for (int at = 0; at < menu.size(); at++) {
+            MenuItem item = menu.getItem(at);
+            String held = holding.get(item.getItemId());
+            int own = placeOf(item.getItemId());
+            dress(item, held, own < 0 ? null : its.titles[own], own < 0 ? null : its.icons[own]);
         }
 
         final String which = bar.getClass().getSimpleName();
         Logger.printDebug(() -> "nav: " + which + " showing " + showing(menu));
 
         // After the items, so that a badge is put on a button that is already the shape it is
-        // going to be. Material rebuilds the item views as visibility changes and hangs the
-        // badges back on by id, but asking in this order means not having to rely on that.
+        // going to be. Material rebuilds the item views as the menu changes and hangs the badges
+        // back on by id, but asking in this order means not having to rely on that.
         badges(bar);
     }
 
     /**
-     * Draws one button as it has been asked for: left as the app had it, taken off, or carrying
-     * out one of Sync's actions under that action's own name and icon.
+     * Puts the menu's items in this order, where they are not in it already.
      *
-     * @param title What the app called it, where it is the app's own button.
+     * <p>A menu has no way to move an item, so every item is taken out and put back in order,
+     * each as it was. Material rebuilds the bar's buttons as the menu changes and checks the
+     * one at the place it last had checked, so the item that was checked is checked again
+     * afterwards, which is what moves Material's mark with it.
+     */
+    private static void inOrder(Menu menu, List<Integer> order) {
+        boolean already = menu.size() == order.size();
+        for (int at = 0; already && at < order.size(); at++) {
+            already = menu.getItem(at).getItemId() == order.get(at);
+        }
+        if (already) return;
+
+        List<MenuItem> was = new ArrayList<>();
+        int checked = 0;
+        for (int at = 0; at < menu.size(); at++) {
+            MenuItem item = menu.getItem(at);
+            was.add(item);
+            if (item.isChecked()) checked = item.getItemId();
+        }
+        int[] groups = new int[was.size()];
+        CharSequence[] titles = new CharSequence[was.size()];
+        Drawable[] icons = new Drawable[was.size()];
+        boolean[] checkable = new boolean[was.size()];
+        boolean[] visible = new boolean[was.size()];
+        boolean[] enabled = new boolean[was.size()];
+        for (int at = 0; at < was.size(); at++) {
+            MenuItem item = was.get(at);
+            groups[at] = item.getGroupId();
+            titles[at] = item.getTitle();
+            icons[at] = item.getIcon();
+            checkable[at] = item.isCheckable();
+            visible[at] = item.isVisible();
+            enabled[at] = item.isEnabled();
+        }
+
+        menu.clear();
+        for (int id : order) {
+            int at = -1;
+            for (int index = 0; index < was.size(); index++) {
+                if (was.get(index).getItemId() == id) {
+                    at = index;
+                    break;
+                }
+            }
+            if (at < 0) continue;
+            MenuItem item = menu.add(groups[at], id, Menu.NONE, titles[at]);
+            item.setIcon(icons[at]);
+            item.setCheckable(checkable[at]);
+            item.setEnabled(enabled[at]);
+            item.setVisible(visible[at]);
+        }
+        if (checked != 0) {
+            MenuItem item = menu.findItem(checked);
+            if (item != null) item.setChecked(true);
+        }
+        Logger.printDebug(() -> "nav: put the items in order: " + showing(menu));
+    }
+
+    /**
+     * Draws one item as it has been asked for: taken off where it holds nothing, drawn as the
+     * app had it where it holds its own destination, or carrying out one of Sync's actions under
+     * that action's own name and icon.
+     *
+     * @param title What the app called it, where it is the app's own item.
      * @param icon  What the app drew it with, the same.
      */
-    private static void dress(MenuItem item, int asked, @Nullable CharSequence title,
+    private static void dress(MenuItem item, @Nullable String held, @Nullable CharSequence title,
                               @Nullable Drawable icon) {
-        if (asked == HIDE) {
+        if (held == null) {
             if (item.isVisible()) {
                 item.setVisible(false);
             }
             return;
         }
-        if (asked == SHOW) {
+        if (NavButtons.destination(held)) {
             if (title != null) {
                 item.setTitle(title);
             }
@@ -580,98 +631,45 @@ public final class BottomNavigationItems {
             }
             return;
         }
+        int action = NavButtons.actionOf(held);
         // One of Sync's own actions, named and drawn as its own sheet names and draws it. The
         // name carries a line break where the sheet shows it on two lines, which a button under
         // an icon has no room for.
         try {
-            String called = t7.b.h(asked);
+            String called = t7.b.h(action);
             item.setTitle(called == null ? "" : called.replace('\n', ' '));
-            item.setIcon(t7.b.d(asked));
+            item.setIcon(t7.b.d(action));
             if (!item.isVisible()) {
                 item.setVisible(true);
             }
         } catch (Exception ex) {
             // Sync answers a number it does not know by throwing. Nothing offers one, so this
             // is a setting written by hand: the button goes off rather than the bar coming down.
-            Logger.printInfo(() -> "nav: no action numbered " + asked + ": " + ex);
+            Logger.printInfo(() -> "nav: no action numbered " + action + ": " + ex);
             item.setVisible(false);
         }
     }
 
     /**
-     * Which button the unread count belongs on.
+     * Which item the unread count belongs on: the inbox's own, where it is drawn, and otherwise
+     * an item carrying the inbox action.
      *
-     * <p>The inbox left where it was comes first, but only while it is a button the reader can
-     * actually see: the app takes it off the bottom bar whenever nobody is signed in, and a count
-     * put there would be attached to nothing. Where it has gone, a button that has been given the
-     * inbox action is the next best thing, and those are drawn whatever the app decided.
-     *
-     * @param its What the bar looked like before any of this, or null where it has not been seen.
-     * @return The id of the button holding the inbox, or zero where the inbox is not on the bar.
+     * @return The id of the item holding the inbox, or zero where the inbox is not on the bar.
      */
     private static int whereTheInboxIs(@Nullable Its its) {
-        int own = idOf(INBOX);
-        if (choice(INBOX) == SHOW && own != 0 && its != null && holds(its.shown, own)) {
-            return own;
+        if (its == null) {
+            return 0;
         }
-        for (int at = 0; at < OURS.length; at++) {
-            if (choice(at) == INBOX_ACTION) {
-                return idOf(at);
+        int inboxAction = 0;
+        for (Map.Entry<Integer, String> held : its.holds.entrySet()) {
+            if (NavButtons.INBOX.equals(held.getValue())) {
+                return held.getKey();
+            }
+            if (NavButtons.actionOf(held.getValue()) == INBOX_ACTION) {
+                inboxAction = held.getKey();
             }
         }
-        return extra() == INBOX_ACTION ? EXTRA_ID : 0;
-    }
-
-    /**
-     * Whether what this button shows is ours to decide rather than the app's.
-     *
-     * <p>True of the actions button alone, whose switch this has taken over. Everywhere else the
-     * app keeps the last word on whether a button appears at all — it takes the inbox off while
-     * nobody is signed in — and Show is only ever within what it was already drawing.
-     */
-    private static boolean ours(int at) {
-        return at == ACTIONS;
-    }
-
-    /**
-     * Keeps Sync's own switch for the actions button saying what the second row says, and, the
-     * first time, makes the second row say what that switch already said.
-     *
-     * <p>The reader who had turned Sync's switch on keeps their actions button, and the one who
-     * had not keeps it off: the row arrives holding what they already had rather than a default
-     * that quietly changes it. Afterwards the row is what decides and the switch follows it.
-     */
-    private static void reconcile() {
-        SharedPreferences store = SyncUpSettings.store();
-        if (store == null) {
-            return;
-        }
-        try {
-            String key = OURS[ACTIONS][1];
-            if (!store.contains(key)) {
-                boolean had = store.getBoolean(ITS_OWN_ACTIONS, false);
-                store.edit().putString(key, Integer.toString(had ? SHOW : HIDE)).apply();
-                Logger.printDebug(() -> "nav: the actions button starts as Sync had it: " + had);
-            }
-            boolean asked = choice(ACTIONS) == SHOW;
-            if (store.getBoolean(ITS_OWN_ACTIONS, false) != asked) {
-                store.edit().putBoolean(ITS_OWN_ACTIONS, asked).apply();
-                Logger.printDebug(() -> "nav: told Sync the actions button is " + asked);
-            }
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "nav: could not answer Sync's own actions switch: " + ex);
-        }
-    }
-
-    /** @return What the button at this place in the list above has been asked to be. */
-    private static int choice(int at) {
-        return SyncUpSettings.number(OURS[at][1], SHOW);
-    }
-
-    /** @return The action the added button has been given, or nothing. */
-    private static int extra() {
-        int chosen = SyncUpSettings.number(EXTRA_KEY, NOTHING);
-        return chosen < 0 ? NOTHING : chosen;
+        return inboxAction;
     }
 
     /** @return What the bar is left drawing, named as each button is named. */
@@ -690,21 +688,20 @@ public final class BottomNavigationItems {
         return said.append(']').toString();
     }
 
-    /** @return Whether the bar holds anything beyond the items that have a setting of their own. */
-    private static boolean anythingElse(int[] itsOwn) {
-        for (int id : itsOwn) {
-            boolean ours = false;
-            for (int at = 0; at < OURS.length; at++) {
-                if (idOf(at) == id) {
-                    ours = true;
-                    break;
-                }
-            }
-            if (!ours) {
-                return true;
-            }
+    /** @return The id of the app's own item for this destination, or zero. */
+    private static int idFor(String destination) {
+        for (int at = 0; at < OURS.length; at++) {
+            if (OURS[at][1].equals(destination)) return idOf(at);
         }
-        return false;
+        return 0;
+    }
+
+    /** @return Where this id is in the list above, or -1 where it is not the app's own. */
+    private static int placeOf(int id) {
+        for (int at = 0; at < OURS.length; at++) {
+            if (id != 0 && idOf(at) == id) return at;
+        }
+        return -1;
     }
 
     /** @return The id of the item at this place in the list above, or zero where there is none. */

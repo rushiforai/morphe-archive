@@ -246,6 +246,7 @@ public class SettingsBackupTest {
                 Settings.KEEP_BLAZE_POSTS,
                 Settings.HIDE_ADVERTISING_ID,
                 Settings.SANITIZE_SHARING_LINKS,
+                Settings.STRIP_PHOTO_LOCATION,
                 Settings.DISABLE_ANALYTICS,
                 Settings.HIDE_AD_FREE_BANNER,
                 Settings.HIDE_TUMBLR_TV,
@@ -256,11 +257,13 @@ public class SettingsBackupTest {
                 Settings.HIDE_GIFT_MESSAGE_POPUPS,
                 Settings.LINE_BETWEEN_POSTS,
                 Settings.PAUSE_ANIMATED_AVATARS,
+                Settings.HIDE_NAME_BADGES,
                 Settings.APP_FONT,
                 Settings.TEXT_SIZE,
                 Settings.MORE_IMAGES_PER_POST,
                 Settings.FIX_HARD_TO_READ_TEXT,
                 Settings.PLAIN_POST_TEXT,
+                Settings.FILL_READER_NAME,
                 Settings.DARK_SEARCH_BAR,
                 Settings.HIDE_SEARCH_BAR_LABEL,
                 Settings.DARK_BLOG_FOLLOW_BUTTON,
@@ -301,6 +304,8 @@ public class SettingsBackupTest {
                 Settings.HIDE_REPEATS_WITH_COMMENTS,
                 Settings.DIM_SEEN_POSTS,
                 Settings.HIDE_SEEN_POSTS,
+                Settings.MARK_REBLOGGED_POSTS,
+                Settings.HIDE_REBLOGGED_POSTS,
                 Settings.HIDE_LIKED_POSTS,
                 Settings.HIDE_FOLLOWED_IN_FOR_YOU,
                 Settings.HIDE_NOTIFICATION_LIKES,
@@ -324,12 +329,14 @@ public class SettingsBackupTest {
                 Settings.WORDS_SUMMARY,
                 Settings.TAG_PRESS_TO_HIDE,
                 Settings.HIDE_FILTERED_POSTS,
+                Settings.SHOW_FILTERED_POST_TAGS,
                 Settings.SHOW_POST_TIMESTAMPS,
                 Settings.SHOW_IMAGE_DESCRIPTIONS,
                 Settings.SHARE_VIDEO_LINKS,
                 Settings.SAVE_ALL_PHOTOS,
                 Settings.SAVE_NAMES_BY_POST,
                 Settings.QUICK_TAGS,
+                Settings.QUICK_TAGS_ASKER,
                 Settings.FIT_FULL_SCREEN_VIDEOS,
                 Settings.FULL_SCREEN_STAYS_ON_BLOG,
                 Settings.TAP_TO_PLAY_FEED_VIDEOS,
@@ -338,7 +345,11 @@ public class SettingsBackupTest {
                 Settings.COLLAPSE_LONG_POSTS,
                 Settings.LONG_POSTS_SKIP_PHOTOS,
                 Settings.UNFOLD_LONG_TEXT,
+                Settings.SELECT_POST_TEXT,
                 Settings.NO_REPLY_KEYBOARD,
+                Settings.REMEMBER_COMMENT_SORT,
+                Settings.OPEN_EXACT_REBLOG,
+                Settings.RESTORE_DASHBOARD_PLACE,
                 Settings.MUTE_ROOT_POSTS,
                 Settings.REVEAL_ALLOWED_MATURE_CONTENT,
                 Settings.SHOW_MUTUAL_MARKERS,
@@ -1858,7 +1869,7 @@ public class SettingsBackupTest {
             assertEquals("application/json", started.intent.getType());
             assertTrue(started.intent.hasCategory(Intent.CATEGORY_OPENABLE));
             String name = started.intent.getStringExtra(Intent.EXTRA_TITLE);
-            assertTrue("the picker would suggest " + name, name.matches("hushtumblr-settings-\\d{8}-\\d{6}\\.json"));
+            assertTrue("the picker would suggest " + name, name.matches("hushtumblr-settings-(\\S+-)?\\d{8}-\\d{6}\\.json"));
 
             Uri uri = SettingsFileProvider.put(AUTHORITY, "export.json", new byte[0]);
             shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
@@ -1868,6 +1879,17 @@ public class SettingsBackupTest {
             assertEquals(SettingsBackup.create(), new String(SettingsFileProvider.get(uri), StandardCharsets.UTF_8));
             assertTrue(page.findPreference(EXPORT_ROW).isEnabled());
         }
+    }
+
+    /** A file's name says which HushTumblr and which Tumblr wrote it. */
+    @Test
+    public void anExportsNameCarriesBothVersions() {
+        assertEquals("hushtumblr-settings-0.0.14-tumblr-47.7.0.108-20261225-101500.json",
+                SettingsBackupPreference.exportName("0.0.14", "47.7.0.108", "20261225-101500"));
+        assertEquals("hushtumblr-settings-0.0.14_dev-tumblr-47.7.0.108-20261225-101500.json",
+                SettingsBackupPreference.exportName("0.0.14 dev", "47.7.0.108", "20261225-101500"));
+        assertEquals("hushtumblr-settings-20261225-101500.json",
+                SettingsBackupPreference.exportName("", null, "20261225-101500"));
     }
 
     /** What Export writes is what Import takes back, through both pickers, every switch included. */

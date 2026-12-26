@@ -53,6 +53,19 @@ private object SharedMsgMenuClickFingerprint : Fingerprint(
     ),
 )
 
+private object SharedMsgMenuDispatchFingerprint : Fingerprint(
+    definingClass = MSG_MENU_VIEW,
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("I", "L", MSG_STRING),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_reply"),
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_copy"),
+        fieldAccess(opcode = Opcode.SGET, name = "default_cm_delete"),
+        string("csc_msgmenu"),
+    ),
+)
+
 private object SharedMsgTextGateFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -104,7 +117,7 @@ private const val MSG_MENU_CLICK_REF =
  */
 internal fun installSharedMessageMenuHook(patchId: String) {
     check(SharedMsgMenuBuildFingerprint.matchAll(1..1).size == 1)
-    check(SharedMsgMenuClickFingerprint.matchAll(1..1).size == 1)
+    val legacyClick = SharedMsgMenuClickFingerprint.matchAll(0..1).singleOrNull()
 
     val menuBuild = SharedMsgMenuBuildFingerprint.method
     val buildCode = checkNotNull(menuBuild.implementation).instructions.toList()
@@ -229,7 +242,44 @@ internal fun installSharedMessageMenuHook(patchId: String) {
         }
     }
 
-    val menuClick = SharedMsgMenuClickFingerprint.method
+    if (legacyClick == null) {
+        // The preview build dispatches the selected action in a separate instance
+        // method. Its caller still owns the native dismiss/keep-open decision.
+        check(SharedMsgMenuDispatchFingerprint.matchAll(1..1).size == 1)
+        val dispatch = SharedMsgMenuDispatchFingerprint.method
+        val messageType = menuBuild.parameterTypes[0].toString()
+        val sessionType = menuBuild.parameterTypes[1].toString()
+        check(!AccessFlags.STATIC.isSet(dispatch.accessFlags))
+        check(dispatch.parameterTypes.map(CharSequence::toString) == listOf("I", messageType, MSG_STRING))
+        val session = classDefBy(MSG_MENU_VIEW).instanceFields.single { it.type == sessionType }
+        bakeStringStub(MESSAGE_MENU_REGISTRY, "bakedSessionField", session.name)
+        enableMessageMenuContributor("isScopedDispatcherApplied")
+        val implementation = checkNotNull(dispatch.implementation)
+        val paramStart = implementation.registerCount - 4
+        check(paramStart > 0 && paramStart + 2 <= 255)
+        val code = implementation.instructions.toList()
+        if (code.none { (it as? ReferenceInstruction)?.reference?.toString() == MSG_MENU_CLICK_REF }) {
+            val first = code.first()
+            check(first.opcode == Opcode.MOVE_OBJECT_FROM16 &&
+                first is TwoRegisterInstruction && first.registerA == 0 && first.registerB == paramStart) {
+                "Message menu dispatcher entry no longer overwrites v0 with the menu receiver"
+            }
+            dispatch.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range {p0 .. p2}, $MSG_MENU_CLICK_REF
+                    move-result v0
+                    if-eqz v0, :native_message_action
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("native_message_action", first),
+            )
+        }
+        registerHooks(patchId, menuBuild, dispatch)
+        return
+    }
+
+    val menuClick = legacyClick.method
     val clickCode = checkNotNull(menuClick.implementation).instructions.toList()
     if (clickCode.none { (it as? ReferenceInstruction)?.reference?.toString() == MSG_MENU_CLICK_REF }) {
         // The four-argument helper is called while constructing the menu. The actual tap

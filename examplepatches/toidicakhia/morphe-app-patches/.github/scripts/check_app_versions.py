@@ -149,6 +149,9 @@ _APKMIRROR_TITLE_RE = re.compile(
 )
 _APKMIRROR_LINK_RE = re.compile(r'href="(/apk/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/)"')
 _APKMIRROR_ICON_RE = re.compile(r"_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\.png")
+_APKMIRROR_DEVELOPER_RE = re.compile(
+    r'<a[^>]*class="[^"]*byDeveloper[^"]*"[^>]*>(.*?)</a>', re.S
+)
 _APKMIRROR_FEED_ITEM_RE = re.compile(r"<item>(.*?)</item>", re.S)
 _APKMIRROR_FEED_TITLE_RE = re.compile(
     r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", re.S
@@ -162,6 +165,14 @@ _CF_CHALLENGE_RE = re.compile(
 
 APKMIRROR_COOKIE_CACHE_ENV = "APKMIRROR_COOKIE_CACHE"
 FLARESOLVERR_SESSION = "app-version-check"
+# Solving a Cloudflare challenge is not a plain HTTP request: it routinely
+# takes far longer than the 30s --timeout default (from GitHub-hosted runner
+# IPs every solve blew the cap and FlareSolverr answered HTTP 500), so
+# FlareSolverr requests get their own floor. A failed solve is retried once;
+# see solve_with_flaresolverr.
+_FLARESOLVERR_MIN_TIMEOUT = 120.0
+_FLARESOLVERR_ATTEMPTS = 2
+_FLARESOLVERR_RETRY_DELAY = 2.0
 _COOKIE_CACHE_TTL = 24 * 60 * 60
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
@@ -380,6 +391,9 @@ class ApkmirrorSession:
     def mark_used(self) -> None:
         self._used = True
 
+    def mark_closed(self) -> None:
+        self._used = False
+
     def _load_cache(self) -> None:
         if self.cache_path is None or not self.cache_path.exists():
             return
@@ -515,8 +529,39 @@ def flaresolverr_post(payload: dict, timeout: float) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=timeout + 20) as response:
             return json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as error:
+        # FlareSolverr answers failures with HTTP 500 and a JSON body naming
+        # the cause ("Error solving the challenge...", "The session doesn't
+        # exist."); surface that instead of the opaque status line.
+        detail = ""
+        try:
+            body = error.read().decode("utf-8", "replace")
+            detail = str(json.loads(body).get("message") or "").strip()
+        except (AttributeError, OSError, ValueError):
+            detail = ""
+        raise RuntimeError(
+            f"FlareSolverr request failed: {(detail or str(error))[:300]}"
+        ) from error
     except Exception as error:
         raise RuntimeError(f"FlareSolverr request failed: {error}") from error
+
+
+def _destroy_flaresolverr_session() -> None:
+    try:
+        flaresolverr_post(
+            {"cmd": "sessions.destroy", "session": FLARESOLVERR_SESSION}, 5.0
+        )
+    except RuntimeError:
+        pass
+
+
+def _session_dead(message: str) -> bool:
+    """True when a FlareSolverr error says the session's browser is gone."""
+    lowered = message.lower()
+    return any(
+        hint in lowered
+        for hint in ("session", "connection refused", "browser has closed")
+    )
 
 
 def solve_with_flaresolverr(url: str, timeout: float) -> str:
@@ -524,43 +569,79 @@ def solve_with_flaresolverr(url: str, timeout: float) -> str:
     if not flaresolverr_ready(base_url):
         raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
     session = apkmirror_session()
-    payload = {
-        "cmd": "request.get",
-        "url": url,
-        "maxTimeout": int(timeout * 1000),
-        "session": FLARESOLVERR_SESSION,
-    }
-    # One FlareSolverr browser session cannot serve two requests at once.
-    with _FLARESOLVERR_LOCK:
-        seed = session.seed_cookies()
-        if seed:
-            payload["cookies"] = seed
-        session.mark_used()
-        data = flaresolverr_post(payload, timeout)
-    if data.get("status") != "ok":
-        message = str(data.get("message") or "FlareSolverr returned an error")
-        raise RuntimeError(message[:200])
-    solution = data.get("solution") or {}
-    session.mark_seeded()
-    session.update(solution)
-    html = str(solution.get("response") or "")
-    if not html:
-        raise RuntimeError("FlareSolverr returned an empty page")
-    if _CF_CHALLENGE_RE.search(html):
-        raise RuntimeError("Cloudflare challenge was not solved")
-    return html
+    solver_timeout = max(timeout, _FLARESOLVERR_MIN_TIMEOUT)
+    last_error: RuntimeError | None = None
+    for attempt in range(_FLARESOLVERR_ATTEMPTS):
+        payload = {
+            "cmd": "request.get",
+            "url": url,
+            "maxTimeout": int(solver_timeout * 1000),
+            "session": FLARESOLVERR_SESSION,
+        }
+        # One FlareSolverr browser session cannot serve two requests at once.
+        with _FLARESOLVERR_LOCK:
+            # Seed at most once per run, whatever the outcome: replaying the
+            # cached jar after a failed solve would poison every later
+            # attempt and every remaining app.
+            seed = session.seed_cookies() if attempt == 0 else []
+            if seed:
+                payload["cookies"] = seed
+            session.mark_seeded()
+            session.mark_used()
+            try:
+                data = flaresolverr_post(payload, solver_timeout)
+            except RuntimeError as error:
+                data = None
+                last_error = error
+                if attempt + 1 < _FLARESOLVERR_ATTEMPTS and _session_dead(str(error)):
+                    # The browser behind the session died; recreate the
+                    # session so the retry does not reuse the corpse (older
+                    # FlareSolverr versions do not auto-create named ones).
+                    _destroy_flaresolverr_session()
+                    try:
+                        flaresolverr_post(
+                            {
+                                "cmd": "sessions.create",
+                                "session": FLARESOLVERR_SESSION,
+                            },
+                            30.0,
+                        )
+                    except RuntimeError:
+                        pass
+        if data is None:
+            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                continue
+            break
+        if data.get("status") != "ok":
+            message = str(data.get("message") or "FlareSolverr returned an error")
+            last_error = RuntimeError(message[:300])
+            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                continue
+            break
+        solution = data.get("solution") or {}
+        session.update(solution)
+        html = str(solution.get("response") or "")
+        if not html:
+            raise RuntimeError("FlareSolverr returned an empty page")
+        if _CF_CHALLENGE_RE.search(html):
+            raise RuntimeError("Cloudflare challenge was not solved")
+        return html
+    raise last_error or RuntimeError("FlareSolverr returned an error")
 
 
 def close_flaresolverr_session() -> None:
     session = _APKMIRROR_SESSION
     if session is None or not session.used:
         return
-    try:
-        flaresolverr_post(
-            {"cmd": "sessions.destroy", "session": FLARESOLVERR_SESSION}, 5.0
-        )
-    except RuntimeError:
-        pass
+    # Take the same lock as solve_with_flaresolverr so destroying the
+    # session can never race a request still using its browser.
+    with _FLARESOLVERR_LOCK:
+        if not session.used:
+            return
+        session.mark_closed()
+        _destroy_flaresolverr_session()
 
 
 def apkmirror_fetch(url: str, timeout: float) -> str:
@@ -594,12 +675,24 @@ def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
         if not title_match or not link_match:
             continue
         title = html_lib.unescape(_TAG_RE.sub("", title_match.group(1))).strip()
-        icon_match = _APKMIRROR_ICON_RE.search(block[:3000])
+        # The icon goes through ap_resize.php?src=<percent-encoded URL> on newer
+        # rows, so decode first to recover the "<hash>_<package>.png" filename.
+        icon_block = urllib.parse.unquote(block[:3000])
+        icon_match = _APKMIRROR_ICON_RE.search(icon_block)
+        developer_match = _APKMIRROR_DEVELOPER_RE.search(block)
+        developer = ""
+        if developer_match:
+            developer = html_lib.unescape(
+                _TAG_RE.sub("", developer_match.group(1))
+            ).strip()
+            if developer.lower().startswith("by "):
+                developer = developer[3:].strip()
         rows.append(
             {
                 "title": title,
                 "link": link_match.group(1),
                 "package": icon_match.group(1) if icon_match else "",
+                "developer": developer,
             }
         )
     return rows
@@ -618,13 +711,19 @@ def select_apkmirror_app(rows: list[dict[str, str]], app: App) -> str:
         title = row["title"]
         if _APKMIRROR_SKIP_RE.search(title):
             continue
-        icon_package = row["package"].lower()
+        icon_package = row.get("package", "").lower()
         if icon_package:
             if icon_package != target_package:
                 continue
             rank = 0
         elif target_name and _normalized_name(title).startswith(target_name):
             rank = 1
+        elif target_name and _normalized_name(row.get("developer", "")) == target_name:
+            # Some older uploads have a hashed icon URL with no package in the
+            # filename, and the listing title differs from the bundle name
+            # (e.g. "Shopee: Mua Sắm Online" by "Shopee VN"). The developer link
+            # still carries the bundle's display name.
+            rank = 2
         else:
             continue
         candidate = (rank, len(row["link"]), row["link"])
@@ -660,11 +759,16 @@ def parse_apkmirror_page(html: str) -> str:
 
 
 def latest_on_apkmirror(app: App, timeout: float) -> str:
-    search_html = apkmirror_get(
-        APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(app.name)), timeout
-    )
-    rows = parse_apkmirror_search(search_html)
-    link = select_apkmirror_app(rows, app)
+    link = ""
+    queries = [app.package]
+    if app.name and app.name != app.package:
+        queries.append(app.name)
+    for query in queries:
+        url = APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(query))
+        rows = parse_apkmirror_search(apkmirror_get(url, timeout))
+        link = select_apkmirror_app(rows, app)
+        if link:
+            break
     if not link:
         raise RuntimeError("no matching app listing")
     version = ""

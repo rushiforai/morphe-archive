@@ -31,7 +31,7 @@ private object OpenVideoSource : Fingerprint(
     parameters = listOf("L"),
     filters = listOf(
         string("FbHttpCacheDataSource.open"),
-        methodCall(parameters = listOf(URI, STRING, STRING, "Z", "Z", "Z", "Z"), returnType = STRING),
+        methodCall(parameters = listOf(URI, STRING, STRING, "Z", "Z", "Z", "Z", "Z"), returnType = STRING),
     ),
 )
 
@@ -85,7 +85,7 @@ internal val instagramVideoCachePatch = patch {
         val args = keyCall.instruction.registersUsed
         val instructions = open.implementation!!.instructions
         val result = instructions[keyCall.index + 1]
-        if (args.size != keyCall.methodReference.parameterTypes.size || result.opcode != Opcode.MOVE_RESULT_OBJECT) {
+        if (args.size != 8 || result.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected video cache key calculation")
         }
         val url = args.first()

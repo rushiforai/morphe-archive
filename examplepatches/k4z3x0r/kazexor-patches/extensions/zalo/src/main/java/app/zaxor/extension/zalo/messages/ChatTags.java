@@ -460,8 +460,17 @@ public final class ChatTags {
 
     // ==================== storage & 120Hz cache ====================
 
+    static volatile Boolean testPatchAppliedOverride = null;
+    static volatile String testAccountOverride = null;
+
+    private static String resolveAccount() {
+        String override = testAccountOverride;
+        if (override != null) return override;
+        return ZaloEnv.currentAccount(Patch.INBOX_FILTER_CHIPS);
+    }
+
     private static String acctSuffix() {
-        String acct = ZaloEnv.currentAccount(Patch.INBOX_FILTER_CHIPS);
+        String acct = resolveAccount();
         return (acct == null || acct.isEmpty()) ? "default" : acct;
     }
 
@@ -605,7 +614,10 @@ public final class ChatTags {
 
     public static List<String> getAssignedTagIds(Context context, String convId) {
         if (context == null || convId == null || convId.isEmpty()) return Collections.emptyList();
-        String suffix = acctSuffix();
+        return getAssignedTagIds(context, convId, acctSuffix());
+    }
+
+    private static List<String> getAssignedTagIds(Context context, String convId, String suffix) {
         synchronized (CACHE_LOCK) {
             ensureAssignmentsLoadedLocked(context, suffix);
             List<String> ids = cachedAssignments.get(convId);
@@ -617,7 +629,11 @@ public final class ChatTags {
         if (context == null || convId == null || convId.isEmpty() || !isEnabled(context)) {
             return Collections.emptyList();
         }
-        List<String> assigned = getAssignedTagIds(context, convId);
+        return findAssignedTags(context, convId, acctSuffix());
+    }
+
+    private static List<Tag> findAssignedTags(Context context, String convId, String account) {
+        List<String> assigned = getAssignedTagIds(context, convId, account);
         if (assigned.isEmpty()) return Collections.emptyList();
         List<Tag> all = getTags(context);
         List<Tag> result = new ArrayList<>(assigned.size());
@@ -677,12 +693,18 @@ public final class ChatTags {
      * Prevents double-prepending on repeated binds and degrades cleanly if spans are stripped.
      */
     public static CharSequence decoratePreviewWithTags(Context context, String convId, CharSequence preview, boolean dark) {
+        Boolean patchAppliedOverride = testPatchAppliedOverride;
+        boolean patchApplied = patchAppliedOverride != null
+            ? patchAppliedOverride.booleanValue()
+            : ConversationMenuRegistry.isChatTagsPatchApplied();
         if (context == null || convId == null || convId.isEmpty()
-                || !isEnabled(context) || !isRowBadgeEnabled(context)) {
+                || !patchApplied || !isEnabled(context) || !isRowBadgeEnabled(context)) {
             return preview;
         }
-        List<Tag> tags = getTagsForConversation(context, convId);
-        if (tags.isEmpty()) return preview;
+        String account = resolveAccount();
+        if (account == null || account.isEmpty()) return preview;
+        List<Tag> tags = findAssignedTags(context, convId, account);
+        if (tags.isEmpty() || !account.equals(resolveAccount())) return preview;
         if (preview instanceof Spanned) {
             TagPillSpan[] existing = ((Spanned) preview).getSpans(0, preview.length(), TagPillSpan.class);
             if (existing != null && existing.length > 0) return preview;
@@ -1228,17 +1250,18 @@ public final class ChatTags {
         final Runnable[] rebuildBuiltInRef = new Runnable[1];
         rebuildBuiltInRef[0] = () -> {
             builtInGrid.removeAllViews();
-            Set<InboxFilter.Mode> visible = InboxFilter.getVisibleModes(activity);
+            Set<InboxFilter.Mode> visible = InboxFilter.getEffectiveVisibleModes(activity);
+            InboxFilter.Mode[] supportedModes = InboxFilter.supportedModeOptions(false);
             int accent = ZaloUi.accentColor(dark);
             int perRow = 4;
-            int total = InboxFilter.TOGGLEABLE_MODES.length;
+            int total = supportedModes.length;
             for (int start = 0; start < total; start += perRow) {
                 LinearLayout chipRow = new LinearLayout(activity);
                 chipRow.setOrientation(LinearLayout.HORIZONTAL);
                 chipRow.setGravity(Gravity.CENTER_VERTICAL);
                 int end = Math.min(total, start + perRow);
                 for (int idx = start; idx < end; idx++) {
-                    final InboxFilter.Mode mode = InboxFilter.TOGGLEABLE_MODES[idx];
+                    final InboxFilter.Mode mode = supportedModes[idx];
                     final boolean active = visible.contains(mode);
                     TextView pill = new TextView(activity);
                     pill.setText((active ? "\u2713 " : "") + mode.label(vi));

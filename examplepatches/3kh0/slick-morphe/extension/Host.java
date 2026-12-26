@@ -4,6 +4,10 @@ import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class Host {
+  static Object persisted(Object row) {
+    throw new IllegalStateException("Persisted model hook was not applied");
+  }
+
   static Object messageState(Object message) {
     throw new IllegalStateException("Message state hook was not applied");
   }

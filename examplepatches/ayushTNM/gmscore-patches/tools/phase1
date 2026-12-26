@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Desktop tool: verifies the official APK, patches it through the real bundle loader, and checks the signature of
+# an APK that Morphe Manager made.
+#   tools/phase1 preflight APK
+#   tools/phase1 patch MPP APK OUT [base|full|huawei]
+#   tools/phase1 signed SIGNED
+set -euo pipefail
+umask 077
+
+t=phase1
+desktop_sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583
+
+usage() {
+  echo "usage: tools/$t preflight APK | patch MPP APK OUT [base|full|huawei] | signed SIGNED" >&2
+  exit 2
+}
+
+# Which positional arguments are paths.
+case "${1-}:$#" in
+  preflight:2) paths=(2) ;;
+  patch:4|patch:5) paths=(2 3 4) ;;
+  signed:2) paths=(2) ;;
+  *) usage ;;
+esac
+for argument in "${@:2}"; do
+  [[ -n "$argument" ]] || usage
+done
+
+# Relative paths name files from the caller's directory: make them absolute before leaving it. Symlinks are
+# not resolved here; the tool itself refuses them.
+args=("$@")
+for i in "${paths[@]}"; do
+  argument="${args[$((i - 1))]}"
+  [[ "$argument" == /* ]] || args[$((i - 1))]="$PWD/$argument"
+done
+if [[ -n "${DESKTOP-}" && "$DESKTOP" != /* ]]; then DESKTOP="$PWD/$DESKTOP"; fi
+
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+: "${JAVA_HOME:?JAVA_HOME must point to the setup Temurin 21}"
+: "${DESKTOP:?DESKTOP must point to the setup Morphe Desktop 2.7.0 all.jar}"
+[[ -f "$DESKTOP" && ! -L "$DESKTOP" ]] || { echo "$t: DESKTOP is not a regular file" >&2; exit 3; }
+
+src=()
+while IFS= read -r -d '' file; do src+=("$file"); done < <(find "tools/$t-src/main" -type f -name '*.java' -print0 | sort -z)
+
+mkdir -p build
+d=$(mktemp -d build/"$t".XXXXXX)
+trap 'rm -rf -- "$d"' EXIT
+
+# A private copy of the jar is hashed and used, so the pinned bytes are the ones that run.
+cp -- "$DESKTOP" "$d/desktop.jar"
+read -r actual _ < <(sha256sum -- "$d/desktop.jar")
+[[ "$actual" == "$desktop_sha256" ]] || { echo "$t: DESKTOP does not match the pinned SHA-256" >&2; exit 3; }
+DESKTOP="$PWD/$d/desktop.jar"
+export DESKTOP
+
+mkdir "$d/classes"
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -encoding UTF-8 -cp "$DESKTOP" -d "$d/classes" "${src[@]}"
+"$JAVA_HOME/bin/java" -Xmx4g -cp "$d/classes:$DESKTOP" "tools.$t.Main" "${args[@]}"

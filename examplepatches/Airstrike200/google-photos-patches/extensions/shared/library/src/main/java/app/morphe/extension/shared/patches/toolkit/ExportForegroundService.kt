@@ -8,10 +8,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
-import android.os.PowerManager
 import app.morphe.extension.shared.Logger
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -88,6 +86,7 @@ class ExportForegroundService : Service() {
             return
         }
         coordinator.execute {
+            val locks = RunLocks(this)
             val listener =
                 object : MediaExportEngine.EngineListener {
                     override fun onProgressUpdated(snapshot: ExportSessionLedger.SessionSnapshot) {
@@ -103,35 +102,16 @@ class ExportForegroundService : Service() {
 
                     override fun onSessionFinished(snapshot: ExportSessionLedger.SessionSnapshot) =
                         Unit
+
+                    override fun onHeld(held: Boolean) = if (held) locks.letGo() else locks.take()
                 }
-            val wakeLock =
-                runCatching {
-                        getSystemService(PowerManager::class.java)
-                            .newWakeLock(
-                                PowerManager.PARTIAL_WAKE_LOCK,
-                                "Morphe:ToolkitExportWakeLock",
-                            )
-                            .apply { acquire() }
-                    }
-                    .getOrNull()
-            val wifiLock =
-                runCatching {
-                        applicationContext
-                            .getSystemService(WifiManager::class.java)
-                            .createWifiLock(
-                                WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-                                "Morphe:ToolkitExportWifiLock",
-                            )
-                            .apply { acquire() }
-                    }
-                    .getOrNull()
+            locks.take()
             try {
                 engine.addListener(listener)
                 postFinished(engine.executeBlocking())
             } finally {
                 engine.removeListener(listener)
-                wakeLock?.takeIf { it.isHeld }?.let { runCatching { it.release() } }
-                wifiLock?.takeIf { it.isHeld }?.let { runCatching { it.release() } }
+                locks.close()
                 exportActive.set(false)
                 if (startAgain.getAndSet(false)) {
                     startExportJob(engine)

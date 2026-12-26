@@ -17,6 +17,8 @@ final class Settings {
     static final String PREFS = "mozkey_settings";
     static final String STRIP_HIDE_CANDIDATES = "strip.hide_candidates_until_focus";
     static final String STRIP_AUTO_SHOW_USER_DICT = "strip.auto_show_user_dict";
+    /** Gboard's own candidates in its bar too (StockEngine); read by the engine. */
+    static final String GBOARD_CANDIDATES = "bridge.gboard_candidates";
     static final String STRIP_MAX_LINES = "strip.max_lines";
     /** The rest of a word not typed yet, shown faintly at the strip's end (SegmentStrip). */
     static final String STRIP_COMPLETION = "strip.completion";
@@ -123,8 +125,10 @@ final class Settings {
         bool(strip, STRIP_AUTO_SHOW_USER_DICT, "短縮よみ・単語リスト一致時に候補欄を自動表示",
             "登録した短縮よみや単語リストに一致したときだけ下の候補欄をせり上げます", true)
             .dependsOn = STRIP_HIDE_CANDIDATES;
+        bool(strip, GBOARD_CANDIDATES, "Gboardの候補も出す",
+            "Gboardの候補も下の候補欄に出します。メモリの使用量が約40MB増えます（「打ち間違いを自動で直す」がオンなら、ほとんど増えません）", false);
         bool(strip, STRIP_COMPLETION, "打ちかけの語の続きを表示",
-            "「きまぐれお」まで打つと「レンジロード」のように、予測した語の続きを文節の欄の最後に薄く出します。タップすると入力されます", true);
+            "「たんじょうび」まで打つと「プレゼント」のように、予測した語の続きを文節の欄の最後に薄く出します。タップすると入力されます", true);
         choice(strip, STRIP_MAX_LINES, "上段の最大行数", "2",
             a("1", "2", "3", "4"), a("1行", "2行まで", "3行まで", "4行まで"));
         choice(strip, STRIP_DRAG_LINES, "区切りをドラッグ中の最大行数", "3",
@@ -191,7 +195,8 @@ final class Settings {
         bool(conv, HALFWIDTH_ALNUM, "英数字を半角にする",
             "文の途中の英字や数字も半角で入力します。オフにすると Mozc 標準（入力中は全角）になります", true);
         bool(conv, "use_direct_commit", "句読点などで直接確定", null, false);
-        flags(conv, "direct_commit_key", "直接確定する文字", null, "0",
+        // As the engine has it when nothing is stored (config_handler.cc): 。、？！「」.
+        flags(conv, "direct_commit_key", "直接確定する文字", null, "207",
             a("1", "2", "4", "8", "16", "32", "64", "128", "256"),
             a("。", "、", "？", "！", "（", "）", "「", "」", "・")).dependsOn = "use_direct_commit";
 
@@ -205,7 +210,7 @@ final class Settings {
         Section suggest = section("予測");
         bool(suggest, "use_history_suggest", "入力履歴から予測", null, true);
         bool(suggest, "use_dictionary_suggest", "システム辞書から予測", null, true);
-        bool(suggest, "use_realtime_conversion", "リアルタイム変換の候補", null, true);
+        bool(suggest, "use_realtime_conversion", "リアルタイム変換の候補", null, false);
         bool(suggest, "information_list_config.use_local_usage_dictionary", "用例辞書を使う", null, true);
 
         Section special = section("特殊変換");
@@ -236,7 +241,7 @@ final class Settings {
             bool(zenz, "use_zenz_synthetic_candidate", "Mozc にない候補も採用", null, true),
             bool(zenz, "use_zenz_strict_reading_preservation", "読みを厳密に守る", null, false),
             bool(zenz, "allow_zenz_emoji_changes", "絵文字への補正を許す", null, false),
-            bool(zenz, "use_zenz_feedback_learning", "補正の取り消しを学習する", null, false),
+            bool(zenz, "use_zenz_feedback_learning", "補正の取り消しを学習する", null, true),
         };
         for (Item i : deps) i.dependsOn = zenzOn;
     }
@@ -256,6 +261,14 @@ final class Settings {
     static String get(SharedPreferences p, Item item) {
         Object v = p.getAll().get(item.key);
         return v == null ? item.def : v.toString();
+    }
+
+    /** A BOOL setting of the screen as it is now: stored, or its default. */
+    static boolean on(SharedPreferences p, String key) {
+        for (Section s : SECTIONS) {
+            for (Item i : s.items) if (i.key.equals(key)) return Boolean.parseBoolean(get(p, i));
+        }
+        return false;
     }
 
     static boolean bool(Context ctx, String key, boolean def) {
@@ -299,6 +312,10 @@ final class Settings {
         listener = (p, key) -> {
             if (key == null || !key.startsWith("strip.")) MozkeyBridge.setSettings(engineText(app));
             MeltypeBridge.refreshSettings(app);
+            if (FitLayouts.DATA.equals(key)) {
+                FitKeyboard.onSettingsChanged();
+                return;
+            }
             SegmentStrip.onSettingsChanged();
             if (GLIDE_EVAL.equals(key) || GLIDE_EVAL_PAIRS.equals(key)) Glide.onSettingsChanged();
             if (GLIDE_RESCORE.equals(key) && bool(app, GLIDE_RESCORE, false)) GlideLog.rescore(app);

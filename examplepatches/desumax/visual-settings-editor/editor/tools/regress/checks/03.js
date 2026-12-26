@@ -96,7 +96,7 @@ module.exports = [
         for (const t of ["yt", "m3", "glass"]) {
           uiPick(t); await wait(500);
           const ph = $("phone"), cs = getComputedStyle(ph);
-          out[t] = { lite: ph.classList.contains("lite"), bg: cs.getPropertyValue("--m-bg").trim(), ytbg: cs.getPropertyValue("--yt-bg").trim(), title: g("#list .row .ttl", "color"), icon: g("#btnSearch .ico, #btnSearch svg", "fill"), primary: cs.getPropertyValue("--m-primary").trim() };
+          out[t] = { lite: ph.classList.contains("lite"), bg: getComputedStyle($("stick")).getPropertyValue("--m-bg").trim(), ytbg: getComputedStyle($("stick")).getPropertyValue("--yt-bg").trim(), title: g("#list .row .ttl", "color"), icon: g("#btnSearch .ico, #btnSearch svg", "fill"), primary: cs.getPropertyValue("--m-primary").trim() };
         }
         setPref("morphe_theme_color_light", "MATERIAL_YOU_PRIMARY"); setPref("morphe_theme_color_dark", "MATERIAL_YOU_PRIMARY"); commit(); await wait(300);
         out.you = getComputedStyle($("phone")).getPropertyValue("--m-primary").trim();

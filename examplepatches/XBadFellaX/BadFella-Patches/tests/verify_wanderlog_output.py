@@ -24,19 +24,19 @@ RETURN_UNDEFINED = b"\x93\x00\x76\x00\x00\x00"
 ROLES = [
     ("shouldShowSubscribeOrTrialModal", "shouldShowSubscribeOrTrialModal", 339,
      [(57, "tier"), (177, "tier"), (327, (b"\x17\x03\x05\x03", b"\x96\x03\x96\x04"))]),
-    ("shouldShowUpgradeOrResubscribeModal", "shouldShowUpgradeOrResubscribeModal", 311,
+    ("shouldShowUpgradeOrResubscribeModal", "shouldShowUpgradeOrResubscribeModal", (311, 322),
      [(39, "tier"), (161, "tier")]),
-    ("shouldShowProBadge", "shouldShowProBadge", 318, [(46, "tier"), (168, "tier")]),
+    ("shouldShowProBadge", "shouldShowProBadge", (318, 322), [(46, "tier"), (168, "tier")]),
     ("canUserStartSubscription", "canUserStartSubscription", 317, [(33, "tier"), (155, "tier")]),
     ("isTrialOrProUser", "isTrialOrProUser", 305, [(33, "tier"), (155, "tier")]),
     ("getUserTierFromLatestSubscription", "getUserTierFromLatestSubscription", 256,
      [(33, "tier"), (152, "tier")]),
-    ("RoundProButton", "RoundProButton", 549, [(0, (b"\x34\x07\x00\x89\x03\x01", RETURN_UNDEFINED))]),
+    ("RoundProButton", "RoundProButton", (549, 541), [(0, (b"\x34\x07\x00\x89\x03\x01", RETURN_UNDEFINED))]),
     ("canAutoShowSubscribeModal", "canAutoShowSubscribeModal", (259, 258),
      [(0, (b"\x34\x0b\x00\x89\x06\x01", RETURN_UNDEFINED))]),
     ("paywallGateA", "getCanAutoShowSubscribeModal_", (189, 188),
      [(0, (b"\x34\x04\x00\x04\x03\x89", RETURN_UNDEFINED))]),
-    ("paywallGateB", "getCanAutoShowSubscribeModal_", 257,
+    ("paywallGateB", "getCanAutoShowSubscribeModal_", (257, 253),
      [(0, (b"\x34\x05\x00\x34\x06\x01", RETURN_UNDEFINED))]),
     ("DarkModeContextProvider", "DarkModeContextProvider", (297, 296),
      [(190, (b"\xb2\x51\x0a", b"\xb2\x03\x0a")), (229, (b"\xd3\x2a\x08\x09", b"\xd3\x04\x08\x09"))]),
@@ -153,9 +153,14 @@ def expected_bundle(stock):
     for role, name, size, sites in ROLES:
         index, offset, length, _ = before.function_named(name, size)
         for relative, spec in sites:
-            # 2.230 uses the one-byte-shorter GetByIdShort for user before the dark-mode gates.
+            # 2.230+ uses the one-byte-shorter GetByIdShort for user before the dark-mode gates.
             if role == "DarkModeContextProvider" and length == 296:
                 relative -= 1
+            # 2.232 deduplicates shouldShowUpgradeOrResubscribeModal and shouldShowProBadge into one 322-byte body.
+            if role == "shouldShowUpgradeOrResubscribeModal" and length == 322:
+                relative += 8
+            if role == "shouldShowProBadge" and length == 322:
+                relative += 1
             stock_bytes, patched_bytes = (free_bytes, pro_bytes) if spec == "tier" else spec
             actual = stock[offset + relative:offset + relative + len(stock_bytes)]
             assert actual == stock_bytes, f"Stock {role} site changed at {relative}: {actual.hex()}"
@@ -184,7 +189,10 @@ def expected_bundle(stock):
 def verify(args):
     with zipfile.ZipFile(args.stock) as stock, zipfile.ZipFile(args.output) as output:
         assert len(output.namelist()) == len(set(output.namelist())), "Duplicate ZIP entry"
-        with zipfile.ZipFile(io.BytesIO(stock.read("base.apk"))) as base:
+        base_name = "base.apk" if "base.apk" in stock.namelist() else next(
+            n for n in stock.namelist() if n.endswith(".apk") and "config" not in n and "split_config" not in n
+        )
+        with zipfile.ZipFile(io.BytesIO(stock.read(base_name))) as base:
             before = base.read("assets/index.android.bundle")
             after = output.read("assets/index.android.bundle")
             assert len(before) == len(after) and int.from_bytes(after[8:12], "little") == 98

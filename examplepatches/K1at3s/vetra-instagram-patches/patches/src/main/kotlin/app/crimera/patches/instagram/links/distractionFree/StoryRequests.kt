@@ -41,7 +41,7 @@ internal fun disableStoryReads() {
             string("feed/get_latest_reel_media/"),
             methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = emptyList(), returnType = "L"),
             opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-            opcode(Opcode.CONST_16, location = MatchAfterImmediately()),
+            opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
             opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
         ),
     ).match()
@@ -130,11 +130,10 @@ internal fun disableStoryReads() {
 }
 
 private fun storyBuilderSite(builder: MethodReference, first: String, second: String, owner: String? = null): Pair<Match, Int> {
-    fun site(filters: List<app.morphe.patcher.InstructionFilter>) =
-        Fingerprint(definingClass = owner, filters = filters).match()
-    // 459 splits some of these strings out of the method that calls the builder.
-    val match = runCatching { site(listOf(string(first), string(second), methodCall(reference = builder))) }
-        .getOrElse { site(listOf(string(first), methodCall(reference = builder))) }
+    val match = Fingerprint(
+        definingClass = owner,
+        filters = listOf(string(first), string(second), methodCall(reference = builder)),
+    ).match()
     return match to match.instructionMatches.last().index
 }
 

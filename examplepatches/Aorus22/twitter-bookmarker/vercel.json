@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/api/index.go",
+      "use": "@vercel/go"
+    },
+    {
+      "src": "web/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "^/(health|v1(?:/.*)?|api(?:/.*)?)$",
+      "dest": "/backend/api/index.go"
+    },
+    {
+      "src": "^/(assets/.*|favicon\\.svg)$",
+      "dest": "/web/$1"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/(.*)$",
+      "dest": "/web/index.html"
+    }
+  ]
+}

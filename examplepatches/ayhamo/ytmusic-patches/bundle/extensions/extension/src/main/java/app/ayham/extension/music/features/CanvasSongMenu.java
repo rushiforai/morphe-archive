@@ -46,6 +46,8 @@ final class CanvasSongMenu {
         String vid = app.ayham.extension.music.automix.Automix.currentId();
         String[] cur = AnimatedCover.current;
         if (vid == null || cur == null || cur[0] == null) return null;
+        // the names are still the last song's (just after a song change, or the canvas is off on mobile data)
+        if (cur[2] == null ? !vid.equals(app.ayham.extension.music.automix.Automix.currentIdFor(cur[0])) : !vid.equals(cur[2])) return null;
         Now n = new Now();
         n.vid = vid;
         n.title = cur[0];
@@ -94,15 +96,15 @@ final class CanvasSongMenu {
         List<Runnable> acts = new ArrayList<>();
         if (n.rows[0]) {
             labels.add(perSong(box(!n.ch.off.contains(CanvasSettings.VIDEO)) + "Music video on this song", "Canvas"));
-            acts.add(() -> toggle(a, n, CanvasSettings.VIDEO));
+            acts.add(() -> toggle(n, CanvasSettings.VIDEO));
         }
         if (n.spotifySwitch) {
             labels.add(perSong(box(!n.ch.off.contains(CanvasSettings.SPOTIFY) && !(n.hasLoop && CanvasSettings.VIDEO.equals(n.showingSrc))) + "Spotify canvas on this song", "Canvas"));
-            acts.add(() -> toggle(a, n, CanvasSettings.SPOTIFY));
+            acts.add(() -> toggle(n, CanvasSettings.SPOTIFY));
         }
         if (n.appleSwitch) {
             labels.add(perSong(box(!n.ch.off.contains(CanvasSettings.APPLE) && (n.showingSrc == null || CanvasSettings.APPLE.equals(n.showingSrc))) + "Animated cover on this song", "Animated covers"));
-            acts.add(() -> toggle(a, n, CanvasSettings.APPLE));
+            acts.add(() -> toggle(n, CanvasSettings.APPLE));
         }
         // rule 7: Use, for a song with a loop and another clip, neither switched off
         if (n.hasLoop && !n.ch.off.contains(CanvasSettings.VIDEO) && n.showingSrc != null) {
@@ -179,7 +181,7 @@ final class CanvasSongMenu {
     }
 
     /** Rules 1-2: the song's switch for a source; turning one on makes it the song's choice. */
-    private static void toggle(Activity a, Now n, String src) {
+    private static void toggle(Now n, String src) {
         boolean wasOff = n.ch.off.contains(src);
         boolean showsNow = src.equals(n.showingSrc);
         if (wasOff) {

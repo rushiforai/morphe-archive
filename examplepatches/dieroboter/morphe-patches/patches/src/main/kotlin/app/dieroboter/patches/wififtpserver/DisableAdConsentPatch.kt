@@ -1,6 +1,7 @@
 package app.dieroboter.patches.wififtpserver
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
 
@@ -26,7 +27,15 @@ val disableAdConsentPatch = bytecodePatch(
 
     execute {
         // The gate method's first local register is v0; return true immediately.
-        ConsentGateFingerprint.method.addInstructions(
+        val consentGate = ConsentGateFingerprint.method
+        // The prepended block writes v0; it must exist.
+        if ((consentGate.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "ConsentGateFingerprint anchor failed: ${consentGate.definingClass}->${consentGate.name} " +
+                    "has no registers for the v0 write"
+            )
+        }
+        consentGate.addInstructions(
             0,
             """
                 const/4 v0, 0x1

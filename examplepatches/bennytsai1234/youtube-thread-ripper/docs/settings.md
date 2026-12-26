@@ -9,7 +9,14 @@ An internal patch (`settings/SettingsResourcePatch.kt`, dependency of every patc
 - Texts are Traditional Chinese, hard-coded (the maintainer's own use).
 - Precedence: `debug.tr.*` system property, then the settings screen, then the default.
 
-## Checking on the phone
+## Checking settings locally
+
+Run `scripts/test-local.sh --tests '*PlaybackReplayTest'`. The test changes an in-memory copy of
+`morphe_prefs`, opens a new range and counts concurrent requests. It exercises overrides, invalid
+values and the stall recovery switch. It cannot confirm the third-party screen layout or persistence
+on a particular ROM.
+
+## Only for explicitly requested device diagnosis
 
 1. YouTube settings → Morphe → Playback group → last entry "Thread Ripper" (no icon) opens, with the four categories (預載緩衝, 多線下載, 卡住後恢復, Cloudflare WARP).
 2. Change 每個片段的連線數 to another number, leave and reopen the screen: the new value is shown.

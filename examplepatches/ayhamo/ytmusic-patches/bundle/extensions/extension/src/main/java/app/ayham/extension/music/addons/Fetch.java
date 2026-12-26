@@ -58,6 +58,9 @@ final class Fetch {
         IOException last = null;
         try {
             for (int attempt = 0; attempt <= RESUMES && !done; attempt++) {
+                if (total > 0 && part.length() > total) try (java.io.RandomAccessFile cut = new java.io.RandomAccessFile(part, "rw")) {
+                    cut.setLength(total);   // (a write that failed half-way)
+                }
                 Protocol.Request q = Protocol.audio(s.url, s.headers, total > 0 ? "bytes=" + total + "-" : null);
                 HttpURLConnection h = HttpTransport.open(q);
                 h.setReadTimeout(30_000);
@@ -80,7 +83,12 @@ final class Fetch {
                     last = new IOException("audio: redirected off https or to this device");
                     break;
                 }
-                if (total > 0 && code != 206 || code >= 400 && code < 500 && code != 408 && code != 429) {
+                if (code >= 500 || code == 408 || code == 429) {
+                    h.disconnect();
+                    last = new IOException("audio: HTTP " + code);
+                    continue;
+                }
+                if (total > 0 && code != 206 || code >= 400) {
                     // a refused resume, or a link the server refuses for good: no retry
                     h.disconnect();
                     last = new IOException(total > 0 && code != 206 ? "resume refused: HTTP " + code : "audio: HTTP " + code);
@@ -154,7 +162,7 @@ final class Fetch {
     }
 
     /** What the file really is, from its bytes: lossless, and Hi-Res when asked; null when fine. */
-    static String formatRefusal(File f, String ext, String tier, Protocol.Stream s) throws IOException {
+    static String formatRefusal(File f, String tier, Protocol.Stream s) throws IOException {
         byte[] head = new byte[1 << 16];
         int n;
         try (InputStream in = new FileInputStream(f)) {
@@ -186,6 +194,7 @@ final class Fetch {
             long len = f.length(), from = Math.max(0, len - (4L << 20));
             byte[] tail = readAt(f, from, (int) (len - from));
             if (tail != null) i = alac(tail, 0, tail.length);
+            if (tail != null && i == null) i = flacInMp4(tail, 0, tail.length);
         }
         if (i == null) return "not lossless (the file is " + sniff(head, n) + ")";
         if (Pick.HIRES.equals(tier) && !i.hiRes()) return "not Hi-Res (" + i + ")";

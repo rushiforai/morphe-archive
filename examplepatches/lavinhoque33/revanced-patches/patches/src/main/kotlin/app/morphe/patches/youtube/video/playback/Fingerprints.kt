@@ -232,6 +232,19 @@ internal object ShortsQualityChangeObserverSecondaryFeatureFlagFingerprint : Fin
     )
 )
 
+/**
+ * Sizes the window of the older sheets of the app, such as the list of the qualities, when they are shown.
+ * The window is as wide as the screen on phones, and narrower by a multiple of the action bar size on tablets.
+ */
+internal object OldSheetWindowLayoutFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        literal(0x010102eb), // android.R.attr.actionBarSize
+        methodCall(smali = "Landroid/view/Window;->setLayout(II)V")
+    )
+)
+
 internal object VideoQualityItemOnClickParentFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf("VIDEO_QUALITIES_MENU_BOTTOM_SHEET_FRAGMENT")

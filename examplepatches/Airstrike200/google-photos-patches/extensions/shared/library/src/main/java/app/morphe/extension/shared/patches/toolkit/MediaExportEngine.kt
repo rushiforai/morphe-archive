@@ -12,6 +12,7 @@ import app.morphe.extension.shared.requests.TrustedGoogleMedia
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
+import java.net.SocketException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -28,6 +29,9 @@ internal class MediaExportEngine private constructor(context: Context) {
         fun onProgressUpdated(snapshot: ExportSessionLedger.SessionSnapshot)
 
         fun onSessionFinished(snapshot: ExportSessionLedger.SessionSnapshot)
+
+        /** The run began, or stopped, waiting for Wi-Fi. */
+        fun onHeld(held: Boolean) = Unit
     }
 
     private val appContext: Context = context.applicationContext
@@ -40,6 +44,12 @@ internal class MediaExportEngine private constructor(context: Context) {
     private val syncLock = Any()
     private val queue = LaneQueue { stopRequested() }
     private val speedMeter = SpeedMeter()
+    private val prefs = OffloadPrefs(appContext)
+    private val holdLock = Any()
+    private var heldNow = false
+
+    // How many times "Wi-Fi only" stopped the downloads.
+    private val holds = AtomicInteger()
     private val consecutiveTimeouts = AtomicInteger()
     private val sessionDownloadedDelta = AtomicLong()
     // Counts what the queue is set up for. A run that ends after a newer one was set up must not
@@ -65,6 +75,9 @@ internal class MediaExportEngine private constructor(context: Context) {
                 get() = authToken != null
 
             override fun open(url: String, offset: Long, auth: DownloadAuth): MediaResponse {
+                if (!waitForWifi()) {
+                    throw IOException(STOPPED_WAITING)
+                }
                 if (
                     auth == DownloadAuth.USUAL &&
                         System.currentTimeMillis() - lastTokenFetchMs > TOKEN_REFRESH_MS
@@ -72,6 +85,10 @@ internal class MediaExportEngine private constructor(context: Context) {
                     refreshAuthToken(false)
                 } else if (auth == DownloadAuth.REFRESHED) {
                     refreshAuthToken(true)
+                }
+                // Getting a token can take a moment, and Wi-Fi may be gone by now.
+                if (!waitForWifi()) {
+                    throw IOException(STOPPED_WAITING)
                 }
                 val token = if (auth == DownloadAuth.NONE) null else authToken
                 val preAuth =
@@ -95,6 +112,14 @@ internal class MediaExportEngine private constructor(context: Context) {
                 sessionDownloadedDelta.addAndGet(bytes.toLong())
             }
 
+            // The connection is given up rather than kept waiting: it may be on mobile data, and
+            // the next one, opened on Wi-Fi, goes on from the same byte.
+            override fun checkConnection() {
+                if (!mayDownload()) {
+                    throw SocketException(LEFT_WIFI)
+                }
+            }
+
             override fun steady() = consecutiveTimeouts.set(0)
 
             override fun pause(millis: Long) {
@@ -107,7 +132,7 @@ internal class MediaExportEngine private constructor(context: Context) {
     val snapshot: ExportSessionLedger.SessionSnapshot
         get() =
             ledger.buildSnapshot(
-                EngineState.statusNote(engineState.get()).orEmpty(),
+                (wifiNote() ?: EngineState.statusNote(engineState.get())).orEmpty(),
                 currentSpeedMBs,
             )
 
@@ -135,6 +160,7 @@ internal class MediaExportEngine private constructor(context: Context) {
         synchronized(controlLock) {
             sessions.incrementAndGet()
             stopCurrentRunSync()
+            dropOpenUploads()
             verifier.forget()
             ledger.resetNewSession(
                 account,
@@ -214,6 +240,7 @@ internal class MediaExportEngine private constructor(context: Context) {
                     // Keeps a batch that is on its way to the trash from being sent.
                     ledger.phase = SessionPhase.Cancelled
                     stopCurrentRunSync()
+                    dropOpenUploads()
                     verifier.forget()
                 }
                 val copyMode = ledger.mode == ExportMode.COPY
@@ -279,6 +306,113 @@ internal class MediaExportEngine private constructor(context: Context) {
         }
     }
 
+    /**
+     * The phone is not on Wi-Fi: downloads stop by themselves in [waitForWifi]; [takeBack] says
+     * whether Photos' open uploads would be spending mobile data. Returns whether any copy still
+     * has to upload.
+     */
+    fun connectionHeld(takeBack: Boolean): Boolean {
+        val uploading = safeOffload() && uploadingKeys().isNotEmpty()
+        if (EngineState.runsLoop(engineState.get()) || uploading) {
+            announceHold()
+        }
+        if (uploading && takeBack) {
+            verifier.takeBackUploads()
+        }
+        return uploading
+    }
+
+    /**
+     * Wi-Fi is back, or no longer asked for: uploads that were taken back are asked for again. On
+     * its own thread, as the check that follows can wait on Photos for minutes.
+     */
+    fun connectionFree() {
+        announceHold()
+        if (safeOffload() && uploadingKeys().isNotEmpty()) {
+            Logger.printInfo { "Wi-Fi only: asking for the waiting uploads again" }
+            inBackground("MorpheWifiBack") { verifier.askAgain() }
+        }
+    }
+
+    private fun inBackground(name: String, work: () -> Unit) {
+        Thread(
+                {
+                    runCatching(work).onFailure { Logger.printException({ "$name failed" }, it) }
+                },
+                name,
+            )
+            .start()
+    }
+
+    private fun uploadingKeys(): List<String> =
+        ledger
+            .getAllEntriesCopy()
+            .filter { it.kind() == ItemStateMachine.Kind.VERIFYING }
+            .mapNotNull { it.reuploadKey() }
+
+    private fun mayDownload(): Boolean =
+        WifiOnly.mayDownload(prefs.wifiOnly(), WifiGuard.link(appContext))
+
+    /**
+     * Holds the calling worker while "Wi-Fi only" keeps it off the network. False when it must not
+     * go on: the run was asked to stop, or the wait was cut short.
+     */
+    private fun waitForWifi(): Boolean {
+        var free = mayDownload()
+        if (free) {
+            return true
+        }
+        announceHold()
+        while (!free && !stopRequested() && sleepQuietly(WIFI_POLL_MS)) {
+            free = mayDownload()
+        }
+        announceHold()
+        return free && !stopRequested()
+    }
+
+    // Said once for each change, by whichever worker or callback notices it first, and in order.
+    private fun announceHold() {
+        val changed =
+            synchronized(holdLock) {
+                val held = !mayDownload()
+                val change = heldNow != held
+                heldNow = held
+                if (change) {
+                    if (held) {
+                        holds.incrementAndGet()
+                    }
+                    Logger.printInfo {
+                        "Wi-Fi only: ${if (held) "waiting" else "going on"}, the phone is " +
+                            WifiGuard.link(appContext).description
+                    }
+                    listeners.forEach { runCatching { it.onHeld(held) } }
+                }
+                change
+            }
+        if (changed) {
+            notifyProgress()
+        }
+    }
+
+    private fun wifiNote(): String? =
+        when (ledger.phase) {
+            SessionPhase.Running,
+            SessionPhase.Completed -> WifiOnly.note(prefs.wifiOnly(), WifiGuard.link(appContext))
+            SessionPhase.Idle,
+            is SessionPhase.Paused,
+            SessionPhase.Cancelled -> null
+        }
+
+    // Once the queue forgets them, nothing could take these uploads back on mobile data.
+    private fun dropOpenUploads() {
+        val account = ledger.account
+        val keys = uploadingKeys()
+        if (account == null || keys.isEmpty() || !prefs.wifiOnly()) {
+            return
+        }
+        inBackground("MorpheDropUploads") { UnwatchedUploads.drop(appContext, account, keys) }
+    }
+
     private fun fire(event: EngineState.Event) {
         engineState.updateAndGet { EngineState.next(it, event) }
     }
@@ -309,6 +443,9 @@ internal class MediaExportEngine private constructor(context: Context) {
                 "mode=${ledger.mode}"
         }
         ledger.phase = SessionPhase.Running
+        // The service that started this run has not heard of a wait that began before it.
+        synchronized(holdLock) { heldNow = false }
+        announceHold()
         if (safeOffload()) {
             BackupFolderEnforcer.keepOutOfAutoBackup(appContext)
         }
@@ -344,6 +481,9 @@ internal class MediaExportEngine private constructor(context: Context) {
             ticker.interrupt()
             ticker.join(TICKER_JOIN_MS)
         }
+        // The wait below can take hours with nothing to save it, and an item last saved as still to
+        // copy would be copied again if Photos were closed meanwhile.
+        ledger.save(true)
         // Wait for the remaining re-uploads and trash what is confirmed before writing final
         // status.
         if (safeOffload()) {
@@ -395,15 +535,23 @@ internal class MediaExportEngine private constructor(context: Context) {
     }
 
     private fun runWorker() {
-        var taken = queue.take()
+        var taken = nextItem()
         while (taken is LaneQueue.Taken.Item) {
             try {
                 processEntry(taken.entry)
             } finally {
                 queue.release()
             }
-            taken = queue.take()
+            taken = nextItem()
         }
+    }
+
+    // With nothing left to take, the run goes on to its uploads instead of waiting here.
+    private fun nextItem(): LaneQueue.Taken {
+        if (!queue.isEmpty()) {
+            waitForWifi()
+        }
+        return queue.take()
     }
 
     private fun processEntry(entry: ExportSessionLedger.Entry) {
@@ -411,6 +559,7 @@ internal class MediaExportEngine private constructor(context: Context) {
         ledger.markDirty()
         val account = ledger.account
         val stageFile = ledger.getStageFile(entry)
+        val holdsBefore = holds.get()
         try {
             if (!ensureStageSpace(entry)) {
                 pauseSession("Paused: Low device storage")
@@ -439,7 +588,8 @@ internal class MediaExportEngine private constructor(context: Context) {
             if (stopRequested()) {
                 putBack(entry, stageFile)
             } else {
-                handleEntryFailure(entry, stageFile, expected)
+                val leftWifi = holds.get() != holdsBefore || !mayDownload()
+                handleEntryFailure(entry, stageFile, expected, leftWifi)
             }
         }
     }
@@ -498,9 +648,12 @@ internal class MediaExportEngine private constructor(context: Context) {
         entry: ExportSessionLedger.Entry,
         stageFile: File,
         error: Throwable,
+        leftWifi: Boolean,
     ) {
-        val transient = NetworkErrors.isTransient(error)
-        if (transient && consecutiveTimeouts.incrementAndGet() >= DROPS_BEFORE_WAITING) {
+        // Losing Wi-Fi can end a download with any error, and is not the item's fault.
+        val transient = leftWifi || NetworkErrors.isTransient(error)
+        val dropped = transient && !leftWifi
+        if (dropped && consecutiveTimeouts.incrementAndGet() >= DROPS_BEFORE_WAITING) {
             waitUntilConnectivityRestored()
         }
         when (
@@ -604,6 +757,9 @@ internal class MediaExportEngine private constructor(context: Context) {
         private const val TICK_MS = 750L
         private const val TICKER_JOIN_MS = 1000L
         private const val CONNECTIVITY_POLL_MS = 3000L
+        private const val WIFI_POLL_MS = 500L
+        private const val STOPPED_WAITING = "Stopped while waiting for Wi-Fi"
+        private const val LEFT_WIFI = "Left Wi-Fi"
         private const val MEDIA_HOST = "lh3.googleusercontent.com"
         private const val PAUSED_BY_USER = "Paused by user"
 

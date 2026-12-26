@@ -94,11 +94,4 @@ Java_app_ayham_extension_music_natives_MelSpectrogram_nativeSampleRate(
   return automix::smart::kBeatSpectrogramSampleRate;
 }
 
-JNIEXPORT jint JNICALL
-Java_app_ayham_extension_music_natives_MelSpectrogram_nativeHop(
-    JNIEnv* /* env */,
-    jclass /* clazz */) {
-  return static_cast<jint>(automix::smart::kBeatSpectrogramHop);
-}
-
 }  // extern "C"

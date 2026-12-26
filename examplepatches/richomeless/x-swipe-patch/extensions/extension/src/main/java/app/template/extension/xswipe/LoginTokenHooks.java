@@ -3,19 +3,21 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
 /**
  * Entry points for the login token screen without a launcher icon:
- * an "Import login token" button overlaid on the sign-in screen, and an
- * "Export login token" button overlaid on Piko's settings screen.
+ * an "Import login token" link docked under the sign-in screen. Export lives
+ * in Piko's settings.
  */
 public final class LoginTokenHooks {
     private LoginTokenHooks() { }
@@ -62,78 +64,82 @@ public final class LoginTokenHooks {
             decor.getWindowVisibleDisplayFrame(frame);
             boolean keyboardOpen = frame.height() < decor.getHeight() * 0.75;
             boolean landing = !signedIn && !keyboardOpen;
-            View existing = decor.findViewWithTag(TAG);
-            if (landing && existing == null) {
-                addButton(activity, "Import login token", "import");
-            } else if (!landing && existing != null) {
-                ((ViewGroup) decor).removeView(existing);
+            ViewGroup content = activity.findViewById(android.R.id.content);
+            if (content == null) return;
+            if (landing) {
+                dock(activity, content);
+            } else {
+                undock(content);
             }
         } catch (Throwable ignored) { }
     }
 
-    private static boolean accessibilityContains(View decor, String needle) {
-        try {
-            android.view.accessibility.AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
-            return nodeContains(root, needle);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static boolean nodeContains(android.view.accessibility.AccessibilityNodeInfo node, String needle) {
-        if (node == null) return false;
-        CharSequence text = node.getText();
-        if (text != null && text.toString().contains(needle)) return true;
-        CharSequence desc = node.getContentDescription();
-        if (desc != null && desc.toString().contains(needle)) return true;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            if (nodeContains(node.getChild(i), needle)) return true;
-        }
-        return false;
-    }
-
-    private static boolean containsText(View view, String needle) {
-        if (view instanceof TextView) {
-            CharSequence text = ((TextView) view).getText();
-            if (text != null && text.toString().contains(needle)) return true;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                if (containsText(group.getChildAt(i), needle)) return true;
+    /**
+     * Puts the import link in its own strip under the sign-in page. The page is
+     * shrunk by the strip's height, so nothing floats over it or gets covered.
+     * The page itself is server-driven, so this works on the view level.
+     */
+    private static void dock(Activity activity, ViewGroup content) {
+        View bar = content.findViewWithTag(TAG);
+        View page = null;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (content.getChildAt(i) != bar) {
+                page = content.getChildAt(i);
+                break;
             }
         }
-        return false;
-    }
+        if (page == null) return;
 
-    private static void addButton(Activity activity, String label, String mode) {
-        try {
-            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-            if (decor.findViewWithTag(TAG) != null) return;
-            Button button = new Button(activity);
-            button.setTag(TAG);
-            button.setText(label);
-            button.setAllCaps(false);
-            button.setTextColor(Color.BLACK);
-            button.setTextSize(16);
-            android.graphics.drawable.GradientDrawable pill =
-                    new android.graphics.drawable.GradientDrawable();
-            pill.setColor(Color.WHITE);
-            pill.setCornerRadius(100 * activity.getResources().getDisplayMetrics().density);
-            button.setBackground(pill);
-            float density = activity.getResources().getDisplayMetrics().density;
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-            params.gravity = Gravity.CENTER;
-            params.topMargin = (int) (72 * density);
-            button.setPadding((int) (28 * density), (int) (10 * density),
-                    (int) (28 * density), (int) (10 * density));
-            button.setOnClickListener(v -> {
+        float density = activity.getResources().getDisplayMetrics().density;
+        int height = (int) (48 * density);
+        boolean dark = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+        // Edge-to-edge: the content reaches under the navigation bar, so lift the strip above it.
+        View decor = activity.getWindow().getDecorView();
+        WindowInsets insets = decor.getRootWindowInsets();
+        int[] location = new int[2];
+        content.getLocationInWindow(location);
+        int underNav = insets == null ? 0 : Math.max(0, location[1] + content.getHeight()
+                - (decor.getHeight() - insets.getStableInsetBottom()));
+
+        if (bar == null) {
+            TextView link = new TextView(activity);
+            link.setTag(TAG);
+            link.setText("Import login token");
+            link.setTextSize(15);
+            link.setTypeface(Typeface.DEFAULT_BOLD);
+            link.setGravity(Gravity.CENTER);
+            link.setTextColor(Color.rgb(29, 155, 240));
+            link.setOnClickListener(v -> {
                 Intent intent = new Intent(activity, LoginTokenActivity.class);
-                intent.putExtra("mode", mode);
+                intent.putExtra("mode", "import");
                 activity.startActivity(intent);
             });
-            decor.addView(button, params);
-        } catch (Throwable ignored) { }
+            content.setBackgroundColor(dark ? Color.BLACK : Color.WHITE);
+            content.addView(link, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, height, Gravity.BOTTOM));
+            bar = link;
+        }
+        setBottomMargin(bar, underNav);
+        setBottomMargin(page, height);
+    }
+
+    private static void undock(ViewGroup content) {
+        View bar = content.findViewWithTag(TAG);
+        if (bar == null) return;
+        content.removeView(bar);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            setBottomMargin(content.getChildAt(i), 0);
+        }
+    }
+
+    private static void setBottomMargin(View view, int margin) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (!(params instanceof ViewGroup.MarginLayoutParams)) return;
+        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+        if (margins.bottomMargin == margin) return;
+        margins.bottomMargin = margin;
+        view.setLayoutParams(margins);
     }
 }

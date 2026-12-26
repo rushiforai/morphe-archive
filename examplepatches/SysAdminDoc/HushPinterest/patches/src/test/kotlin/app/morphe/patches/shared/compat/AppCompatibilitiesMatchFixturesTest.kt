@@ -16,6 +16,7 @@ package app.morphe.patches.shared.compat
 
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
+import app.morphe.patcher.patch.SupportedAbi
 import com.android.apksig.ApkVerifier
 import com.android.apksig.apk.ApkUtils
 import com.android.apksig.util.DataSources
@@ -70,41 +71,43 @@ class AppCompatibilitiesMatchFixturesTest {
     /**
      * minSdk is declared metadata for Morphe Manager, not a mirror of the vendor manifest, so the
      * build's manifest value is only ever a lower bound on it: Manager must never offer the patches
-     * on a device the vendor build itself refuses. Only the newest stable build is declared.
+     * on a device the vendor build itself refuses. Only the newest stable version is declared, with
+     * every build of it Pinterest put out.
      */
     @Test
     fun `every declared target carries the version code of its vendor build and a floor at least as high`() {
         val targets = AppCompatibilities.pinterest().single().targets
         assertEquals(
-            "declared versions: the newest stable build only",
+            "declared versions: the newest stable version only",
             listOf(AppCompatibilities.PINTEREST_TARGET_VERSION),
             targets.map { it.version },
         )
-        var checked = 0
         for (target in targets) {
             val version = checkNotNull(target.version)
             val codes = checkNotNull(target.versionCodes) { "the $version target declares no version codes" }
             val fixtures = Fixtures.builds().filter { it.name.startsWith("pinterest-$version-") }
+            val retained = mutableSetOf<Int>()
             for (fixture in fixtures) {
                 // Each read walks the buffer to its end, so each one gets its own view.
                 val manifest = RandomAccessFile(Fixtures.baseApk(fixture), "r").use { file ->
                     ApkUtils.getAndroidManifest(DataSources.asDataSource(file))
                 }
-                assertEquals(
-                    "${fixture.name} version code",
-                    codes.values.single(),
-                    ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest.duplicate()),
-                )
+                retained += ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest.duplicate())
                 val vendorMinSdk = ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(manifest.duplicate())
                 assertTrue(
                     "${fixture.name}: declared minSdk ${target.minSdk} is lower than the build's own $vendorMinSdk, " +
                         "so Manager would offer this patch on a device the vendor build itself refuses",
                     checkNotNull(target.minSdk) { "the $version target declares no minSdk" } >= vendorMinSdk,
                 )
-                checked++
             }
+            // A code with no fixture was never read, and a fixture with no code is a build Manager refuses.
+            assertEquals("$version: one retained fixture for each declared build", codes.values.toSet(), retained)
+            assertEquals(
+                "$version: the build Manager suggests on 64-bit ARM is the newest one",
+                codes.values.max(),
+                codes[SupportedAbi.ARM64_V8A],
+            )
         }
-        assertEquals("one retained fixture for each declared target", targets.size, checked)
     }
 
     private fun sha256(bytes: ByteArray): String =

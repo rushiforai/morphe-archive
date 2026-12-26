@@ -155,7 +155,7 @@ public final class TdtuSkillsApiClient {
             }
         } catch (Throwable ignored) {
         }
-        TdtuM3eSession.init(appContext);
+        TdtuM3eSession.initIfNeeded(appContext);
     }
 
     private static long getRefreshIntervalMs() {
@@ -171,41 +171,31 @@ public final class TdtuSkillsApiClient {
     }
 
     /**
-     * Immediately clears memory cache and bumps the generation counter so stale in-flight
-     * responses cannot repopulate it, then deletes disk cache asynchronously on the worker pool.
+     * Clears the memory and disk cache and bumps the generation counter so stale in-flight
+     * responses cannot repopulate them. Deletes on the caller's thread: a sign-out restart ends
+     * the process right after.
      */
     public void clearAllCache() {
-        final int nextGen = cacheGeneration.incrementAndGet();
+        cacheGeneration.incrementAndGet();
         synchronized (cacheLock) {
             memoryCache.clear();
             memoryCacheBytes = 0L;
         }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isCurrentGen(nextGen)) {
-                    return;
-                }
-                synchronized (diskLock) {
-                    if (!isCurrentGen(nextGen)) {
-                        return;
-                    }
-                    File dir = cacheDir;
-                    if (dir != null && dir.isDirectory()) {
-                        try {
-                            File[] files = dir.listFiles();
-                            if (files != null) {
-                                for (File f : files) {
-                                    //noinspection ResultOfMethodCallIgnored
-                                    f.delete();
-                                }
-                            }
-                        } catch (Throwable ignored) {
+        synchronized (diskLock) {
+            File dir = cacheDir;
+            if (dir != null && dir.isDirectory()) {
+                try {
+                    File[] files = dir.listFiles();
+                    if (files != null) {
+                        for (File f : files) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
                         }
                     }
+                } catch (Throwable ignored) {
                 }
             }
-        });
+        }
     }
 
     // =========================================================================

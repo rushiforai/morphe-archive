@@ -8,7 +8,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -221,6 +223,57 @@ private fun planSurfaceEdits(instructions: List<Instruction>): SurfaceEdits? {
     return null
 }
 
+/** Java side of YouTube's native streaming code. These classes keep their names. */
+private const val PLAYBACK_CONTROLLER =
+    "Lcom/google/android/libraries/youtube/media/interfaces/PlaybackController;"
+private const val PLAYBACK_CONTROLLER_PROXY =
+    "Lcom/google/android/libraries/youtube/media/interfaces/PlaybackController\$CppProxy;"
+private const val PLAYBACK_CONTROLLER_WRAPPER =
+    "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;"
+
+private fun MutableMethod.hasShape(parameter: String, returnType: String) =
+    this.returnType == returnType && parameterTypes.map { it.toString() } == listOf(parameter)
+
+private fun MutableMethod.calls() = implementation?.instructions.orEmpty()
+    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+
+/**
+ * Finds the methods that tell the streaming code whether a video view exists, all of which take
+ * that as their first parameter. Without a view it stops downloading video, so there is nothing
+ * left to decode, no matter what the track selector picks.
+ *
+ * - The wrapper's "view changed" method, and the method it calls to update the set of streamed
+ *   tracks (it compares the set with a clone of the previous one).
+ * - The native method the former calls with the same flag. It is new in 21.35, where a server
+ *   flag enables it.
+ */
+private fun findStreamingViewMethods(): List<MutableMethod> {
+    val candidates = mutableClassDefByOrNull(PLAYBACK_CONTROLLER_WRAPPER)?.methods.orEmpty()
+        .filter { it.hasShape("Z", "Z") }
+    val updateTracks = candidates.filter { method ->
+        method.calls().any { it.definingClass == "Ljava/util/EnumSet;" && it.name == "clone" }
+    }
+    val viewChanged = candidates.filter { method ->
+        method.calls().any { call ->
+            call.definingClass == PLAYBACK_CONTROLLER_WRAPPER && updateTracks.any {
+                it !== method && it.name == call.name && call.returnType == "Z" &&
+                    call.parameterTypes.map { type -> type.toString() } == listOf("Z")
+            }
+        }
+    }
+    val nativeNames = viewChanged.flatMap { it.calls() }.filter { call ->
+        call.definingClass == PLAYBACK_CONTROLLER && call.returnType == "V" &&
+            call.parameterTypes.map { it.toString() } == listOf("Z")
+    }.map { it.name }.toSet()
+    val native = if (nativeNames.isEmpty()) {
+        emptyList()
+    } else {
+        mutableClassDefByOrNull(PLAYBACK_CONTROLLER_PROXY)?.methods.orEmpty()
+            .filter { it.name in nativeNames && it.hasShape("Z", "V") }
+    }
+    return (updateTracks + viewChanged + native).distinct()
+}
+
 @Suppress("unused")
 val currentFrameMediaArtworkPatch = patch(
     name = "Current Frame Media Artwork",
@@ -289,6 +342,18 @@ val currentFrameMediaArtworkPatch = patch(
                     move-result p4
                 """,
             )
+
+            // Keep video downloading while hidden, by telling the streaming code the same thing
+            // (p1 = hasView).
+            findStreamingViewMethods().forEach { method ->
+                method.addInstructions(
+                    0,
+                    """
+                        invoke-static { p1 }, $EXTENSION_CLASS->streamHasVideoView(Z)Z
+                        move-result p1
+                    """,
+                )
+            }
 
             // Keep the engine in "foreground" mode while background frames are enabled, so it does
             // not start its background handling (p1 = foreground flag). Not needed to find the

@@ -541,6 +541,14 @@ final class SettingsNavigation extends BaseAdapter {
         });
     }
 
+    /**
+     * Shows [message] with the Undo Reset to defaults leaves under the page; a tap on Undo runs
+     * [undo]. Switches Pinterest can see's Turn them all off leaves it.
+     */
+    void offerUndo(CharSequence message, Runnable undo) {
+        host.showUndo(message, undo);
+    }
+
     /** Whether [group] has a switch or pick Reset to defaults can reach. */
     private boolean resettable(PreferenceGroup group) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {

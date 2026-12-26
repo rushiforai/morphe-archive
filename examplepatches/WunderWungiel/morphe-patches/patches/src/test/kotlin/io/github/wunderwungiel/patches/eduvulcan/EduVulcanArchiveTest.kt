@@ -10,8 +10,9 @@ class EduVulcanArchiveTest {
     @Test
     fun `integration - the build profile matches the original archive`() {
         ZipFile(EduVulcanArchive.path).use { xapk ->
-            assertEquals(setOf("pl.edu.vulcan.hebe.ce.apk", "config.arm64_v8a.apk", "config.hdpi.apk", "config.en.apk", "config.fr.apk"),
-                xapk.entries().asSequence().filter { it.name.endsWith(".apk") }.map { it.name }.toSet())
+            // Downloads differ in language, density and extra ABI splits; the hashes below pin what the patches use.
+            val modules = xapk.entries().asSequence().map { it.name }.filter { it.endsWith(".apk") }.toSet()
+            for (module in listOf("base.apk", "split_config.arm64_v8a.apk")) assertContains(modules, module)
         }
         val manifest = AndroidManifestBlock.load(ByteArrayInputStream(EduVulcanArchive.read("AndroidManifest.xml")))
         assertEquals(EduVulcanBuild.packageName, manifest.packageName)

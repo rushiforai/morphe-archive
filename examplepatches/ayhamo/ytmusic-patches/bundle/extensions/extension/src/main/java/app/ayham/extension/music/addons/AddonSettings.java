@@ -63,7 +63,7 @@ public final class AddonSettings {
     /**
      * The switch is on and the phone is on mobile data (cellular without Wi-Fi), as canvas.md §13
      * rule 4 does for the canvas: the song stays on YouTube's audio, no addon is asked. Downloads
-     * aren't affected. Read at most every 2 s (this is asked from the mix's control loop).
+     * wait for Wi-Fi. Read at most every 2 s (this is asked from the mix's control loop).
      */
     static boolean offForMobile(Context c) {
         if (!prefs(c).getBoolean(KEY_MOBILE, false)) return false;
@@ -105,10 +105,6 @@ public final class AddonSettings {
             if (!t.isEmpty()) out.add(t);
         }
         return out;
-    }
-
-    public static List<String> links() {
-        return links(ctx);
     }
 
     static void setLinks(Context c, List<String> links) {

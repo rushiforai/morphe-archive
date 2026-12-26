@@ -1,3 +1,15 @@
+## [1.19.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-25)
+
+### ✨ New Features
+
+* Add a romance multiplier to the friendship experience patch ([de4b997](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/commit/de4b99711cba25ebe61f694ba2dd320b7c46c3c8))
+
+## [1.18.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.17.1...v1.18.0) (2026-12-25)
+
+### ✨ New Features
+
+* Merge gender and house changes into Change character ([c7c97dd](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/commit/c7c97dd3f7e0b8c684972d06eb7f1573611ea1a2))
+
 ## [1.17.1](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-25)
 
 ### 🐛 Bug Fixes

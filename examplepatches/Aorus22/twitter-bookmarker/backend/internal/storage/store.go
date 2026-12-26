@@ -29,14 +29,22 @@ type Store struct {
 
 // NewStore opens (creating it when absent) the database inside dir.
 func NewStore(dir string, log *logging.Logger) (*Store, error) {
-	if log == nil {
-		log = logging.Discard()
-	}
 	conn, err := db.OpenRW(config.DBPath(dir))
 	if err != nil {
 		return nil, err
 	}
-	return &Store{dir: dir, conn: conn, log: log}, nil
+	store := NewStoreWithDB(conn, log)
+	store.dir = dir
+	return store, nil
+}
+
+// NewStoreWithDB builds a Store over an already-opened *sql.DB connection.
+// Callers retain ownership of closing the handle via Store.Close or directly.
+func NewStoreWithDB(conn *sql.DB, log *logging.Logger) *Store {
+	if log == nil {
+		log = logging.Discard()
+	}
+	return &Store{conn: conn, log: log}
 }
 
 // Dir returns the storage directory this store reads and writes.

@@ -403,7 +403,7 @@ test("joinRefusedMessage tailors copy for auto-join and manual restore", () => {
 test("joinRefusedMessage explains a huddle HuddleFM was kept out of", () => {
   for (const source of ["invite", "mention", "manual_restore"] as const)
     expect(joinRefusedMessage(source, HUDDLE_BLOCKED_REASON)).toContain(
-      "kept out of the rest of this huddle",
+      "blocked for the rest of this huddle",
     );
 });
 
@@ -554,7 +554,7 @@ test("a refusal in a blocked huddle offers to remove the block only to whoever m
 
 test("a refusal in a blocked channel offers to allow it only to whoever may", () => {
   expect(joinRefusedMessage("mention", CHANNEL_BLOCKED_REASON, "C1")).toBe(
-    "HuddleFM is turned off in <#C1>, so I can’t start a session there.",
+    "HuddleFM is off in <#C1>.",
   );
   expect(channelBlockedNotice("invite", "C1", false)).toEqual({
     text: joinRefusedMessage("invite", CHANNEL_BLOCKED_REASON, "C1"),

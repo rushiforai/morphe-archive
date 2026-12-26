@@ -43,6 +43,7 @@ final class OfflineExtras {
     static void saved(String videoId, DownloadChoice.Choice ch) {
         Context c = Features.appContext;
         if (c == null || videoId == null || videoId.isEmpty() || !done.add(videoId)) return;
+        if (ch.lossless) app.ayham.extension.music.addons.AddonDownloads.wish(c, videoId, ch.tier);
         worker.execute(() -> {
             OfflineIndex.touch(c, videoId);
             try {
@@ -64,7 +65,10 @@ final class OfflineExtras {
                 String type = d.optString("musicVideoType", "");
                 MusicVideoType.note(videoId, type);
                 Log.i(TAG, "offline extras for " + videoId + ": '" + title + "' by '" + artist + "' (" + length + " s): " + ch);
-                if (title.isEmpty()) return;
+                if (title.isEmpty()) {
+                    app.ayham.extension.music.addons.AddonDownloads.unwish(c, videoId);
+                    return;
+                }
                 if (ch.lossless) app.ayham.extension.music.addons.AddonDownloads.enqueue(c, videoId, title, artist,
                         type.contains("OMV") || type.contains("UGC"), ch.tier);
                 if (ch.art) Log.i(TAG, "offline extras " + videoId + ": art clip " + clip(c, videoId, title, artist, length * 1000L));
@@ -74,6 +78,17 @@ final class OfflineExtras {
                 Log.w(TAG, "offline extras failed for " + videoId, t);
             }
         });
+    }
+
+    /** At start: lossless downloads chosen before the app closed, whose songs' details were still to be looked up. */
+    static void resume(Context c) {
+        for (java.util.Map.Entry<String, String> e : app.ayham.extension.music.addons.AddonDownloads.unnamed(c).entrySet()) {
+            DownloadChoice.Choice ch = new DownloadChoice.Choice();
+            ch.lossless = true;
+            ch.tier = e.getValue();
+            ch.lyrics = ch.art = ch.canvas = false;
+            saved(e.getKey(), ch);
+        }
     }
 
     /** YT Music's own title / artist / length / type for the video (the WEB_REMIX player data). */

@@ -43,6 +43,7 @@ public final class SnapAppComponentFactory extends AppComponentFactory {
         Disclaimer.register(app);
         LocationPolicy.register(app);
         SettingsButton.register(app);
+        Developer.register(app);
         return app;
     }
 

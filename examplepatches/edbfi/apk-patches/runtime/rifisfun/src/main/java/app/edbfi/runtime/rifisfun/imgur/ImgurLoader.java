@@ -30,7 +30,7 @@ public final class ImgurLoader {
      * viewer reports.
      */
     public static InputStream album(String proxyUrl, String clientId) {
-        return album(proxyUrl, ImgurAlbums.over(Http.NETWORK, clientId, ALBUM_TIMEOUT_MS));
+        return album(proxyUrl, ImgurAlbums.over(Http.NETWORK, clientId, ALBUM_TIMEOUT_MS, ImgurAlbums.MAX_REPLY_BYTES));
     }
 
     static InputStream album(String proxyUrl, ImgurAlbums.Api api) {
@@ -52,7 +52,7 @@ public final class ImgurLoader {
      * reports as a failed load. One Imgur has no cover for, or refuses, isn't asked for again for a while.
      */
     public static String cover(String link, String clientId) {
-        return cover(link, ImgurAlbums.over(Http.NETWORK, clientId, COVER_TIMEOUT_MS), FAILED_COVERS);
+        return cover(link, ImgurAlbums.over(Http.NETWORK, clientId, COVER_TIMEOUT_MS, ImgurAlbums.MAX_REPLY_BYTES), FAILED_COVERS);
     }
 
     static String cover(String link, ImgurAlbums.Api api, RecentFailures failed) {

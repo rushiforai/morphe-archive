@@ -561,6 +561,19 @@ final class PinMedia {
         return media.refusal == Refusal.MP4_MISSING || media.refusal == Refusal.ADAPTIVE_VIDEO ? Kind.VIDEO : Kind.IMAGE;
     }
 
+    /** What people call a picture's type, the same in every language, or null for one Pinterest's pictures don't come in. */
+    @Nullable
+    static String typeName(@Nullable String mime) {
+        if (mime == null) return null;
+        switch (mime) {
+            case "image/jpeg": return "JPEG";
+            case "image/png": return "PNG";
+            case "image/webp": return "WebP";
+            case "image/gif": return "GIF";
+            default: return null;
+        }
+    }
+
     static final class Resolution {
         final String id;
         final Source source;

@@ -2,7 +2,7 @@
 // Each setting's control: switches, pills, wheels, text and list boxes.
 import "./list-words.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, V, parentsOk, design, shownTitle,
+import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, parentsOk, design, shownTitle,
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
 import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
 import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
@@ -24,7 +24,7 @@ import { typingRebind, wheelHTML } from "./press.js";
 const FMT_FILL = { morphe_loop_count_clear: ["0"], morphe_series_tracker_completion: () => SERIES_KEYS.map((k, i) => String(seriesSetting(k, [92, 30][i]))), morphe_export_download_folder: ["Download"] };
 function fmtSum(k, t) {
   if (!/%(\d+\$)?[sd]/.test(t)) return t;
-  const v = V(k), own = v !== undefined && v !== null && v !== "" && typeof v !== "boolean" ? String(v) : null, fill = (typeof FMT_FILL[k] === "function" ? FMT_FILL[k]() : FMT_FILL[k]) || [];
+  const v = state[k], own = v !== undefined && v !== null && v !== "" && typeof v !== "boolean" ? String(v) : null, fill = (typeof FMT_FILL[k] === "function" ? FMT_FILL[k]() : FMT_FILL[k]) || [];
   let n = 0;
   return t.replace(/%%|%(\d+\$)?[sd]/g, (m, pos) => m === "%%" ? "%" : (i => own ?? fill[i] ?? "…")(pos ? parseInt(pos, 10) - 1 : n++));
 }
@@ -52,13 +52,13 @@ const swatchName = l => String(l).replace(/^(Dark|Light)\s+(?=\S)/, "").replace(
 function swatchGrid(k, ents, v, dis) {
   const dark = SWATCHES[k].dark;
   return `<div class="ctl swgrid">${ents.map(e => { const you = /^MATERIAL_YOU/.test(String(e.value)), custom = e.value === "CUSTOM";
-    const c = custom ? "" : themeColor(dark, x => x === k ? e.value : V(x)), on = sameVal(e.value, v);
+    const c = custom ? "" : themeColor(dark, x => x === k ? e.value : state[x]), on = sameVal(e.value, v);
     return `<button class="opt swc${sameVal(e.value, defaults[k]) ? " def" : ""}${custom ? " swcustom" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${on}" aria-label="${esc(e.label)}" ${dis}><span class="swd"${custom ? "" : ` style="--c:${c}"`}>${you ? '<i class="swm">M</i>' : ""}${on ? I("check", "swk") : ""}</span><span class="swl">${you ? "You · " : ""}${esc(swatchName(e.label))}</span></button>`; }).join("")}</div>`;
 }
 const SB_ORDER = ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"];
 const sbAt = v => { const i = SB_ORDER.indexOf(String(v)); return i < 0 ? 2.5 : i; };
 function controlFor(k) {
-  const p = PREF[k]; const v = V(k); const dis = !parentsOk(k) ? "disabled" : "";
+  const p = PREF[k]; const v = state[k]; const dis = !parentsOk(k) ? "disabled" : "";
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
   // The default (the grey pill) always leads on the far left of a row of choices (Expandable
   // cards under videos, then Play next in queue type, whose default is Native queue). Lists that count
@@ -132,7 +132,7 @@ const wordLine = s => { const t = s.replace(/^"(.*)"$/, "$1"); return t.length <
 const isListBox = k => {
   if (PREF[k].type !== "string" || !(String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
   if (/_channel_whitelist$/.test(k)) return true;
-  const v = String(V(k) ?? PREF[k].default ?? "");
+  const v = String(state[k] ?? PREF[k].default ?? "");
   if (/^\s*[[{]/.test(v)) return false; // JSON that isn't a channel whitelist
   const items = listItems(k, v);
   return items.length <= LIST_MAX && items.every(wordLine);
@@ -143,7 +143,7 @@ const listNumeric = k => /speeds/.test(k);
 // channel id), so they have no add field. Their format is kept exactly, so Morphe still parses it.
 const listJSON = k => /_channel_whitelist$/.test(k);
 function jsonEntries(v) { try { const a = JSON.parse(String(v || "[]")); return Array.isArray(a) ? a.filter(e => e && typeof e === "object") : []; } catch (e) { return []; } }
-function listItems(k, from = V(k)) {
+function listItems(k, from = state[k]) {
   if (listJSON(k)) return jsonEntries(from).map(e => String(e.name || e.id || "")).filter(Boolean);
   const v = String(from ?? "");
   // older or hand-typed values may use spaces or commas; Morphe's own default is one per line
@@ -199,7 +199,7 @@ function listChoices(k, dis) {
   const one = all.reduce((n, t) => n + t.length, 0) / Math.max(1, all.length) > 12;
   const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, lchHas(k, items, t))}</span>`);
   // a menu item with a switch of its own (LIST_SWITCHES): the same toggle, bound to that switch (data-sw)
-  (LIST_SWITCHES[k] || []).filter(([, x]) => inlineSwOf(x) === k).forEach(([t, x, i]) => { const on = !!V(x);
+  (LIST_SWITCHES[k] || []).filter(([, x]) => inlineSwOf(x) === k).forEach(([t, x, i]) => { const on = !!state[x];
     const b = design === "clean"
       ? `<button class="lt7" role="switch" data-sw="${x}" aria-checked="${on}" data-at="${on ? "l" : "r"}" data-tone="${on ? "neg" : "pos"}" ${dis} aria-label="${esc(t)}: ${on ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`
       : `<button class="sw" role="switch" data-sw="${x}" aria-checked="${on}" ${dis} aria-label="Hide ${esc(t)}"></button>`;
@@ -293,7 +293,7 @@ const channelIdIn = t => (/(?:^|\/channel\/|[^A-Za-z0-9_-])(UC[A-Za-z0-9_-]{22})
 function listAdd0(k, t) {
   if (listJSON(k)) { // Morphe's own entries: {"id": channel ID, "name": channel name}; the name fills in once Morphe sees the channel
     const id = channelIdIn(t); if (!id) return /@/.test(t) ? "A @handle can't be read here: add it from a video's ⋮ menu, or paste the channel's link" : "Paste a channel link or ID (it starts with UC)";
-    const es = jsonEntries(V(k)).filter(e => e.name || e.id); if (es.some(e => e.id === id)) return "Already in the list";
+    const es = jsonEntries(state[k]).filter(e => e.name || e.id); if (es.some(e => e.id === id)) return "Already in the list";
     es.push({ id, name: "" });
     listFlip(k, () => { ensureMod(); touchSel(k); const before = state[k]; setPref(k, JSON.stringify(es)); afterChange(k, before); }, id); return null;
   }
@@ -309,7 +309,7 @@ function listRemove(k, i) {
 }
 function listRemove0(k, i) {
   if (!listJSON(k)) { const items = listItems(k); items.splice(i, 1); return listSet(k, items); }
-  const es = jsonEntries(V(k)).filter(e => e.name || e.id); es.splice(i, 1);
+  const es = jsonEntries(state[k]).filter(e => e.name || e.id); es.splice(i, 1);
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, es.length ? JSON.stringify(es) : ""); afterChange(k, before);
 }
 function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.length ? JSON.stringify(items.map(n => ({ id: n, name: n }))) : ""); afterChange(k, before); return; }

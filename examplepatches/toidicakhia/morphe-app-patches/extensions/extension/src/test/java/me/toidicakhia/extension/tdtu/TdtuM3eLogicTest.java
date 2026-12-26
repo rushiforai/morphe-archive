@@ -48,6 +48,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eCampusScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eClassicStudentIdCard;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eExamGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eNoticesScreen;
+import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreenKit;
 import me.toidicakhia.extension.tdtu.ui.TdtuExtraDialog;
 
@@ -61,11 +62,36 @@ class TdtuM3eLogicTest {
     }
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws Exception {
         TdtuPreferences.resetForTest();
         TdtuRuntimeConfig.resetDefaults();
         M3eMotion.expressiveMotionEnabled = true;
+        drainApiWorkers();
         TdtuM3eSession.resetForTest();
+    }
+
+    /**
+     * A sign-out queues a cache wipe that can initialize the session from that test's context.
+     * Let it finish before the reset, or the next test inherits those preferences.
+     */
+    private static void drainApiWorkers() throws Exception {
+        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
+        field.setAccessible(true);
+        java.util.concurrent.ThreadPoolExecutor workers =
+                (java.util.concurrent.ThreadPoolExecutor) field.get(TdtuM3eApiClient.getInstance());
+        int size = workers.getCorePoolSize();
+        // The queue is FIFO: once every worker waits here, everything queued earlier is done.
+        java.util.concurrent.CyclicBarrier idle = new java.util.concurrent.CyclicBarrier(size + 1);
+        for (int i = 0; i < size; i++) {
+            workers.execute(() -> {
+                try {
+                    idle.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Exception ignored) {
+                    // The test thread reports the broken barrier.
+                }
+            });
+        }
+        idle.await(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private static void assertContrastAtLeast(double minRatio, int fg, int bg, String label) {
@@ -823,6 +849,55 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void signedOutScheduleUsesGuestScopeEvenWhenUsernameRemainsStored() {
+        TdtuM3eSession.initForTest(null, "device", "student-a", null, null);
+
+        TdtuM3eApiClient.ScheduleSnapshot snapshot =
+                TdtuM3eApiClient.getInstance().loadScheduleSnapshot(false, false);
+        assertFalse(snapshot.signedIn);
+        assertEquals("guest", TdtuM3eSession.getAccountCacheScope());
+        assertEquals("guest", snapshot.account);
+        assertTrue(snapshot.runIfCurrent(() -> {}));
+    }
+
+    @Test
+    void scheduleCacheClearInvalidatesPrefetchedRowsButNotTheirListBinding() {
+        TdtuM3eSession.initForTest("token-a", "device", "student-a", null, null);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot before = api.loadScheduleSnapshot(false, false);
+        assertTrue(before.runIfCurrent(() -> {}));
+
+        api.clearAllCache();
+
+        assertFalse(before.runIfCurrent(() -> { throw new AssertionError("Old rows must not publish"); }));
+        TdtuM3eApiClient.ScheduleSnapshot after = api.loadScheduleSnapshot(false, false);
+        assertEquals(before.listIdentity, after.listIdentity);
+        assertEquals(before.listStableId, after.listStableId);
+        assertTrue(after.runIfCurrent(() -> {}));
+    }
+
+    @Test
+    void scheduleListFromPreviousAccountCannotBindEvenAfterReturningToThatAccount() {
+        String tokenA = makeTestJwt("{\"sub\":\"student-a\"}");
+        String tokenB = makeTestJwt("{\"sub\":\"student-b\"}");
+        TdtuM3eSession.initForTest(tokenA, "device", "student-a", null, null);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot before = api.loadScheduleSnapshot(false, false);
+
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", tokenB);
+        TdtuM3eApiClient.ScheduleSnapshot other = api.loadScheduleSnapshot(false, false);
+        assertNotEquals(before.account, other.account);
+        assertNotEquals(before.listStableId, other.listStableId);
+        assertFalse(api.loadScheduleSnapshot(false, false, before.listIdentity).signedIn);
+        assertFalse(before.runIfCurrent(() -> { throw new AssertionError("Previous account must not publish"); }));
+        assertTrue(api.loadScheduleSnapshot(false, false, other.listIdentity).signedIn);
+
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", tokenA);
+        assertEquals(before.account, api.loadScheduleSnapshot(false, false).account);
+        assertFalse(api.loadScheduleSnapshot(false, false, before.listIdentity).signedIn);
+    }
+
+    @Test
     void externalAuthTokenChangeHandlesNoOpSameStudentRotationAndAccountSwitch() {
         String jwtA1 = makeTestJwt("{\"unique_name\":\"523H0001\",\"exp\":1800000001}");
         String jwtA2 = makeTestJwt("{\"unique_name\":\"523H0001\",\"exp\":1800000999}");
@@ -894,6 +969,89 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void storedUsernameDoesNotScopeOpaqueTokenFromAnotherAccount() throws Exception {
+        String jwtA = makeTestJwt("{\"sub\":\"student-a\"}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        flutterPrefs.edit().putString("flutter.token", jwtA).putString("flutter.username", "student-a").commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot a = api.loadScheduleSnapshot(false, false);
+
+        flutterPrefs.edit().remove("flutter.token").commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", "opaque-b");
+        TdtuM3eApiClient.ScheduleSnapshot b = api.loadScheduleSnapshot(false, false);
+        assertTrue(b.signedIn);
+        assertTrue(b.account.startsWith("t_"));
+        assertNotEquals(a.account, b.account);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+
+        flutterPrefs.edit().putString("flutter.token", "opaque-b").commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertEquals(b.account, api.loadScheduleSnapshot(false, false).account);
+        assertTrue(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+    }
+
+    @Test
+    void launcherBindingSurvivesRestartOnlyUntilTheAccountChanges() throws Exception {
+        String jwtA = makeTestJwt("{\"sub\":\"student-a\"}");
+        String jwtB = makeTestJwt("{\"sub\":\"student-b\"}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        flutterPrefs.edit().putString("flutter.token", jwtA).commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot a = api.loadScheduleSnapshot(false, false);
+
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot restarted = api.loadScheduleSnapshot(false, false, a.listIdentity);
+        assertTrue(restarted.signedIn);
+        assertEquals(a.listStableId, restarted.listStableId);
+
+        flutterPrefs.edit().putString("flutter.token", jwtB).commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+        TdtuM3eApiClient.ScheduleSnapshot b = api.loadScheduleSnapshot(false, false);
+        assertTrue(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+
+        flutterPrefs.edit().putString("flutter.token", jwtA).commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot returned = api.loadScheduleSnapshot(false, false);
+        assertEquals(a.account, returned.account);
+        assertNotEquals(a.listStableId, returned.listStableId);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+        assertFalse(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+    }
+
+    @Test
+    void explicitOpaqueLoginKeepsEstablishedAccountAfterRestart() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.saveLoginSession(context, "opaque-b", "student-b", null, null, "device");
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot established = api.loadScheduleSnapshot(false, false);
+        assertTrue(established.account.startsWith("u_"));
+
+        flutterPrefs.edit().putString("flutter.username", "student-a").commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot restored = api.loadScheduleSnapshot(false, false, established.listIdentity);
+        assertTrue(restored.signedIn);
+        assertEquals(established.account, restored.account);
+    }
+
+    @Test
     void sessionExplicitLogoutTombstonePreventsStaleDiskResurrectionAndCrossAccountSwitchScopesToNewSubject() throws Exception {
         String jwtA = makeTestJwt("{\"userID\":\"523H0001\",\"exp\":1800000001}");
         String jwtB = makeTestJwt("{\"userID\":\"52200002\",\"exp\":1800000999}");
@@ -937,6 +1095,111 @@ class TdtuM3eLogicTest {
         String scopeB = TdtuM3eSession.getAccountCacheScope();
         assertNotEquals("guest", scopeB);
         assertNotEquals(scopeA, scopeB);
+    }
+
+    @Test
+    void restartWipeRemovesATokenFlutterWritesDuringTheRedraw() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.token", "old-token").apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        TdtuM3eHost.wipeForRestart(context,
+                () -> flutterPrefs.edit().putString("flutter.id_token", "old-token").apply());
+
+        TdtuM3eSession.resetForTest(); // The relaunched process.
+        TdtuM3eSession.init(context);
+        assertNull(TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void renewedTokenSurvivesResumeAndColdStart() throws Exception {
+        String old = makeTestJwt("{\"sub\":\"student-a\",\"exp\":1}");
+        String renewed = makeTestJwt("{\"sub\":\"student-a\",\"exp\":2}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.token", old).putString("flutter.id_token", old).apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        // Flutter renews only id_token.
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.id_token", renewed);
+        flutterPrefs.edit().putString("flutter.id_token", renewed).apply();
+
+        TdtuM3eSession.init(context);
+        assertEquals(renewed, TdtuM3eSession.getToken());
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertEquals(renewed, TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void signOutRestartWaitsForBothSignalsAndRunsOnce() throws Exception {
+        java.util.concurrent.CountDownLatch logout = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch cookies = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+        Thread waiter = TdtuM3eHost.runAfter(runs::incrementAndGet, 60_000, logout, cookies);
+        cookies.countDown();
+        waiter.join(100);
+        assertEquals(0, runs.get(), "the logout request is not sent yet");
+        logout.countDown();
+        waiter.join(5_000);
+        assertEquals(1, runs.get());
+    }
+
+    @Test
+    void signOutRestartRunsAfterTheTimeLimitWhenACallbackNeverFires() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+        long start = System.nanoTime();
+        Thread waiter = TdtuM3eHost.runAfter(runs::incrementAndGet, 200,
+                new java.util.concurrent.CountDownLatch(1), new java.util.concurrent.CountDownLatch(1));
+        waiter.join(5_000);
+        assertEquals(1, runs.get());
+        assertTrue(System.nanoTime() - start >= 200_000_000L);
+    }
+
+    @Test
+    void signOutRemovesStoredCredentialsEvenWhenApiWorkersAreBusy() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.id_token", "old-token")
+                .putBoolean("flutter.is_enable_login", true).apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
+        field.setAccessible(true);
+        java.util.concurrent.ThreadPoolExecutor executor =
+                (java.util.concurrent.ThreadPoolExecutor) field.get(api);
+        java.util.concurrent.CountDownLatch started =
+                new java.util.concurrent.CountDownLatch(executor.getCorePoolSize());
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        try {
+            for (int i = 0; i < executor.getCorePoolSize(); i++) {
+                executor.execute(() -> {
+                    started.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
+            assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            TdtuM3eSession.clearSession(context);
+            api.clearAllCache(); // The host does this immediately after explicit sign-out.
+            TdtuM3eSession.resetForTest(); // Simulate process restart with the same preferences.
+            TdtuM3eSession.init(context);
+            assertNull(TdtuM3eSession.getToken());
+            assertFalse(flutterPrefs.contains("flutter.is_enable_login"));
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test
@@ -1491,6 +1754,24 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void emptyGridSlotsStandOutFromTheBackground() {
+        for (String palette : new String[]{M3eColorScheme.SCHEME_TDTU_EXPRESSIVE,
+                M3eColorScheme.SCHEME_BOTANICAL_SAGE, M3eColorScheme.SCHEME_SUNSET_IRIS}) {
+            M3eColorScheme dark = M3eColorScheme.resolve(null, palette, M3eColorScheme.MODE_DARK, false);
+            int slot = M3eScheduleGridRenderer.slotFill(dark, false);
+            int today = M3eScheduleGridRenderer.slotFill(dark, true);
+            assertTrue(M3eColorScheme.relativeLuminance(slot)
+                    > M3eColorScheme.relativeLuminance(dark.background), palette);
+            assertTrue(M3eColorScheme.relativeLuminance(today)
+                    > M3eColorScheme.relativeLuminance(slot), palette);
+
+            M3eColorScheme light = M3eColorScheme.resolve(null, palette, M3eColorScheme.MODE_LIGHT, false);
+            assertEquals(light.surfaceContainerLowest, M3eScheduleGridRenderer.slotFill(light, false));
+            assertNotEquals(light.surfaceContainerLowest, M3eScheduleGridRenderer.slotFill(light, true));
+        }
+    }
+
+    @Test
     void examGridAutoScrollHonorsEmptySelectedDay() {
         boolean[] hasExam = {false, false, true, false, false, false, false};
         // Tapping an empty day (Monday=0 or Friday=4) must still scroll to it.
@@ -1652,26 +1933,49 @@ class TdtuM3eLogicTest {
     }
 
     @Test
-    void concurrentUnauthorizedReportsUnauthorizedForLosingSameGenOnly() {
-        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
-        client.resetUnauthorizedStateForTest();
-        TdtuM3eSession.initForTest("tok-401", "dev-1", "523H0001", "Alice", "a@tdtu.edu.vn");
-        try {
-            int gen = TdtuM3eApiClient.getSessionGenerationForTest();
-            assertTrue(client.handleUnauthorizedForTest(gen));
-            assertFalse(TdtuM3eSession.isLoggedInFast());
-            assertFalse(client.handleUnauthorizedForTest(gen));
-            assertTrue(client.shouldReportUnauthorizedForTest(gen));
+    void unauthorizedFromOldGenerationLeavesReloginWithSameTokenIntact() {
+        TdtuM3eSession.initForTest("test-token", "test-device", "test-student", null, null);
+        int oldGen = TdtuM3eApiClient.getSessionGenerationForTest();
+        TdtuM3eSession.saveLoginSession(null, "test-token", "test-student", null, null, "test-device");
 
-            // After a new login on a newer generation, a stale gen from an unrelated login does not falsely 401
-            client.resetUnauthorizedStateForTest();
-            TdtuM3eSession.initForTest("tok-new", "dev-1", "523H0002", "Bob", "b@tdtu.edu.vn");
-            TdtuM3eApiClient.advanceSessionGenerationForTest();
-            assertFalse(client.shouldReportUnauthorizedForTest(gen));
-        } finally {
-            client.resetUnauthorizedStateForTest();
-            TdtuM3eSession.resetForTest();
-        }
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        assertFalse(client.handleUnauthorizedForTest("test-token", oldGen).unauthorized401);
+        assertEquals("test-token", TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void unauthorizedFromBeforeSameStudentRenewalLeavesNewTokenIntact() {
+        String oldToken = makeTestJwt("{\"sub\":\"test-student\",\"exp\":1800000001}");
+        String newToken = makeTestJwt("{\"sub\":\"test-student\",\"exp\":1800000002}");
+        TdtuM3eSession.initForTest(oldToken, "test-device", "test-student", null, null);
+        int gen = TdtuM3eApiClient.getSessionGenerationForTest();
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", newToken);
+        assertEquals(gen, TdtuM3eApiClient.getSessionGenerationForTest());
+
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        TdtuM3eModels.ApiResult<?> result = client.handleUnauthorizedForTest(oldToken, gen);
+        assertFalse(result.unauthorized401);
+        assertFalse(result.ok);
+        assertEquals(newToken, TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void currentUnauthorizedLogsOutAndCoalescesOnlyUntilRelogin() {
+        String token = "test-token";
+        TdtuM3eSession.initForTest(token, "test-device", "test-student", null, null);
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        int gen = TdtuM3eApiClient.getSessionGenerationForTest();
+
+        assertTrue(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertNull(TdtuM3eSession.getToken());
+        int loggedOutGen = TdtuM3eApiClient.getSessionGenerationForTest();
+        assertTrue(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertFalse(client.handleUnauthorizedForTest("older-token", gen).unauthorized401);
+        assertEquals(loggedOutGen, TdtuM3eApiClient.getSessionGenerationForTest());
+
+        TdtuM3eSession.saveLoginSession(null, "new-test-token", "test-student", null, null, "test-device");
+        assertFalse(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertEquals("new-test-token", TdtuM3eSession.getToken());
     }
 
     @Test

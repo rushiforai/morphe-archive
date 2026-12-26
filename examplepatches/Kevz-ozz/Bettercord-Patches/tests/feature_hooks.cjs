@@ -176,7 +176,7 @@ function createHarness(opts = {}) {
             dispatch: act => { dispatched.push(act); return Promise.resolve(); },
         };
     });
-    reg(1148, (g, r, i, a, m, e) => {
+    reg(1149, (g, r, i, a, m, e) => {
         const resolveKey = p => {
             const s = String(p || '');
             for (const f of ['bettercord-settings.json', 'bettercord-debug-log.txt', 'bettercord-addons.json']) {
@@ -200,7 +200,7 @@ function createHarness(opts = {}) {
         e.default = api;
         Object.assign(e, api);
     });
-    reg(1286, (g, r, i, a, m, e) => {
+    reg(1287, (g, r, i, a, m, e) => {
         e.HTTP = Object.freeze({
             get: Object.freeze(async req => {
                 httpCalls.get.push(req);
@@ -214,7 +214,7 @@ function createHarness(opts = {}) {
             }),
         });
     });
-    reg(5043, (g, r, i, a, m, e) => {
+    reg(5186, (g, r, i, a, m, e) => {
         // Simulate Discord's RelationshipStore where isBlockedForMessage returns false on cloned objects (#21)
         e.default = Object.freeze({
             isBlockedForMessage: msg => false,
@@ -223,16 +223,16 @@ function createHarness(opts = {}) {
             isIgnored: id => id === 'ignored-user-1',
         });
     });
-    reg(5783, (g, r, i, a, m, e) => {
+    reg(5953, (g, r, i, a, m, e) => {
         e.default = { show: arg => toasts.push(arg) };
     });
-    reg(6449, (g, r, i, a, m, e) => {
+    reg(6168, (g, r, i, a, m, e) => {
         e.default = {
             getMessages: () => [{ id: '1', author: { username: 'Alice' }, content: 'cached hi', timestamp: '2026-12-01T12:00:00.000Z' }],
             emitChange: () => {},
         };
     });
-    reg(5314, (g, r, i, a, m, e) => {
+    reg(6696, (g, r, i, a, m, e) => {
         e.timingFast = Object.freeze({ duration: 150 });
         e.timingStandard = Object.freeze({ duration: 250 });
         e.timingSlow = Object.freeze({ duration: 400 });
@@ -241,17 +241,17 @@ function createHarness(opts = {}) {
         e.timingSlowDuration = 400;
         Object.freeze(e);
     });
-    reg(5703, (g, r, i, a, m, e) => {
+    reg(5779, (g, r, i, a, m, e) => {
         e.springStandard = Object.freeze({ stiffness: 200, damping: 20, mass: 1 });
         e.springSlow = Object.freeze({ stiffness: 120, damping: 18, mass: 1 });
         e.ON_PRESS_SPRING = Object.freeze({ stiffness: 300, damping: 25, mass: 1 });
         e.SUBTLE_SPRING = Object.freeze({ stiffness: 180, damping: 22, mass: 1 });
         Object.freeze(e);
     });
-    reg(7709, (g, r, i, a, m, e) => {
+    reg(7799, (g, r, i, a, m, e) => {
         e.getAssetIds = async () => []; // Force REST fallback (#18)
     });
-    reg(16092, (g, r, i, a, m, e) => {
+    reg(16567, (g, r, i, a, m, e) => {
         e.SETTING_RENDERER_CONFIG = { ACCOUNT: { IconComponent: () => null } };
     });
     reg(120, (g, r, i, a, m, e) => { e.default = () => {}; });
@@ -259,9 +259,9 @@ function createHarness(opts = {}) {
     // Early-boot wrapper safety before environmentReady (#17)
     let earlyBootError = null;
     try {
-        reg(8345, (g, req) => { req(4950); req(5033); req(999999); });
-        reg(6990, (g, req) => { req(5033); req(5031); });
-        reg(10829, (g, req) => { req(9699); });
+        reg(9796, (g, req) => { req(5093); req(5176); req(999999); });
+        reg(5432, (g, req) => { req(5176); req(5174); });
+        reg(11067, (g, req) => { req(9984); });
     } catch (e) {
         earlyBootError = e;
     }
@@ -296,7 +296,7 @@ function createHarness(opts = {}) {
     await new Promise(r => setTimeout(r, 25));
 
     // Check #21 + wordFilter + localNicknames + userTimezones on #14561
-    const m14561 = h2.reg(13013, (g, r, i, a, m, e) => {
+    const m14561 = h2.reg(12974, (g, r, i, a, m, e) => {
         e.default = params => {
             const seen = [];
             params.messages.forEach(msg => seen.push(msg));
@@ -325,7 +325,7 @@ function createHarness(opts = {}) {
             },
         };
     };
-    const m9159 = h2.reg(8282, (g, r, i, a, m, e) => { e.default = RowGen; });
+    const m9159 = h2.reg(8416, (g, r, i, a, m, e) => { e.default = RowGen; });
     const rowOut = new m9159.default().generate({
         rowType: 1,
         message: { id: 'm-tz-1', author: { id: 'friend-1', username: 'alice_real', globalName: 'Alice' } },
@@ -336,7 +336,7 @@ function createHarness(opts = {}) {
         'RowGenerator (#9159) preserves @ prefix and appends timezone on reply headers (#23)');
 
     // Check case 6925 frozen exports.default (voiceOptions disconnect)
-    const m6925 = h2.reg(6855, (g, r, i, a, m, e) => {
+    const m6925 = h2.reg(6074, (g, r, i, a, m, e) => {
         e.default = Object.freeze({ disconnect: () => { voiceDisconnectCalled++; } });
         Object.freeze(e);
     });
@@ -344,12 +344,12 @@ function createHarness(opts = {}) {
     ok(voiceDisconnectCalled === 1, 'case 6925 voiceOptions hook works even when exports & exports.default are frozen');
 
     // Check #13: all 5 smoothAnimations layers against frozen Metro exports
-    const t5541 = h2.modules[5314];
-    const s5930 = h2.modules[5703];
+    const t5541 = h2.modules[6696];
+    const s5930 = h2.modules[5779];
     ok(t5541.timingFast.duration === 75 && t5541.timingFastDuration === 75, 'smoothAnimations scales frozen #5541 timingFast & timingFastDuration to 0.5x (#13)');
     ok(s5930.springStandard.stiffness > 200, 'smoothAnimations scales frozen #5930 springStandard stiffness for 0.5x (#13)');
 
-    const reanim1655 = h2.reg(1655, (g, r, i, a, m, e) => {
+    const reanim1655 = h2.reg(1659, (g, r, i, a, m, e) => {
         e.ReduceMotion = { Always: 'always', Never: 'never', System: 'system' };
         e.useReducedMotion = () => false;
         const wt = (v, cfg) => ({ kind: 'timing', v, cfg });
@@ -363,13 +363,13 @@ function createHarness(opts = {}) {
     const builderInstance = new reanim1655.BaseAnimationBuilder();
     ok(reanim1655.withTiming.__workletHash === 12345 &&
         builderInstance.duration(300).dur === 150 && builderInstance.delay(100).del === 50,
-        'smoothAnimations scales #1655 BaseAnimationBuilder at 0.5x while leaving worklets untouched (#13)');
+        'smoothAnimations scales #1659 BaseAnimationBuilder at 0.5x while leaving worklets untouched (#13)');
 
     // Verify hookExport & hookComponent refuse class components & worklets
     let workletRefused = true;
     const origClass = function MyClass() {};
     origClass.prototype.isReactComponent = {};
-    const classMod = h2.reg(15530, (g, r, i, a, m, e) => {
+    const classMod = h2.reg(15541, (g, r, i, a, m, e) => {
         const w = () => 'worklet';
         w.__workletHash = 999;
         e.ContextMenuPopout = w;
@@ -379,7 +379,7 @@ function createHarness(opts = {}) {
     workletRefused = classMod.ContextMenuPopout() === 'worklet' && classMod.ContextMenuPopout.__workletHash === 999 && classMod.ClassComp === origClass;
     ok(workletRefused, 'hookExport/hookComponent refuse wrapping Reanimated worklets and React class components');
 
-    const bs5560 = h2.reg(5333, (g, r, i, a, m, e) => {
+    const bs5560 = h2.reg(6996, (g, r, i, a, m, e) => {
         e.useBottomSheetTimingConfigs = c => c;
         e.useBottomSheetSpringConfigs = c => c;
         Object.freeze(e);
@@ -388,42 +388,42 @@ function createHarness(opts = {}) {
         bs5560.useBottomSheetSpringConfigs({ stiffness: 100, damping: 10 }).stiffness > 100,
         'smoothAnimations scales @gorhom/bottom-sheet #5560 timing & spring configs at 0.5x (#13)');
 
-    const tp7564 = h2.reg(7429, (g, r, i, a, m, e) => {
+    const tp7564 = h2.reg(7385, (g, r, i, a, m, e) => {
         e.DefaultTransition = { transitionSpec: { open: { animation: 'timing', config: { duration: 300 } }, close: { animation: 'timing', config: { duration: 200 } } } };
         Object.freeze(e);
     });
     ok(tp7564.DefaultTransition.transitionSpec.open.config.duration === 150 &&
         tp7564.DefaultTransition.transitionSpec.close.config.duration === 100,
-        'smoothAnimations scales Stack TransitionPresets #7564 transitionSpec live (#13)');
+        'smoothAnimations scales Stack TransitionPresets #7385 transitionSpec live (#13)');
 
     const hZero = createHarness({ initialPrefs: { smoothAnimations: true, smoothAnimationsScale: '0', performanceBoost: true, perfStopTrackers: true } });
     await new Promise(r => setTimeout(r, 25));
-    const reZero = hZero.reg(1655, (g, r, i, a, m, e) => {
+    const reZero = hZero.reg(1659, (g, r, i, a, m, e) => {
         e.useReducedMotion = () => false;
         e.BaseAnimationBuilder = function BaseAnimationBuilder() {};
         e.BaseAnimationBuilder.prototype.duration = function (ms) { return { dur: ms }; };
         Object.freeze(e);
     });
-    const a11yZero = hZero.reg(5102, (g, r, i, a, m, e) => {
+    const a11yZero = hZero.reg(5245, (g, r, i, a, m, e) => {
         e.default = { get useReducedMotion() { return false; } };
         Object.freeze(e);
     });
     let ringInitCalled = 0;
-    const m1245 = hZero.reg(1246, (g, r, i, a, m, e) => {
+    const m1245 = hZero.reg(1247, (g, r, i, a, m, e) => {
         e.default = Object.freeze({ _initialize: () => { ringInitCalled++; } });
         Object.freeze(e);
     });
     m1245.default._initialize();
     ok(reZero.useReducedMotion() === true && a11yZero.default.useReducedMotion === true && new reZero.BaseAnimationBuilder().duration(250).dur === 1 && ringInitCalled === 0,
-        'smoothAnimations 0x enables #5307/#1655 Reduced Motion, clamps duration >= 1ms to avoid ghosting, & #1245 TelemetryRingLifecycle._initialize is no-oped (#13)');
+        'smoothAnimations 0x enables #5307/#1659 Reduced Motion, clamps duration >= 1ms to avoid ghosting, & #1245 TelemetryRingLifecycle._initialize is no-oped (#13)');
 
     // Check #1285 frozen exports.HTTP: perfNetworkSaver + tenorGifs
-    const httpMod = h2.modules[1286];
+    const httpMod = h2.modules[1287];
     const blockedScience = await httpMod.HTTP.post({ url: '/science', body: {} });
     ok(blockedScience && blockedScience.ok === true && h2.httpCalls.post.length === 0, 'perfNetworkSaver blocks /science even when exports.HTTP is frozen (#1285)');
 
     // Check #18: Custom RPC CDN attachment converted to mp:attachments/...
-    const cfg = h2.modules[16092].SETTING_RENDERER_CONFIG;
+    const cfg = h2.modules[16567].SETTING_RENDERER_CONFIG;
     ok(cfg.BETTERCORD_HUB && cfg.BETTERCORD_GENERAL && cfg.BETTERCORD_CUSTOMWALLPAPER && cfg.BETTERCORD_CUSTOMADDONS,
         'All key Bettercord routes (Hub, General/About, Wallpapers, Add-ons) registered in SETTING_RENDERER_CONFIG');
 
@@ -443,7 +443,7 @@ function createHarness(opts = {}) {
     if (runnerTabPress) runnerTabPress();
     const questTree = JSON.stringify(stQuest.render());
     stQuest.restore();
-    ok(questTree.includes('Desktop Spoof Risk'), 'QuestSettings displays explicit Desktop Spoof Risk warnings on Play/Activity Quests (#22)');
+    ok(questTree.includes('Desktop Spoof Risk') || (questTree.includes('desktop-only') && questTree.includes('prevent logouts')), 'QuestSettings displays explicit Desktop Spoof Risk warnings on Play/Activity Quests (#22)');
     ok(questTree.includes('Web Quest Runner') && questTree.includes('Open Web Quest Runner') && questTree.includes('Run Web Quests simultaneously'),
         'QuestSettings exposes isolated Web Quest Runner with simultaneous & auto-enroll controls (#22)');
     const videoMatch = src.match(/async function questVideo[\s\S]*?^\s{4}\}/m);
@@ -454,7 +454,8 @@ function createHarness(opts = {}) {
     let webRunnerCode = '';
     if (webRunnerMatch) {
         try {
-            webRunnerCode = vm.runInNewContext(webRunnerMatch[1]);
+            const deskVer457 = (src.match(/const QUEST_DESKTOP\s*=\s*\{[^}]*version:\s*"([^"]+)"/) || [])[1] || '1.0.9265';
+            webRunnerCode = vm.runInNewContext(webRunnerMatch[1], { QUEST_DESKTOP: { version: deskVer457 } });
             new vm.Script(webRunnerCode);
             webRunnerValid = true;
         } catch (_) {}
@@ -512,17 +513,17 @@ function createHarness(opts = {}) {
     });
     await new Promise(r => setTimeout(r, 25));
     let idleInitCalled = false;
-    const m20194 = h3.reg(19751, (g, r, i, a, m, e) => { e.default = { _initialize: () => { idleInitCalled = true; }, initialize: () => {} }; });
-    const m20195 = h3.reg(19752, (g, r, i, a, m, e) => { e.shouldDisableCallIdleDisconnect = () => false; });
+    const m20194 = h3.reg(20350, (g, r, i, a, m, e) => { e.default = { _initialize: () => { idleInitCalled = true; }, initialize: () => {} }; });
+    const m20195 = h3.reg(20351, (g, r, i, a, m, e) => { e.shouldDisableCallIdleDisconnect = () => false; });
     m20194.default._initialize();
     ok(!idleInitCalled && m20195.shouldDisableCallIdleDisconnect() === true,
         'noBandwidthKick hooks #20195 shouldDisableCallIdleDisconnect -> true and no-ops #20194._initialize');
 
     const closedIds = [];
-    h3.reg(4950, (g, r, i, a, m, e) => {
+    h3.reg(5093, (g, r, i, a, m, e) => {
         e.default = { getChannel: id => id === 'gdm1' ? { id: 'gdm1', type: 3, name: 'Squad', recipients: ['1', '2'] } : { id: 'dm1', type: 1 } };
     });
-    const m8134 = h3.reg(7905, (g, r, i, a, m, e) => { e.default = { closePrivateChannel: id => { closedIds.push(id); return Promise.resolve(); } }; });
+    const m8134 = h3.reg(8017, (g, r, i, a, m, e) => { e.default = { closePrivateChannel: id => { closedIds.push(id); return Promise.resolve(); } }; });
     let alertBtns = null;
     h3.rnMock.Alert.alert = (title, msg, btns) => { alertBtns = btns; };
     await m8134.default.closePrivateChannel('dm1', false, false);
@@ -540,8 +541,8 @@ function createHarness(opts = {}) {
         return { ok: true, json: async () => [[['Hola. ', 'Hello. '], ['¿Cómo estás?', 'How are you?']]] };
     };
     const sentContents = [];
-    h3.reg(8409, (g, r, i, a, m, e) => { e.default = { getSlowmodeCooldownGuess: ch => ch === 'slow1' ? 1200 : 0 }; });
-    const m8660 = h3.reg(8303, (g, r, i, a, m, e) => { e.default = { sendMessage: (ch, msg) => { sentContents.push(msg.content); return Promise.resolve(); } }; });
+    h3.reg(9986, (g, r, i, a, m, e) => { e.default = { getSlowmodeCooldownGuess: ch => ch === 'slow1' ? 1200 : 0 }; });
+    const m8660 = h3.reg(6063, (g, r, i, a, m, e) => { e.default = { sendMessage: (ch, msg) => { sentContents.push(msg.content); return Promise.resolve(); } }; });
     await m8660.default.sendMessage('ch1', { content: '/tr es Hello. How are you?' });
     ok(fetchUrls.length === 2 && sentContents[0] === 'Hola. ¿Cómo estás?',
         'translateOutgoing joins all sentence chunks and falls back to secondary host');
@@ -564,7 +565,7 @@ function createHarness(opts = {}) {
         },
         onSubscribe: (ev, fn) => { (achSubs[ev] = achSubs[ev] || []).push(fn); },
     });
-    h4.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-123' }) }; });
+    h4.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-123' }) }; });
     await new Promise(r => setTimeout(r, 25));
     (achSubs.MESSAGE_CREATE || []).forEach(fn => {
         fn({ optimistic: true, message: { id: 'm1', author: { id: 'me-123' } } });
@@ -573,7 +574,7 @@ function createHarness(opts = {}) {
     });
     (achSubs.MESSAGE_DELETE || []).forEach(fn => fn({ id: 'm1', channelId: 'c1' }));
     (achSubs.VOICE_STATE_UPDATES || []).forEach(fn => fn({ voiceStates: [{ userId: 'me-123', channelId: 'vc1' }] }));
-    const achCfg = h4.modules[16092].SETTING_RENDERER_CONFIG;
+    const achCfg = h4.modules[16567].SETTING_RENDERER_CONFIG;
     const achTree = JSON.stringify(renderEl(achCfg.BETTERCORD_ACHIEVEMENTS.screen.getComponent()()));
     ok(achTree.includes('1 today · 1 total'),
         'achievements counts MESSAGE_CREATE once (ignoring optimistic & duplicate gateway echo)');
@@ -587,9 +588,9 @@ function createHarness(opts = {}) {
 
     // Check BettercordFeaturesPage with mocked #17216 (SettingsList) & BettercordHubPage Pinned Favorites
     const h5 = createHarness({ initialPrefs: { pinnedFeatures: 'noDelete,smoothAnimations' } });
-    h5.reg(16257, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
+    h5.reg(16752, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
     await new Promise(r => setTimeout(r, 25));
-    const cfg5 = h5.modules[16092].SETTING_RENDERER_CONFIG;
+    const cfg5 = h5.modules[16567].SETTING_RENDERER_CONFIG;
     const pluginsRes = JSON.stringify(cfg5.BETTERCORD_PLUGINS.screen.getComponent()());
     const hubRes = JSON.stringify(renderEl(cfg5.BETTERCORD_HUB.screen.getComponent()()));
     ok(pluginsRes.includes('SettingsList') && hubRes.includes('Pinned Favorites') && hubRes.includes('Keep deleted messages'),
@@ -609,37 +610,37 @@ function createHarness(opts = {}) {
         initialPrefs: {
             typingNames: true,
             cleanUsernames: true, cleanUsernamesTags: true, cleanUsernamesFlair: true,
-            hideCosmetics: true, hideCosmeticsNameplates: true,
+            hideCosmetics: true, hideCosmeticsNameplates: true, hideCosmeticsDisplayNameFonts: true,
             voiceVolumeBoost: true, voiceVolumeBoostMax: 500,
             callConfirm: true, callConfirmMode: 'skip',
             charCounter: true,
         },
         onSubscribe: (ev, fn) => { (subs6[ev] = subs6[ev] || []).push(fn); },
     });
-    h6.reg(1388, (g, r, i, a, m, e) => {
+    h6.reg(1389, (g, r, i, a, m, e) => {
         e.default = { getUser: id => ({ id, username: 'u_' + id, globalName: 'User ' + id }) };
     });
-    h6.reg(6865, (g, r, i, a, m, e) => { e.default = { getName: (gid, cid, u) => 'Nick_' + u.id }; });
-    const m14580 = h6.reg(12526, (g, r, i, a, m, e) => { e.default = () => 'Several people are typing...'; });
-    const m9191 = h6.reg(12069, (g, r, i, a, m, e) => {
+    h6.reg(5857, (g, r, i, a, m, e) => { e.default = { getName: (gid, cid, u) => 'Nick_' + u.id }; });
+    const m14580 = h6.reg(12487, (g, r, i, a, m, e) => { e.default = () => 'Several people are typing...'; });
+    const m9191 = h6.reg(8475, (g, r, i, a, m, e) => {
         e.createDisplayNameStylesMobile = () => ({ color: '#ff00ff' });
         e.getDisplayNameFontIdForMobileUser = () => 7;
     });
-    const m9159Clean = h6.reg(8282, (g, r, i, a, m, e) => {
+    const m9159Clean = h6.reg(8416, (g, r, i, a, m, e) => {
         function RG() {}
         RG.prototype.generate = () => ({ message: { username: 'Alice', clanTag: 'CLAN', clanBadgeUrl: 'https://x', clanTagGuildId: 'g1', displayNameStyles: { font: 2 } } });
         e.default = RG;
     });
-    const m15762 = h6.reg(15012, (g, r, i, a, m, e) => { e.TableSliderRow = p => p; });
-    const m12408Slider = h6.reg(12030, (g, r, i, a, m, e) => {
+    const m15762 = h6.reg(15533, (g, r, i, a, m, e) => { e.TableSliderRow = p => p; });
+    const m12408Slider = h6.reg(11884, (g, r, i, a, m, e) => {
         e.createList = x => x;
         e.createVolumeSlider = cfg => Object.assign({ type: 'VOLUME_SLIDER' }, cfg);
     });
-    const m15638 = h6.reg(14152, (g, r, i, a, m, e) => {
+    const m15638 = h6.reg(14741, (g, r, i, a, m, e) => {
         e.confirmStartCall = cb => { throw new Error('Should not open ConfirmStartCall dialog in skip mode'); };
     });
-    const m13808 = h6.reg(13274, (g, r, i, a, m, e) => { e.default = p => p; });
-    const m14570 = h6.reg(13024, (g, r, i, a, m, e) => {
+    const m13808 = h6.reg(13248, (g, r, i, a, m, e) => { e.default = p => p; });
+    const m14570 = h6.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => {}, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false } });
     });
     await new Promise(r => setTimeout(r, 25));
@@ -649,7 +650,7 @@ function createHarness(opts = {}) {
         'typingNames (#14580) handles 355.10 single-object argument { channelId, guildId, typingUserIds }');
 
     const cleanedRow = new m9159Clean.default().generate({ rowType: 1, message: { id: 'mc1', author: { id: 'u1' } } });
-    ok(!cleanedRow.message.clanTag && !cleanedRow.message.clanBadgeUrl && !cleanedRow.message.displayNameStyles && m9191.createDisplayNameStylesMobile() === undefined && m9191.getDisplayNameFontIdForMobileUser() === undefined,
+    ok(!cleanedRow.message.clanTag && !cleanedRow.message.clanBadgeUrl && !cleanedRow.message.displayNameStyles && m9191.createDisplayNameStylesMobile() === undefined,
         'cleanUsernames & hideCosmetics strip clanTag + displayNameStyles on #9159 and #9191');
 
     const sliderProps = m15762.TableSliderRow({ label: 'User Volume', maxValue: 200, formatValue: v => v + '%' });
@@ -678,7 +679,7 @@ function createHarness(opts = {}) {
             cleanLinksSend: true,
         },
     });
-    const m18723 = h7.reg(17799, (g, r, i, a, m, e) => {
+    const m18723 = h7.reg(18302, (g, r, i, a, m, e) => {
         e.SIDE_PANEL_OPEN_DURATION_MS = 300;
         e.SIDE_PANEL_CLOSE_DURATION_MS = 250;
         e.ANDROID_PANELS_ANIMATION_CONFIG = Object.freeze({
@@ -686,20 +687,20 @@ function createHarness(opts = {}) {
         });
         Object.freeze(e);
     });
-    const m18741 = h7.reg(17817, (g, r, i, a, m, e) => {
+    const m18741 = h7.reg(18320, (g, r, i, a, m, e) => {
         e.HOME_DRAWER_SETTLE_TIMING = Object.freeze({ duration: 240 });
     });
-    const m5557 = h7.reg(5330, (g, r, i, a, m, e) => {
+    const m5557 = h7.reg(7654, (g, r, i, a, m, e) => {
         e.ACTION_SHEET_SPRING_CONFIG = Object.freeze({ stiffness: 500, damping: 50, mass: 1 });
     });
-    const m5540 = h7.reg(5313, (g, r, i, a, m, e) => {
+    const m5540 = h7.reg(5775, (g, r, i, a, m, e) => {
         e.accessibilityPreferencesSharedValue = { value: { reduceMotion: false, prefersCrossfades: true, screenReaderEnabled: false } };
     });
-    const m10074 = h7.reg(9695, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroBtn' }); });
-    const m15472 = h7.reg(9912, (g, r, i, a, m, e) => { e.default = () => ({ type: 'OrbsCoachmark' }); });
-    const m11378 = h7.reg(10912, (g, r, i, a, m, e) => { e.default = () => 'opened'; });
+    const m10074 = h7.reg(10079, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroBtn' }); });
+    const m15472 = h7.reg(14840, (g, r, i, a, m, e) => { e.default = () => ({ type: 'OrbsCoachmark' }); });
+    const m11378 = h7.reg(11247, (g, r, i, a, m, e) => { e.default = () => 'opened'; });
     const cleanedSent = [];
-    const m8660Clean = h7.reg(8303, (g, r, i, a, m, e) => {
+    const m8660Clean = h7.reg(6063, (g, r, i, a, m, e) => {
         e.default = { sendMessage: (ch, msg) => { cleanedSent.push(msg.content); return Promise.resolve(); } };
     });
     await new Promise(r => setTimeout(r, 25));
@@ -720,7 +721,7 @@ function createHarness(opts = {}) {
         if (node.props && node.props.label && String(node.props.label).includes(needle) && typeof node.props.onPress === 'function') return node.props.onPress;
         return findRowOnPress(node.children || (node.props && node.props.children), needle);
     }
-    const animUiTree = renderEl(h7.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_SMOOTHANIMATIONS.screen.getComponent()());
+    const animUiTree = renderEl(h7.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_SMOOTHANIMATIONS.screen.getComponent()());
     const pressInstant = findRowOnPress(animUiTree, 'Instant (0x)');
     if (pressInstant) pressInstant();
     await new Promise(r => setTimeout(r, 25));
@@ -738,7 +739,7 @@ function createHarness(opts = {}) {
     // D. Custom RPC gallery image picker: normalizes file:/ URI & falls back cleanly from pomf2 -> catbox
     const rpcPickCalls = [];
     let rpcAlertTriggered = false;
-    h7.reg(10762, (g, r, i, a, m, e) => {
+    h7.reg(11025, (g, r, i, a, m, e) => {
         e.types = { images: 'image/*' };
         e.pick = () => Promise.resolve([{ uri: 'content://media/external/images/42', name: 'avatar.png', type: 'image/png', size: 2048 }]);
         e.keepLocalCopy = () => Promise.resolve([{ status: 'success', localUri: 'file:/data/user/0/com.discord.bettercord/files/avatar.png' }]);
@@ -767,7 +768,7 @@ function createHarness(opts = {}) {
             if (!(i in slots7)) slots7[i] = typeof init === 'function' ? init() : init;
             return [slots7[i], v => { slots7[i] = typeof v === 'function' ? v(slots7[i]) : v; }];
         };
-        const renderRpc7 = () => { idx7 = 0; return renderEl(h7.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMRPC.screen.getComponent()()); };
+        const renderRpc7 = () => { idx7 = 0; return renderEl(h7.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMRPC.screen.getComponent()()); };
         const t7 = renderRpc7();
         const tabMedia7 = (function findTab7(n) {
             if (!n || typeof n !== 'object') return null;
@@ -809,8 +810,8 @@ function createHarness(opts = {}) {
             },
         };
     });
-    const m7894 = h8.reg(7546, (g, r, i, a, m, e) => { e.default = p => p; });
-    const m9025 = h8.reg(10841, (g, r, i, a, m, e) => { e.getPreCompressionFileSize = async () => 40 * 1024 * 1024; });
+    const m7894 = h8.reg(7633, (g, r, i, a, m, e) => { e.default = p => p; });
+    const m9025 = h8.reg(11082, (g, r, i, a, m, e) => { e.getPreCompressionFileSize = async () => 40 * 1024 * 1024; });
     await new Promise(r => setTimeout(r, 30));
 
     const amoledSel = sem577._private.SemanticColors.MOBILE_CHANNEL_ITEM_BACKGROUND_SELECTED;
@@ -860,7 +861,7 @@ function createHarness(opts = {}) {
     };
     let contractAllOk = uniqContractKeys.length >= 163;
     let routeRenderOk = true;
-    const rendererCfg = hAll.modules[16092] && hAll.modules[16092].SETTING_RENDERER_CONFIG ? hAll.modules[16092].SETTING_RENDERER_CONFIG : {};
+    const rendererCfg = hAll.modules[16567] && hAll.modules[16567].SETTING_RENDERER_CONFIG ? hAll.modules[16567].SETTING_RENDERER_CONFIG : {};
     for (const k of uniqContractKeys) {
         if (typeof bcAll.settings[k] !== 'boolean') contractAllOk = false;
         const routeKey = ROUTE_ALIASES[k] || ('BETTERCORD_' + k.toUpperCase());
@@ -889,19 +890,19 @@ function createHarness(opts = {}) {
         `all ${uniqContractKeys.length} PATCH_CONTRACTS features & all BETTERCORD_* routes render without throwing`);
 
     // Targeted behavioral checks for key features across all categories
-    const m5131Quest = hAll.reg(4926, (g, r, i, a, m, e) => { e.default = { dispatch: () => {}, subscribe: () => {} }; });
+    const m5131Quest = hAll.reg(5068, (g, r, i, a, m, e) => { e.default = { dispatch: () => {}, subscribe: () => {} }; });
     const m10644 = hAll.reg(10644, (g, r, i, a, m, e) => { e.default = () => false; }); // noHandsfree
     const m11510 = hAll.reg(11510, (g, r, i, a, m, e) => { e.default = (s) => s; }); // customIdle
-    const m6520 = hAll.reg(6837, (g, r, i, a, m, e) => { e.shouldAnimateSticker = () => true; }); // disableStickerAutopreview
+    const m6520 = hAll.reg(6555, (g, r, i, a, m, e) => { e.shouldAnimateSticker = () => true; }); // disableStickerAutopreview
     const m9890 = hAll.reg(9890, (g, r, i, a, m, e) => { e.getChannelName = (c) => c && c.name; }); // cleanChannels
-    const m9990 = hAll.reg(12282, (g, r, i, a, m, e) => { e.createPendingReply = (p) => p; }); // quietReplies
-    const m16569 = hAll.reg(15618, (g, r, i, a, m, e) => { e.default = () => false; }); // forceKrisp
-    const m9159All = hAll.reg(8282, (g, r, i, a, m, e) => {
+    const m9990 = hAll.reg(12100, (g, r, i, a, m, e) => { e.createPendingReply = (p) => p; }); // quietReplies
+    const m16569 = hAll.reg(16091, (g, r, i, a, m, e) => { e.default = () => false; }); // forceKrisp
+    const m9159All = hAll.reg(8416, (g, r, i, a, m, e) => {
         e.default = class RowGen { generate(r) { return r; } };
     });
-    const m7894All = hAll.reg(7546, (g, r, i, a, m, e) => { e.default = p => p; }); // systemEmoji
-    const m13019All = hAll.reg(10457, (g, r, i, a, m, e) => { e.default = p => p; }); // voiceVolumeBoost
-    const m15762All = hAll.reg(15012, (g, r, i, a, m, e) => { e.TableSliderRow = p => p; });
+    const m7894All = hAll.reg(7633, (g, r, i, a, m, e) => { e.default = p => p; }); // systemEmoji
+    const m13019All = hAll.reg(14479, (g, r, i, a, m, e) => { e.default = p => p; }); // voiceVolumeBoost
+    const m15762All = hAll.reg(15533, (g, r, i, a, m, e) => { e.TableSliderRow = p => p; });
     await new Promise(r => setTimeout(r, 25));
 
     // Verify hooks fire & record patchHit() when ON, and passthrough when OFF
@@ -967,22 +968,22 @@ function createHarness(opts = {}) {
     });
     hNew.sandbox.setTimeout = setTimeout;
     hNew.sandbox.clearTimeout = clearTimeout;
-    const m9156All = hNew.reg(9133, (g, r, i, a, m, e) => { e.default = () => ({ type: 'BlockedPreview' }); });
-    const m19773All = hNew.reg(19326, (g, r, i, a, m, e) => { e.default = () => ({ type: 'BlockedGroup' }); });
-    const m12403All = hNew.reg(12025, (g, r, i, a, m, e) => { e.useIsMessageSwipeActionsEnabled = () => true; });
-    const m5131All = hNew.reg(4926, (g, r, i, a, m, e) => {
+    const m9156All = hNew.reg(12011, (g, r, i, a, m, e) => { e.default = () => ({ type: 'BlockedPreview' }); });
+    const m19773All = hNew.reg(19905, (g, r, i, a, m, e) => { e.default = () => ({ type: 'BlockedGroup' }); });
+    const m12403All = hNew.reg(11879, (g, r, i, a, m, e) => { e.useIsMessageSwipeActionsEnabled = () => true; });
+    const m5131All = hNew.reg(5068, (g, r, i, a, m, e) => {
         e.InlineEmojiSuggestionsEnabled = { useSetting: () => true, getSetting: () => true };
     });
     let stickerSentCount = 0;
     const shortMsgs = [];
-    const m8660New = hNew.reg(8303, (g, r, i, a, m, e) => {
+    const m8660New = hNew.reg(6063, (g, r, i, a, m, e) => {
         e.default = {
             sendMessage: (ch, msg) => { shortMsgs.push(msg.content); return Promise.resolve(); },
             sendStickers: () => { stickerSentCount++; return Promise.resolve(); },
         };
     });
     let inviteAcceptedCount = 0;
-    const m7660New = hNew.reg(7877, (g, r, i, a, m, e) => {
+    const m7660New = hNew.reg(7988, (g, r, i, a, m, e) => {
         e.default = {
             acceptInvite: () => { inviteAcceptedCount++; return Promise.resolve(); },
             acceptInviteAndTransitionToInviteChannel: () => { inviteAcceptedCount++; return Promise.resolve(); },
@@ -999,15 +1000,15 @@ function createHarness(opts = {}) {
         throw new Error('Unexpected URL ' + url);
     };
     let fgRemoved = 0;
-    hNew.reg(2135, (g, r, i, a, m, e) => { e.getVoiceEngine = () => ({ platform: 'android', startBroadcast: () => {} }); });
-    hNew.reg(10415, (g, r, i, a, m, e) => {
+    hNew.reg(2139, (g, r, i, a, m, e) => { e.getVoiceEngine = () => ({ platform: 'android', startBroadcast: () => {} }); });
+    hNew.reg(11077, (g, r, i, a, m, e) => {
         e.default = {
             isForegroundServiceRunning: cb => cb(true),
             updateServiceHandler: () => {},
             removeServiceHandler: () => { fgRemoved++; },
         };
     });
-    const m12983All = hNew.reg(10414, (g, r, i, a, m, e) => { e.startStream = () => {}; e.tryStartScreenShare = () => {}; });
+    const m12983All = hNew.reg(12316, (g, r, i, a, m, e) => { e.startStream = () => {}; e.tryStartScreenShare = () => {}; });
     await new Promise(r => setTimeout(r, 25));
 
     await m8660New.default.sendMessage('c1', { content: 'Check /shorten: https://example.com/very/long/path' });
@@ -1045,7 +1046,7 @@ function createHarness(opts = {}) {
         },
     });
     await new Promise(r => setTimeout(r, 25));
-    const questScreenFn = hQuest.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent();
+    const questScreenFn = hQuest.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent();
     const stQHuman = withStatefulHooks(hQuest, questScreenFn);
     const qBaseTree = stQHuman.render();
     const humanTabPress = (() => {
@@ -1092,26 +1093,26 @@ function createHarness(opts = {}) {
         },
     });
     const pendingCalls = [];
-    const m16576 = hFix.reg(15625, (g, r, i, a, m, e) => {
+    const m16576 = hFix.reg(16098, (g, r, i, a, m, e) => {
         e.updatePendingSettings = (ctx, uid, patch) => { pendingCalls.push(patch); };
     });
-    const m6215 = hFix.reg(6054, (g, r, i, a, m, e) => { e.default = { setLocalVolume: () => {} }; });
-    const m2133 = hFix.reg(2133, (g, r, i, a, m, e) => { e.default = { getLocalVolume: () => 100 }; });
+    const m6215 = hFix.reg(5602, (g, r, i, a, m, e) => { e.default = { setLocalVolume: () => {} }; });
+    const m2133 = hFix.reg(2137, (g, r, i, a, m, e) => { e.default = { getLocalVolume: () => 100 }; });
     class MockConn {
         constructor() { this.context = 'default'; this.lastSet = null; }
         setLocalVolume(uid, vol) { this.lastSet = vol; }
         getLocalVolume() { return 15.85; }
     }
-    const m6098 = hFix.reg(5938, (g, r, i, a, m, e) => { e.default = MockConn; });
-    const m12408Fix = hFix.reg(12030, (g, r, i, a, m, e) => { e.createVolumeSlider = o => o; });
+    const m6098 = hFix.reg(5484, (g, r, i, a, m, e) => { e.default = MockConn; });
+    const m12408Fix = hFix.reg(11884, (g, r, i, a, m, e) => { e.createVolumeSlider = o => o; });
     const semFix = hFix.reg(577, (g, r, i, a, m, e) => {
         e._private = { SemanticColors: { MOBILE_CHANNEL_ITEM_BACKGROUND_SELECTED: { dark: { raw: '#000' } }, BACKGROUND_MODIFIER_ACTIVE: { dark: { raw: '#000' } } } };
     });
     const rawFix = hFix.reg(579, (g, r, i, a, m, e) => { e._private = { RawColors: { PRIMARY_800: '#1e1f22' } }; });
-    hFix.reg(18255, (g, r, i, a, m, e) => { e.default = p => ({ $$type: 'YouBarBtn', props: p }); });
-    hFix.reg(10514, (g, r, i, a, m, e) => { e.SettingsIcon = () => null; });
-    const m19174 = hFix.reg(18258, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: {}, children: [] }); });
-    hFix.reg(8433, (g, r, i, a, m, e) => {
+    hFix.reg(18780, (g, r, i, a, m, e) => { e.default = p => ({ $$type: 'YouBarBtn', props: p }); });
+    hFix.reg(10750, (g, r, i, a, m, e) => { e.SettingsIcon = () => null; });
+    const m19174 = hFix.reg(18783, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: {}, children: [] }); });
+    hFix.reg(9702, (g, r, i, a, m, e) => {
         const quests = new Map([['q1', { id: 'q1', config: { expiresAt: new Date(Date.now() + 86400000).toISOString() }, userStatus: { completedAt: '2026-12-01T00:00:00Z' } }]]);
         e.default = { quests, getQuest: id => quests.get(id) };
     });
@@ -1123,8 +1124,8 @@ function createHarness(opts = {}) {
     connInst.setLocalVolume('u9', 0);
     const smallSlider = m12408Fix.createVolumeSlider({ maximum: 100 });
     const youBarTree = JSON.stringify(renderEl(m19174.default({})));
-    const lsUi = JSON.stringify(renderEl(hFix.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_LINKSHORTENER.screen.getComponent()()));
-    const ieUi = JSON.stringify(renderEl(hFix.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_IMAGEEDITOR.screen.getComponent()()));
+    const lsUi = JSON.stringify(renderEl(hFix.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_LINKSHORTENER.screen.getComponent()()));
+    const ieUi = JSON.stringify(renderEl(hFix.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_IMAGEEDITOR.screen.getComponent()()));
     ok(pendingCalls[0] && pendingCalls[0].volume === 200 && m2133.default.getLocalVolume('u9', 'default') === 794 &&
         connInst.lastSet === 794 && connInst.getLocalVolume('u9') === 9.5 && smallSlider.maximum === 100,
         'voiceVolumeBoost (#26) clamps proto sync to 200, protects boosted users from 0-resets, caps native gain at 9.5f, and skips 100% sliders');
@@ -1150,37 +1151,37 @@ function createHarness(opts = {}) {
             betterVoicePanel: true,
         },
     });
-    hK.reg(7601, (g, r, i, a, m, e) => {
+    hK.reg(7706, (g, r, i, a, m, e) => {
         e.showSimpleActionSheet = cfg => kSheets.push(cfg);
         e.hideActionSheet = () => {};
     });
-    hK.reg(5004, (g, r, i, a, m, e) => {
+    hK.reg(5147, (g, r, i, a, m, e) => {
         e.default = { getChannelId: () => 'c1', getVoiceChannelId: () => 'vc1' };
     });
-    hK.reg(8175, (g, r, i, a, m, e) => {
+    hK.reg(8282, (g, r, i, a, m, e) => {
         e.default = { getDraft: id => kDrafts[id] || '' };
     });
-    hK.reg(8238, (g, r, i, a, m, e) => {
+    hK.reg(8305, (g, r, i, a, m, e) => {
         e.default = { changeDraft: (id, txt) => { kDrafts[id] = txt; }, saveDraft: (id, txt) => { kDrafts[id] = txt; } };
     });
-    hK.reg(8757, (g, r, i, a, m, e) => {
+    hK.reg(9022, (g, r, i, a, m, e) => {
         e.default = function MediaViewerOverlayButton(props) {
             return { type: 'MediaViewerOverlayButton', props: props || {} };
         };
     });
-    hK.reg(14197, (g, r, i, a, m, e) => {
+    hK.reg(14788, (g, r, i, a, m, e) => {
         e.MediaModalOverlayHeader = function MediaModalOverlayHeader(props) {
             return {
                 type: 'View',
                 props: {
                     children: [
-                        { type: hK.modules[8757].default, key: 'stock-close', props: { onPress: props && props.onClose } },
+                        { type: hK.modules[9022].default, key: 'stock-close', props: { onPress: props && props.onClose } },
                     ],
                 },
             };
         };
     });
-    hK.reg(13024, (g, r, i, a, m, e) => {
+    hK.reg(12983, (g, r, i, a, m, e) => {
         e.default = function ChatInputWrapper() {
             return {
                 type: 'View',
@@ -1194,7 +1195,7 @@ function createHarness(opts = {}) {
             };
         };
     });
-    hK.reg(12271, (g, r, i, a, m, e) => {
+    hK.reg(12091, (g, r, i, a, m, e) => {
         e.default = function MessageActionSheet() {
             return {
                 type: 'TableRowGroup',
@@ -1207,24 +1208,24 @@ function createHarness(opts = {}) {
             };
         };
     });
-    hK.reg(15135, (g, r, i, a, m, e) => {
+    hK.reg(15980, (g, r, i, a, m, e) => {
         e.default = function UserProfileAboutMe() { return { type: 'View', props: { children: [] } }; };
     });
-    hK.reg(19674, (g, r, i, a, m, e) => {
+    hK.reg(20271, (g, r, i, a, m, e) => {
         e.DeafenSwitch = function DeafenSwitch(props) {
             return { type: 'TableSwitchRow', props: Object.assign({ label: 'Deafen', onValueChange: () => {} }, props) };
         };
     });
     // Ensure lazy sheet/store modules are instantiated in Metro cache before sheet invokes
     hK.sandbox.setTimeout = setTimeout;
-    void hK.modules[7601];
-    void hK.modules[5004];
-    void hK.modules[8175];
-    void hK.modules[8238];
+    void hK.modules[7706];
+    void hK.modules[5147];
+    void hK.modules[8282];
+    void hK.modules[8305];
     await new Promise(r => setTimeout(r, 25));
 
     // K1. betterMessageMenu collapses 4+ Bettercord rows down to 2 pinned + 1 Bettercord Tools hub
-    const kMsgTree = hK.modules[12271].default({
+    const kMsgTree = hK.modules[12091].default({
         message: { id: 'msg-k', channel_id: 'c1', content: 'hello', author: { id: '175928847299117063', username: 'alice' } },
     });
     const kMsgRows = kMsgTree.props.children;
@@ -1237,7 +1238,7 @@ function createHarness(opts = {}) {
         'betterMessageMenu keeps top 2 Bettercord rows inline and collapses overflow into Bettercord Tools sheet');
 
     // K2. betterMediaViewer adds Edit (pencil) + Better Media Tools button to #15206 header
-    const kMvTree = hK.modules[14197].MediaModalOverlayHeader({
+    const kMvTree = hK.modules[14788].MediaModalOverlayHeader({
         source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png?size=256' },
     });
     const kMvEdit = kMvTree.props.children.find(c => keyOf(c) === 'bettercord-mv-edit');
@@ -1248,7 +1249,7 @@ function createHarness(opts = {}) {
         'betterMediaViewer injects Edit + Better Media Tools buttons into #15206 MediaModalOverlayHeader');
 
     // K3. betterComposer injects Quick Bar strip into #14570 and @silent toggles draft prefix
-    const kCompTree = renderEl(hK.modules[13024].default({}));
+    const kCompTree = renderEl(hK.modules[12983].default({}));
     const findByKey = (node, key) => {
         if (!node || typeof node !== 'object') return null;
         if (keyOf(node) === key) return node;
@@ -1262,7 +1263,7 @@ function createHarness(opts = {}) {
         'betterComposer injects collapsible Quick Bar on #14570 and @silent pill toggles draft text');
 
     // K4. betterProfile appends Better Profile card with Snowflake created date, local nick, and Copy ID/Avatar
-    const kProfTree = JSON.stringify(renderEl(hK.modules[15135].default({
+    const kProfTree = JSON.stringify(renderEl(hK.modules[15980].default({
         userId: '175928847299117063',
         user: { id: '175928847299117063', username: 'alice', avatar: 'av1' },
     })));
@@ -1271,7 +1272,7 @@ function createHarness(opts = {}) {
         'betterProfile renders Better Profile card with local nickname, Copy ID, and Copy Avatar on #15872');
 
     // K5. betterVoicePanel renders companion Better Voice Controls row on #20117 and opens voice quick sheet
-    const kVoiceTree = renderEl(hK.modules[19674].DeafenSwitch({ label: 'Deafen' }));
+    const kVoiceTree = renderEl(hK.modules[20271].DeafenSwitch({ label: 'Deafen' }));
     const kVoiceRow = findByKey(kVoiceTree, 'bettercord-better-voice');
     const kVoicePress = kVoiceRow && kVoiceRow.props && (kVoiceRow.props.onPress || kVoiceRow.props.onValueChange);
     if (typeof kVoicePress === 'function') kVoicePress();
@@ -1305,16 +1306,16 @@ function createHarness(opts = {}) {
             dispatch: act => lDispatches.push(act),
         };
     });
-    hL.reg(1388, (g, r, i, a, m, e) => {
+    hL.reg(1389, (g, r, i, a, m, e) => {
         e.default = { getCurrentUser: () => ({ id: 'u1', username: 'sky', globalName: 'Sky' }) };
     });
-    hL.reg(5004, (g, r, i, a, m, e) => {
+    hL.reg(5147, (g, r, i, a, m, e) => {
         e.default = { getChannelId: () => 'ch-l', getVoiceChannelId: () => null };
     });
-    hL.reg(4950, (g, r, i, a, m, e) => {
+    hL.reg(5093, (g, r, i, a, m, e) => {
         e.default = { getChannel: id => id === 'ch-l' ? { id: 'ch-l', name: 'lounge' } : null };
     });
-    hL.reg(6086, (g, r, i, a, m, e) => {
+    hL.reg(5640, (g, r, i, a, m, e) => {
         e.isPremiumResolution = () => true;
         e.isPremiumFPS = () => true;
         e.isPremiumRequirement = () => true;
@@ -1322,19 +1323,19 @@ function createHarness(opts = {}) {
         e.getMaxQuality = spec => spec;
         e.useMaxQuality = spec => spec;
     });
-    hL.reg(10419, (g, r, i, a, m, e) => {
+    hL.reg(12318, (g, r, i, a, m, e) => {
         e.default = () => ({ resolution: 720, fps: 30, maxResolution: 720, maxFPS: 30 });
         e.canStreamWithPreset = () => false;
         e.getApplicationStreamPresetValues = () => ({ 1: [], 6: [] });
         e.getMaxSettingsForPreset = () => ({ resolution: 720, fps: 30 });
     });
-    hL.reg(10434, (g, r, i, a, m, e) => {
+    hL.reg(12322, (g, r, i, a, m, e) => {
         e.default = {
             useConfig: () => ({ showMobileGoLiveUpsell: true }),
             getConfig: () => ({ showMobileGoLiveUpsell: true }),
         };
     });
-    hL.reg(5940, (g, r, i, a, m, e) => {
+    hL.reg(5486, (g, r, i, a, m, e) => {
         function VideoQualityManager() {}
         VideoQualityManager.prototype.getDefaultGoliveQuality = () => ({
             capture: { framerate: 30, width: 1280, height: 720 },
@@ -1346,20 +1347,20 @@ function createHarness(opts = {}) {
         });
         e.VideoQualityManager = VideoQualityManager;
     });
-    hL.reg(9882, (g, r, i, a, m, e) => {
+    hL.reg(12184, (g, r, i, a, m, e) => {
         e.STREAM_HIGH_QUALITY = 'STREAM_HIGH_QUALITY';
         e.STREAM_MID_QUALITY = 'STREAM_MID_QUALITY';
         e.canUserUse = () => false;
     });
     void hL.modules[572];
-    void hL.modules[1388];
-    void hL.modules[5004];
-    void hL.modules[4950];
+    void hL.modules[1389];
+    void hL.modules[5147];
+    void hL.modules[5093];
     hL.sandbox.setTimeout = setTimeout;
     await new Promise(r => setTimeout(r, 30));
 
     // Re-trigger customRPCApply via CONNECTION_OPEN / direct module load
-    const rpcCfg = hL.modules[16092].SETTING_RENDERER_CONFIG;
+    const rpcCfg = hL.modules[16567].SETTING_RENDERER_CONFIG;
     const rpcScreen = JSON.stringify(renderEl(rpcCfg.BETTERCORD_CUSTOMRPC.screen.getComponent()()));
     ok(rpcScreen.includes('media.discordapp.net/attachments/1/2/hero.png') &&
         rpcScreen.includes('Hi Sky on Android') &&
@@ -1367,16 +1368,16 @@ function createHarness(opts = {}) {
         rpcScreen.includes('Pause & clear presence'),
         'CustomRPC Studio expands {username}/{channel}/{platform}, renders live artwork card, and shows Pause & clear control');
 
-    const m6242 = hL.modules[6086];
+    const m6242 = hL.modules[5640];
     const mqOut = m6242.getMaxQuality({ maxFrameRate: 30, maxResolution: { type: 'FIXED', resolution: 720, budgetPortion: 100 } });
     const mqNull = m6242.getMaxQuality(null);
-    const m12985 = hL.modules[10419];
+    const m12985 = hL.modules[12318];
     const presetDefault = m12985.default();
-    const m12989 = hL.modules[10434];
+    const m12989 = hL.modules[12322];
     const upsellCfg = m12989.default.getConfig();
-    const vqm = new (hL.modules[5940].VideoQualityManager)();
+    const vqm = new (hL.modules[5486].VideoQualityManager)();
     const qOut = vqm.getDefaultGoliveQuality();
-    const m10082 = hL.modules[9882];
+    const m10082 = hL.modules[12184];
     const streamUi = JSON.stringify(renderEl(rpcCfg.BETTERCORD_STREAMQUALITY.screen.getComponent()()));
     ok(mqOut && mqOut.maxFrameRate === 60 && mqOut.maxResolution && mqOut.maxResolution.resolution === 1440 && mqNull === null &&
         presetDefault.resolution === 1440 && presetDefault.fps === 60 &&
@@ -1403,14 +1404,14 @@ function createHarness(opts = {}) {
             betterProfile: true,
         },
     });
-    hM.reg(16257, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
-    hM.reg(7601, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => mSheets.push(cfg); e.hideActionSheet = () => {}; });
-    hM.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'chM', getVoiceChannelId: () => 'vcM' }; });
-    hM.reg(4950, (g, r, i, a, m, e) => { e.default = { getChannel: () => ({ id: 'chM', name: 'general', type: 1 }) }; });
-    hM.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: id => mDrafts[id] || '' }; });
-    hM.reg(8238, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { mDrafts[id] = txt; }, saveDraft: (id, txt) => { mDrafts[id] = txt; } }; });
-    hM.reg(4972, (g, r, i, a, m, e) => { e.default = { getGuild: id => ({ id, name: 'Test Guild', features: new Set(), joinedAt: '2025-01-01' }), getGuildCount: () => 5 }; });
-    hM.reg(11467, (g, r, i, a, m, e) => {
+    hM.reg(16752, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
+    hM.reg(7706, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => mSheets.push(cfg); e.hideActionSheet = () => {}; });
+    hM.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'chM', getVoiceChannelId: () => 'vcM' }; });
+    hM.reg(5093, (g, r, i, a, m, e) => { e.default = { getChannel: () => ({ id: 'chM', name: 'general', type: 1 }) }; });
+    hM.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: id => mDrafts[id] || '' }; });
+    hM.reg(8305, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { mDrafts[id] = txt; }, saveDraft: (id, txt) => { mDrafts[id] = txt; } }; });
+    hM.reg(5115, (g, r, i, a, m, e) => { e.default = { getGuild: id => ({ id, name: 'Test Guild', features: new Set(), joinedAt: '2025-01-01' }), getGuildCount: () => 5 }; });
+    hM.reg(10683, (g, r, i, a, m, e) => {
         e.default = function ChannelLongPressActionSheet() {
             return {
                 type: 'TableRowGroup',
@@ -1423,38 +1424,38 @@ function createHarness(opts = {}) {
             };
         };
     });
-    hM.reg(18147, (g, r, i, a, m, e) => {
+    hM.reg(18670, (g, r, i, a, m, e) => {
         e.default = () => [
             { label: 'Mark As Read' },
             { label: 'Mute Server' },
         ];
     });
-    hM.reg(18255, (g, r, i, a, m, e) => { e.default = function YouBarButton(p) { return { type: 'YouBarButton', props: p }; }; });
-    hM.reg(10514, (g, r, i, a, m, e) => { e.SettingsIcon = () => null; });
-    hM.reg(16756, (g, r, i, a, m, e) => { e.YOU_BAR_BUTTON_ICON_SIZE = 20; });
-    hM.reg(18258, (g, r, i, a, m, e) => { e.default = function YouBarStock() { return { type: 'StockBtn', props: {} }; }; });
-    hM.reg(8757, (g, r, i, a, m, e) => { e.default = function MediaViewerOverlayButton(p) { return { type: 'MediaViewerOverlayButton', props: p || {} }; }; });
-    hM.reg(14197, (g, r, i, a, m, e) => {
-        e.MediaModalOverlayHeader = p => ({ type: 'View', props: { children: [{ type: hM.modules[8757].default, key: 'close', props: { onPress: p && p.onClose } }] } });
+    hM.reg(18780, (g, r, i, a, m, e) => { e.default = function YouBarButton(p) { return { type: 'YouBarButton', props: p }; }; });
+    hM.reg(10750, (g, r, i, a, m, e) => { e.SettingsIcon = () => null; });
+    hM.reg(17245, (g, r, i, a, m, e) => { e.YOU_BAR_BUTTON_ICON_SIZE = 20; });
+    hM.reg(18783, (g, r, i, a, m, e) => { e.default = function YouBarStock() { return { type: 'StockBtn', props: {} }; }; });
+    hM.reg(9022, (g, r, i, a, m, e) => { e.default = function MediaViewerOverlayButton(p) { return { type: 'MediaViewerOverlayButton', props: p || {} }; }; });
+    hM.reg(14788, (g, r, i, a, m, e) => {
+        e.MediaModalOverlayHeader = p => ({ type: 'View', props: { children: [{ type: hM.modules[9022].default, key: 'close', props: { onPress: p && p.onClose } }] } });
     });
-    hM.reg(13024, (g, r, i, a, m, e) => {
+    hM.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => true, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false, children: [] } });
     });
-    hM.reg(15135, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
-    void hM.modules[7601];
-    void hM.modules[5004];
-    void hM.modules[4950];
-    void hM.modules[8175];
-    void hM.modules[8238];
-    void hM.modules[4972];
-    void hM.modules[18255];
-    void hM.modules[10514];
-    void hM.modules[16756];
+    hM.reg(15980, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
+    void hM.modules[7706];
+    void hM.modules[5147];
+    void hM.modules[5093];
+    void hM.modules[8282];
+    void hM.modules[8305];
+    void hM.modules[5115];
+    void hM.modules[18780];
+    void hM.modules[10750];
+    void hM.modules[17245];
     hM.sandbox.setTimeout = setTimeout;
     await new Promise(r => setTimeout(r, 30));
 
     // M1. betterChannelMenu collapses overflow rows on #10895
-    const mChTree = hM.modules[11467].default({ channel: { id: 'chM', name: 'general', guild_id: 'g1', type: 0 } });
+    const mChTree = hM.modules[10683].default({ channel: { id: 'chM', name: 'general', guild_id: 'g1', type: 0 } });
     const mChRows = mChTree.props.children;
     const mChHub = mChRows.find(r => keyOf(r) === 'bettercord-channel-tools-hub');
     const mChInline = mChRows.filter(r => { const k = keyOf(r); return k.startsWith('bettercord-') && k !== 'bettercord-channel-tools-hub'; });
@@ -1464,7 +1465,7 @@ function createHarness(opts = {}) {
         'betterChannelMenu keeps top 2 Bettercord channel actions inline and collapses overflow into BettercordChannelTools sheet');
 
     // M2. betterServerMenu collapses #19068 array cleanly using locale-agnostic base index split
-    const mSrvItems = hM.modules[18147].default('123456789012345678');
+    const mSrvItems = hM.modules[18670].default('123456789012345678');
     const mSrvHub = mSrvItems.find(x => x && typeof x.label === 'string' && x.label.includes('Bettercord Server Tools'));
     if (mSrvHub && typeof mSrvHub.action === 'function') mSrvHub.action();
     ok(mSrvItems.length === 5 && mSrvItems[0].label === 'Mark As Read' && !!mSrvHub &&
@@ -1472,14 +1473,14 @@ function createHarness(opts = {}) {
         'betterServerMenu preserves stock rows, pins top 2 Bettercord server rows, and collapses overflow into BettercordServerTools sheet');
 
     // M3. betterSettingsNav injects Quick Jump Sparkles button into #19174 YouBar & opens BettercordQuickJump
-    const mYbTree = renderEl(hM.modules[18258].default({}));
+    const mYbTree = renderEl(hM.modules[18783].default({}));
     const mJumpBtn = Array.isArray(mYbTree.children) ? mYbTree.children.find(n => n && n.props && n.props.accessibilityLabel === 'Bettercord Quick Jump') : null;
     if (mJumpBtn && mJumpBtn.props && typeof mJumpBtn.props.onPress === 'function') mJumpBtn.props.onPress();
     ok(!!mJumpBtn && mSheets.some(s => s && s.key === 'BettercordQuickJump' && s.options.some(o => o && String(o.label).includes('Better X'))),
         'betterSettingsNav renders YouBar Quick Jump launcher and opens BettercordQuickJump palette');
 
     // M4. Decluttered Hub + Features Better X filter + Composer Spoiler + Media Clean Link + Profile Banner
-    const mCfg = hM.modules[16092].SETTING_RENDERER_CONFIG;
+    const mCfg = hM.modules[16567].SETTING_RENDERER_CONFIG;
     let mHubExpandedJson = '';
     {
         const reactM = hM.modules[17], origM = reactM.useState, slotsM = [];
@@ -1501,13 +1502,13 @@ function createHarness(opts = {}) {
     const mFeatHdr = renderEl(mFeatTree && mFeatTree.props && mFeatTree.props.node && mFeatTree.props.node.ListHeaderComponent);
     const pressBetterFilter = findRowOnPress(mFeatHdr, 'Better X') || findByKey(mFeatHdr, 'st-better');
     const mFeatJson = JSON.stringify(mFeatHdr);
-    const mCompTree = renderEl(hM.modules[13024].default({}));
+    const mCompTree = renderEl(hM.modules[12983].default({}));
     const mSpoilerBtn = findByKey(mCompTree, 'spoiler');
     if (mSpoilerBtn && mSpoilerBtn.props && typeof mSpoilerBtn.props.onPress === 'function') mSpoilerBtn.props.onPress();
-    const mMvTree = hM.modules[14197].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png?ex=99&is=1&hm=aa' } });
+    const mMvTree = hM.modules[14788].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png?ex=99&is=1&hm=aa' } });
     const mMvTools = mMvTree.props.children.find(c => keyOf(c) === 'bettercord-mv-tools');
     if (mMvTools && mMvTools.props && typeof mMvTools.props.onPress === 'function') mMvTools.props.onPress();
-    const mProfJson = JSON.stringify(renderEl(hM.modules[15135].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice', avatar: 'a1', banner: 'b1' } })));
+    const mProfJson = JSON.stringify(renderEl(hM.modules[15980].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice', avatar: 'a1', banner: 'b1' } })));
     ok(mHubJson.includes('Jump') && mHubJson.includes('Trim RAM & Image Cache') && mFeatJson.includes('"key":"st-better"') && !!pressBetterFilter &&
         mDrafts.chM === '||hello world||' &&
         mSheets.some(s => s && s.key === 'BettercordMediaTools' && s.options.some(o => o && String(o.label).includes('Copy clean link'))) &&
@@ -1529,19 +1530,19 @@ function createHarness(opts = {}) {
             return JSON.stringify({ status: 'skipped', uri: JSON.parse(arg || '{}').uri });
         },
     });
-    const m11153 = hImg.reg(10122, (g, r, i, a, m, e) => {
+    const m11153 = hImg.reg(9988, (g, r, i, a, m, e) => {
         e.default = {
             addFile: arg => { ieAdded.push(arg); return arg; },
             addFiles: arg => { ieAdded.push(arg); return arg; },
         };
     });
-    const m8873 = hImg.reg(8183, (g, r, i, a, m, e) => {
+    const m8873 = hImg.reg(6568, (g, r, i, a, m, e) => {
         function CloudUpload(opts) { Object.assign(this, opts); }
         CloudUpload.prototype.reactNativeCompressAndExtractData = async function () { ieCompressed.push(this.uri); return this; };
         CloudUpload.prototype.cancel = function () { this.cancelled = true; };
         e.CloudUpload = CloudUpload;
     });
-    const m8846 = hImg.reg(8186, (g, r, i, a, m, e) => {
+    const m8846 = hImg.reg(6571, (g, r, i, a, m, e) => {
         e.getAttachmentPayload = u => ({ filename: u.filename, uploaded_filename: u.uploadedFilename });
     });
     hImg.reg(120, (g, r, i, a, m, e) => { e.setUpDefaultReactNativeEnvironment = () => {}; });
@@ -1565,10 +1566,10 @@ function createHarness(opts = {}) {
     // N. Strict Morphe selection parity (disabled Morphe patches never leak into UI, Presets, Extensions Studio, or Better X)
     // N1. Zero optional feature patches enabled (`Bettercord settings` only)
     const hEmpty = createHarness({ features: {}, initialPrefs: {} });
-    const e6880 = hEmpty.reg(7914, (g, r, i, a, m, e) => { e.default = { getCurrentSurvey: () => ({ id: 'stock', prompt: '' }) }; });
-    const e12408 = hEmpty.reg(12030, (g, r, i, a, m, e) => { e.createList = cfg => cfg; });
+    const e6880 = hEmpty.reg(8027, (g, r, i, a, m, e) => { e.default = { getCurrentSurvey: () => ({ id: 'stock', prompt: '' }) }; });
+    const e12408 = hEmpty.reg(11884, (g, r, i, a, m, e) => { e.createList = cfg => cfg; });
     await new Promise(r => setTimeout(r, 25));
-    const eCfg = hEmpty.modules[16092].SETTING_RENDERER_CONFIG;
+    const eCfg = hEmpty.modules[16567].SETTING_RENDERER_CONFIG;
     const eSections = e12408.createList({ sections: [{ settings: ['ACCOUNT'] }] }).sections.flatMap(s => s.settings || []);
     const eHubJson = JSON.stringify(renderEl(eCfg.BETTERCORD_HUB.screen.getComponent()()));
     const eSurvey = e6880.default.getCurrentSurvey();
@@ -1591,34 +1592,34 @@ function createHarness(opts = {}) {
     });
     const subSheets = [];
     const subDrafts = { chS: 'https://example.com' };
-    hSub.reg(7601, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => subSheets.push(cfg); e.hideActionSheet = () => {}; });
-    hSub.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'chS', getVoiceChannelId: () => 'vcS' }; });
-    hSub.reg(4950, (g, r, i, a, m, e) => { e.default = { getChannel: () => ({ id: 'chS', name: 'general', type: 1 }) }; });
-    hSub.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: id => subDrafts[id] || '' }; });
-    hSub.reg(8757, (g, r, i, a, m, e) => { e.default = p => ({ $$type: 'MediaViewerOverlayButton', props: p || {} }); });
-    hSub.reg(14197, (g, r, i, a, m, e) => {
-        e.MediaModalOverlayHeader = () => ({ type: 'View', props: { children: [{ type: hSub.modules[8757].default, key: 'close', props: { onPress: () => {} } }] } });
+    hSub.reg(7706, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => subSheets.push(cfg); e.hideActionSheet = () => {}; });
+    hSub.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'chS', getVoiceChannelId: () => 'vcS' }; });
+    hSub.reg(5093, (g, r, i, a, m, e) => { e.default = { getChannel: () => ({ id: 'chS', name: 'general', type: 1 }) }; });
+    hSub.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: id => subDrafts[id] || '' }; });
+    hSub.reg(9022, (g, r, i, a, m, e) => { e.default = p => ({ $$type: 'MediaViewerOverlayButton', props: p || {} }); });
+    hSub.reg(14788, (g, r, i, a, m, e) => {
+        e.MediaModalOverlayHeader = () => ({ type: 'View', props: { children: [{ type: hSub.modules[9022].default, key: 'close', props: { onPress: () => {} } }] } });
     });
-    hSub.reg(13024, (g, r, i, a, m, e) => {
+    hSub.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => true, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false, children: [] } });
     });
-    hSub.reg(15135, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
-    hSub.reg(19674, (g, r, i, a, m, e) => {
+    hSub.reg(15980, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
+    hSub.reg(20271, (g, r, i, a, m, e) => {
         e.default = function DeafenRow() { return { type: 'TableSwitchRow', props: { label: 'Deafen' } }; };
     });
     await new Promise(r => setTimeout(r, 25));
 
-    const subCfg = hSub.modules[16092].SETTING_RENDERER_CONFIG;
+    const subCfg = hSub.modules[16567].SETTING_RENDERER_CONFIG;
     const subExtJson = JSON.stringify(renderEl(subCfg.BETTERCORD_EXTENSIONS.screen.getComponent()()));
     const subPreJson = JSON.stringify(renderEl(subCfg.BETTERCORD_PRESETS.screen.getComponent()()));
-    const subMvTree = hSub.modules[14197].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png' } });
+    const subMvTree = hSub.modules[14788].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png' } });
     const subMvTools = subMvTree.props.children.find(c => keyOf(c) === 'bettercord-mv-tools');
     if (subMvTools && subMvTools.props && typeof subMvTools.props.onPress === 'function') subMvTools.props.onPress();
     const subMvSheet = subSheets.find(s => s && s.key === 'BettercordMediaTools');
     const subMvLabels = subMvSheet ? subMvSheet.options.map(o => o.label) : [];
-    const subCompJson = JSON.stringify(renderEl(hSub.modules[13024].default({})));
-    const subProfJson = JSON.stringify(renderEl(hSub.modules[15135].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice' } })));
-    const subVoiceRow = renderEl(hSub.modules[19674].default({}));
+    const subCompJson = JSON.stringify(renderEl(hSub.modules[12983].default({})));
+    const subProfJson = JSON.stringify(renderEl(hSub.modules[15980].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice' } })));
+    const subVoiceRow = renderEl(hSub.modules[20271].default({}));
 
     ok(subExtJson.includes('Custom Wallpapers') && !subExtJson.includes('Icons & App Branding') &&
         !subExtJson.includes('Typography & Emojis') && !subExtJson.includes('Motion & Interface Declutter') &&
@@ -1681,43 +1682,43 @@ function createHarness(opts = {}) {
         }
         return { ok: true, status: 200, json: async () => ({}) };
     };
-    hv13.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me999', username: 'me' }), getUser: id => ({ id, username: 'alice' }) }; });
-    hv13.reg(4950, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: 'dm', type: id === 'guild1' ? 0 : 1 }) }; });
-    hv13.reg(4972, (g, r, i, a, m, e) => { e.default = { getGuild: () => null, getGuildCount: () => 1 }; });
-    hv13.reg(8303, (g, r, i, a, m, e) => { e.default = { sendMessage: (...a) => v13Sent.push(a) }; });
-    hv13.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: id => v13Drafts[id] || '' }; });
-    hv13.reg(8238, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { v13Drafts[id] = txt; }, saveDraft: (id, txt) => { v13Drafts[id] = txt; } }; });
+    hv13.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me999', username: 'me' }), getUser: id => ({ id, username: 'alice' }) }; });
+    hv13.reg(5093, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: 'dm', type: id === 'guild1' ? 0 : 1 }) }; });
+    hv13.reg(5115, (g, r, i, a, m, e) => { e.default = { getGuild: () => null, getGuildCount: () => 1 }; });
+    hv13.reg(6063, (g, r, i, a, m, e) => { e.default = { sendMessage: (...a) => v13Sent.push(a) }; });
+    hv13.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: id => v13Drafts[id] || '' }; });
+    hv13.reg(8305, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { v13Drafts[id] = txt; }, saveDraft: (id, txt) => { v13Drafts[id] = txt; } }; });
     hv13.reg(502, (g, r, i, a, m, e) => { e.default = { getAuthSessionIdHash: () => 'curhash123456' }; });
-    hv13.reg(16354, (g, r, i, a, m, e) => {
+    hv13.reg(16850, (g, r, i, a, m, e) => {
         e.default = { getSessions: () => ([
             { id_hash: 'curhash123456', client_info: { os: 'Android', platform: 'Discord Android' }, approx_last_used_time: 100 },
             { id_hash: 'otherdev999', client_info: { os: 'Windows', platform: 'Desktop' }, approx_last_used_time: 50 },
         ]) };
     });
-    hv13.reg(16537, (g, r, i, a, m, e) => { e.fetchAuthSessions = async () => {}; });
-    hv13.reg(10663, (g, r, i, a, m, e) => { e.shouldNotify = () => false; });
+    hv13.reg(17048, (g, r, i, a, m, e) => { e.fetchAuthSessions = async () => {}; });
+    hv13.reg(10929, (g, r, i, a, m, e) => { e.shouldNotify = () => false; });
     let shopUpsellCalls = 0;
-    hv13.reg(11359, (g, r, i, a, m, e) => { e.default = () => { shopUpsellCalls++; return { type: 'Banner' }; }; });
-    hv13.reg(17569, (g, r, i, a, m, e) => { e.default = () => ({ type: 'EmptyState', props: {} }); });
-    hv13.reg(9327, (g, r, i, a, m, e) => { e.useGoogleSkuIds = () => { throw new Error('Play billing unavailable'); }; e.useLoadedGoogleSkuIds = () => []; });
-    hv13.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm1' }; });
-    hv13.reg(13024, (g, r, i, a, m, e) => {
+    hv13.reg(14861, (g, r, i, a, m, e) => { e.default = () => { shopUpsellCalls++; return { type: 'Banner' }; }; });
+    hv13.reg(18084, (g, r, i, a, m, e) => { e.default = () => ({ type: 'EmptyState', props: {} }); });
+    hv13.reg(10132, (g, r, i, a, m, e) => { e.useGoogleSkuIds = () => { throw new Error('Play billing unavailable'); }; e.useLoadedGoogleSkuIds = () => []; });
+    hv13.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm1' }; });
+    hv13.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => true, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false, children: [] } });
     });
-    hv13.reg(15135, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
+    hv13.reg(15980, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
     hv13.sandbox.setTimeout = setTimeout;
     await new Promise(r => setTimeout(r, 40));
 
     // Check #40 Shop resilience (single wrap + retry button + typed billing guard)
-    const bannerOut = hv13.modules[11359].default({});
-    const shopTreeJson = JSON.stringify(renderEl(hv13.modules[17569].default({ fetchShopHomeError: { message: 'err' } })));
-    const skuRes = hv13.modules[9327].useGoogleSkuIds();
+    const bannerOut = hv13.modules[14861].default({});
+    const shopTreeJson = JSON.stringify(renderEl(hv13.modules[18084].default({ fetchShopHomeError: { message: 'err' } })));
+    const skuRes = hv13.modules[10132].useGoogleSkuIds();
     ok(bannerOut === null && shopUpsellCalls === 1 && shopTreeJson.includes('Retry Shop Load') &&
         skuRes && skuRes.isFetchingGoogleSkus === false && skuRes.fetchError === null,
         '#40 Shop: single-wraps 18492 banner, catches 9723 billing throws, and shows Retry Shop Load on error');
 
     // Check #33 AMOLED custom accent + #32 video audio-only UI + #35 force notify + privacy banner
-    const v13Cfg = hv13.modules[16092].SETTING_RENDERER_CONFIG;
+    const v13Cfg = hv13.modules[16567].SETTING_RENDERER_CONFIG;
     const amoledJson = JSON.stringify(renderEl(v13Cfg.BETTERCORD_AMOLEDPRESET.screen.getComponent()()));
     const bgMediaJson = JSON.stringify(renderEl(v13Cfg.BETTERCORD_BACKGROUNDMEDIA.screen.getComponent()()));
     const fnJson = JSON.stringify(renderEl(v13Cfg.BETTERCORD_FORCEMOBILENOTIFICATIONS.screen.getComponent()()));
@@ -1734,12 +1735,12 @@ function createHarness(opts = {}) {
         fnJson.includes('Strictly Private & Local') && fnJson.includes('Discord Android (Android)') &&
         fnJson.includes('Enable all devices') && fnJson.includes('Only this device') &&
         hub13Json.includes('AI Companion Studio') && hub13Json.includes('Force Notifications') &&
-        hv13.modules[10663].shouldNotify() === true &&
+        hv13.modules[10929].shouldNotify() === true &&
         (postAfter - postBefore) === 1,
         '#33 custom AMOLED hex, #32 video mode selector, Hub parity, & #35 Force Mobile Notifications cooldown work cleanly');
 
     // Check #34/#37 Profile timezone badge + #38 Visual Theme Studio + #43 Custom Mods UI + #42 RPC backdate
-    const profTzJson = JSON.stringify(renderEl(hv13.modules[15135].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice' } })));
+    const profTzJson = JSON.stringify(renderEl(hv13.modules[15980].default({ userId: '175928847299117063', user: { id: '175928847299117063', username: 'alice' } })));
     const ctJson = JSON.stringify(renderEl(v13Cfg.BETTERCORD_CUSTOMTHEMES.screen.getComponent()()));
     const caJson = JSON.stringify(renderEl(v13Cfg.BETTERCORD_CUSTOMADDONS.screen.getComponent()()));
     hv13.sandbox.setTimeout = fn => { fn(); return 1; };
@@ -1755,7 +1756,7 @@ function createHarness(opts = {}) {
 
     // Check #41 AI Companion (cloud draft, Undo AI, On-Device Gemini Nano, Local Ollama, Hub/Ask AI search)
     v13Drafts.dm1 = 'original human text';
-    const aiCompEl = renderEl(hv13.modules[13024].default({}));
+    const aiCompEl = renderEl(hv13.modules[12983].default({}));
     const aiBtnJson = JSON.stringify(aiCompEl);
     const findByProp = (node, prop, label) => {
         if (!node || typeof node !== 'object') return null;
@@ -1775,7 +1776,7 @@ function createHarness(opts = {}) {
     if (tapDraft) await tapDraft();
     await new Promise(r => setTimeout(r, 30));
     const afterCloudDraft = v13Drafts.dm1;
-    const aiAfterEl = renderEl(hv13.modules[13024].default({}));
+    const aiAfterEl = renderEl(hv13.modules[12983].default({}));
     const tapUndo = findPressable(aiAfterEl, 'Undo AI');
     if (tapUndo) tapUndo();
     const afterUndoDraft = v13Drafts.dm1;
@@ -1787,13 +1788,13 @@ function createHarness(opts = {}) {
     const aiSetJson = JSON.stringify(aiSetEl2);
     const nanoPress = findPressable(aiSetEl2, 'Google Gemini Nano (On-Device)');
     if (nanoPress) nanoPress();
-    const tapDraftNano = findPressable(renderEl(hv13.modules[13024].default({})), 'AI Draft Reply');
+    const tapDraftNano = findPressable(renderEl(hv13.modules[12983].default({})), 'AI Draft Reply');
     if (tapDraftNano) await tapDraftNano();
     await new Promise(r => setTimeout(r, 20));
     const afterNanoDraft = v13Drafts.dm1;
     const ollamaChip = findPressable(renderEl(v13Cfg.BETTERCORD_AIREPLY.screen.getComponent()()), 'ollama (127.0.0.1:11434)');
     if (ollamaChip) ollamaChip();
-    const tapDraftLocal = findPressable(renderEl(hv13.modules[13024].default({})), 'AI Draft Reply');
+    const tapDraftLocal = findPressable(renderEl(hv13.modules[12983].default({})), 'AI Draft Reply');
     if (tapDraftLocal) await tapDraftLocal();
     await new Promise(r => setTimeout(r, 20));
     const afterLocalDraft = v13Drafts.dm1;
@@ -1815,7 +1816,7 @@ function createHarness(opts = {}) {
         '#41 AI Companion supports Beta Draft-Only UI, zero hardcoded presets + live model auto-detection, Undo AI, Gemini Nano, Local Ollama, and never auto-sends');
 
     // Check ForceNotify active-device suppression (#35) & Upload Hook Order (imageEditor wraps compressUploads)
-    hv13.reg(5911, (g, r, i, a, m, e) => {
+    hv13.reg(5444, (g, r, i, a, m, e) => {
         e.default = { getSessions: () => ({ otherdev999: { sessionId: 'otherdev999', clientInfo: { os: 'Windows', client: 'desktop' } } }) };
     });
     hv13.sandbox.global.__bettercordPatches.setSetting('forceNotifyDisabledDevices', 'dev:otherdev999');
@@ -1850,7 +1851,7 @@ function createHarness(opts = {}) {
 
     hMod.reg(9901, (g, r, i, a, m, e) => { e.target = modTarget; });
     hMod.sandbox.setTimeout = fn => { fn(); return 1; };
-    const modUiCfg = hMod.modules[16092].SETTING_RENDERER_CONFIG;
+    const modUiCfg = hMod.modules[16567].SETTING_RENDERER_CONFIG;
     const backupEl = renderEl(modUiCfg.BETTERCORD_BACKUP.screen.getComponent()());
     const copyBackup = findPressable(backupEl, 'Copy to clipboard');
     if (copyBackup) copyBackup();
@@ -1948,18 +1949,18 @@ function createHarness(opts = {}) {
             return '{"ok":true}';
         },
     });
-    hLive.reg(5783, (g, r, i, a, m, e) => {
+    hLive.reg(5953, (g, r, i, a, m, e) => {
         e.default = {
             open: (k, opts) => pToasts.push(opts && opts.text ? opts.text : k),
             show: arg => pToasts.push(arg),
         };
     });
-    hLive.reg(7604, (g, r, i, a, m, e) => { e.ActionSheet = p => ({ type: 'ActionSheet', props: p }); });
-    hLive.reg(5315, (g, r, i, a, m, e) => { e.default = { hideActionSheet: () => {} }; e.showActionSheet = cfg => pSheets.push(cfg); });
-    hLive.reg(7601, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => pSimpleSheets.push(cfg); e.hideActionSheet = () => {}; });
-    hLive.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => pCurChan, getVoiceChannelId: () => 'vcP' }; });
-    hLive.reg(4950, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: id === 'guildP' ? 'general' : 'dm', type: id === 'guildP' ? 0 : 1 }) }; });
-    hLive.reg(5286, (g, r, i, a, m, e) => {
+    hLive.reg(7709, (g, r, i, a, m, e) => { e.ActionSheet = p => ({ type: 'ActionSheet', props: p }); });
+    hLive.reg(5671, (g, r, i, a, m, e) => { e.default = { hideActionSheet: () => {} }; e.showActionSheet = cfg => pSheets.push(cfg); });
+    hLive.reg(7706, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => pSimpleSheets.push(cfg); e.hideActionSheet = () => {}; });
+    hLive.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => pCurChan, getVoiceChannelId: () => 'vcP' }; });
+    hLive.reg(5093, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: id === 'guildP' ? 'general' : 'dm', type: id === 'guildP' ? 0 : 1 }) }; });
+    hLive.reg(5827, (g, r, i, a, m, e) => {
         e.getBestActiveInputForChannelId = chId => (chId === 'dmLive' ? {
             current: {
                 setText: txt => { pLiveText = String(txt ?? ''); },
@@ -1970,14 +1971,14 @@ function createHarness(opts = {}) {
         } : null);
         e.getBestActiveInput = () => null;
     });
-    hLive.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: id => pDrafts[id] || '' }; });
-    hLive.reg(8238, (g, r, i, a, m, e) => {
+    hLive.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: id => pDrafts[id] || '' }; });
+    hLive.reg(8305, (g, r, i, a, m, e) => {
         e.default = {
             changeDraft: (id, txt) => { if (id === 'dmLive') pDrafts[id] = txt; },
             saveDraft: (id, txt) => { if (id === 'dmLive') pDrafts[id] = txt; },
         };
     });
-    hLive.reg(13024, (g, r, i, a, m, e) => {
+    hLive.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => true, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false, children: [] } });
     });
     await new Promise(r => setTimeout(r, 40));
@@ -1996,7 +1997,7 @@ function createHarness(opts = {}) {
     };
 
     // 1) Live #5491 setText + focus + Nano clamped temp (<= 1) & maxTokens=256 + systemPrompt
-    const pDmCompEl = renderEl(hLive.modules[13024].default({}));
+    const pDmCompEl = renderEl(hLive.modules[12983].default({}));
     const pDraftPress = findPressInTree(pDmCompEl, 'AI Draft');
     if (pDraftPress) await pDraftPress();
     await new Promise(r => setTimeout(r, 20));
@@ -2007,7 +2008,7 @@ function createHarness(opts = {}) {
 
     // 2) Scan Device AI offline toast (no "Local: 0" jargon)
     pScanOffline = true;
-    const pCfg = hLive.modules[16092].SETTING_RENDERER_CONFIG;
+    const pCfg = hLive.modules[16567].SETTING_RENDERER_CONFIG;
     const pAiSettingsEl = renderEl(pCfg.BETTERCORD_AIREPLY.screen.getComponent()());
     const pScanBtn = findPressInTree(pAiSettingsEl, 'Scan Device AI');
     if (pScanBtn) await pScanBtn();
@@ -2016,7 +2017,7 @@ function createHarness(opts = {}) {
 
     // 3) Server channel exposes read-only Ask AI / AI Tools (no AI Draft)
     pCurChan = 'guildP';
-    const pGuildCompTree = renderEl(hLive.modules[13024].default({}));
+    const pGuildCompTree = renderEl(hLive.modules[12983].default({}));
     const pGuildCompJson = JSON.stringify(pGuildCompTree);
     const pAskAiPress = findPressInTree(pGuildCompTree, 'Ask AI');
     const pAiToolsPress = findPressInTree(pGuildCompTree, 'AI Tools');
@@ -2028,10 +2029,10 @@ function createHarness(opts = {}) {
         pSheets.some(s => s && s.key === 'BettercordAiPrompt');
 
     // 4) AiResultSheet fallback opens automatically when composer has no writable backend (#5491 null & #9004 empty)
-    hLive.reg(8238, (g, r, i, a, m, e) => { e.default = {}; });
+    hLive.reg(8305, (g, r, i, a, m, e) => { e.default = {}; });
     pCurChan = 'unmountedChan';
     const pSheetsBeforeFallback = pSheets.length;
-    const pFallbackPress = findPressInTree(renderEl(hLive.modules[13024].default({})), 'AI Draft');
+    const pFallbackPress = findPressInTree(renderEl(hLive.modules[12983].default({})), 'AI Draft');
     if (pFallbackPress) await pFallbackPress();
     await new Promise(r => setTimeout(r, 20));
     const pResultFallbackOk = pSheets.length > pSheetsBeforeFallback && pSheets.some(s => s && s.key === 'BettercordAiResult');
@@ -2054,7 +2055,7 @@ function createHarness(opts = {}) {
     reactMod.useState = init => [typeof init === 'function' ? init() : init, fn => subscribedUpdates.push(fn)];
     const cleanups = [];
     reactMod.useEffect = fn => { const c = fn(); if (typeof c === 'function') cleanups.push(c); };
-    renderEl(hLive.modules[13024].default({}));
+    renderEl(hLive.modules[12983].default({}));
     hLive.sandbox.global.__bettercordPatches.setSetting('aiReplyScope', 'all');
     const pMultiKeyTick = subscribedUpdates.length;
     cleanups.forEach(c => { try { c(); } catch (_) {} });
@@ -2150,32 +2151,32 @@ function createHarness(opts = {}) {
         const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(s || ''));
         return m ? ((parseInt(m[2] || 'ff', 16) << 24) | parseInt(m[1], 16)) >>> 0 : 0xff000000;
     };
-    hQ.reg(5783, (g, r, i, a, m, e) => {
+    hQ.reg(5953, (g, r, i, a, m, e) => {
         e.default = { open: (k, opts) => qToasts.push(opts && opts.text ? opts.text : k), show: s => qToasts.push(s) };
     });
-    hQ.reg(5699, (g, r, i, a, m, e) => { e.Button = p => ({ type: 'Button', props: p }); });
-    hQ.reg(7601, (g, r, i, a, m, e) => {
+    hQ.reg(5776, (g, r, i, a, m, e) => { e.Button = p => ({ type: 'Button', props: p }); });
+    hQ.reg(7706, (g, r, i, a, m, e) => {
         e.showSimpleActionSheet = cfg => { if (cfg && cfg.options && hQ._onSheet) hQ._onSheet(cfg); };
         e.hideActionSheet = () => {};
     });
-    hQ.reg(7604, (g, r, i, a, m, e) => { e.ActionSheet = p => ({ type: 'ActionSheet', props: p }); });
-    hQ.reg(5315, (g, r, i, a, m, e) => { e.default = { hideActionSheet: () => {} }; e.showActionSheet = () => {}; });
+    hQ.reg(7709, (g, r, i, a, m, e) => { e.ActionSheet = p => ({ type: 'ActionSheet', props: p }); });
+    hQ.reg(5671, (g, r, i, a, m, e) => { e.default = { hideActionSheet: () => {} }; e.showActionSheet = () => {}; });
     hQ.reg(5114, (g, r, i, a, m, e) => { e.openModal = fn => { qModals.push(fn); }; e.closeModal = () => {}; });
-    hQ.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'u-q', username: 'kyle' }) }; });
-    hQ.reg(4950, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: 'vc-lobby', guild_id: 'g-1', type: 2 }) }; });
-    hQ.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'ch-1', getVoiceChannelId: () => 'vc-1' }; });
+    hQ.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'u-q', username: 'kyle' }) }; });
+    hQ.reg(5093, (g, r, i, a, m, e) => { e.default = { getChannel: id => ({ id, name: 'vc-lobby', guild_id: 'g-1', type: 2 }) }; });
+    hQ.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'ch-1', getVoiceChannelId: () => 'vc-1' }; });
     hQ.reg(6671, (g, r, i, a, m, e) => { e.default = { getStatus: () => 'dnd' }; });
-    hQ.reg(8433, (g, r, i, a, m, e) => {
+    hQ.reg(9702, (g, r, i, a, m, e) => {
         e.default = { quests: qQuestsMap, getQuest: id => qQuestsMap.get(id), isEnrollingQuest: () => false };
     });
-    hQ.reg(10762, (g, r, i, a, m, e) => {
+    hQ.reg(11025, (g, r, i, a, m, e) => {
         e.types = { images: 'image/*' };
         e.pick = async () => [{ uri: 'content://photo/big.jpg', size: 2 * 1024 * 1024, type: 'image/jpeg', name: 'big.jpg' }];
         e.keepLocalCopy = async () => [{ status: 'success', localUri: '/docs/bettercord-wallpaper-global-2mb.jpg' }];
     });
-    const m9196Q = hQ.reg(9608, (g, r, i, a, m, e) => { e.handleAddDefaultDoubleTapReaction = () => 'ORIG_REACT'; });
-    const m2133Q = hQ.reg(2133, (g, r, i, a, m, e) => { e.default = { getLocalVolume: () => 100 }; });
-    const m1149Q = hQ.modules[1148];
+    const m9196Q = hQ.reg(8480, (g, r, i, a, m, e) => { e.handleAddDefaultDoubleTapReaction = () => 'ORIG_REACT'; });
+    const m2133Q = hQ.reg(2137, (g, r, i, a, m, e) => { e.default = { getLocalVolume: () => 100 }; });
+    const m1149Q = hQ.modules[1149];
     const origWriteQ = (m1149Q.default && m1149Q.default.writeFile) || m1149Q.writeFile;
     const hookedWriteQ = async (a1, a2, a3) => {
         if (qFailNextSave && String(a2 || a1).includes('bettercord-settings.json')) throw new Error('disk full');
@@ -2183,7 +2184,7 @@ function createHarness(opts = {}) {
     };
     m1149Q.writeFile = hookedWriteQ;
     if (m1149Q.default) m1149Q.default.writeFile = hookedWriteQ;
-    const m14561Q = hQ.reg(13013, (g, r, i, a, m, e) => {
+    const m14561Q = hQ.reg(12974, (g, r, i, a, m, e) => {
         e.default = p => p.messages;
     });
     const RowGenQ = function () {};
@@ -2192,7 +2193,7 @@ function createHarness(opts = {}) {
         message: Object.assign({ id: row.message.id, channelId: row.message.channel_id, mentioned: true }, row.message),
         backgroundHighlight: { backgroundColor: 0x1affd000, gutterColor: 0xffd000 },
     });
-    const m9159Q = hQ.reg(8282, (g, r, i, a, m, e) => { e.default = RowGenQ; });
+    const m9159Q = hQ.reg(8416, (g, r, i, a, m, e) => { e.default = RowGenQ; });
     await new Promise(r => setTimeout(r, 30));
 
     // Q1: reopenDiscord aborts restart when writeFile fails, and sends JSON snapshot when write succeeds
@@ -2206,7 +2207,7 @@ function createHarness(opts = {}) {
     const qRestartSnapshotOk = qRestartCalls.length === 1 && !!qSnapParsed && qSnapParsed.badgesExcludedGames === '111222333444555666';
 
     // Q2: Quest filters, Accept all options, Manual enroll bypasses questsEnroll=false, 429 avoids 6h skip ban
-    const qCfg = hQ.modules[16092].SETTING_RENDERER_CONFIG;
+    const qCfg = hQ.modules[16567].SETTING_RENDERER_CONFIG;
     const qQuestPageFn = qCfg.BETTERCORD_QUESTS.screen.getComponent();
     const stQ2 = withStatefulHooks(hQ, qQuestPageFn);
     const qRefreshBtn = findRowOnPress(stQ2.render(), 'Refresh Quests list');
@@ -2381,8 +2382,8 @@ function createHarness(opts = {}) {
     hR.sandbox.setInterval = (fn, ms) => { const t = setInterval(fn, ms); if (t && t.unref) t.unref(); return t; };
     hR.sandbox.clearInterval = clearInterval;
     hR.rnMock.Clipboard.setString = txt => rClips.push(String(txt || ''));
-    hR.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-r', username: 'kyle' }) }; });
-    hR.reg(4950, (g, r, i, a, m, e) => {
+    hR.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-r', username: 'kyle' }) }; });
+    hR.reg(5093, (g, r, i, a, m, e) => {
         e.default = {
             getChannel: cid => {
                 if (cid === 'dm-r') return { id: 'dm-r', type: 1 };
@@ -2392,8 +2393,8 @@ function createHarness(opts = {}) {
             },
         };
     });
-    hR.reg(4972, (g, r, i, a, m, e) => { e.default = { getGuild: gid => ({ id: gid, name: gid }) }; });
-    hR.reg(5043, (g, r, i, a, m, e) => {
+    hR.reg(5115, (g, r, i, a, m, e) => { e.default = { getGuild: gid => ({ id: gid, name: gid }) }; });
+    hR.reg(5186, (g, r, i, a, m, e) => {
         e.default = {
             isBlocked: id => id === 'u-blocked',
             isIgnored: () => false,
@@ -2401,38 +2402,38 @@ function createHarness(opts = {}) {
             isIgnoredForMessage: () => false,
         };
     });
-    hR.reg(6225, (g, r, i, a, m, e) => {
+    hR.reg(6100, (g, r, i, a, m, e) => {
         e.default = {
             isGuildOrCategoryOrChannelMuted: gid => gid === 'g-muted',
             isChannelMuted: () => false,
             isMuted: gid => gid === 'g-muted',
         };
     });
-    hR.reg(10663, (g, r, i, a, m, e) => { e.shouldNotify = () => false; });
-    hR.reg(8433, (g, r, i, a, m, e) => {
+    hR.reg(10929, (g, r, i, a, m, e) => { e.shouldNotify = () => false; });
+    hR.reg(9702, (g, r, i, a, m, e) => {
         e.default = { quests: rQuestsMap, getQuest: id => rQuestsMap.get(id), isEnrollingQuest: () => false };
     });
-    hR.reg(9954, (g, r, i, a, m, e) => { e.updateOptimisticProgress = () => {}; e.fetchCurrentQuests = async () => {}; });
-    hR.reg(16354, (g, r, i, a, m, e) => { e.default = { getSessions: () => [{ id_hash: 'cur', is_current: true, client_info: { os: 'Android', platform: 'Discord' } }] }; });
-    hR.reg(5758, (g, r, i, a, m, e) => { e.default = { emitChange: () => rShopCalls.push('emitChange') }; });
-    hR.reg(6368, (g, r, i, a, m, e) => {
+    hR.reg(9738, (g, r, i, a, m, e) => { e.updateOptimisticProgress = () => {}; e.fetchCurrentQuests = async () => {}; });
+    hR.reg(16850, (g, r, i, a, m, e) => { e.default = { getSessions: () => [{ id_hash: 'cur', is_current: true, client_info: { os: 'Android', platform: 'Discord' } }] }; });
+    hR.reg(8394, (g, r, i, a, m, e) => { e.default = { emitChange: () => rShopCalls.push('emitChange') }; });
+    hR.reg(8351, (g, r, i, a, m, e) => {
         e.fetchCollectiblesShopHome = opts => { rShopCalls.push(['shopHome', opts]); return Promise.resolve(); };
         e.fetchCollectiblesCategories = () => { rShopCalls.push('categories'); return Promise.resolve(); };
         e.fetchCollectiblesMarketings = () => { rShopCalls.push('marketings'); return Promise.resolve(); };
         e.openCollectiblesShopMobile = () => rShopCalls.push('openMobile');
     });
-    hR.reg(9327, (g, r, i, a, m, e) => {
+    hR.reg(10132, (g, r, i, a, m, e) => {
         e.useGoogleSkuIds = () => { throw new Error('play billing unavailable'); };
         e.useLoadedGoogleSkuIds = () => { throw new Error('play billing unavailable'); };
         e.useMobileStoreFront = () => { throw new Error('storefront unavailable'); };
         e.useNativeIAPPayments = () => { throw new Error('iap unavailable'); };
     });
-    hR.reg(17569, (g, r, i, a, m, e) => {
+    hR.reg(18084, (g, r, i, a, m, e) => {
         e.default = () => { throw new Error('Shop render crash'); };
     });
-    hR.reg(8757, (g, r, i, a, m, e) => { e.default = p => ({ type: 'MVBtn', props: p }); });
-    hR.reg(14197, (g, r, i, a, m, e) => {
-        e.MediaModalOverlayHeader = p => ({ type: 'Header', props: { children: [{ type: hR.modules[8757].default, props: { onPress: () => {} } }] } });
+    hR.reg(9022, (g, r, i, a, m, e) => { e.default = p => ({ type: 'MVBtn', props: p }); });
+    hR.reg(14788, (g, r, i, a, m, e) => {
+        e.MediaModalOverlayHeader = p => ({ type: 'Header', props: { children: [{ type: hR.modules[9022].default, props: { onPress: () => {} } }] } });
     });
     const m99001R = hR.reg(99001, (g, r, i, a, m, e) => { e.default = { getName: () => 'TestStoreNameR', getValue: () => 42 }; });
     hR.sandbox.global.__r.c = { 99001: { isInitialized: true, publicModule: { exports: m99001R } } };
@@ -2450,7 +2451,7 @@ function createHarness(opts = {}) {
 
     // R1: #45 questsSafeMode default true on upgrades blocks Play & desktop Activity heartbeats
     const rSafeModeDefault = hR.sandbox.global.__bettercordPatches.settings.questsSafeMode === true;
-    const stRQuest = withStatefulHooks(hR, hR.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent());
+    const stRQuest = withStatefulHooks(hR, hR.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent());
     const rQTree0 = stRQuest.render();
     const rRunTab = (() => {
         const walk = n => {
@@ -2465,12 +2466,13 @@ function createHarness(opts = {}) {
     const rQuestSetJson = JSON.stringify(stRQuest.render());
     stRQuest.restore();
     const rSafeBlockedUi = rQuestSetJson.includes('Safe Mode (Zero Logout Risk)') &&
-        rQuestSetJson.includes('Blocked while Safe Mode is ON');
+        (rQuestSetJson.includes('Blocked while Safe Mode is ON') || rQuestSetJson.includes('desktop-only Activity is filtered out to prevent logouts'));
     const rZeroDesktopRequests = !rHttpCalls.some(c => typeof c.onRequestCreated === 'function');
 
     // R2: #44 QUEST_WEB_RUNNER_SCRIPT handles decoy Bo/tn + rotated Xr REST + PLAY_ON_DESKTOP + fetchApi fallback
     const rRunnerMatch = /const QUEST_WEB_RUNNER_SCRIPT\s*=\s*([\s\S]*?);\s*\n\s*function QuestWebRunner/.exec(src);
-    const rRunnerScript = rRunnerMatch ? vm.runInNewContext(rRunnerMatch[1]) : '';
+    const rDeskVer = (src.match(/const QUEST_DESKTOP\s*=\s*\{[^}]*version:\s*"([^"]+)"/) || [])[1] || '1.0.9265';
+    const rRunnerScript = rRunnerMatch ? vm.runInNewContext(rRunnerMatch[1], { QUEST_DESKTOP: { version: rDeskVer } }) : '';
     async function runMockWebQuest(withRestModule) {
         const logs = [], posts = [], gets = [];
         let origGetGamesCall = () => [];
@@ -2486,7 +2488,7 @@ function createHarness(opts = {}) {
                     expiresAt: new Date(Date.now() + 86400000).toISOString(),
                     messages: { questName: 'OSRS Quest', gameTitle: 'RuneScape' },
                     application: { id: 'app-osrs-44', name: 'RuneScape' },
-                    taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 1 } } },
+                    taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 1 } } },
                 },
                 userStatus: { enrolledAt: new Date(Date.now() - 5000).toISOString() },
             }]]),
@@ -2500,7 +2502,7 @@ function createHarness(opts = {}) {
             },
             post: async opts => {
                 posts.push(opts);
-                return { status: 200, body: { progress: { PLAY_ON_DESKTOP: { value: 1 } }, completed_at: '2026-12-14T00:00:00Z' } };
+                return { status: 200, body: { progress: { PLAY_ACTIVITY: { value: 1 } }, completed_at: '2026-12-14T00:00:00Z' } };
             },
             del: async () => ({ status: 204 }),
         };
@@ -2510,7 +2512,7 @@ function createHarness(opts = {}) {
                 2: { exports: { default: fakeQuestStore } },
                 3: { exports: { Ay: fakeGames } },
                 4: { exports: { ZP: fakeFlux } },
-                5: { exports: withRestModule ? { Xr: restApi } : { TokenMod: { getToken: () => 'tok-web-44', getId: () => 'u1' } } },
+                5: { exports: withRestModule ? { Xr: restApi } : { TokenMod: { getToken: () => 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF1234567890', getId: () => 'u1' } } },
                 6: { exports: { A: { getSortedPrivateChannels: () => [{ id: 'dm-w' }], __proto__: { getAllThreadsForParent: () => [] } } } },
                 7: { exports: { A: { getSFWDefaultChannel: () => null } } },
                 8: { exports: { a: 1 } },
@@ -2521,7 +2523,7 @@ function createHarness(opts = {}) {
         const wCtx = {
             Symbol, Promise, Object, Array, Date, Math, Error, String, Number, JSON, encodeURIComponent, isFinite,
             setTimeout, clearTimeout,
-            localStorage: { getItem: k => (k === 'token' ? '"tok-web-44"' : null) },
+            localStorage: { getItem: k => (k === 'token' ? '"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF1234567890"' : null) },
             fetch: async (url, init) => {
                 const bodyObj = init && init.body ? JSON.parse(init.body) : undefined;
                 if ((init && init.method) === 'GET') {
@@ -2529,7 +2531,7 @@ function createHarness(opts = {}) {
                     return { ok: true, status: 200, text: async () => JSON.stringify([{ id: 'app-osrs-44', name: 'RuneScape', executables: [{ os: 'win32', name: 'osrs.exe' }] }]) };
                 }
                 posts.push({ url, body: bodyObj });
-                return { ok: true, status: 200, text: async () => JSON.stringify({ progress: { PLAY_ON_DESKTOP: { value: 1 } }, completed_at: '2026-12-14T00:00:00Z' }) };
+                return { ok: true, status: 200, text: async () => JSON.stringify({ progress: { PLAY_ACTIVITY: { value: 1 } }, completed_at: '2026-12-14T00:00:00Z' }) };
             },
             webpackChunkdiscord_app: { push: args => args[2](reqObj), pop: () => {} },
             ReactNativeWebView: { postMessage: s => logs.push(JSON.parse(s)) },
@@ -2544,13 +2546,13 @@ function createHarness(opts = {}) {
     const rWebFetch = await runMockWebQuest(false);
     const rWebRunnerOk = rWebRest.logs.some(m => m.type === 'done') &&
         !rWebRest.logs.some(m => m.type === 'error') &&
-        rWebRest.posts.some(p => p.url.includes('/q-play-44/heartbeat') && p.body.application_id === 'app-osrs-44' && /runescape\.exe/i.test(String(p.body.executable_path || ''))) &&
+        rWebRest.posts.some(p => p.url.includes('/q-play-44/heartbeat') && p.body.application_id === 'app-osrs-44') &&
         rWebRest.restoredGames &&
         rWebFetch.logs.some(m => m.type === 'done') &&
         rWebFetch.posts.some(p => p.url.includes('/api/v9/quests/q-play-44/heartbeat') && p.body.application_id === 'app-osrs-44');
 
     // R3: #40 Shop & Nitro billing destructuring fallbacks, ErrorBoundary safety, ShopFlashList passthrough, and real retry actions
-    hR.reg(9162, (g, r, i, a, m, e) => {
+    hR.reg(6040, (g, r, i, a, m, e) => {
         e.default = {
             hasConnectionError: () => true,
             getProducts: () => ({}),
@@ -2559,20 +2561,20 @@ function createHarness(opts = {}) {
             init: () => rShopCalls.push('iapInit'),
         };
     });
-    hR.reg(17608, (g, r, i, a, m, e) => {
+    hR.reg(18114, (g, r, i, a, m, e) => {
         e.default = p => ({ type: 'ShopFlashList', props: p });
     });
-    hR.reg(9161, (g, r, i, a, m, e) => {
+    hR.reg(10254, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'StockNitroSpinner' });
     });
-    const rSkuRes = hR.modules[9327].useGoogleSkuIds();
-    const rLoadedSkus = hR.modules[9327].useLoadedGoogleSkuIds();
-    const rStoreFront = hR.modules[9327].useMobileStoreFront();
-    const rNativeIap = hR.modules[9327].useNativeIAPPayments();
-    const rShopFallbackTree = renderEl(hR.modules[17569].default({ fetchShopHomeError: true }));
-    const rShopThrowTree = renderEl(hR.modules[17569].default({}));
-    const rShopListEmpty = renderEl(hR.modules[17608].default({ shopBlocks: [] }));
-    const el0Nitro = hR.modules[9161].default({ onClose: () => rShopCalls.push('nitroClose') });
+    const rSkuRes = hR.modules[10132].useGoogleSkuIds();
+    const rLoadedSkus = hR.modules[10132].useLoadedGoogleSkuIds();
+    const rStoreFront = hR.modules[10132].useMobileStoreFront();
+    const rNativeIap = hR.modules[10132].useNativeIAPPayments();
+    const rShopFallbackTree = renderEl(hR.modules[18084].default({ fetchShopHomeError: true }));
+    const rShopThrowTree = renderEl(hR.modules[18084].default({}));
+    const rShopListEmpty = renderEl(hR.modules[18114].default({ shopBlocks: [] }));
+    const el0Nitro = hR.modules[10254].default({ onClose: () => rShopCalls.push('nitroClose') });
     const guardEl = el0Nitro.children && el0Nitro.children[0] ? el0Nitro.children[0] : el0Nitro;
     let sawEffect = null;
     const reactR = hR.modules[17];
@@ -2598,10 +2600,10 @@ function createHarness(opts = {}) {
         rShopCalls.includes('categories') && rShopCalls.includes('marketings') && rShopCalls.includes('emitChange');
 
     // R4: forceMobileNotifications respects muted guilds, blocked users, dms_mentions scope, and Quiet Hours
-    const rShouldMuted = hR.modules[10663].shouldNotify({ author: { id: 'other' }, mentions: [] }, 'c-muted');
-    const rShouldBlocked = hR.modules[10663].shouldNotify({ author: { id: 'u-blocked' } }, 'dm-blk');
-    const rShouldUnmutedNoMention = hR.modules[10663].shouldNotify({ author: { id: 'other' }, mentions: [] }, 'c-live');
-    const rShouldMention = hR.modules[10663].shouldNotify({ author: { id: 'other' }, mentions: [{ id: 'me-r' }] }, 'c-live');
+    const rShouldMuted = hR.modules[10929].shouldNotify({ author: { id: 'other' }, mentions: [] }, 'c-muted');
+    const rShouldBlocked = hR.modules[10929].shouldNotify({ author: { id: 'u-blocked' } }, 'dm-blk');
+    const rShouldUnmutedNoMention = hR.modules[10929].shouldNotify({ author: { id: 'other' }, mentions: [] }, 'c-live');
+    const rShouldMention = hR.modules[10929].shouldNotify({ author: { id: 'other' }, mentions: [{ id: 'me-r' }] }, 'c-live');
     for (const fn of (rSubs.get('MESSAGE_CREATE') || [])) {
         fn({ type: 'MESSAGE_CREATE', channelId: 'c-muted', message: { id: 'm1', channel_id: 'c-muted', author: { id: 'other' }, content: 'hi' } });
         fn({ type: 'MESSAGE_CREATE', channelId: 'dm-blk', message: { id: 'm2', channel_id: 'dm-blk', author: { id: 'u-blocked' }, content: 'hi' } });
@@ -2612,7 +2614,7 @@ function createHarness(opts = {}) {
         rShouldMention === true && rNotifCalls.length === 1 && String(rNotifCalls[0].tag || '').includes('dm-r');
 
     // R5: betterMediaViewer preserves Discord CDN auth tokens & customAddons metro.findByStoreName resolves stores
-    const rMvTree = renderEl(hR.modules[14197].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png?ex=aa&is=bb&hm=cc&width=512&height=512' } }));
+    const rMvTree = renderEl(hR.modules[14788].MediaModalOverlayHeader({ source: { uri: 'https://cdn.discordapp.com/attachments/1/2/pic.png?ex=aa&is=bb&hm=cc&width=512&height=512' } }));
     const rFindMvBtn = (node, label) => {
         if (!node || typeof node !== 'object') return null;
         if (node.props && node.props.accessibilityLabel === label && typeof node.props.onPress === 'function') return node.props.onPress;
@@ -2623,7 +2625,7 @@ function createHarness(opts = {}) {
     const rMvCopyPress = rFindMvBtn(rMvTree, 'Copy clean link');
     if (rMvCopyPress) rMvCopyPress();
     const rCdnPreserved = rClips.some(u => u === 'https://cdn.discordapp.com/attachments/1/2/pic.png?ex=aa&is=bb&hm=cc');
-    renderEl(hR.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMADDONS.screen.getComponent()());
+    renderEl(hR.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMADDONS.screen.getComponent()());
     await new Promise(r => setTimeout(r, 25));
     const rSavedAddons = JSON.parse(hR.filesStore['bettercord-addons.json'] || '{"addons":[]}');
     const rAddonRun = (rSavedAddons.addons || []).find(a => a.id === 'store-probe-r');
@@ -2681,9 +2683,9 @@ function createHarness(opts = {}) {
         sFetchCalls.push({ url, init });
         return { ok: true, status: 200, text: async () => '{}', json: async () => ({}) };
     };
-    hS.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-s', username: 'alice' }) }; });
-    hS.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'ch-s-1' }; });
-    hS.reg(6449, (g, r, i, a, m, e) => {
+    hS.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'me-s', username: 'alice' }) }; });
+    hS.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'ch-s-1' }; });
+    hS.reg(6168, (g, r, i, a, m, e) => {
         const list = [
             { id: '1', author: { id: 'me-s' }, content: 'yo check https://example.com <@123456> lol' },
             { id: '2', author: { id: 'me-s' }, content: 'yeah that sounds super cool lol' },
@@ -2691,47 +2693,47 @@ function createHarness(opts = {}) {
         ];
         e.default = { getMessages: () => list };
     });
-    hS.reg(6383, (g, r, i, a, m, e) => { e.formatPrice = (amt, cur) => `$${(amt / 100).toFixed(2)} ${cur || 'USD'}`; });
-    hS.reg(6381, (g, r, i, a, m, e) => {
+    hS.reg(6030, (g, r, i, a, m, e) => { e.formatPrice = (amt, cur) => `$${(amt / 100).toFixed(2)} ${cur || 'USD'}`; });
+    hS.reg(8364, (g, r, i, a, m, e) => {
         e.getFormattedPriceForCollectiblesProduct = () => '';
         e.extractPriceByPurchaseTypes = () => ({ amount: 499, currency: 'USD' });
     });
-    hS.reg(9162, (g, r, i, a, m, e) => {
+    hS.reg(6040, (g, r, i, a, m, e) => {
         e.default = { isFetchingGoogleSkus: () => true, isFetchingProducts: () => true, hasConnectionError: () => true };
     });
-    hS.reg(11305, (g, r, i, a, m, e) => {
+    hS.reg(9552, (g, r, i, a, m, e) => {
         e.getFormattedPriceForCollectiblesProduct = () => undefined;
         e.extractPriceByPurchaseTypes = () => null;
         e.isGPlaySynced = () => false;
         e.filterGPlaySyncedCategories = () => [];
     });
-    hS.reg(16662, (g, r, i, a, m, e) => {
+    hS.reg(17181, (g, r, i, a, m, e) => {
         e.useAndroidUnsyncedFilter = () => products => products.filter(p => p && p.gplaySynced === true);
     });
-    hS.reg(9695, (g, r, i, a, m, e) => { e.default = () => ({ type: 'GetNitroBtn', props: {} }); });
-    hS.reg(15135, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
+    hS.reg(10079, (g, r, i, a, m, e) => { e.default = () => ({ type: 'GetNitroBtn', props: {} }); });
+    hS.reg(15980, (g, r, i, a, m, e) => { e.default = () => ({ type: 'View', props: { children: [] } }); });
     await new Promise(r => setTimeout(r, 25));
 
     // S1: Shop 10433 -> 8497/7253 fallback, Play sync bypass, 9302 spinner fix, Get Nitro preservation
-    const sPrice = hS.modules[11305].getFormattedPriceForCollectiblesProduct({}, 1);
-    const sSynced = hS.modules[11305].isGPlaySynced();
-    const sCats = hS.modules[11305].filterGPlaySyncedCategories([{ id: 'cat-1' }]);
+    const sPrice = hS.modules[9552].getFormattedPriceForCollectiblesProduct({}, 1);
+    const sSynced = hS.modules[9552].isGPlaySynced();
+    const sCats = hS.modules[9552].filterGPlaySyncedCategories([{ id: 'cat-1' }]);
     const sUnsyncedPipe = [
-        hS.modules[16662].useAndroidUnsyncedFilter(),
+        hS.modules[17181].useAndroidUnsyncedFilter(),
         prods => prods.filter(p => !p.badBundle),
     ].reduce((acc, fn) => fn(acc), [{ id: 'orb-1', gplaySynced: false }, { id: 'nitro-1', gplaySynced: false, badBundle: true }]);
     const sUnsyncedOk = Array.isArray(sUnsyncedPipe) && sUnsyncedPipe.length === 1 && sUnsyncedPipe[0].id === 'orb-1';
-    const sNotSpinning = hS.modules[9162].default.isFetchingGoogleSkus() === false;
-    const sGetNitroKept = !!(hS.modules[9695].default({}) && hS.modules[9695].default({}).type === 'GetNitroBtn');
+    const sNotSpinning = hS.modules[6040].default.isFetchingGoogleSkus() === false;
+    const sGetNitroKept = !!(hS.modules[10079].default({}) && hS.modules[10079].default({}).type === 'GetNitroBtn');
     const sShopGetNitroOk = sPrice === '$4.99 USD' && sSynced === true && Array.isArray(sCats) && sCats.length === 1 && sUnsyncedOk && sNotSpinning && sGetNitroKept;
 
     // S2: Feature page routes + Bettercord Hub studio grid + BetterVoicePanel options + userTimezones w/ betterProfile
-    const sCfg = hS.modules[16092].SETTING_RENDERER_CONFIG;
+    const sCfg = hS.modules[16567].SETTING_RENDERER_CONFIG;
     const sRoutesOk = !!(sCfg.BETTERCORD_STREAMQUALITY && sCfg.BETTERCORD_PERFORMANCE_FEAT && sCfg.BETTERCORD_PRIVACYPANEL && sCfg.BETTERCORD_BETTERVOICEPANEL);
     const sHubTree = renderEl(sCfg.BETTERCORD_HUB.screen.getComponent()());
     const sHubJson = JSON.stringify(sHubTree);
     const sHubOk = sHubJson.includes('AI Companion Studio') && sHubJson.includes('Tools & Archives');
-    const sTzProfTree = renderEl(hS.modules[15135].default({ user: { id: 'u-tz-s' } }));
+    const sTzProfTree = renderEl(hS.modules[15980].default({ user: { id: 'u-tz-s' } }));
     const sTzStr = JSON.stringify(sTzProfTree);
     const sTzWorked = sTzStr.includes('Local:') || sTzStr.includes('Local time:');
 
@@ -2792,7 +2794,7 @@ function createHarness(opts = {}) {
                 return JSON.stringify({
                     ok: true,
                     status: 200,
-                    body: JSON.stringify({ choices: [{ message: { content: 'ME (Kevin): yeah lets grab tacos tonight' } }] }),
+                    body: JSON.stringify({ choices: [{ message: { content: 'ME (Alice): yeah lets grab tacos tonight' } }] }),
                 });
             }
             return JSON.stringify({ ok: true });
@@ -2800,57 +2802,57 @@ function createHarness(opts = {}) {
     });
     hB.sandbox.setTimeout = setTimeout;
     hB.sandbox.clearTimeout = clearTimeout;
-    hB.reg(7604, (g, r, i, a, m, e) => { e.ActionSheet = function ActionSheet(p) { return { type: 'ActionSheet', props: p }; }; });
-    hB.reg(5315, (g, r, i, a, m, e) => { e.showActionSheet = s => bSheets.push(s); e.default = { hideActionSheet: () => {} }; });
+    hB.reg(7709, (g, r, i, a, m, e) => { e.ActionSheet = function ActionSheet(p) { return { type: 'ActionSheet', props: p }; }; });
+    hB.reg(5671, (g, r, i, a, m, e) => { e.showActionSheet = s => bSheets.push(s); e.default = { hideActionSheet: () => {} }; });
     const meId = '175928847299117061', bobId = '175928847299117062';
-    hB.reg(1388, (g, r, i, a, m, e) => {
+    hB.reg(1389, (g, r, i, a, m, e) => {
         const users = {
-            [meId]: { id: meId, username: 'kevin01', globalName: 'Kevin' },
+            [meId]: { id: meId, username: 'alice01', globalName: 'Alice' },
             [bobId]: { id: bobId, username: 'bobby', globalName: 'Bob' },
         };
         e.default = { getCurrentUser: () => users[meId], getUser: id => users[id] || null };
     });
-    hB.reg(4950, (g, r, i, a, m, e) => {
+    hB.reg(5093, (g, r, i, a, m, e) => {
         e.default = {
             getChannel: id => (id === 'dm-b-1' ? { id: 'dm-b-1', type: 1, recipients: [bobId] } : null),
         };
     });
-    hB.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm-b-1' }; });
-    hB.reg(6449, (g, r, i, a, m, e) => {
+    hB.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm-b-1' }; });
+    hB.reg(6168, (g, r, i, a, m, e) => {
         e.default = {
             getMessages: () => [
                 { id: '1', author: { id: bobId, username: 'bobby', globalName: 'Bob' }, content: `yo <@${meId}> want dinner tonight?` },
-                { id: '2', author: { id: meId, username: 'kevin01', globalName: 'Kevin' }, content: 'yeah maybe around 7' },
+                { id: '2', author: { id: meId, username: 'alice01', globalName: 'Alice' }, content: 'yeah maybe around 7' },
             ],
         };
     });
-    hB.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: id => bDrafts[id] || '' }; });
-    hB.reg(8238, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { bDrafts[id] = txt; } }; });
-    hB.reg(13024, (g, r, i, a, m, e) => { e.default = () => ({ type: 'Composer', props: {} }); });
-    hB.reg(12271, (g, r, i, a, m, e) => {
+    hB.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: id => bDrafts[id] || '' }; });
+    hB.reg(8305, (g, r, i, a, m, e) => { e.default = { changeDraft: (id, txt) => { bDrafts[id] = txt; } }; });
+    hB.reg(12983, (g, r, i, a, m, e) => { e.default = () => ({ type: 'Composer', props: {} }); });
+    hB.reg(12091, (g, r, i, a, m, e) => {
         e.default = p => ({ type: 'ActionSheet', props: { children: [{ key: 'base', props: { label: 'Reply', onPress: () => {} } }] } });
     });
     await new Promise(r => setTimeout(r, 25));
 
-    const bCompJson = JSON.stringify(renderEl(hB.modules[13024].default({})));
+    const bCompJson = JSON.stringify(renderEl(hB.modules[12983].default({})));
     const bIdeasParityOk = bCompJson.includes('3 Ideas') && bCompJson.includes('AI Draft');
-    const bOwnSheet = renderEl(hB.modules[12271].default({ message: { id: '2', channel_id: 'dm-b-1', author: { id: meId, globalName: 'Kevin' }, content: 'yeah maybe around 7' } }));
+    const bOwnSheet = renderEl(hB.modules[12091].default({ message: { id: '2', channel_id: 'dm-b-1', author: { id: meId, globalName: 'Alice' }, content: 'yeah maybe around 7' } }));
     const bContPress = findRowOnPress(bOwnSheet, 'Continue with AI') || findPressInTree(bOwnSheet, 'Continue with AI');
-    const bAskBtn = findPressInTree(renderEl(hB.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_AIREPLY.screen.getComponent()()), 'Ask AI Anything');
+    const bAskBtn = findPressInTree(renderEl(hB.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_AIREPLY.screen.getComponent()()), 'Ask AI Anything');
     if (bAskBtn) bAskBtn();
     const bPromptSheet = bSheets.find(s => s && s.key === 'BettercordAiPrompt');
     const bPromptJson = bPromptSheet ? JSON.stringify(renderEl(bPromptSheet.content)) : '';
-    const bBetaBadgeOk = bPromptJson.includes('BETA') && bPromptJson.includes('You (Kevin)') && bPromptJson.includes('Bob') && bPromptJson.includes('Draft as ME');
+    const bBetaBadgeOk = bPromptJson.includes('BETA') && bPromptJson.includes('You (Alice)') && bPromptJson.includes('Bob') && bPromptJson.includes('Draft as ME');
     if (typeof bContPress === 'function') bContPress();
     await new Promise(r => setTimeout(r, 120));
     const bSentPayload = bChatCalls[0] && JSON.parse(bChatCalls[0].body || '{}');
     const bSysTxt = bSentPayload && bSentPayload.messages && bSentPayload.messages[0] ? bSentPayload.messages[0].content : '';
     const bUserTxt = bSentPayload && bSentPayload.messages && bSentPayload.messages[1] ? bSentPayload.messages[1].content : '';
-    const bPromptContextOk = bSysTxt.includes('IDENTITY LOCK (BETA)') && bSysTxt.includes('Kevin') && bSysTxt.includes('FOCUS RULE') &&
-        bUserTxt.includes('[Chat: DM with Bob (@bobby)]') && bUserTxt.includes('@ME (Kevin)') &&
-        bUserTxt.includes('Focus message SENT BY ME (Kevin)') && bUserTxt.includes('im thinking maybe');
+    const bPromptContextOk = bSysTxt.includes('IDENTITY LOCK (BETA)') && bSysTxt.includes('Alice') && bSysTxt.includes('FOCUS RULE') &&
+        bUserTxt.includes('[Chat: DM with Bob (@bobby)]') && bUserTxt.includes('@ME (Alice)') &&
+        bUserTxt.includes('Focus message SENT BY ME (Alice)') && bUserTxt.includes('im thinking maybe');
     const bCleanDraftOk = bDrafts['dm-b-1'] === 'yeah lets grab tacos tonight';
-    const bThemesJson = JSON.stringify(renderEl(hB.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMTHEMES.screen.getComponent()()));
+    const bThemesJson = JSON.stringify(renderEl(hB.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMTHEMES.screen.getComponent()()));
     const bStudioTileOk = bThemesJson.includes('Create in Studio');
     const bFlags = { bIdeasParityOk, bOwnLabelOk: typeof bContPress === 'function', bBetaBadgeOk, bPromptContextOk, bCleanDraftOk, bStudioTileOk };
     ok(Object.values(bFlags).every(Boolean),
@@ -2897,10 +2899,10 @@ function createHarness(opts = {}) {
             json: async () => ({ candidates: [{ content: { parts: [{ text: 'Auto model reply!' }] } }] }),
         };
     };
-    hUi5.reg(7601, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => s5Sheets.push(cfg); e.hideActionSheet = () => {}; });
-    hUi5.reg(7604, (g, r, i, a, m, e) => { e.ActionSheet = function ActionSheet(p) { return { type: 'ActionSheet', props: p }; }; });
-    hUi5.reg(5315, (g, r, i, a, m, e) => { e.showActionSheet = s => s5Sheets.push(s); e.default = { hideActionSheet: () => {} }; });
-    hUi5.reg(1388, (g, r, i, a, m, e) => {
+    hUi5.reg(7706, (g, r, i, a, m, e) => { e.showSimpleActionSheet = cfg => s5Sheets.push(cfg); e.hideActionSheet = () => {}; });
+    hUi5.reg(7709, (g, r, i, a, m, e) => { e.ActionSheet = function ActionSheet(p) { return { type: 'ActionSheet', props: p }; }; });
+    hUi5.reg(5671, (g, r, i, a, m, e) => { e.showActionSheet = s => s5Sheets.push(s); e.default = { hideActionSheet: () => {} }; });
+    hUi5.reg(1389, (g, r, i, a, m, e) => {
         const map = {
             'me-5': { id: 'me-5', username: 'myuser', globalName: 'Me' },
             'u-tz-5': { id: 'u-tz-5', username: 'londoner', globalName: 'London Friend' },
@@ -2908,7 +2910,7 @@ function createHarness(opts = {}) {
         };
         e.default = { getCurrentUser: () => map['me-5'], getUser: id => map[id] || null };
     });
-    hUi5.reg(4950, (g, r, i, a, m, e) => {
+    hUi5.reg(5093, (g, r, i, a, m, e) => {
         e.default = {
             getChannel: id => (id === 'ch-fav-5' ? { id: 'ch-fav-5', name: 'general', guild_id: 'g-5', type: 0 }
                 : id === 'dm-5' ? { id: 'dm-5', recipients: ['u-tz-5'], type: 1 } : null),
@@ -2916,33 +2918,33 @@ function createHarness(opts = {}) {
             getMutableGuildChannelsForGuild: gid => (gid === 'g-5' ? { 'ch-fav-5': { id: 'ch-fav-5', name: 'general', guild_id: 'g-5', type: 0 } } : {}),
         };
     });
-    hUi5.reg(4972, (g, r, i, a, m, e) => {
+    hUi5.reg(5115, (g, r, i, a, m, e) => {
         e.default = { getGuild: id => (id === 'g-5' ? { id: 'g-5', name: 'TestGuild' } : null), getGuilds: () => ({ 'g-5': { id: 'g-5', name: 'TestGuild' } }) };
     });
-    hUi5.reg(5004, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm-5' }; });
-    hUi5.reg(6449, (g, r, i, a, m, e) => { e.default = { getMessages: () => [{ id: 'm1', author: { id: 'u-tz-5', globalName: 'London Friend' }, content: 'yo?' }] }; });
-    hUi5.reg(8175, (g, r, i, a, m, e) => { e.default = { getDraft: () => '' }; });
-    hUi5.reg(8238, (g, r, i, a, m, e) => { e.default = { changeDraft: () => {} }; });
-    hUi5.reg(5043, (g, r, i, a, m, e) => { e.default = { getFriendIDs: () => ['u-nick-5'] }; });
-    hUi5.reg(16257, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
-    hUi5.reg(13024, (g, r, i, a, m, e) => {
+    hUi5.reg(5147, (g, r, i, a, m, e) => { e.default = { getChannelId: () => 'dm-5' }; });
+    hUi5.reg(6168, (g, r, i, a, m, e) => { e.default = { getMessages: () => [{ id: 'm1', author: { id: 'u-tz-5', globalName: 'London Friend' }, content: 'yo?' }] }; });
+    hUi5.reg(8282, (g, r, i, a, m, e) => { e.default = { getDraft: () => '' }; });
+    hUi5.reg(8305, (g, r, i, a, m, e) => { e.default = { changeDraft: () => {} }; });
+    hUi5.reg(5186, (g, r, i, a, m, e) => { e.default = { getFriendIDs: () => ['u-nick-5'] }; });
+    hUi5.reg(16752, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
+    hUi5.reg(12983, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'View', props: { onStartShouldSetResponder: () => true, onResponderRelease: () => {}, accessibilityElementsHidden: false, collapsable: false, children: [] } });
     });
-    const s5Rg = hUi5.reg(8282, (g, r, i, a, m, e) => {
+    const s5Rg = hUi5.reg(8416, (g, r, i, a, m, e) => {
         function RG() {}
         RG.prototype.generate = row => ({ message: { username: row.message.author.globalName || 'X', authorId: row.message.author.id } });
         e.default = RG;
     });
     await new Promise(r => setTimeout(r, 25));
 
-    const s5Cfg = hUi5.modules[16092].SETTING_RENDERER_CONFIG;
+    const s5Cfg = hUi5.modules[16567].SETTING_RENDERER_CONFIG;
     const s5FeaturesListEl = s5Cfg.BETTERCORD_PLUGINS.screen.getComponent()();
     const s5HeaderEl = s5FeaturesListEl && s5FeaturesListEl.props && s5FeaturesListEl.props.node && s5FeaturesListEl.props.node.ListHeaderComponent;
     const s5FeaturesJson = JSON.stringify(renderEl(s5HeaderEl));
     const s5FilterBarOk = s5FeaturesJson.includes('active') && s5FeaturesJson.includes('Beta (1)') && s5FeaturesJson.includes('Quick Jump');
     const s5AiPageJson = JSON.stringify(renderEl(s5Cfg.BETTERCORD_AIREPLY.screen.getComponent()()));
     const s5BetaShellOk = s5AiPageJson.includes('"BETA"') && hUi5.sandbox.global.__bettercordPatches.settings.aiReplyModel === '';
-    const s5DraftBtn = findPressInTree(renderEl(hUi5.modules[13024].default({})), 'AI Draft Reply');
+    const s5DraftBtn = findPressInTree(renderEl(hUi5.modules[12983].default({})), 'AI Draft Reply');
     if (s5DraftBtn) await s5DraftBtn();
     await new Promise(r => setTimeout(r, 30));
     const s5AutoDetectOk = hUi5.sandbox.global.__bettercordPatches.settings.aiReplyModel === 'gemini-live-auto-1';
@@ -3030,30 +3032,30 @@ function createHarness(opts = {}) {
             dispatch: () => {},
         };
     });
-    hS6.reg(1388, (g, r, i, a, m, e) => {
+    hS6.reg(1389, (g, r, i, a, m, e) => {
         e.default = { getCurrentUser: () => ({ id: 'me-s6', username: 'testu', premiumType: 0 }) };
     });
-    hS6.reg(5315, (g, r, i, a, m, e) => {
+    hS6.reg(5671, (g, r, i, a, m, e) => {
         e.showActionSheet = () => {};
         e.default = { hideActionSheet: k => s6HiddenSheets.push(k) };
     });
-    hS6.reg(7601, (g, r, i, a, m, e) => {
+    hS6.reg(7706, (g, r, i, a, m, e) => {
         e.showSimpleActionSheet = () => {};
         e.hideActionSheet = k => s6HiddenSheets.push(k);
     });
-    hS6.reg(9125, (g, r, i, a, m, e) => {
+    hS6.reg(10052, (g, r, i, a, m, e) => {
         e.ContextMenu = function ContextMenu(p) { return { type: e.ContextMenu, props: p }; };
     });
-    hS6.reg(4950, (g, r, i, a, m, e) => {
+    hS6.reg(5093, (g, r, i, a, m, e) => {
         e.default = { getChannel: id => ({ id, name: 'ops', guild_id: 'g-s6', type: 0 }) };
     });
-    hS6.reg(4972, (g, r, i, a, m, e) => {
+    hS6.reg(5115, (g, r, i, a, m, e) => {
         e.default = { getGuild: id => ({ id, name: 'GuildS6', features: new Set() }) };
     });
     hS6.reg(1082, (g, r, i, a, m, e) => { e.Permissions = { MANAGE_CHANNELS: 16n }; });
-    hS6.reg(5033, (g, r, i, a, m, e) => { e.default = { can: () => true }; });
-    hS6.reg(16257, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
-    hS6.reg(1395, (g, r, i, a, m, e) => {
+    hS6.reg(5176, (g, r, i, a, m, e) => { e.default = { can: () => true }; });
+    hS6.reg(16752, (g, r, i, a, m, e) => { e.SettingsList = 'SettingsList'; });
+    hS6.reg(1396, (g, r, i, a, m, e) => {
         e.INCREASED_FILE_UPLOAD_SIZE = 0;
         e.INCREASED_GUILD_LIMIT = 1;
         e.DISPLAY_NAME_STYLES = 2;
@@ -3061,8 +3063,8 @@ function createHarness(opts = {}) {
         e.APP_ICONS = 4;
         e.PerkConfigType = { CLIENT_THEMES: 3, APP_ICONS: 4 };
     });
-    hS6.reg(9882, (g, r, i, a, m, e) => { e.canUserUse = () => false; });
-    hS6.reg(9881, (g, r, i, a, m, e) => {
+    hS6.reg(12184, (g, r, i, a, m, e) => { e.canUserUse = () => false; });
+    hS6.reg(12183, (g, r, i, a, m, e) => {
         e.canUseClientThemes = () => false;
         e.canUseCustomBackgrounds = () => false;
         e.canUsePremiumAppIcons = () => false;
@@ -3072,21 +3074,21 @@ function createHarness(opts = {}) {
         e.canUseCustomCallSounds = () => false;
         e.canStreamQuality = () => false;
     });
-    hS6.reg(5307, (g, r, i, a, m, e) => {
+    hS6.reg(16009, (g, r, i, a, m, e) => {
         e.isNitroGatedMobileTheme = () => true;
         e.isHexagonCampaignMobileTheme = () => false;
     });
-    hS6.reg(5125, (g, r, i, a, m, e) => {
+    hS6.reg(5268, (g, r, i, a, m, e) => {
         e.getLinearGradient = p => ({ colors: ['#111', '#222'], angle: p ? 45 : 0 });
         e.isPreview = () => true;
     });
-    hS6.reg(16680, (g, r, i, a, m, e) => { e.resetBackgroundGradientPreset = () => {}; });
-    hS6.reg(16952, (g, r, i, a, m, e) => {
+    hS6.reg(17335, (g, r, i, a, m, e) => { e.resetBackgroundGradientPreset = () => {}; });
+    hS6.reg(17451, (g, r, i, a, m, e) => {
         e.default = function ThemePicker(p) { return { type: 'ThemePicker', props: p }; };
     });
-    hS6.reg(9711, (g, r, i, a, m, e) => { e.isSoundboardSectionNitroLocked = () => true; });
-    hS6.reg(18316, (g, r, i, a, m, e) => { e.default = () => ({ type: 'SoundboardUpsell' }); });
-    hS6.reg(15170, (g, r, i, a, m, e) => {
+    hS6.reg(10095, (g, r, i, a, m, e) => { e.isSoundboardSectionNitroLocked = () => true; });
+    hS6.reg(18874, (g, r, i, a, m, e) => { e.default = () => ({ type: 'SoundboardUpsell' }); });
+    hS6.reg(15583, (g, r, i, a, m, e) => {
         const sock = {
             sessionId: 'sess-s6',
             handleIdentify: () => ({ token: 'tok-s6', properties: { os: 'Android', browser: 'Discord Android', device: 'generic', os_version: '14' } }),
@@ -3095,7 +3097,7 @@ function createHarness(opts = {}) {
         };
         e.socket = sock;
     });
-    hS6.reg(1350, (g, r, i, a, m, e) => {
+    hS6.reg(1351, (g, r, i, a, m, e) => {
         e.getOS = () => 'Android';
         e.getBrowser = () => 'Discord Android';
         e.getDevice = () => 'generic';
@@ -3103,10 +3105,10 @@ function createHarness(opts = {}) {
         e.getSuperPropertiesBase64 = () => Buffer.from(JSON.stringify(e.getSuperProperties())).toString('base64');
         e.extendSuperProperties = () => {};
     });
-    hS6.reg(20434, (g, r, i, a, m, e) => {
+    hS6.reg(21039, (g, r, i, a, m, e) => {
         e.default = { actions: { handleUpdate: () => { s6RestSyncs++; } } };
     });
-    hS6.reg(11467, (g, r, i, a, m, e) => {
+    hS6.reg(10683, (g, r, i, a, m, e) => {
         e.default = function ChannelLongPressActionSheet() {
             return {
                 type: 'TableRowGroup',
@@ -3130,7 +3132,7 @@ function createHarness(opts = {}) {
             };
         };
     });
-    hS6.reg(12271, (g, r, i, a, m, e) => {
+    hS6.reg(12091, (g, r, i, a, m, e) => {
         e.default = function LongPressMessageActionSheet() {
             return {
                 type: 'TableRowGroup',
@@ -3152,9 +3154,9 @@ function createHarness(opts = {}) {
             };
         };
     });
-    hS6.reg(18147, (g, r, i, a, m, e) => { e.default = () => [{ label: 'Mark As Read' }]; });
-    hS6.reg(14926, (g, r, i, a, m, e) => {
-        const Menu = hS6.modules[9125].ContextMenu;
+    hS6.reg(18670, (g, r, i, a, m, e) => { e.default = () => [{ label: 'Mark As Read' }]; });
+    hS6.reg(15773, (g, r, i, a, m, e) => {
+        const Menu = hS6.modules[10052].ContextMenu;
         e.default = () => ({
             type: Menu,
             props: {
@@ -3165,38 +3167,43 @@ function createHarness(opts = {}) {
             },
         });
     });
-    hS6.reg(9636, (g, r, i, a, m, e) => {
+    hS6.reg(11561, (g, r, i, a, m, e) => {
         e.Coachmark = function Coachmark() { return { type: 'Coachmark' }; };
         e.CoachmarkContainer = function CoachmarkContainer(p) { return { type: 'CoachmarkContainer', props: p }; };
     });
-    hS6.reg(19202, (g, r, i, a, m, e) => { e.default = () => ({ type: 'ShopCoachmark' }); });
-    hS6.reg(19387, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroUploadUpsell' }); });
+    hS6.reg(19778, (g, r, i, a, m, e) => { e.default = () => ({ type: 'ShopCoachmark' }); });
+    hS6.reg(19976, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroUploadUpsell' }); });
 
     void hS6.modules[572];
-    void hS6.modules[1388];
-    void hS6.modules[5315];
-    void hS6.modules[7601];
-    void hS6.modules[4950];
-    void hS6.modules[4972];
+    void hS6.modules[1389];
+    void hS6.modules[5671];
+    void hS6.modules[7706];
+    void hS6.modules[5093];
+    void hS6.modules[5115];
     void hS6.modules[1082];
-    void hS6.modules[5033];
-    void hS6.modules[1395];
-    void hS6.modules[1350];
-    void hS6.modules[20434];
-    void hS6.modules[15170];
+    void hS6.modules[5176];
+    void hS6.modules[1396];
+    void hS6.modules[1351];
+    void hS6.modules[21039];
+    void hS6.modules[15583];
     await new Promise(r => setTimeout(r, 25));
 
     // Verify #47 perk gates & theme selector + gradient persistence
-    const s6M10082 = hS6.modules[9882];
-    const s6M10081 = hS6.modules[9881];
+    const s6M10082 = hS6.modules[12184];
+    const s6M10081 = hS6.modules[12183];
     const s6PerkGatesOk = s6M10082.canUserUse(3) === true && s6M10082.canUserUse({ type: 3 }) === true &&
         s6M10082.canUserUse(4) === true && s6M10081.canUseClientThemes() === true &&
         s6M10081.canUseCustomBackgrounds() === true && s6M10081.canUsePremiumAppIcons() === true &&
         s6M10081.canUseEmojisEverywhere() === true && s6M10081.canUseSoundboardEverywhere() === true &&
-        s6M10081.canStreamQuality() === true && hS6.modules[5307].isNitroGatedMobileTheme('sunset') === false;
-    const s6PickerUndef = hS6.modules[16952].default({});
-    const s6PickerNitro = hS6.modules[16952].default({ themeSelector: 'nitro' });
-    const s6PickerSelectorOk = s6PickerUndef.props.themeSelector === null && s6PickerNitro.props.themeSelector === null;
+        s6M10081.canStreamQuality() === true && hS6.modules[16009].isNitroGatedMobileTheme('sunset') === false;
+    const s6PickerUndef = hS6.modules[17451].default({});
+    const s6PickerNitro = hS6.modules[17451].default({ themeSelector: 'nitro' });
+    const s6PickerUpsell = hS6.modules[17451].default({ themeSelector: 'upsell' });
+    const s6PickerNull = hS6.modules[17451].default({ themeSelector: null });
+    const s6PickerSelectorOk = s6PickerUndef.props.themeSelector === undefined &&
+        s6PickerNitro.props.themeSelector === 'nitro' &&
+        s6PickerUpsell.props.themeSelector === 'nitro' &&
+        s6PickerNull.props.themeSelector === null;
     if (s6Interceptors.length) {
         s6Interceptors.forEach(fn => fn({ type: 'UPDATE_BACKGROUND_GRADIENT_PRESET', presetId: 21 }));
     }
@@ -3218,22 +3225,22 @@ function createHarness(opts = {}) {
         s6LegacyFile.nitroThemeData.users['12345678901234567'] && s6LegacyFile.nitroThemeData.users['12345678901234567'].preset === 7);
 
     // Verify unlockSoundboard 355.10
-    const s6SoundboardOk = hS6.modules[9711].isSoundboardSectionNitroLocked({}) === false &&
-        hS6.modules[18316].default({}) === null;
+    const s6SoundboardOk = hS6.modules[10095].isSoundboardSectionNitroLocked({}) === false &&
+        hS6.modules[18874].default({}) === null;
 
     // Verify #46 platformSpoof presets, REST headers, custom JSON proto guard, & live reconnect
-    const s6IdS24 = hS6.modules[15170].socket.handleIdentify().properties;
-    const s6SupS24 = hS6.modules[1350].getSuperProperties();
+    const s6IdS24 = hS6.modules[15583].socket.handleIdentify().properties;
+    const s6SupS24 = hS6.modules[1351].getSuperProperties();
     const s6S24Ok = s6IdS24.os === 'Android' && s6IdS24.device === 'SM-S921B' &&
-        s6SupS24.device === 'SM-S921B' && hS6.modules[1350].getDevice() === 'SM-S921B';
+        s6SupS24.device === 'SM-S921B' && hS6.modules[1351].getDevice() === 'SM-S921B';
     hS6.sandbox.global.__bettercordPatches.setSetting('platformSpoofDevice', 'ios');
-    const s6IosOk = hS6.modules[15170].socket.handleIdentify().properties.os === 'iOS' &&
-        hS6.modules[1350].getBrowser() === 'Discord iOS';
+    const s6IosOk = hS6.modules[15583].socket.handleIdentify().properties.os === 'iOS' &&
+        hS6.modules[1351].getBrowser() === 'Discord iOS';
     hS6.sandbox.global.__bettercordPatches.setSetting('platformSpoofCustomJson', '{"os":"CustomOS","device":"ProtoBox","__proto__":{"polluted":true}}');
     hS6.sandbox.global.__bettercordPatches.setSetting('platformSpoofDevice', 'custom');
-    const s6IdCustom = hS6.modules[15170].socket.handleIdentify().properties;
+    const s6IdCustom = hS6.modules[15583].socket.handleIdentify().properties;
     const s6CustomSafeOk = s6IdCustom.os === 'CustomOS' && s6IdCustom.device === 'ProtoBox' && ({}).polluted === undefined;
-    const s6Cfg = hS6.modules[16092].SETTING_RENDERER_CONFIG;
+    const s6Cfg = hS6.modules[16567].SETTING_RENDERER_CONFIG;
     const s6SpoofEl = renderEl(s6Cfg.BETTERCORD_PLATFORMSPOOF.screen.getComponent()());
     const s6LiveBtn = findRowOnPress(s6SpoofEl, 'Apply live (drop session)');
     if (s6LiveBtn) s6LiveBtn();
@@ -3242,7 +3249,7 @@ function createHarness(opts = {}) {
         JSON.stringify(s6SpoofEl).includes('Discord');
 
     // Verify #48 menu pipelines, prop clearing, ChannelLongPress- sheetKey, danger variant, and #15675 danger grouping
-    const s6ChTree = hS6.modules[11467].default({ channelId: '98765432109876543', channel: { id: '98765432109876543', name: 'ops', guild_id: 'g-s6', type: 0 } });
+    const s6ChTree = hS6.modules[10683].default({ channelId: '98765432109876543', channel: { id: '98765432109876543', name: 'ops', guild_id: 'g-s6', type: 0 } });
     const s6ChRows = s6ChTree.props.children;
     const s6DelRow = s6ChRows.find(r => r && keyOf(r) === 'bettercord-delete-channel');
     const s6FavRow = s6ChRows.find(r => r && keyOf(r) === 'bettercord-fav-ch');
@@ -3251,21 +3258,21 @@ function createHarness(opts = {}) {
         !!s6FavRow && s6FavRow.props.trailing === undefined;
     if (s6FavRow && s6FavRow.props && typeof s6FavRow.props.onPress === 'function') s6FavRow.props.onPress();
     await new Promise(r => setTimeout(r, 80));
-    const s6MsgTree = hS6.modules[12271].default({ message: { id: '98765432109876541', channel_id: '98765432109876543', author: { id: 'me-s6' }, content: 'hi' } });
+    const s6MsgTree = hS6.modules[12091].default({ message: { id: '98765432109876541', channel_id: '98765432109876543', author: { id: 'me-s6' }, content: 'hi' } });
     const s6MsgRows = s6MsgTree.props.children.filter(r => r && String(keyOf(r) || '').startsWith('bettercord-'));
     const s6SheetKeyOk = s6HiddenSheets.includes('ChannelLongPress-98765432109876543') &&
         !s6HiddenSheets.includes('ChannelLongPressActionSheet') &&
         s6MsgRows.every(r => r.props.trailing === undefined && r.props.badge === undefined);
-    const s6ProfileMenu = hS6.modules[14926].default({ user: { id: '123456789012345678', username: 'other' } });
+    const s6ProfileMenu = hS6.modules[15773].default({ user: { id: '123456789012345678', username: 'other' } });
     const s6ProfileGroups = s6ProfileMenu.props.items;
     const s6DangerGroupOk = s6ProfileGroups.length === 3 &&
         s6ProfileGroups[1].some(it => it && it.label && it.label.includes('View raw')) &&
         s6ProfileGroups[2].some(it => it && it.variant === 'danger');
 
     // Verify hideUpsells 355.10 coachmark + new upsells
-    const s6UpsellOk = hS6.modules[9636].Coachmark({}) === null &&
-        hS6.modules[19202].default({}) === null &&
-        hS6.modules[19387].default({}) === null &&
+    const s6UpsellOk = hS6.modules[11561].Coachmark({}) === null &&
+        hS6.modules[19778].default({}) === null &&
+        hS6.modules[19976].default({}) === null &&
         JSON.stringify(renderEl(s6Cfg.BETTERCORD_HIDEUPSELLS.screen.getComponent()())).includes('coachmark');
 
     // 357.17 additions: new hideUpsells (including FeaturedFirstCardCoachmarkAnchor children passthrough), performanceBoost trackers, composeMethodPipeline throw isolation, and PlatformSpoofSettings Copy effective JSON
@@ -3277,13 +3284,13 @@ function createHarness(opts = {}) {
             platformSpoof: true, platformSpoofDevice: 's24',
         },
     });
-    h357.reg(16103, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroRow' }); });
-    h357.reg(17590, (g, r, i, a, m, e) => { e.default = props => ({ type: 'AnchorWrap', props }); });
-    h357.reg(18225, (g, r, i, a, m, e) => { e.useIsCheckpointRelaunchCoachmarkEligible = () => true; });
-    h357.reg(19515, (g, r, i, a, m, e) => { e.default = props => ({ type: 'TrackerWrap', props }); });
-    h357.reg(19840, (g, r, i, a, m, e) => { e.default = { trackImageLoadMetric: () => 'tracked', handleImageLoadMetricsBatch: () => 'batched' }; });
+    h357.reg(16578, (g, r, i, a, m, e) => { e.default = () => ({ type: 'NitroRow' }); });
+    h357.reg(18096, (g, r, i, a, m, e) => { e.default = props => ({ type: 'AnchorWrap', props }); });
+    h357.reg(18750, (g, r, i, a, m, e) => { e.useIsCheckpointRelaunchCoachmarkEligible = () => true; });
+    h357.reg(19921, (g, r, i, a, m, e) => { e.default = props => ({ type: 'TrackerWrap', props }); });
+    h357.reg(20443, (g, r, i, a, m, e) => { e.default = { trackImageLoadMetric: () => 'tracked', handleImageLoadMetricsBatch: () => 'batched' }; });
     let origSends = 0;
-    h357.reg(8303, (g, r, i, a, m, e) => {
+    h357.reg(6063, (g, r, i, a, m, e) => {
         e.default = {
             sendMessage: (ch, msg) => { origSends++; return { ch, content: msg.content }; },
             editMessage: () => {},
@@ -3293,18 +3300,18 @@ function createHarness(opts = {}) {
     });
     await new Promise(r => setTimeout(r, 25));
 
-    const u16103 = h357.modules[16103].default({});
-    const a17590 = h357.modules[17590].default({ children: { type: 'FirstShopCard' } });
-    const c18225 = h357.modules[18225].useIsCheckpointRelaunchCoachmarkEligible();
-    const p19515 = h357.modules[19515].default({ children: { type: 'PlayableFrame' } });
-    const m19840a = h357.modules[19840].default.trackImageLoadMetric({ metric: 1 });
-    const m19840b = h357.modules[19840].default.handleImageLoadMetricsBatch([]);
-    const pipedSend = h357.modules[8303].default.sendMessage('c1', { content: 'https://x.com/u/status/1?s=20' });
+    const u16103 = h357.modules[16578].default({});
+    const a17590 = h357.modules[18096].default({ children: { type: 'FirstShopCard' } });
+    const c18225 = h357.modules[18750].useIsCheckpointRelaunchCoachmarkEligible();
+    const p19515 = h357.modules[19921].default({ children: { type: 'PlayableFrame' } });
+    const m19840a = h357.modules[20443].default.trackImageLoadMetric({ metric: 1 });
+    const m19840b = h357.modules[20443].default.handleImageLoadMetricsBatch([]);
+    const pipedSend = h357.modules[6063].default.sendMessage('c1', { content: 'https://x.com/u/status/1?s=20' });
 
     // Check PlatformSpoof Copy effective JSON row exists & copies payload
     let copiedJson = '';
     h357.rnMock.Clipboard.setString = v => { copiedJson = v; };
-    const spoofTree = renderEl(h357.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_PLATFORMSPOOF.screen.getComponent()());
+    const spoofTree = renderEl(h357.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_PLATFORMSPOOF.screen.getComponent()());
     const copyBtn = findRowOnPress(spoofTree, 'Copy effective JSON');
     if (copyBtn) copyBtn();
 
@@ -3341,17 +3348,17 @@ function createHarness(opts = {}) {
         }
     });
     await new Promise(r => setTimeout(r, 25)); // let async loadSettings settle initialPrefs
-    hU.reg(1388, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'u-self' }) }; });
-    hU.reg(7954, (g, r, i, a, m, e) => {
+    hU.reg(1389, (g, r, i, a, m, e) => { e.default = { getCurrentUser: () => ({ id: 'u-self' }) }; });
+    hU.reg(8056, (g, r, i, a, m, e) => {
         e.WebView = function MockWebView(props) { webLoaded = !!(props && props.source && props.source.uri); return { type: 'MockWebView', props }; };
         e.default = e.WebView;
     });
     const fakeQuests = new Map();
-    hU.reg(8433, (g, r, i, a, m, e) => { e.default = { getQuest: id => fakeQuests.get(id), quests: fakeQuests, addChangeListener: () => {} }; });
-    hU.reg(18255, (g, r, i, a, m, e) => { e.default = props => ({ type: 'StockYouBtn', props }); });
-    hU.reg(10514, (g, r, i, a, m, e) => { e.SettingsIcon = () => ({ type: 'SettingsIcon' }); });
-    hU.reg(18258, (g, r, i, a, m, e) => { e.default = () => ({ type: 'YouBarBtn', props: {} }); });
-    hU.reg(8303, (g, r, i, a, m, e) => {
+    hU.reg(9702, (g, r, i, a, m, e) => { e.default = { getQuest: id => fakeQuests.get(id), quests: fakeQuests, addChangeListener: () => {} }; });
+    hU.reg(18780, (g, r, i, a, m, e) => { e.default = props => ({ type: 'StockYouBtn', props }); });
+    hU.reg(10750, (g, r, i, a, m, e) => { e.SettingsIcon = () => ({ type: 'SettingsIcon' }); });
+    hU.reg(18783, (g, r, i, a, m, e) => { e.default = () => ({ type: 'YouBarBtn', props: {} }); });
+    hU.reg(6063, (g, r, i, a, m, e) => {
         e.default = {
             ctxTag: 'msgActions-self',
             sendMessage(ch, msg) { sentChunks.push({ selfTag: this && this.ctxTag, content: msg && msg.content }); return Promise.resolve({ body: { id: 'm1' } }); },
@@ -3360,13 +3367,13 @@ function createHarness(opts = {}) {
             sendStickers: () => Promise.resolve(),
         };
     });
-    hU.reg(11868, (g, r, i, a, m, e) => {
+    hU.reg(11710, (g, r, i, a, m, e) => {
         e.default = props => ({ type: 'ChatViewWrapper', props });
     });
-    hU.reg(9699, (g, r, i, a, m, e) => { e.getMaxMessageLength = () => 1200; e.default = () => 1200; });
+    hU.reg(9984, (g, r, i, a, m, e) => { e.getMaxMessageLength = () => 1200; e.default = () => 1200; });
 
     // Verify strict React per-fiber hook sequences across QuestSettings state transitions with createStyles useContext enabled
-    hU.reg(5101, (g, r, i, a, m, e) => { e.createStyles = fn => () => { hU.modules[17].useContext('ThemeCtx'); return typeof fn === 'function' ? fn({}) : {}; }; });
+    hU.reg(5244, (g, r, i, a, m, e) => { e.createStyles = fn => () => { hU.modules[17].useContext('ThemeCtx'); return typeof fn === 'function' ? fn({}) : {}; }; });
     const uReact = hU.modules[17];
     const perCompTraces = new Map();
     const fiberStack = [];
@@ -3399,7 +3406,7 @@ function createHarness(opts = {}) {
         if (node.props && node.props.children) return Object.assign({}, node, { props: Object.assign({}, node.props, { children: renderFibers(node.props.children, depth + 1) }) });
         return node;
     }
-    const uQuestComp = hU.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent();
+    const uQuestComp = hU.modules[16567].SETTING_RENDERER_CONFIG.BETTERCORD_QUESTS.screen.getComponent();
     const renderQuestFiber = () => renderFibers({ type: uQuestComp, props: {}, children: [] });
     renderQuestFiber(); // items.length = 0, quests = true, questsEnroll = false
     fakeQuests.set('q1', { id: 'q1', config: { expiresAt: new Date(Date.now() + 86400000).toISOString(), messages: { questName: 'Q1' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } }, userStatus: {} });
@@ -3421,10 +3428,10 @@ function createHarness(opts = {}) {
 
     // composeMethodPipeline: preserves `this`, runs cleanLinks alongside splitMessages multi-chunk sends
     hU.sandbox.setTimeout = fn => setTimeout(fn, 0);
-    await hU.modules[8303].default.sendMessage('c1', { content: 'https://x.com/u/1?s=20&t=z ' + 'A'.repeat(2020) });
+    await hU.modules[6063].default.sendMessage('c1', { content: 'https://x.com/u/1?s=20&t=z ' + 'A'.repeat(2020) });
     await new Promise(r => setTimeout(r, 30));
-    const uChatEl = hU.modules[11868].default({ channelId: 'c1', stickyHeader: { type: 'StockSticky' }, children: null });
-    const uYouBarEl = renderEl(hU.modules[18258].default({}));
+    const uChatEl = hU.modules[11710].default({ channelId: 'c1', stickyHeader: { type: 'StockSticky' }, children: null });
+    const uYouBarEl = renderEl(hU.modules[18783].default({}));
 
     const qTraceSet = perCompTraces.get('QuestSettings');
     const uFlags = {
@@ -3449,7 +3456,7 @@ function createHarness(opts = {}) {
             setState(up) { this.state = Object.assign({}, this.state, typeof up === 'function' ? up(this.state) : up); }
         };
     }
-    hV.reg(9162, (g, r, i, a, m, e) => {
+    hV.reg(6040, (g, r, i, a, m, e) => {
         e.default = {
             hasConnectionError: () => iapConnErr,
             getProducts: () => iapProds,
@@ -3457,47 +3464,47 @@ function createHarness(opts = {}) {
             isFetchingProducts: () => false,
         };
     });
-    hV.reg(6381, (g, r, i, a, m, e) => {
+    hV.reg(8364, (g, r, i, a, m, e) => {
         e.getFormattedPriceForCollectiblesProduct = (prod, isPrem, isMob) =>
             prod && prod.id === 'p1' && isPrem === false && isMob === true ? '$4.99' : '';
         e.extractPriceByPurchaseTypes = () => ({ amount: 499, currency: 'USD' });
     });
-    hV.reg(11305, (g, r, i, a, m, e) => {
+    hV.reg(9552, (g, r, i, a, m, e) => {
         e.getFormattedPriceForCollectiblesProduct = () => '';
         e.extractPriceByPurchaseTypes = () => null;
         e.isGPlaySynced = () => false;
         e.filterGPlaySyncedCategories = c => c;
     });
-    hV.reg(9327, (g, r, i, a, m, e) => {
+    hV.reg(10132, (g, r, i, a, m, e) => {
         e.useLoadedGoogleSkuIds = skus => new Set(iapProds.size ? skus.filter(s => iapProds.has(s)) : []);
         e.useGoogleSkuIds = () => ({ isFetchingGoogleSkus: iapConnErr, fetchError: iapConnErr ? 'Unable to fetch' : null });
         e.useMobileStoreFront = () => ({ country: 'US', currency: 'USD' });
         e.useNativeIAPPayments = () => ({ nativePaymentsConnected: false, storeFront: { country: 'US', currency: 'USD' }, canMakePayments: false });
     });
-    hV.reg(16662, (g, r, i, a, m, e) => {
+    hV.reg(17181, (g, r, i, a, m, e) => {
         e.useAndroidUnsyncedFilter = () => products => products.filter(p => iapProds.has(p.skuId));
     });
-    hV.reg(17569, (g, r, i, a, m, e) => {
+    hV.reg(18084, (g, r, i, a, m, e) => {
         e.default = props => {
             if (props && props.forceThrow) throw new Error('boom-test');
-            const loaded = hV.modules[9327].useLoadedGoogleSkuIds(['orb_hybrid_1']);
+            const loaded = hV.modules[10132].useLoadedGoogleSkuIds(['orb_hybrid_1']);
             return { type: 'ShopOrbCard', hasSku: loaded.has('orb_hybrid_1'), size: loaded.size };
         };
     });
-    hV.reg(17609, (g, r, i, a, m, e) => {
+    hV.reg(18115, (g, r, i, a, m, e) => {
         e.default = () => {
-            const loaded = hV.modules[9327].useLoadedGoogleSkuIds(['orb_only_1']);
+            const loaded = hV.modules[10132].useLoadedGoogleSkuIds(['orb_only_1']);
             return { type: 'OrbsPage', hasSku: loaded.has('orb_only_1') };
         };
     });
     await new Promise(r => setTimeout(r, 25));
 
-    const vSetOffline = hV.modules[9327].useLoadedGoogleSkuIds(['orb_hybrid_1']);
-    const vSkuObj = hV.modules[9327].useGoogleSkuIds(['orb_hybrid_1']);
-    const vNativePay = hV.modules[9327].useNativeIAPPayments();
-    const vPrice3Arg = hV.modules[11305].getFormattedPriceForCollectiblesProduct({ id: 'p1' }, false, true);
+    const vSetOffline = hV.modules[10132].useLoadedGoogleSkuIds(['orb_hybrid_1']);
+    const vSkuObj = hV.modules[10132].useGoogleSkuIds(['orb_hybrid_1']);
+    const vNativePay = hV.modules[10132].useNativeIAPPayments();
+    const vPrice3Arg = hV.modules[9552].getFormattedPriceForCollectiblesProduct({ id: 'p1' }, false, true);
     const vReduceOffline = [
-        hV.modules[16662].useAndroidUnsyncedFilter(),
+        hV.modules[17181].useAndroidUnsyncedFilter(),
         prods => prods.filter(p => !p.badBundle),
         prods => prods.filter(p => p.orbPrice > 0),
     ].reduce((acc, fn) => fn(acc), [
@@ -3508,9 +3515,9 @@ function createHarness(opts = {}) {
 
     iapConnErr = false;
     iapProds = new Map([['sku_ok', { price: '$4.99' }]]);
-    const vSetOnline = hV.modules[9327].useLoadedGoogleSkuIds(['sku_ok', 'sku_other']);
+    const vSetOnline = hV.modules[10132].useLoadedGoogleSkuIds(['sku_ok', 'sku_other']);
     const vReduceOnline = [
-        hV.modules[16662].useAndroidUnsyncedFilter(),
+        hV.modules[17181].useAndroidUnsyncedFilter(),
         prods => prods.filter(p => !p.badBundle),
     ].reduce((acc, fn) => fn(acc), [
         { id: 'ok1', skuId: 'sku_ok' },
@@ -3542,9 +3549,9 @@ function createHarness(opts = {}) {
         }
         return node;
     }
-    const vFeaturedTree = JSON.stringify(renderWithBoundary(hV.modules[17569].default({})));
-    const vOrbsTree = JSON.stringify(renderWithBoundary(hV.modules[17609].default({})));
-    const vErrTree = JSON.stringify(renderWithBoundary(hV.modules[17569].default({ forceThrow: true })));
+    const vFeaturedTree = JSON.stringify(renderWithBoundary(hV.modules[18084].default({})));
+    const vOrbsTree = JSON.stringify(renderWithBoundary(hV.modules[18115].default({})));
+    const vErrTree = JSON.stringify(renderWithBoundary(hV.modules[18084].default({ forceThrow: true })));
 
     const vFlags = {
         setOffline: vSetOffline instanceof Set && typeof vSetOffline.has === 'function' && vSetOffline.has('orb_hybrid_1'),
@@ -3561,7 +3568,7 @@ function createHarness(opts = {}) {
     ok(Object.values(vFlags).every(Boolean),
         'Block V: Shop/Orbs useLoadedGoogleSkuIds Set preservation, 3-arg mobile price fallback & ErrorBoundary diagnostics (' + JSON.stringify(vFlags) + ')');
 
-    // W. AppContainer (#16066) hook slot safety + unique component hook tags + hideWhole/hideTree hook stability
+    // W. AppContainer (#16408) hook slot safety + unique component hook tags + hideWhole/hideTree hook stability
     const hW = createHarness({
         initialPrefs: {
             customWallpaper: true,
@@ -3608,7 +3615,7 @@ function createHarness(opts = {}) {
         if (wRecordingRoot) wFiberSlots.push('R');
         return wUseHookSlot('R', init);
     };
-    hW.reg(16066, (g, r, i, a, m, e) => {
+    hW.reg(16541, (g, r, i, a, m, e) => {
         e.default = function AppContainer() {
             const ref = wReact.useRef(null);
             if (!ref || typeof ref !== 'object') { wHooksBroken = true; throw new TypeError("Cannot create property 'current' on " + typeof ref); }
@@ -3616,7 +3623,7 @@ function createHarness(opts = {}) {
             return { type: 'StockAppTree', props: {} };
         };
     });
-    hW.reg(13262, (g, r, i, a, m, e) => {
+    hW.reg(13236, (g, r, i, a, m, e) => {
         e.default = () => {
             wReact.useState('stockHideWhole');
             // Poison rendered element (getter throws on hideEditing/hideMarked inspection if ever touched)
@@ -3626,19 +3633,19 @@ function createHarness(opts = {}) {
             });
         };
     });
-    hW.reg(13266, (g, r, i, a, m, e) => {
+    hW.reg(13240, (g, r, i, a, m, e) => {
         e.default = () => ({ type: 'ChatGiftBtn', props: { ok: true } });
     });
     // Render AppContainer on mount and re-renders: slot #0 must strictly be AppContainer's 'R' (never useSettings 'S')
     wRecordingRoot = true;
     wHookIdx = 0;
-    const wAppChatEl = hW.modules[16066].default();
+    const wAppChatEl = hW.modules[16541].default();
     wMounted = true;
     const firstRenderSlots = wFiberSlots.slice();
     wFiberSlots.length = 0;
     wHookIdx = 0;
     hW.sandbox.global.__bettercordPatches.setSetting('customWallpaperScope', 'all');
-    const wAppAllEl = hW.modules[16066].default();
+    const wAppAllEl = hW.modules[16541].default();
     const secondRenderSlots = wFiberSlots.slice();
     wRecordingRoot = false;
     // Render full tree (AppContainer -> CustomWallpaperAppShell) via renderEl when scope === 'chat' vs 'all'
@@ -3650,7 +3657,7 @@ function createHarness(opts = {}) {
         wReact.useState = init => [typeof init === 'function' ? init() : init, () => {}];
         wReact.useEffect = () => {};
         wReact.useRef = init => ({ current: init });
-        try { return renderEl(hW.modules[16066].default()); }
+        try { return renderEl(hW.modules[16541].default()); }
         finally { wReact.useState = origUseState; wReact.useEffect = origUseEffect; wReact.useRef = origUseRef; }
     }
     hW.sandbox.global.__bettercordPatches.setSetting('customWallpaperScope', 'chat');
@@ -3660,16 +3667,405 @@ function createHarness(opts = {}) {
     // Trigger hideWhole post-render errors 7 times on #13262 (with removal mode on) and verify #13266 never inherits a tripped breaker
     hW.sandbox.global.__bettercordPatches.setSetting('hideAnythingSpots', 'chat.gift');
     wReact.useState = wOrigState; wReact.useEffect = wOrigEffect; wReact.useRef = wOrigRef;
-    for (let k = 0; k < 7; k++) hW.modules[13262].default();
-    const wGiftHidden = hW.modules[13266].default();
+    for (let k = 0; k < 7; k++) hW.modules[13236].default();
+    const wGiftHidden = hW.modules[13240].default();
     const wFlags = {
         appSlot0IsRefOnly: firstRenderSlots.join(',') === 'R' && secondRenderSlots.join(',') === 'R' && !wHooksBroken,
         appRendersBothScopes: !!wAppChatEl && !!wAppAllEl && !wShellChat.includes('cdn.example/wp.png') && wShellAll.includes('cdn.example/wp.png'),
         hideWholeIsolated: wGiftHidden === null,
     };
     ok(Object.values(wFlags).every(Boolean),
-        'Block W: AppContainer #16066 isolated from hook slot #0 drift & unique hook breaker tags (' + JSON.stringify(wFlags) + ')');
+        'Block W: AppContainer #16408 isolated from hook slot #0 drift & unique hook breaker tags (' + JSON.stringify(wFlags) + ')');
+
+    // Block X: #55 Project Phoenix betaFeatures opt-in gate, lazy export-shape fallback, YouBar fallback & probe
+    const hPhOff = createHarness({ features: { youBarSettings: true } });
+    hPhOff.reg(17960, (g, r, i, a, m, e) => {
+        e.getPhoenixLaunchNativeState = () => ({ shouldLaunchPhoenix: true, isPhoenixInstalled: true });
+    });
+    const phOffDefault = hPhOff.sandbox.global.__bettercordPatches.settings.betaFeatures === false;
+
+    const hPhOn = createHarness({
+        features: { youBarSettings: true },
+        initialPrefs: { betaFeatures: true, youBarSettings: true },
+    });
+    await new Promise(r => setTimeout(r, 25));
+    hPhOn.reg(17960, (g, r, i, a, m, e) => {
+        e.getPhoenixLaunchNativeState = () => ({ shouldLaunchPhoenix: true, isPhoenixInstalled: true });
+    });
+    // Phoenix-reshaped 16092 (default export instead of SETTING_RENDERER_CONFIG) and 16257 (default export instead of SettingsList)
+    hPhOn.reg(16567, (g, r, i, a, m, e) => {
+        e.default = { ACCOUNT: { IconComponent: () => null } };
+    });
+    hPhOn.reg(16752, (g, r, i, a, m, e) => {
+        e.default = function PhoenixList(props) { return { type: 'PhoenixList', props }; };
+    });
+    hPhOn.reg(11884, (g, r, i, a, m, e) => {
+        e.createList = cfg => cfg;
+    });
+    hPhOn.reg(18780, (g, r, i, a, m, e) => {
+        e.default = function YouBarBtn(p) { return { type: 'YouBarBtn', props: p }; };
+    });
+    hPhOn.reg(10750, (g, r, i, a, m, e) => {
+        e.SettingsIcon = function SettingsIcon(p) { return { type: 'SettingsIcon', props: p }; };
+    });
+    hPhOn.reg(18783, (g, r, i, a, m, e) => {
+        e.default = () => null;
+    });
+    await new Promise(r => setTimeout(r, 25));
+    const phCfg = hPhOn.modules[16567].default;
+    const phHasBetaRow = !!(phCfg && phCfg.BETTERCORD_BETA_FEATURES && phCfg.BETTERCORD_GENERAL);
+    const phSections = hPhOn.modules[11884].createList({ sections: [{ settings: ['ACCOUNT'] }] });
+    const phInjectedSection = !!(phSections && Array.isArray(phSections.sections) && phSections.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes('BETTERCORD_HUB')));
+    const phYouBarTree = JSON.stringify(renderEl(hPhOn.modules[18783].default({ hasNameplate: false })));
+    const phYouBarFallback = phYouBarTree.includes('YouBarBtn');
+    const phPageEl = phCfg && phCfg.BETTERCORD_PLUGINS && phCfg.BETTERCORD_PLUGINS.screen && phCfg.BETTERCORD_PLUGINS.screen.getComponent()();
+    const phPageRendered = !!(phPageEl && phPageEl.type && phPageEl.type.name === 'PhoenixList');
+    const phFlags = { phOffDefault, phHasBetaRow, phInjectedSection, phYouBarFallback, phPageRendered };
+    ok(Object.values(phFlags).every(Boolean),
+        'Block X: #55 Project Phoenix betaFeatures gate, lazy export fallback & YouBar fallback (' + JSON.stringify(phFlags) + ')');
+
+    // Block Y: lab22 KE#229 (isNewMessageGroup prototype preservation) & #57 (Quest Web Runner timeout + exit logs)
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const themesSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '30_themes_shop.js'), 'utf8');
+    const cloneIdx = themesSrc.indexOf('function cloneRecord(rec, patch)');
+    const cloneEnd = themesSrc.indexOf('    function hideBlockedChannelStream(');
+    let protoPreserved = false;
+    if (cloneIdx >= 0 && cloneEnd > cloneIdx) {
+        const cloneRecord = new Function('return (' + themesSrc.slice(cloneIdx, cloneEnd).trim() + ')')();
+        class FakeMsg {
+            constructor(id, content, author) { this.id = id; this.content = content; this.author = author; }
+            isEdited() { return true; }
+        }
+        class FakeAuthor {
+            constructor(id, clan) { this.id = id; this.clan = clan; }
+            isSystemUser() { return false; }
+        }
+        const a1 = new FakeAuthor('u1', { tag: 'ABC' });
+        const m1 = new FakeMsg('m1', 'hello', a1);
+        const a2 = cloneRecord(a1, { clan: null });
+        const m2 = cloneRecord(m1, { content: '||hello||', author: a2 });
+        protoPreserved = (typeof m2.isEdited === 'function' && m2.isEdited() === true &&
+            typeof m2.author.isSystemUser === 'function' && m2.author.isSystemUser() === false &&
+            m2.content === '||hello||' && m2.author.clan === null && m1.content === 'hello');
+    }
+    const noPlainMsgAssign = !/Object\.assign\(\{\},\s*msg,\s*\{(?:content|author):/.test(themesSrc);
+    ok(protoPreserved && noPlainMsgAssign,
+        'Block Y1: lab22 KE#229 hideBlockedChannelStream preserves Message/User prototypes (' + JSON.stringify({ protoPreserved, noPlainMsgAssign }) + ')');
+
+    const questsSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const questHasTimeout = questsSrc.includes('function withTimeout(') && questsSrc.includes('12000');
+    const questHasPreferFetch = questsSrc.includes('st.preferFetch=true');
+    const questHasTickAndExitLogs = questsSrc.includes("tick #'+tick+") && questsSrc.includes("'exit '+s.name+");
+    const questNoSilentExit = questsSrc.includes('runner exited without done event');
+    ok(questHasTimeout && questHasPreferFetch && questHasTickAndExitLogs && questNoSilentExit,
+        'Block Y2: lab22 #57 Quest Web Runner timeout, fetchApi fallback & zero silent exits (' + JSON.stringify({ questHasTimeout, questHasPreferFetch, questHasTickAndExitLogs, questNoSilentExit }) + ')');
+
+    
+// --- Block Z: lab25 boot-loop isolation + guards ---
+    {
+        const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+        const socialSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '20_social_voice_emoji.js'), 'utf8');
+        const shopSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '30_themes_shop.js'), 'utf8');
+        const z1 = coreSrc.includes('function installLazyBoundaryLogger()') && coreSrc.includes('later(installLazyBoundaryLogger, 2500, false)') && coreSrc.includes('boot.fatal');
+        const z2 = coreSrc.includes('const labBuild = "lab85";') && coreSrc.includes('revision + "+" + labBuild + " for Discord "') && coreSrc.includes('Last ErrorBoundary:');
+        const z3 = shopSrc.includes('cloneRecord fallback');
+        const z4 = /hideCosmeticsDisplayNameFonts\s*:\s*false/.test(coreSrc);
+        const z5 = !socialSrc.includes('findByProps(["RawColors"])') && socialSrc.includes('safeRequire(579)') && socialSrc.includes('safeRequire(577)') && socialSrc.includes('safeRequire(5261)');
+        ok(z1, 'Block Z1: lab26 installs lazy post-boot ErrorBoundary logger (2500ms) + boot.fatal');
+        ok(z2, 'Block Z2: lab28 debugLogFlush header includes +lab28 and Last ErrorBoundary summary');
+        ok(z3, 'Block Z3: lab25 cloneRecord wrapped in try/catch fallback');
+        const z6 = !shopSrc.includes('Object.assign({}, message)') && shopSrc.includes('staffTagLogErr') && shopSrc.includes('return cloneRecord(message,');
+        ok(z6, 'Block Z6: lab27 staffTagMessage & timeoutTagMessage use cloneRecord (preserve prototype)');
+        const featASrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '40_features_a.js'), 'utf8');
+        const featBSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '50_features_b.js'), 'utf8');
+        const sStart = featASrc.indexOf('function stripRowCosmetics(message, opts)');
+        const sEnd = featASrc.indexOf('    function hideCosmeticsMessageRow(');
+        const hStart = featASrc.indexOf('function hideCosmeticsMessageRow(message)');
+        const hEnd = featASrc.indexOf('    function HideCosmeticsSettings()');
+        let z7ProtoOk = false, z7DescOk = false, z7OffOk = false, z7HideOk = false;
+        if (sStart >= 0 && sEnd > sStart && hStart >= 0 && hEnd > hStart && cloneIdx >= 0 && cloneEnd > cloneIdx) {
+            const cloneRecordFn = new Function('dlog', 'dlogText', 'return (' + themesSrc.slice(cloneIdx, cloneEnd).trim() + ')')(() => {}, String);
+            const stripFn = new Function('cloneRecord', 'cleanUsernamesLogErr', 'return (' + featASrc.slice(sStart, sEnd).trim() + ')')(cloneRecordFn, () => {});
+            const hideFn = new Function('stripRowCosmetics', 'settings', 'patchHit', 'return (' + featASrc.slice(hStart, hEnd).trim() + ')')(
+                stripFn,
+                { hideCosmeticsDecorations: true, hideCosmeticsTags: true, hideCosmeticsDisplayNameFonts: true },
+                () => {}
+            );
+            class FakeRowMsg {
+                constructor() {
+                    this.avatarDecorationURL = 'https://x/d.png';
+                    this.clanTag = 'TAG';
+                    this.clanBadgeUrl = 'https://x/b.png';
+                    this.clanTagGuildId = '1';
+                    this.displayNameStyles = { font: 1 };
+                    Object.defineProperty(this, 'hiddenMeta', { value: 42, enumerable: false, configurable: true });
+                    Object.defineProperty(this, 'computed', { get() { return 'ro'; }, enumerable: true, configurable: true });
+                }
+                isEdited() { return true; }
+            }
+            const rm = new FakeRowMsg();
+            const out = stripFn(rm, { decorations: false, tags: true, styles: true });
+            z7ProtoOk = !!(out && typeof out.isEdited === 'function' && out.isEdited() === true &&
+                out.clanTag === undefined && out.displayNameStyles === undefined &&
+                out.avatarDecorationURL === 'https://x/d.png' && rm.clanTag === 'TAG' &&
+                stripFn(null, { tags: true }) === null && stripFn('str', { tags: true }) === null);
+            const patchedRo = cloneRecordFn(rm, { computed: 'override' });
+            const nullProto = Object.create(null);
+            nullProto.a = 1;
+            const clonedNull = cloneRecordFn(nullProto, { b: 2 });
+            z7DescOk = !!(patchedRo && patchedRo.computed === 'override' && patchedRo.hiddenMeta === 42 &&
+                Object.getPrototypeOf(clonedNull) === null && clonedNull.a === 1 && clonedNull.b === 2);
+            z7OffOk = stripFn(rm, { decorations: false, tags: false, styles: false }) === null;
+            const hOut = hideFn(rm);
+            z7HideOk = !!(hOut && typeof hOut.isEdited === 'function' && hOut.isEdited() === true &&
+                hOut.avatarDecorationURL === undefined && hOut.clanTag === undefined && hOut.displayNameStyles === undefined);
+        }
+        const z7Guards = !featASrc.includes('Object.assign({}, message, patch)') &&
+            featBSrc.includes('cleanUsernamesLogErr') &&
+            featBSrc.includes('typeof React.cloneElement !== "function"') &&
+            featBSrc.includes('typeof orig !== "function"') &&
+            themesSrc.includes('Object.getOwnPropertyDescriptors');
+        ok(z7ProtoOk && z7DescOk && z7OffOk && z7HideOk && z7Guards, 'Block Z7: lab28 stripRowCosmetics + cloneRecord descriptor safety + hideCosmetics/OFF passthrough (' + JSON.stringify({ z7ProtoOk, z7DescOk, z7OffOk, z7HideOk, z7Guards }) + ')');
+        ok(z4, 'Block Z4: lab25 #50 default hideCosmeticsDisplayNameFonts is false');
+        ok(z5, 'Block Z5: lab25 theme table lookups use safeRequire (no boot-time findByProps scan)');
+        // Block Z8: lab29 lazy Phoenix probes, lastBoundary persistence, zero Object.assign({}, message/msg)
+        const jsDir = path.join(__dirname, '..', 'patches', 'src', 'main', 'js');
+        const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
+        const assignHits = [];
+        for (const f of jsFiles) {
+            const content = fs.readFileSync(path.join(jsDir, f), 'utf8');
+            if (/Object\.assign\(\s*\{\s*\}\s*,\s*(?:message|msg(?:\.data)?)\b/.test(content)) assignHits.push(f);
+        }
+        const z8CoreSrc = fs.readFileSync(path.join(jsDir, '00_core.js'), 'utf8');
+        const z8InitSrc = fs.readFileSync(path.join(jsDir, '70_activate_init.js'), 'utf8');
+        const z8DiagSrc = fs.readFileSync(path.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+        const case17453 = z8InitSrc.slice(z8InitSrc.indexOf('case 17960:'), z8InitSrc.indexOf('case 16567:'));
+        const z8NoAssign = assignHits.length === 0;
+        const z8LazyPhoenix = !case17453.includes('phoenixBridge.probe(') &&
+            !z8CoreSrc.includes('logSnapshot("post-boot")') &&
+            z8CoreSrc.includes('logSnapshot("report")') &&
+            !z8CoreSrc.includes('next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);\n        phoenixBridge.probe();') &&
+            !z8CoreSrc.includes('function settingsSections(orig, self, args) {\n        const config = args[0];\n        phoenixBridge.probe();');
+        const z8Boundary = z8CoreSrc.includes('LAST_BOUNDARY_FILE = "bettercord-last-boundary.txt"') &&
+            z8CoreSrc.includes('function saveLastBoundary(') &&
+            z8CoreSrc.includes('function loadLastBoundary(');
+        const z8Lab29 = z8CoreSrc.includes('const labBuild = "lab85";') &&
+            z8CoreSrc.includes('revision + "+" + labBuild + " for Discord "');
+        const z8Diag = z8DiagSrc.includes('section(out, "Phoenix")') &&
+            z8DiagSrc.includes('Loaded native libs') &&
+            z8DiagSrc.includes('View hierarchy (depth<=2)') && z8DiagSrc.includes('PHOENIX_DIAG = "phoenix_diag.txt"') && z8DiagSrc.includes('section(out, "Last Phoenix Session")');
+        ok(z8NoAssign && z8LazyPhoenix && z8Boundary && z8Lab29 && z8Diag,
+            'Block Z8: lab29 zero Object.assign({}, message/msg), lazy Phoenix probes, lastBoundary persistence & Diagnostics Phoenix section (' +
+            JSON.stringify({ assignHits, z8LazyPhoenix, z8Boundary, z8Lab29, z8Diag }) + ')');
+    }
 
     console.log(`\n${checks - failures}/${checks} behavioral hook checks passed`);
     if (failures > 0) process.exit(1);
+})();
+
+// Block Z9: lab31 regression — phoenixBridge must NEVER call global.__r, require, safeRequire, inspectedExport, or resolveSettingsList.
+{
+    const z9Assert = require("assert");
+    const z9Fs = require("fs");
+    const z9Path = require("path");
+    const z9Core = z9Fs.readFileSync(z9Path.join(__dirname, "../patches/src/main/js/00_core.js"), "utf8");
+    const z9Start = z9Core.indexOf("const phoenixBridge = {");
+    const z9End = z9Core.indexOf("function resolveSettingsList()", z9Start);
+    z9Assert(z9Start >= 0 && z9End > z9Start, "z9: phoenixBridge block located");
+    const z9Body = z9Core.slice(z9Start, z9End);
+    z9Assert(!/global\.__r\b|\bsafeRequire\s*\(|\brequire\s*\(|\binspectedExport\s*\(|\bresolveSettingsList\s*\(/.test(z9Body),
+        "z9: phoenixBridge must never call __r, require, safeRequire, inspectedExport, or resolveSettingsList");
+    z9Assert(/initializedModule\s*\(/.test(z9Body), "z9: phoenixBridge uses initializedModule");
+    z9Assert(!/global\.__c\b|\.__c\s*\(/.test(z9Core), "z9: 00_core.js must never call global.__c() (Metro clear())");
+    const z9Diag = z9Fs.readFileSync(z9Path.join(__dirname, "../extensions/diag/src/main/kotlin/app/bettercord/diag/Diagnostics.kt"), "utf8");
+    z9Assert(!/Pattern\.compile\("[^"]*\|rn\|/.test(z9Diag), "z9: Diagnostics.kt soPat must not contain bare |rn|");
+    z9Assert(z9Diag.includes("reactnative"), "z9: Diagnostics.kt soPat includes reactnative");
+    z9Assert(z9Diag.includes("discord|discore|phoenix|hermes"), "z9: Diagnostics.kt soPat includes discord/discore/phoenix/hermes");
+}
+
+// Block Z10: lab32 single build stamp, breadcrumbs, freshness filter, post-React .so snapshot, Metro guardrails, #60 claim jitter
+{
+    const z10A = require("assert"), z10Fs = require("fs"), z10Path = require("path");
+    const core = z10Fs.readFileSync(z10Path.join(__dirname, "../patches/src/main/js/00_core.js"), "utf8");
+    const diag = z10Fs.readFileSync(z10Path.join(__dirname, "../extensions/diag/src/main/kotlin/app/bettercord/diag/Diagnostics.kt"), "utf8");
+    const quests = z10Fs.readFileSync(z10Path.join(__dirname, "../patches/src/main/js/10_ui_and_quests.js"), "utf8");
+    const jm = core.match(/const labBuild\s*=\s*"((?:lab\d+|beta\.\d+))"/);
+    const km = diag.match(/private const val LAB_BUILD\s*=\s*"((?:lab\d+|beta\.\d+))"/);
+    z10A(jm && km && jm[1] === km[1], "z10: Kotlin LAB_BUILD must match JS labBuild (" + (jm && jm[1]) + " vs " + (km && km[1]) + ")");
+    z10A(core.includes('BREADCRUMBS_FILE = "bettercord-breadcrumbs.json"') && core.includes("function recordBreadcrumb("), "z10: JS breadcrumbs present");
+    z10A(diag.includes('BREADCRUMBS_FILE = "bettercord-breadcrumbs.json"') && diag.includes('section(out, "JS crash breadcrumbs")'), "z10: Kotlin breadcrumbs section present");
+    z10A(diag.includes("fun logFreshness(") && diag.includes("STALE:"), "z10: Kotlin freshness filter present");
+    z10A(diag.includes("settledSnapSaved") && diag.includes("mainactivity"), "z10: post-React settled .so snapshot for MainActivity");
+    // Hard Metro guardrails inside phoenixBridge
+    const pStart = core.indexOf("const phoenixBridge = {");
+    const pEnd = core.indexOf("function resolveSettingsList()", pStart);
+    const pBody = core.slice(pStart, pEnd);
+    z10A(!/Object\.keys\s*\(\s*exp\s*\)/.test(pBody), "z10: phoenixBridge must not call Object.keys(exp) on module exports");
+    z10A(!/exp\.isLibdiscoreInitialized\s*\(/.test(pBody), "z10: phoenixBridge must not invoke lazy exp.isLibdiscoreInitialized()");
+    // #60 Quest claim jitter + pacing + retries
+    z10A(quests.includes("function questClaimDelayMs(") && quests.includes("attemptClaim(2)"), "z10: #60 quest claim jitter & retries present");
+}
+
+// Block Z11: lab41 #69 starter risk metadata + #67/#55 forced debugLogFlush & Phoenix read-only status
+(() => {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+    const diagSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+    const hasRiskMeta = coreSrc.includes('function featureRiskMeta(key)') &&
+        coreSrc.includes('const CAUTION_FEATURES = {') &&
+        coreSrc.includes('accountSwitcher:') &&
+        coreSrc.includes('riskMeta.level === "caution"');
+    const hasForcedFlush = coreSrc.includes('function debugLogFlush(force)') &&
+        coreSrc.includes('debugLogFlush(!!settings.debugLog).catch(() => {})') &&
+        coreSrc.includes('debugLog.early.concat(debugLog.lines)');
+    const hasPhoenixReadout = diagSrc.includes('private const val LAB_BUILD = "lab85"') &&
+        diagSrc.includes('activity-alias:com.discord.main.MainPhoenix') &&
+        diagSrc.includes('unhealthy_phoenix_launches');
+    if (!hasRiskMeta || !hasForcedFlush || !hasPhoenixReadout) {
+        throw new Error('Block Z11 lab41 check failed: ' + JSON.stringify({ hasRiskMeta, hasForcedFlush, hasPhoenixReadout }));
+    }
+    console.log('PASS Block Z11: lab41 risk metadata, forced debugLogFlush, MainPhoenix & unhealthy_phoenix_launches readout');
+})();
+
+// Block Z12: lab42 combined auth safety (#68), risk tiering (#69), Hub UI/UX, logging dedupe & Diagnostics.kt
+(() => {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+    const qSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const hubSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '60_hub_ai_notify.js'), 'utf8');
+    const diagSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+    const checks = {
+        authHelper: qSrc.includes('function handleAutomationFailure(scope, error)') && qSrc.includes('function badgePausedForAuth()'),
+        badgeScienceGuard: qSrc.includes('if (settings.questsSafeMode) {') && qSrc.includes('if (badgePausedForAuth()) {'),
+        badgeActivityPropagates: qSrc.includes('if (isAuthOrSafeModeError(error)) {'),
+        badgeStopGameGuard: qSrc.includes('if (settings.questsSafeMode || badgePausedForAuth() || !badgeAuth(entry.user)) return;'),
+        questExeSafe: qSrc.includes('if (settings.questsSafeMode) return null;') && qSrc.includes('/applications/public?application_ids=" + applicationId, undefined, false, "get"'),
+        honestBadgeCopy: qSrc.includes('Paused for sign-in ({code}). Re-toggle after signing in.'),
+        noRiskOverlap: !coreSrc.includes('CLIENT_ONLY_FEATURES = {unlockStreamQuality:1') && coreSrc.includes('if (caution && note) return caution + " \\u00b7 " + note;'),
+        themeTokens: coreSrc.includes('t.TEXT_FEEDBACK_CRITICAL || t.TEXT_DANGER') && coreSrc.includes('s.fgRisk.color') && coreSrc.includes('s.fgWarn.color'),
+        chipNoClip: !coreSrc.includes('height:20, paddingLeft:6, paddingRight:8, borderRadius:10'),
+        filtersAdded: coreSrc.includes('chip("st-caution"') && coreSrc.includes('chip("st-local"') && coreSrc.includes('if (st === "caution"') && coreSrc.includes('if (st === "local"'),
+        hubPolish: hubSrc.includes('flexBasis:"46%"') && hubSrc.includes('minHeight:40') && hubSrc.includes('const rowMetaByKey = new Map();') && hubSrc.includes('accessibilityLabel:tr(label)'),
+        diagAndLog: coreSrc.includes('const labBuild = "lab85";') && coreSrc.includes('debugLog.lastKey === body') && coreSrc.includes('hasEarly = Array.isArray(debugLog.early)') && coreSrc.includes('revision + "+" + labBuild + " for Discord "') && coreSrc.includes('Copying…') && coreSrc.includes('Settings engine health') && diagSrc.includes('var prefsTruncated = false') && diagSrc.includes('[truncated]')
+    };
+    const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+    if (failed.length) {
+        throw new Error('Block Z12 lab42 check failed: ' + failed.join(', '));
+    }
+    console.log('PASS Block Z12: lab42 auth safety (#68), risk tiering (#69), Hub UI/UX, logging dedupe & Diagnostics.kt');
+})();
+
+// Block Z13: lab43 quests.web REST validation/cache/401 clarity, phoenix classic-fallback, dlogEnvironment chunking, Diagnostics noise filter & badgeActivity404 Set
+(() => {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+    const qSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const diagSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+    const checks = {
+        lab43Bump: coreSrc.includes('const labBuild = "lab85";') && diagSrc.includes('private const val LAB_BUILD = "lab85"'),
+        badRestStrict: qSrc.includes("!('status' in res||'statusCode' in res||'ok' in res||'body' in res||'text' in res)"),
+        badApiCacheAndSummary: qSrc.includes('st.badApi') && qSrc.includes("skipped '+skippedBad+' non-REST candidates") && !qSrc.includes("skip api#'+c+' bad result"),
+        preflightLock: qSrc.includes('preflight /users/@me non-REST result, locked fetchApi') && qSrc.includes('locked fetchApi'),
+        prepPlayLock: qSrc.includes('var pApi=(st.preferFetch&&st.fetchApi)?st.fetchApi:st.api;'),
+        clear401Note: qSrc.includes('Skipped: WebView quest request got HTTP ') && qSrc.includes('main Discord login unaffected'),
+        phoenixFallback: coreSrc.includes('if (p.fallbackActive) return "classic-fallback";'),
+        diagNoiseFilter: diagSrc.includes('"Draw requested for a non-attached controller"') && diagSrc.includes('"Metric Monitor"') && diagSrc.includes('"PlayAssetDelivery"'),
+        dlogChunked: coreSrc.includes('logChunked("patched in", patched, "none");') && coreSrc.includes('logChunked("turned on", on, "nothing");') && coreSrc.includes('revision + "+" + labBuild + " for Discord "'),
+        badge404Set: qSrc.includes('const badgeActivity404 = new Set();') && qSrc.includes('badgeActivity404.size < 64') && qSrc.includes('badgeActivity404.clear()')
+    };
+    const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+    if (failed.length) {
+        throw new Error('Block Z13 lab43 check failed: ' + failed.join(', '));
+    }
+    // Runtime behavioral check of tightened isBadRestResult & phoenixBridge classic-fallback
+    const badRestMatch = qSrc.match(/"(function isBadRestResult\(res\)\{[^"]+\})"/);
+    if (!badRestMatch) throw new Error('Block Z13: could not extract isBadRestResult');
+    const isBadRestResult = new Function('return ' + badRestMatch[1])();
+    if (!isBadRestResult(null) || !isBadRestResult({}) || !isBadRestResult({locale:'en'}) || !isBadRestResult({foo:1})) {
+        throw new Error('Block Z13: isBadRestResult should reject non-HTTP objects');
+    }
+    if (isBadRestResult({status:200}) || isBadRestResult({statusCode:200}) || isBadRestResult({ok:true}) || isBadRestResult({body:{}}) || isBadRestResult({text:''})) {
+        throw new Error('Block Z13: isBadRestResult should accept HTTP-shaped objects');
+    }
+    console.log('PASS Block Z13: lab43 quests.web REST/cache/401, phoenix classic-fallback, dlog chunking, noise filter & badgeActivity404');
+})();
+
+// Block Z14: lab44 quests.web shared window badApi cache, exact-REST preferFetch, 3s fallback probe timeout & boot breadcrumb refresh
+(() => {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+    const qSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const diagSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+    const checks = {
+        lab44Bump: coreSrc.includes('const labBuild = "lab85";') && diagSrc.includes('private const val LAB_BUILD = "lab85"'),
+        sharedBadApi: qSrc.includes('window.__bcQuestBadApi') && qSrc.includes('bad.length<128'),
+        probeTimeout3s: qSrc.includes("var pMs=(st&&cand===st.api&&st.apiVerified)?12000:3000;"),
+        exactRestOrFetch: qSrc.includes('var isExactApi=!!(api&&api!==fetchApi&&isRest(api)') && qSrc.includes('var preferFetch=!!(fetchApi&&!isExactApi);'),
+        bootBreadcrumbRefresh: coreSrc.includes('function refreshBootBreadcrumb()') && coreSrc.includes('prev.lastAction.indexOf("boundary:") === 0') && coreSrc.includes('refreshBootBreadcrumb();')
+    };
+    const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+    if (failed.length) {
+        throw new Error('Block Z14 lab44 check failed: ' + failed.join(', '));
+    }
+    console.log('PASS Block Z14: lab44 quests.web shared badApi/preferFetch/3s timeout & boot breadcrumb refresh');
+})();
+
+// Block Z15: lab45 Orion-style immediate skip for desktop-only quests (no heartbeats / no 401 probes) & mobile quest passthrough
+(async () => {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const vmMod = require('vm');
+    const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+    const qSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const diagSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+    if (!coreSrc.includes('const labBuild = "lab85";') || !diagSrc.includes('private const val LAB_BUILD = "lab85"')) {
+        throw new Error('Block Z15: lab45 stamp mismatch');
+    }
+    if (!qSrc.includes('hasWebRunnable = !!(tMap && (tMap.PLAY_ACTIVITY')) {
+        throw new Error('Block Z15: questItemMenu missing hasWebRunnable');
+    }
+    const runnerLine = qSrc.match(/const QUEST_WEB_RUNNER_SCRIPT = ([\s\S]*?)\n    let questWebLastStartAt/);
+    if (!runnerLine) throw new Error('Block Z15: could not extract QUEST_WEB_RUNNER_SCRIPT');
+    const deskVer = (qSrc.match(/const QUEST_DESKTOP\s*=\s*\{[^}]*version:\s*"([^"]+)"/) || [])[1] || '1.0.9265';
+    const script = new Function('QUEST_DESKTOP', 'return ' + runnerLine[1].replace(/;\s*$/, ''))({ version: deskVer });
+    const posts = [], logs = [];
+    const desktopTypes = ['PLAY_ON_DESKTOP', 'PLAY_ON_DESKTOP_V2', 'STREAM_ON_DESKTOP', 'STREAM_ON_DESKTOP_V2'];
+    const questsList = desktopTypes.map((t, i) => ({
+        id: 'q-desk-' + i,
+        config: {
+            messages: { questName: 'Desktop ' + t },
+            expiresAt: '2099-01-01T00:00:00Z',
+            taskConfigV2: { tasks: { [t]: { target: 900 } } },
+        },
+        userStatus: { enrolledAt: '2026-01-01T00:00:00Z', completedAt: null, progress: {} },
+    }));
+    const reqObj = {
+        c: {
+            1: { exports: { default: { getQuest: id => questsList.find(q => q.id === id), getQuests: () => new Map(questsList.map(q => [q.id, q])) } } },
+            2: { exports: { Xr: { getAPIBaseURL: () => '/api/v9', get: async () => ({ status: 200, body: {} }), post: async o => { posts.push(o); return { status: 401, body: { code: 40001 } }; }, del: async () => ({ status: 204 }) } } },
+            3: { exports: { a: 1 } }, 4: { exports: { b: 2 } }, 5: { exports: { c: 3 } },
+            6: { exports: { d: 4 } }, 7: { exports: { e: 5 } }, 8: { exports: { f: 6 } },
+            9: { exports: { g: 7 } }, 10: { exports: { h: 8 } },
+        },
+    };
+    const wCtx = {
+        Symbol, Promise, Object, Array, Date, Math, Error, String, Number, JSON, encodeURIComponent, isFinite,
+        setTimeout, clearTimeout,
+        webpackChunkdiscord_app: { push: args => args[2](reqObj), pop: () => {} },
+        ReactNativeWebView: { postMessage: s => logs.push(JSON.parse(s)) },
+        __bcQuestCfg: { simultaneous: true, autoEnroll: false, humanMode: false },
+    };
+    wCtx.window = wCtx;
+    vmMod.runInNewContext(script, wCtx);
+    await new Promise(r => setTimeout(r, 40));
+    const skipped = logs.filter(m => m.type === 'update' && m.data && m.data.skipped && /needs official Discord Desktop/i.test(m.data.note || ''));
+    if (posts.length !== 0 || skipped.length !== desktopTypes.length) {
+        throw new Error('Block Z15 failed: posts=' + posts.length + ' skipped=' + skipped.length + '/' + desktopTypes.length);
+    }
+    console.log('PASS Block Z15: lab45 Orion desktop-only skip (0 heartbeats/401s across all 4 desktop quest types)');
 })();

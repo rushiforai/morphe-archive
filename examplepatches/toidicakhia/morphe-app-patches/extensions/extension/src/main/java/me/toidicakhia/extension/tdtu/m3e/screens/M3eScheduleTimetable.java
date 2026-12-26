@@ -70,6 +70,13 @@ final class M3eScheduleTimetable {
             return;
         }
 
+        if (self.conflictsOnly && self.loadingExams && self.exams.isEmpty()) {
+            self.weekBodySlot.addView(self.uiHelpers.buildLoadingCard(), M3eComponents.matchWrap());
+            return;
+        }
+        if (self.conflictsOnly && self.examsError != null) {
+            self.uiHelpers.addCachedHintLine(self.weekBodySlot, self.examsError, v -> self.loader.loadExams(true));
+        }
         View conflictBanner = self.weekStrip.buildConflictBannerForScope(wc);
         if (conflictBanner != null) {
             self.weekBodySlot.addView(conflictBanner, M3eComponents.marginLp(
@@ -128,8 +135,9 @@ final class M3eScheduleTimetable {
         String termLabel = currentTerm != null && !currentTerm.displayName.isEmpty()
                 ? M3eScheduleUi.localizedTermLabel(currentTerm.displayName)
                 : TdtuM3eStrings.get(pickerTitleKey);
+        boolean land = M3eComponents.isCompactLandscape(self.ctx);
         final M3eComponents.SplitButton termBtn = new M3eComponents.SplitButton(
-                self.ctx, self.scheme, M3eComponents.SplitButton.Variant.TONAL, termLabel, icon);
+                self.ctx, self.scheme, M3eComponents.SplitButton.Variant.TONAL, termLabel, land ? null : icon);
         View.OnClickListener openPicker = v -> {
             if (termList.isEmpty() || (self.activeDialog != null && self.activeDialog.isShowing())) {
                 return;
@@ -181,7 +189,6 @@ final class M3eScheduleTimetable {
         termBtn.setOnPrimaryClick(openPicker);
         termBtn.setOnMenuClick(openPicker);
 
-        boolean land = M3eComponents.isCompactLandscape(self.ctx);
         LinearLayout.LayoutParams termLp = new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f);
         if (trailingView != null) {
             termLp.rightMargin = M3eComponents.dp(self.ctx, land ? 6 : 10);
@@ -205,8 +212,9 @@ final class M3eScheduleTimetable {
         }
     }
 
-    private void onTermPicked(String pickedValue, boolean isExamRow) {
-        self.pendingExamDateIso = null;
+    void onTermPicked(String pickedValue, boolean isExamRow) {
+        self.widgetTimetableDateIso = null;
+        self.widgetExamDateIso = null;
         if (M3eScheduleScreen.TERM_AUTO_VALUE.equals(pickedValue)) {
             self.manualTermOverride = false;
             self.manualExamTermOverride = false;
@@ -372,6 +380,7 @@ final class M3eScheduleTimetable {
                     && TdtuM3eModels.findWeekIndexForDate(self.bundle.weeks, wc.todayIso) != self.activeWeekIndex);
 
         if (self.viewMode == M3eScheduleScreen.VIEW_MODE_AGENDA) {
+            boolean stack = !land && showTodayJump && self.header.isNarrowPortrait();
             LinearLayout scopeGroup = self.weekStrip.buildM3eConnectedGroup();
             self.weekStrip.addM3eConnectedSegment(
                     scopeGroup,
@@ -410,7 +419,12 @@ final class M3eScheduleTimetable {
                         }
                     }
             );
-            bar.addView(scopeGroup, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
+            if (stack) {
+                self.bodyCol.addView(scopeGroup, M3eComponents.matchWrap());
+                bar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            } else {
+                bar.addView(scopeGroup, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
+            }
 
             if (showTodayJump) {
                 FrameLayout todayBtn = self.uiHelpers.buildTouchPill(
@@ -522,6 +536,8 @@ final class M3eScheduleTimetable {
             self.fsScrollY = 0;
         }
         self.selectedDateIso = todayIso;
+        self.widgetTimetableDateIso = todayIso;
+        self.widgetShowCancelled = false;
         self.agendaAllWeek = false;
         self.loader.syncActiveWeekToSelectedDate();
         self.renderBody(anim);
@@ -552,7 +568,10 @@ final class M3eScheduleTimetable {
         if (shifted != null) {
             self.selectedDateIso = shifted;
             self.fsScrollY = 0;
-            self.loader.syncActiveWeekToSelectedDate();
+            // No snapping into the term: that could move against the arrow.
+            self.activeWeekIndex = self.bundle == null
+                    ? -1
+                    : TdtuM3eModels.findWeekIndexForDate(self.bundle.weeks, shifted);
             self.renderBody(deltaWeeks >= 0 ? M3eScheduleScreen.ANIM_WEEK_NEXT : M3eScheduleScreen.ANIM_WEEK_PREV);
             if (self.gridFullscreen) {
                 self.fullscreenGrid.renderFullscreenOverlay();

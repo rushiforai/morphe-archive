@@ -4,10 +4,10 @@
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "catalogVersion": "1.161.0",
   "summary": {
-    "totalApps": 5,
-    "totalPatches": 225,
+    "totalApps": 6,
+    "totalPatches": 292,
     "singleTargetPerAppEnforced": false,
-    "reaVerifiedApps": 5,
+    "reaVerifiedApps": 6,
     "deviceVerifiedApps": 0,
     "deviceTestedApps": 0,
     "deviceLaunchPassedApps": 0
@@ -65,7 +65,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 59,
+        "patchCount": 60,
         "declaredStableVersions": [
           "2.6.2",
           "2.6.0"
@@ -137,12 +137,15 @@
         "declaredStableVersions": [
           "26.12.01"
         ],
-        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt"
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt",
+        "declaredExperimentalVersions": [
+          "26.12.02"
+        ]
       },
       "verification": {
         "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "note": "Restored bundle has not been device tested."
+        "note": "Zalo 26.12.02 ARM64 (261202903) is an experimental catalog target. Morphe application and physical-device behavior for this target are unverified."
       },
       "historicalVersions": [],
       "researchPath": "research/apps/zalo"
@@ -189,6 +192,39 @@
         "20.7.0"
       ],
       "researchPath": "engineering/capcut-208"
+    },
+    {
+      "id": 6,
+      "slug": "messenger",
+      "appName": "Messenger",
+      "packageName": "com.facebook.orca",
+      "activeBaseline": {
+        "versionName": "591.1.0.72.94",
+        "versionCode": 348119500,
+        "executorchSha256": "d206874c95d2aef3fd4a6c9bd43b286e676bdaf6f1db756369399d339a4f9908",
+        "minSdk": 28,
+        "targetSdk": 37,
+        "baseApkSha256": "c86fbb8f11d259b5236fa6d823a28c922e5f185431f1bb251375fb883155b84f",
+        "splitCount": 1,
+        "totalDexCount": 18,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 60,
+        "declaredStableVersions": [],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt"
+      },
+      "verification": {
+        "status": "REAL_DEVICE_TEST_REQUIRED",
+        "deviceTested": false,
+        "note": "Installed Google Play stamped APK. Release track and update eligibility unknown. Source candidates only."
+      },
+      "historicalVersions": [
+        "590.0.0.61.199"
+      ],
+      "researchPath": "engineering/messenger-591.md"
     }
   ]
 }

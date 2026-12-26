@@ -24,7 +24,7 @@ class DefaultSelectionPolicyTest {
     /** The patches left out of the default selection, and why each one is. */
     private val keptOptIn = mapOf(
         "Spoof signature for Google sign-in" to "It writes Tumblr's original signing certificate into the " +
-            "manifest when you patch, with no switch, and only microG-RE or the XSpoofSignatures module reads " +
+            "manifest when you patch, with no switch, and only Morphe MicroG or the XSpoofSignatures module reads " +
             "it, so it's a sign-in workaround to pick on purpose.",
     )
 

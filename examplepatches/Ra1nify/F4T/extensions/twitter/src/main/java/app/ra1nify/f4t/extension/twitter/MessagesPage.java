@@ -480,17 +480,15 @@ final class MessagesPage implements HarpyPage {
                     @Override
                     public void onSuccess(MessagesModel.SecurityStatus status) {
                         if (destroyed || securityBanner == null || status == null) return;
-                        boolean needsAttention = !status.hasLocalKeypair
-                                || status.blockedConversationCount > 0;
-                        if (!needsAttention) {
+                        // Missing local keys alone is not a problem: many accounts never
+                        // enabled XChat E2EE. Only surface the banner when chats are
+                        // actually blocked waiting for a private key version.
+                        if (status.blockedConversationCount <= 0) {
                             securityBanner.setVisibility(View.GONE);
                             return;
                         }
                         if (securityBannerText != null) {
-                            securityBannerText.setText(!status.hasLocalKeypair
-                                    ? HarpyI18n.t("xchat.banner_missing",
-                                    "no local XChat keys — tap to unlock backup")
-                                    : HarpyI18n.tf("xchat.banner_blocked",
+                            securityBannerText.setText(HarpyI18n.tf("xchat.banner_blocked",
                                     "%d chat(s) locked — tap to unlock key backup",
                                     status.blockedConversationCount));
                         }

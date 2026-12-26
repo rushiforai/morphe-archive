@@ -8,6 +8,7 @@ import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import dev.abotmaker.ramblerenhancements.RamblerTestFixtures.*;
 import java.util.*;
 import org.json.JSONObject;
@@ -155,7 +156,18 @@ public final class RamblerBanglaAiUiIntegrationTest {
         Intent launched = Shadows.shadowOf(app).getNextStartedActivity(); assertNotNull(launched); assertEquals(RamblerEnhancementsActivity.SECTION_BANGLA_AI, launched.getStringExtra(RamblerEnhancementsActivity.EXTRA_SECTION));
     }
 
+    private static FakeCandidate firstStripCandidate(FakeImeService ime) {
+        assertTrue(RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(new FakeDelegate(ime.bundle), 3));
+        return (FakeCandidate) ime.bundle.k.s.lastShown.get(0);
+    }
+
+    private static void tapStripCandidate(FakeImeService ime, FakeCandidate candidate) {
+        assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(
+                new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, candidate))));
+    }
+
     @Test public void englishPhraseTapAfterSpacesAppendsWithoutDeletingAndBackspaceRestoresInput() {
+        GboardRamblerScriptFix.setActiveGboardLocale("en-US");
         RecInputConn ic = new RecInputConn(app);
         FakeImeService ime = new FakeImeService(app, new FakeBundle(), ic);
         ime.editorInfo = RamblerTestFixtures.textEditor(null);
@@ -164,17 +176,75 @@ public final class RamblerBanglaAiUiIntegrationTest {
             String prefix = "I wanted to" + spaces;
             ic.setText(prefix);
             ic.resetCounts();
-            var phrase = RamblerEnglishPhraseSuggester.suggest(prefix, 1).get(0);
-            var tag = RamblerAtMentionStripRuntime.NativeMentionTag.contextSuggestion(phrase.label, phrase.commitText, phrase.deleteCount);
-            FakeCandidate candidate = new FakeCandidate(phrase.label, null, tag, 1);
-            assertTrue(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, new FakeEvent(
-                    new FakeKeyData(RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, candidate))));
+            FakeCandidate candidate = firstStripCandidate(ime);
+            assertEquals("say that", candidate.a.toString());
+            tapStripCandidate(ime, candidate);
             assertEquals(prefix + (spaces.isEmpty() ? " " : "") + "say that ", ic.getText());
-            if (!spaces.isEmpty()) assertEquals(0, ic.deleteCalls);
+            assertEquals(0, ic.deleteCalls);
             assertTrue(RamblerAtMentionStripRuntime.tryUndoLastSuggestionOnBackspace(ime));
             assertEquals(prefix, ic.getText());
         }
         assertTrue(RamblerEnglishPhraseSuggester.suggest("I wanted to. ", 1).isEmpty());
+    }
+
+    @Test public void englishPhraseFinishesComposingWordThenSentenceWithoutLearning() {
+        GboardRamblerScriptFix.setActiveGboardLocale("en-US");
+        RamblerBanglaAiSettings.writeStyleLearningEnabled(app, true);
+        EditText editor = new EditText(app);
+        String prefix = "I wanted to sa";
+        editor.setText(prefix);
+        editor.setSelection(prefix.length());
+        FakeImeService ime = new FakeImeService(app, new FakeBundle(), null);
+        ime.customIc = editor.onCreateInputConnection(new EditorInfo());
+        ime.editorInfo = RamblerTestFixtures.textEditor(null);
+        RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+        assertTrue(ime.customIc.setComposingRegion(prefix.length() - 2, prefix.length()));
+        tapStripCandidate(ime, firstStripCandidate(ime));
+        assertEquals("I wanted to say that ", editor.getText().toString());
+        tapStripCandidate(ime, firstStripCandidate(ime));
+        assertEquals("I wanted to say that I really appreciate it. ", editor.getText().toString());
+        assertFalse(RamblerWritingStyleStore.snapshot(app).hasData());
+        assertTrue(RamblerAtMentionStripRuntime.tryUndoLastSuggestionOnBackspace(ime));
+        assertEquals("I wanted to say that ", editor.getText().toString());
+    }
+
+    @Test public void englishPhraseRechecksKeyboardAndCursorAndNeverDeletesEditorText() {
+        RecInputConn ic = new RecInputConn(app);
+        FakeImeService ime = new FakeImeService(app, new FakeBundle(), ic);
+        ime.editorInfo = RamblerTestFixtures.textEditor(null);
+        RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+        ic.setText("I wanted to");
+        GboardRamblerScriptFix.setActiveGboardLocale("en-US");
+        FakeCandidate candidate = firstStripCandidate(ime);
+        for (String locale : new String[]{null, "bn-BD", "bn-XU", "bn-XA", "fr-FR"}) {
+            GboardRamblerScriptFix.setActiveGboardLocale(locale);
+            assertNull(RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(ime, ic.getText(), 3, false));
+            tapStripCandidate(ime, candidate);
+        }
+        GboardRamblerScriptFix.setActiveGboardLocale("en-US");
+        ic.afterBuf.append("day");
+        tapStripCandidate(ime, candidate);
+        assertEquals("day", ic.afterBuf.toString());
+        ic.afterBuf.setLength(0);
+        ic.selected = "selection";
+        tapStripCandidate(ime, candidate);
+        assertEquals("selection", ic.selected);
+        ic.selected = "";
+        ic.rejectNextCommit = true;
+        tapStripCandidate(ime, candidate);
+        assertEquals("I wanted to", ic.getText());
+        ic.rejectNextCommit = false;
+        ic.setText("I wanted to ");
+        candidate = firstStripCandidate(ime);
+        ic.setText("Some other text ");
+        tapStripCandidate(ime, candidate);
+        assertEquals("Some other text ", ic.getText());
+        assertEquals(0, ic.mutateCalls);
+        ic.setText("I hope ");
+        ic.afterBuf.append(". Next");
+        tapStripCandidate(ime, firstStripCandidate(ime));
+        assertEquals("I hope you're doing well. Next", ic.getText() + ic.afterBuf);
+        assertEquals(0, ic.deleteCalls);
     }
 
     @Test @Config(sdk = {30, 35}) public void translationUndoInEditTextRespectsCaretAndSelection() {
@@ -281,6 +351,40 @@ public final class RamblerBanglaAiUiIntegrationTest {
         }
         ime.editorInfo = editor; RamblerAtMentionStripRuntime.onInputViewStarted(ime, editor);
         assertNotNull(RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(ime, "", 3, false, false));
+    }
+
+    @Test public void translationUndoSurvivesOnlyMatchingTranslatedSelection() throws ReflectiveOperationException {
+        RecInputConn ic = new RecInputConn(app);
+        FakeImeService ime = new FakeImeService(app, new FakeBundle(), ic);
+        ime.editorInfo = RamblerTestFixtures.textEditor(null);
+        RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+        String translated = "cafe\u0301 ";
+        ic.setText("Note: " + translated);
+        ic.afterBuf.append("next");
+        var undo = new RamblerVoiceTranslateRuntime.PendingTranslationUndo("কফি", "café", 1000L);
+        var pending = RamblerVoiceTranslateRuntime.class.getDeclaredField("pendingUndo");
+        pending.setAccessible(true);
+        pending.set(null, undo);
+        RamblerAtMentionStripRuntime.onTranslationCommitted(ime, undo);
+        assertTrue(ic.setSelection(6, 6 + translated.length()));
+        RamblerAtMentionStripRuntime.onSelectionUpdated(ime, null, 6, 6 + translated.length());
+        ime.bundle.K(true);
+        assertSame(undo, RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+        FakeCandidate chip = firstStripCandidate(ime);
+        assertTrue(((RamblerAtMentionStripRuntime.NativeMentionTag) chip.m).isTranslationUndo);
+        tapStripCandidate(ime, chip);
+        assertEquals("Note: কফি next", ic.getText() + ic.afterBuf);
+        assertNull(RamblerVoiceTranslateRuntime.peekPendingUndo());
+        assertNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+
+        ic.setText("Note: " + translated);
+        pending.set(null, undo);
+        RamblerAtMentionStripRuntime.onTranslationCommitted(ime, undo);
+        assertTrue(ic.setSelection(0, 4));
+        RamblerAtMentionStripRuntime.onSelectionUpdated(ime, null, 0, 4);
+        assertNull(RamblerAtMentionStripRuntime.peekTranslationUndoForTesting());
+        assertNull(RamblerVoiceTranslateRuntime.peekPendingUndo());
+        assertEquals("Note", ic.selected);
     }
 
     @Test public void translationAndAiUndoChipsDismissOnTypingSelectionAndSupportTrailingSpaceRevert() {

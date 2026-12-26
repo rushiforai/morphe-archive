@@ -139,21 +139,27 @@ public class DownloadLedgerTest {
     }
 
     @Test public void aFullBoardOfSavesStillCountsOnceItsPinsLeaveTheVisibleHistory() {
-        // Download board takes up to 500 pins, and the visible history shows the newest 32.
+        // Download board takes thousands of pins, and the visible history shows the newest 32.
         java.util.Set<String> saved = new java.util.HashSet<>();
+        List<String> older = new ArrayList<>();
         for (int i = 0; i < BoardDownloads.PINS; i++) {
             String pin = Integer.toString(10000 + i);
-            owned(pin, DownloadManager.STATUS_SUCCESSFUL);
             saved.add(pin);
+            if (i < BoardDownloads.PINS - DownloadLedger.LIMIT) older.add(pin);
+            else {
+                if (older.size() == i) earlier(older);
+                owned(pin, DownloadManager.STATUS_SUCCESSFUL);
+            }
         }
         assertTrue(DownloadLedger.recordResult(app, "99", DownloadLedger.State.SKIPPED));
         assertTrue(DownloadLedger.recordResult(app, "98", DownloadLedger.State.UNSUPPORTED));
         nativeJobs.queries.clear();
         assertEquals(saved, DownloadLedger.downloadedPinIds(app));
-        // One query, under the 999 host parameters SQLite allows before 3.32 (Android 10's Downloads).
-        assertEquals(1, nativeJobs.queries.size());
-        assertEquals(BoardDownloads.PINS, nativeJobs.queries.get(0).length);
-        assertTrue(DownloadLedger.LIMIT + DownloadLedger.EARLIER_LIMIT < 999);
+        // Every one is asked about, never more at once than the 999 host parameters SQLite allows before 3.32
+        // (Android 10's Downloads).
+        assertEquals(BoardDownloads.PINS, nativeJobs.queries.stream().mapToInt(ids -> ids.length).sum());
+        for (long[] ids : nativeJobs.queries) assertTrue(ids.length <= DownloadLedger.QUERY);
+        assertTrue(DownloadLedger.QUERY < 999);
 
         List<DownloadLedger.Job> shown = new DownloadLedger(app).reconcile();
         assertEquals(DownloadLedger.LIMIT, shown.size());
@@ -165,12 +171,13 @@ public class DownloadLedgerTest {
     }
 
     @Test public void theEarlierHistoryKeepsItsNewestEntriesAndAndroidStillDecidesWhatCounts() {
-        owned("0", DownloadManager.STATUS_SUCCESSFUL);
-        long failed = owned("1", DownloadManager.STATUS_PENDING);
-        long missing = owned("2", DownloadManager.STATUS_SUCCESSFUL);
-        owned("3", DownloadManager.STATUS_SUCCESSFUL);
         int total = DownloadLedger.LIMIT + DownloadLedger.EARLIER_LIMIT;
-        for (int i = 4; i < total; i++) owned(Integer.toString(100 + i), DownloadManager.STATUS_SUCCESSFUL);
+        List<String> older = new ArrayList<>(java.util.Arrays.asList("0", "1", "2", "3"));
+        for (int i = 4; i < DownloadLedger.EARLIER_LIMIT; i++) older.add(Integer.toString(100 + i));
+        List<Long> ids = earlier(older);
+        long failed = ids.get(1), missing = ids.get(2);
+        status(failed, DownloadManager.STATUS_PENDING);
+        for (int i = DownloadLedger.EARLIER_LIMIT; i < total; i++) owned(Integer.toString(100 + i), DownloadManager.STATUS_SUCCESSFUL);
         java.util.Set<String> downloaded = DownloadLedger.downloadedPinIds(app);
         assertEquals(total, downloaded.size());
         assertTrue(downloaded.containsAll(java.util.Arrays.asList("0", "1", "2", "3")));
@@ -556,8 +563,8 @@ public class DownloadLedgerTest {
         assertEquals(DownloadLedger.State.MISSING, job.state);
         assertEquals("Android dropped this request. Check " + folder + " before retrying.", job.reasonText());
         // A full history of the longest folders, every character escaped, still reads back whole.
-        String longest = "Documents/" + ",".repeat(DownloadFolder.MAX_LENGTH - "Documents/".length());
-        assertEquals(DownloadFolder.MAX_LENGTH, longest.length());
+        String longest = "Documents/" + ",".repeat(DownloadFolder.FULL_LENGTH - "Documents/".length());
+        assertEquals(DownloadFolder.FULL_LENGTH, longest.length());
         for (int i = 0; i < DownloadLedger.LIMIT; i++) {
             assertTrue(DownloadLedger.record(app, 1_000_000_000_000_000_000L + i, "9".repeat(30), longest));
         }
@@ -1091,6 +1098,21 @@ public class DownloadLedgerTest {
         status(id, state);
         assertTrue(DownloadLedger.record(app, id, pinId));
         return id;
+    }
+
+    /** Finished saves of [pins], oldest first, already past the visible history. Saving thousands one at a time takes minutes. */
+    private List<Long> earlier(List<String> pins) {
+        List<Long> ids = new ArrayList<>();
+        List<String> rows = new ArrayList<>();
+        for (String pin : pins) {
+            long id = enqueue(pin);
+            status(id, DownloadManager.STATUS_SUCCESSFUL);
+            ids.add(id);
+            rows.add(id + "," + pin + "\n");
+        }
+        java.util.Collections.reverse(rows);
+        assertTrue(preferences().edit().putString(DownloadLedger.EARLIER, String.join("", rows)).commit());
+        return ids;
     }
 
     private void status(long id, int state) {

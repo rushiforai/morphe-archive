@@ -23,7 +23,11 @@ import org.w3c.dom.Element
 
 private const val PATCH = "Spoof signature for Google sign-in"
 
-/** The application meta-data microG-RE reads: the SHA-1 of the certificate to show Google. */
+/**
+ * The application meta-data Morphe MicroG reads: the SHA-1 of the certificate to show Google. MicroG 8.0
+ * (now `app.morphe.android.gms`) still tries this `app.revanced` name after its own and then any key
+ * ending in `.SPOOFED_PACKAGE_SIGNATURE`, so the old name serves both 7.x and 8.0.
+ */
 internal const val SPOOFED_SIGNATURE_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE"
 
 /** The application meta-data signature spoofing modules such as XSpoofSignatures read: the certificate itself. */
@@ -106,7 +110,7 @@ internal val signatureSpoofManifestPatch = resourcePatch {
 val googleSignInSpoofPatch = bytecodePatch(
     name = PATCH,
     description = "Helps Google sign-in work in the patched app by naming Tumblr's original signature. It only " +
-        "helps with microG-RE or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't " +
+        "helps with Morphe MicroG (formerly microG-RE) or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't " +
         "selected by default. Works as soon as you patch it in, with no switch.",
     default = false,
 ) {

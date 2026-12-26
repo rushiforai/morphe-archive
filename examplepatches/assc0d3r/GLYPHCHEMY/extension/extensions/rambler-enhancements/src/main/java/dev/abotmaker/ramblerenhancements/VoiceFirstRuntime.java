@@ -74,6 +74,18 @@ public final class VoiceFirstRuntime {
         applicationContextOverrideForTesting = context;
     }
 
+    static void seedApplicationContext(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            Context app = context.getApplicationContext();
+            cachedApplicationContext = app != null ? app : context;
+        } catch (Throwable ignored) {
+            cachedApplicationContext = context;
+        }
+    }
+
     static boolean isActiveReversedChipForTesting() {
         return vfActiveReversedChip;
     }

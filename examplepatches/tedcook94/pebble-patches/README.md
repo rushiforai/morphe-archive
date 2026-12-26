@@ -21,10 +21,24 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
+### Set up MicroG
+
+The `GmsCore support` patch needs [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases/latest)
+**8.0.0 or later** for maps and location:
+
+1. Install Morphe MicroG. It installs next to MicroG 7 and copies your accounts from it.
+2. In Android's settings, set MicroG's location permission to "Allow all the time".
+3. In MicroG's settings, turn on the Wi-Fi, cell and online location options.
+
+Without step 2, UDisc freezes when you open a map. Without step 3, it may not find your location, and its map
+opens in Minnesota. UDisc tells you if MicroG or its permission is missing.
+
+If you patched UDisc with v1.0.x of these patches, patch it again before you uninstall MicroG 7.
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.3](https://github.com/tedcook94/pebble-patches/releases/tag/v1.0.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/tedcook94/pebble-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

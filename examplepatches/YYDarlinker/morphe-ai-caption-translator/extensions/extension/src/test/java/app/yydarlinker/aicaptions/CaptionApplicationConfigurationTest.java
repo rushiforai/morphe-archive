@@ -65,7 +65,11 @@ public class CaptionApplicationConfigurationTest {
         replace(CaptionActions.class,"port",application);
         replace(CaptionActions.class,"services",application);
         replace(TranslationRuntime.class,"host",application);
-        replace(TranslationOutput.class,"sink",new TranslationOutput.Sink() {});
+        replace(TranslationOutput.class,"sink",new TranslationOutput.Sink() {
+            @Override public void present(TranslationOutput.Frame frame) {
+                if (guard == null) guard = frame.owner();
+            }
+        });
         replace(RebuildController.class,"video","abcdefghijk");
         replace(RebuildController.class,"active",null);
         replace(RebuildController.class,"publicationEpoch",0L);
@@ -78,8 +82,11 @@ public class CaptionApplicationConfigurationTest {
                 CaptionLanguageContext.explicit("en","zh-Hans"));
         scopes.add(old);field(RebuildController.class,"active").set(null,old);
         job=new RebuildController.Job(old,0,true);
-        Method m=RebuildController.class.getDeclaredMethod("positionGuard",RebuildController.Session.class);
-        m.setAccessible(true);guard=(TranslationOutput.RenderGuard)m.invoke(null,old);
+        guard = null;
+        Method m = RebuildController.class.getDeclaredMethod("render", RebuildController.Session.class);
+        m.setAccessible(true);
+        m.invoke(null, old);
+        assertNotNull(guard);
         assertTrue(old.config.ready());assertEquals(ConfigCredentialFailureTest.A,old.config.apiKey);
         assertTrue(RebuildController.current(old));assertTrue(job.tryBeginAttempt());assertTrue(guard.isValid());
     }

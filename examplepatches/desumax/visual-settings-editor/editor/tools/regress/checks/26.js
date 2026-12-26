@@ -109,7 +109,7 @@ module.exports = [{
     ok(!bad.length, bad.join(" | "));
   },
 }, {
-  name: "dec24-original-and-morphe-glide-only-the-toggles-on-screen",
+  name: "dec24-a-change-of-many-settings-glides-only-the-toggles-on-screen",
   report: REPORT + " (every toggle of the list glided, 18 on Feed, most of them off the screen)",
   async run() {
     const { p, ctx, errors } = await phone(); let r;
@@ -118,7 +118,7 @@ module.exports = [{
       r = await p.evaluate(async () => {
         const at = () => Object.fromEntries([...document.querySelectorAll("#list [data-sw]")].map(x => [x.dataset.sw, x.getAttribute("aria-checked")])), before = at();
         const glided = new Set(), anim = Element.prototype.animate; Element.prototype.animate = function (...a) { const x = this.closest("#list [data-sw]"); if (x) glided.add(x); return anim.apply(this, a); };
-        const flip = () => [...document.querySelectorAll(".appbar .seg button")].find(b => b.getAttribute("aria-pressed") !== "true" && b.getAttribute("aria-checked") !== "true").click();
+        const ks = Object.keys(at()).filter(k => typeof state[k] === "boolean").filter((k, i) => i % 4 === 0), flip = () => { setPrefs(Object.fromEntries(ks.map(k => [k, !state[k]]))); commit(); }; // (Original / Morphe no longer changes the list)
         flip(); await new Promise(y => setTimeout(y, 1500)); // (once to learn which toggles differ, then back with one of them in view)
         const now = at(), k = Object.keys(now).find(k => before[k] !== undefined && before[k] !== now[k] && document.querySelector(`#list [data-sw="${k}"]`).offsetWidth); document.querySelector(`#list [data-sw="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(y => setTimeout(y, 400));
         glided.clear(); flip();

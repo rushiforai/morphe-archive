@@ -1,6 +1,6 @@
 package patapon888.morphe.patches.fruitninja.halfbrickplus
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import patapon888.morphe.patches.fruitninja.FRUIT_NINJA_CLASSIC
 import patapon888.morphe.patches.fruitninja.native.LibraryEdit
 import patapon888.morphe.patches.fruitninja.native.RETURN_FALSE
@@ -13,7 +13,7 @@ import patapon888.morphe.patches.fruitninja.native.patchGameLibrary
  * which needs the network. The game is treated as owned, so the pop-up never blocks it.
  */
 @Suppress("unused")
-val removeHalfbrickPlusPatch = resourcePatch(
+val removeHalfbrickPlusPatch = patch(
     name = "Remove Halfbrick+ check",
     description = "Removes the Halfbrick+ subscription pop-up that blocks the game, so it can be played offline. " +
         "Only the arm64-v8a library is kept."

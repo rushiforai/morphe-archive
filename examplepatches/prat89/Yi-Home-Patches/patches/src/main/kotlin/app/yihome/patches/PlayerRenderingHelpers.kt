@@ -20,7 +20,12 @@ internal val playerRenderSpecs = listOf(
     PlayerRenderSpec("Lcom/xiaoyi/camera/sdk/AntsVideoPlayer4;", "Lcom/xiaomi/fastvideo/PhotoView2;", "Lcom/xiaomi/fastvideo/VideoGlTextureView;", "Lcom/xiaomi/fastvideo/texture/GLTextureView;", 9),
 )
 internal fun renderingMethod(cls: String, name: String, params: List<String>, ret: String, regs: Int, access: Int, body: String): MutableMethod {
-    val tail = if (ret == "V") ImmutableInstruction10x(Opcode.RETURN_VOID) else ImmutableInstruction11x(Opcode.RETURN, 0)
+    val tail = when {
+        ret == "V" -> ImmutableInstruction10x(Opcode.RETURN_VOID)
+        ret.startsWith("L") || ret.startsWith("[") -> ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
+        ret == "J" || ret == "D" -> ImmutableInstruction11x(Opcode.RETURN_WIDE, 0)
+        else -> ImmutableInstruction11x(Opcode.RETURN, 0)
+    }
     val result = MutableMethod(ImmutableMethod(cls, name, params.map { ImmutableMethodParameter(it, emptySet(), null) }, ret, access, emptySet(), emptySet(),
         ImmutableMethodImplementation(regs, listOf(tail), emptyList(), emptyList())))
     result.addInstructionsWithLabels(0, body.trimIndent())

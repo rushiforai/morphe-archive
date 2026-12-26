@@ -235,7 +235,7 @@ public final class RamblerMicWheelRuntime {
         float[] anchor = mapMicCenterToDecor(mic, decor);
         float[] ptr = mapToDecor(kb, decor, lastEventX, lastEventY);
         RectF safe = RamblerVoiceOrbRuntime.computeSafeBounds(uiCtx, decor);
-        String activeMode = RamblerEnhancementsSettings.readVoiceTypingMode(uiCtx);
+        String activeMode = RamblerEnhancementsSettings.readEffectiveVoiceTypingMode(uiCtx);
         RamblerVoiceTranslateSettings.Snapshot tCfg = RamblerVoiceTranslateSettings.snapshot(uiCtx);
         boolean opened = wheel.openMicVoiceWheel(activeMode, tCfg.enabled,
                 formatWheelTranslateBadge(tCfg),
@@ -332,7 +332,7 @@ public final class RamblerMicWheelRuntime {
     }
 
     static String cycleVoiceMode(Context ctx) {
-        String cur = RamblerEnhancementsSettings.readVoiceTypingMode(ctx);
+        String cur = RamblerEnhancementsSettings.readEffectiveVoiceTypingMode(ctx);
         String next, label;
         if (RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS.equals(cur)) {
             if (RamblerEnhancementsSettings.isOfflineVoiceAvailable(ctx)) {
@@ -362,7 +362,10 @@ public final class RamblerMicWheelRuntime {
         if (!RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(mode)) {
             RamblerStandardWaveformHost.onStandardVoiceStop();
         }
-        RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, mode);
+        if (!RamblerEnhancementsSettings.writeActiveVoiceTypingMode(ctx, mode)) {
+            showFeedback(ctx, "Voice mode could not be saved");
+            return;
+        }
         RamblerVoiceTranslateRuntime.notifySettingsChanged();
         if (RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(mode)) {
             RamblerOfflineVoiceBackendClient.prewarmAsync(ctx);

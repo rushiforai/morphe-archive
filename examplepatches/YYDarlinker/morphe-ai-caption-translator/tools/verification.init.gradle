@@ -1,7 +1,8 @@
 // Receipt from THIS Gradle invocation: evaluated task paths, outcomes and report locations.
 import groovy.json.JsonOutput
 def receiptPath = gradle.startParameter.projectProperties['verification.receipt']
-if (!receiptPath) throw new GradleException('verification.receipt is required')
+def daily = gradle.startParameter.projectProperties['verification.daily'] == 'true' && !receiptPath
+if (!daily && !receiptPath) throw new GradleException('verification.receipt is required')
 def receipt = [tasks: [:]]
 def requiredTests = [':translation-core:testDebugUnitTest', ':extensions:extension:testDebugUnitTest']
 def resetTestCompilers = [:]
@@ -37,6 +38,7 @@ gradle.projectsEvaluated {
         }
     }
 }
+if (daily) return
 gradle.taskGraph.afterTask { t, state ->
         def row = [executed: state.executed, skipped: state.skipped, skip_message: state.skipMessage,
                    up_to_date: state.upToDate, did_work: state.didWork, failure: state.failure != null]

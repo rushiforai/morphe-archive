@@ -73,8 +73,6 @@ final class StreamDeck {
     private Thread thread;
     // built, driven and (while run() lives) released by the deck's thread alone; read on main for the clock
     private volatile AudioTrack track;
-    /** run() has ended (guarded by trackLock): close() frees the track then, else run() does. */
-    private boolean runEnded;
     private final Object trackLock = new Object();
     private int rate;
     // what was written: track frame -> song second, per block
@@ -660,7 +658,6 @@ final class StreamDeck {
             // close() has come (what it holds has played out by then), or after CLOSE_WAIT_MS
             AudioTrack t;
             synchronized (trackLock) {
-                runEnded = true;
                 long until = SystemClock.elapsedRealtime() + CLOSE_WAIT_MS;
                 long left;
                 while (!"closed".equals(state) && (left = until - SystemClock.elapsedRealtime()) > 0) {

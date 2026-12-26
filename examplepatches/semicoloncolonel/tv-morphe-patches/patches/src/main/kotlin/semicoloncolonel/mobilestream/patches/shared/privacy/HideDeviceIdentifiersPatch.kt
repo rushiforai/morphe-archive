@@ -3,6 +3,7 @@ package semicoloncolonel.mobilestream.patches.shared.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ResourcePatch
@@ -17,36 +18,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
-import semicoloncolonel.mobilestream.patches.fandango.shared.Constants as Fandango
-import semicoloncolonel.mobilestream.patches.abcnews.shared.Constants as AbcNews
-import semicoloncolonel.mobilestream.patches.cbsnews.shared.Constants as CbsNews
-import semicoloncolonel.mobilestream.patches.nbcuott.shared.Constants as Nbcu
-import semicoloncolonel.mobilestream.patches.foxlocal.shared.Constants as FoxLocal
-import semicoloncolonel.mobilestream.patches.foxnews.shared.Constants as FoxNews
-import semicoloncolonel.mobilestream.patches.moviesanywhere.shared.Constants as MoviesAnywhere
-import semicoloncolonel.mobilestream.patches.pbs.shared.Constants as Pbs
-import semicoloncolonel.mobilestream.patches.starz.shared.Constants as Starz
-import semicoloncolonel.mobilestream.patches.espn.shared.Constants as Espn
-import semicoloncolonel.mobilestream.patches.nfl.shared.Constants as Nfl
-import semicoloncolonel.mobilestream.patches.nba.shared.Constants as Nba
-import semicoloncolonel.mobilestream.patches.disney.shared.Constants as Disney
-import semicoloncolonel.mobilestream.patches.foxone.shared.Constants as FoxOne
-import semicoloncolonel.mobilestream.patches.hbomax.shared.Constants as HboMax
-import semicoloncolonel.mobilestream.patches.mgm.shared.Constants as Mgm
-import semicoloncolonel.mobilestream.patches.peacock.shared.Constants as Peacock
-import semicoloncolonel.mobilestream.patches.pluto.shared.Constants as Pluto
-import semicoloncolonel.mobilestream.patches.justwatch.shared.Constants as JustWatch
-import semicoloncolonel.mobilestream.patches.tubi.shared.Constants as Tubi
-import semicoloncolonel.mobilestream.patches.mlb.shared.Constants as Mlb
-import semicoloncolonel.mobilestream.patches.newsnation.shared.Constants as NewsNation
-import semicoloncolonel.mobilestream.patches.roku.shared.Constants as Roku
+import java.util.logging.Logger
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hide device identifiers (OPT-IN, default OFF).
+// Hide device identifiers (OPT-IN, default OFF). Universal: Morphe Manager
+// offers it for every app, including apps this project does not list.
 //
 // One patch with a checkbox per item, so each app lists one entry instead of
-// nine. Each option runs the shared code it names and adds nothing when it is
+// five. Every option rewrites calls to Android framework classes, whose names
+// are the same in every app, so an app that never makes a call is left
+// unchanged by that option. The app-specific parts run only in their app:
+// Truth Social and CNN (layers 4 and 5, below), and apps built with Expo
+// (Background location, below).
+//
+// Each option runs the shared code it names and adds nothing when it is
 // off:
 //
 //   Android ID and advertising ID   hideIds(), below (on by default)
@@ -80,9 +65,22 @@ import semicoloncolonel.mobilestream.patches.roku.shared.Constants as Roku
 //      as on a device without Play Services. Google's own client keeps the
 //      real action, because layer 2 already zeroes what it returns.
 //
+//      A class that carries Google's own "main thread" warning is Google's
+//      client under an R8-renamed name. It keeps the real action: renaming it
+//      there makes the client throw an IOException that its caller may not
+//      catch (seen in CNN). Layer 2 cannot zero what a renamed client
+//      returns, so in such an app the ad ID is not hidden, unless a layer
+//      below covers it.
+//
 //   4. Truth Social: the app sends Adjust's device ID to its own server
 //      (/api/v1/attribution/device). Its request body is given a random
 //      per-install ID from DeviceIdSpoofer.maskId instead.
+//
+//   5. CNN 26.10.1: the bridge method deviceIFA() asks Google's renamed
+//      client and gives the web app DeviceIFA(id, limitAdTracking, type) as
+//      JSON. Right before each DeviceIFA is built, the ID becomes the
+//      all-zeros ID and limit ad tracking becomes true. CNN reads no
+//      Android ID.
 //
 // Not touched: the Widevine DRM device ID (faking it breaks playback) and IDs
 // an app generates and stores itself (clearing the app's data resets those).
@@ -109,6 +107,15 @@ internal object AdvertisingIdInfoLimitTrackingFingerprint : Fingerprint(
     returnType = "Z",
 )
 
+private const val CNN_DEVICE_IFA = "Lcom/cnn/ctv/DeviceIFA;"
+
+internal object CnnDeviceIfaFingerprint : Fingerprint(
+    definingClass = "Lcom/cnn/ctv/JavaScriptBridge;",
+    name = "deviceIFA",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)
+
 private fun Instruction.isSecureGetString(): Boolean {
     if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
     val reference = (this as ReferenceInstruction).reference as? MethodReference ?: return false
@@ -117,6 +124,14 @@ private fun Instruction.isSecureGetString(): Boolean {
         reference.parameterTypes.map { it.toString() } ==
         listOf("Landroid/content/ContentResolver;", "Ljava/lang/String;")
 }
+
+// Google's AdvertisingIdClient passes this to its not-on-main-thread check.
+// String literals survive R8, so it also marks a renamed copy of the client.
+private const val AD_ID_CLIENT_MARKER = "Calling this from your main thread can lead to deadlock"
+
+private fun Instruction.isAdIdClientMarker(): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as? StringReference)?.string == AD_ID_CLIENT_MARKER
 
 private fun Instruction.isAdIdServiceAction(): Boolean =
     (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
@@ -149,7 +164,8 @@ internal fun BytecodePatchContext.hideIds() {
         val instructions = classDef.methods.flatMap { it.implementation?.instructions ?: emptyList() }
         if (instructions.any { it.isSecureGetString() }) idTargets += classDef.type
         if (!classDef.type.startsWith(AD_ID_CLIENT_PACKAGE) &&
-            instructions.any { it.isAdIdServiceAction() }
+            instructions.any { it.isAdIdServiceAction() } &&
+            instructions.none { it.isAdIdClientMarker() }
         ) {
             actionTargets += classDef.type
         }
@@ -203,26 +219,68 @@ internal fun BytecodePatchContext.hideIds() {
                 )
             }
     }
+
+    // Layer 5 (CNN).
+    CnnDeviceIfaFingerprint.methodOrNull?.apply {
+        // DeviceIFA(String id, boolean limitAdTracking, String type): the
+        // normal path and the app's own fallback.
+        val sites = implementation!!.instructions.withIndex().filter { (_, instruction) ->
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                ((instruction as ReferenceInstruction).reference as MethodReference).let {
+                    it.definingClass == CNN_DEVICE_IFA && it.name == "<init>" &&
+                        it.parameterTypes.map { type -> type.toString() } ==
+                        listOf("Ljava/lang/String;", "Z", "Ljava/lang/String;")
+                }
+        }.map { it.index to (it.value as FiveRegisterInstruction) }
+        if (sites.isEmpty()) throw PatchException("Hide device identifiers: DeviceIFA is not built in deviceIFA()")
+
+        // Last first, so earlier indexes stay valid.
+        sites.reversed().forEach { (index, call) ->
+            addInstructions(
+                index,
+                """
+                    const-string v${call.registerD}, "$ZERO_AD_ID"
+                    const/4 v${call.registerE}, 0x1
+                """.trimIndent(),
+            )
+        }
+    }
 }
 
-// RetailMeNot's Expo permission module rejects calls about a permission the
-// manifest does not declare, and 10.1.0's root screen asks about background
-// location at startup, so removing it left a blank screen. RetailMeNot has its
-// own Block background location, which denies the permission through Expo.
-private const val RETAILMENOT = "com.whaleshark.retailmenot"
+private val logger = Logger.getLogger("MobileStreamPatches")
 
-// False for an option this bundle does not declare, such as Bluetooth scanning in the TV bundle.
+// Expo's permission module rejects calls about a permission the manifest does
+// not declare. On the phone, removing background location left RetailMeNot,
+// an Expo app, on a blank screen. This bundle has no Expo hook, so in an Expo
+// app background location is left unchanged.
+private const val EXPO_PERMISSIONS_SERVICE = "Lexpo/modules/adapters/react/permissions/PermissionsService;"
+
+private var usesExpoPermissions = false
+
+internal val expoPermissionsCheckPatch: BytecodePatch = bytecodePatch {
+    execute {
+        usesExpoPermissions = classDefByOrNull(EXPO_PERMISSIONS_SERVICE) != null
+    }
+}
+
+// False for an option this bundle does not declare.
 private fun option(key: String): Boolean =
     runCatching { hideDeviceIdentifiersPatch.options[key].value == true }.getOrDefault(false)
 
+// Runs after expoPermissionsCheckPatch, which it depends on.
 internal val deviceIdentifiersManifestPatch: ResourcePatch = resourcePatch {
+    dependsOn(expoPermissionsCheckPatch)
+
     execute {
         if (option("bluetooth")) removeBeaconWakeup()
         if (option("backgroundLocation")) {
-            val packageName = document("AndroidManifest.xml").use {
-                (it.getElementsByTagName("manifest").item(0) as Element).getAttribute("package")
+            if (usesExpoPermissions) {
+                logger.warning(
+                    "Hide device identifiers: this app uses Expo, so background location was left unchanged.",
+                )
+            } else {
+                removeBackgroundLocation()
             }
-            if (packageName != RETAILMENOT) removeBackgroundLocation()
         }
     }
 }
@@ -231,37 +289,10 @@ internal val deviceIdentifiersManifestPatch: ResourcePatch = resourcePatch {
 val hideDeviceIdentifiersPatch: BytecodePatch = bytecodePatch(
     name = "Hide device identifiers",
     description = "Hides details about your device from the app. " +
-        "Choose which ones in the patch options.",
+        "Choose which ones in the patch options. Works on any app.",
     default = false,
 ) {
-    compatibleWith(
-        Fandango.COMPATIBILITY,
-        MoviesAnywhere.COMPATIBILITY,
-        AbcNews.COMPATIBILITY,
-        CbsNews.COMPATIBILITY,
-        Nbcu.CNBC,
-        Nbcu.NBC_NEWS,
-        Nbcu.MS_NOW,
-        FoxLocal.COMPATIBILITY,
-        FoxNews.COMPATIBILITY,
-        Tubi.COMPATIBILITY,
-        Disney.COMPATIBILITY,
-        Pluto.COMPATIBILITY,
-        HboMax.COMPATIBILITY,
-        HboMax.STREAM_COMPATIBILITY,
-        Peacock.COMPATIBILITY,
-        Mgm.COMPATIBILITY,
-        FoxOne.COMPATIBILITY,
-        Starz.COMPATIBILITY,
-        Pbs.COMPATIBILITY,
-        Espn.COMPATIBILITY,
-        Nfl.COMPATIBILITY,
-        Nba.COMPATIBILITY,
-        JustWatch.COMPATIBILITY,
-        Mlb.COMPATIBILITY,
-        NewsNation.COMPATIBILITY,
-        Roku.COMPATIBILITY,
-    )
+    category("Universal")
 
     dependsOn(deviceIdentifiersManifestPatch)
 

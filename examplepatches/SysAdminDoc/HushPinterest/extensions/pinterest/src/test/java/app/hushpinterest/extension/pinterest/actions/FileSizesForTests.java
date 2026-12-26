@@ -62,8 +62,8 @@ public final class FileSizesForTests {
     }
 
     /** What a check of a file could find. */
-    public static FileSizes.Checked checked(int width, int height, long bytes, boolean original) {
-        return new FileSizes.Checked(width, height, bytes, original);
+    public static FileSizes.Checked checked(int width, int height, long bytes, boolean original, String type) {
+        return new FileSizes.Checked(width, height, bytes, original, type);
     }
 
     /** Runs what waits for the worker, in order. */

@@ -49,7 +49,11 @@ jobs:
       (
         github.event_name == 'schedule' ||
         inputs.channel == 'all' ||
-        inputs.channel == 'dev'
+        inputs.channel == 'dev' ||
+        (
+          inputs.channel == 'stable' &&
+          needs.stable.outputs.published == 'true'
+        )
       )
     permissions:
       contents: write

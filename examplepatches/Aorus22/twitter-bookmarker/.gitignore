@@ -27,3 +27,5 @@ artifacts/
 # Local, machine-specific compose settings (absolute path, uid/gid). The keys are
 # documented in the committed .env.example.
 .env
+.vercel
+.env*
