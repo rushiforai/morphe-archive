@@ -8387,14 +8387,6 @@
                 "updatedAt": 1798003837651
             },
             {
-                "name": "Hushgram",
-                "source": "https://raw.githubusercontent.com/Muthu1203-abi/Hushgram/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1211,
-                "createdAt": 1798003852132,
-                "updatedAt": 1798003852132
-            },
-            {
                 "name": "Morphe_Shein",
                 "source": "https://raw.githubusercontent.com/OneMoreKyra/Morphe_Shein/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8585,14 +8577,6 @@
                 "sortOrder": 1236,
                 "createdAt": 1798089146840,
                 "updatedAt": 1798089146840
-            },
-            {
-                "name": "Morphe-Patches",
-                "source": "https://raw.githubusercontent.com/VoidPanther0/Morphe-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1237,
-                "createdAt": 1798089148399,
-                "updatedAt": 1798089148399
             },
             {
                 "name": "zboard-gboard-patches",
@@ -8803,14 +8787,6 @@
                 "updatedAt": 1798174640143
             },
             {
-                "name": "k-nection-patches",
-                "source": "https://raw.githubusercontent.com/KNection/k-nection-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1264,
-                "createdAt": 1798174642643,
-                "updatedAt": 1798174642643
-            },
-            {
                 "name": "morphe-jumpjump-patches",
                 "source": "https://raw.githubusercontent.com/NaxonM/morphe-jumpjump-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8897,6 +8873,118 @@
                 "sortOrder": 1275,
                 "createdAt": 1798174659403,
                 "updatedAt": 1798174659403
+            },
+            {
+                "name": "universal-microg-morphe-patches",
+                "source": "https://raw.githubusercontent.com/awesome-vaibhav-07/universal-microg-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1276,
+                "createdAt": 1798262318830,
+                "updatedAt": 1798262318830
+            },
+            {
+                "name": "gmscore-patches",
+                "source": "https://raw.githubusercontent.com/ayushTNM/gmscore-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1277,
+                "createdAt": 1798262319166,
+                "updatedAt": 1798262319166
+            },
+            {
+                "name": "snapchat",
+                "source": "https://raw.githubusercontent.com/caltcoder/snapchat/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1278,
+                "createdAt": 1798262320288,
+                "updatedAt": 1798262320288
+            },
+            {
+                "name": "PatchCore-Patches",
+                "source": "https://raw.githubusercontent.com/ItsArhamRiaz/PatchCore-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1279,
+                "createdAt": 1798262327505,
+                "updatedAt": 1798262327505
+            },
+            {
+                "name": "beeper-patches",
+                "source": "https://raw.githubusercontent.com/markgyoni/beeper-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1280,
+                "createdAt": 1798262331953,
+                "updatedAt": 1798262331953
+            },
+            {
+                "name": "Rambler-Bangla",
+                "source": "https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1281,
+                "createdAt": 1798262332905,
+                "updatedAt": 1798262332905
+            },
+            {
+                "name": "nuvio-in-youtube",
+                "source": "https://raw.githubusercontent.com/Rashedul0103/nuvio-in-youtube/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1282,
+                "createdAt": 1798262335131,
+                "updatedAt": 1798262335131
+            },
+            {
+                "name": "antigravity-microg-patches",
+                "source": "https://raw.githubusercontent.com/ryuya0124/antigravity-microg-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1283,
+                "createdAt": 1798262335903,
+                "updatedAt": 1798262335903
+            },
+            {
+                "name": "Key",
+                "source": "https://raw.githubusercontent.com/shahariarmahfuz/Key/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1284,
+                "createdAt": 1798262336235,
+                "updatedAt": 1798262336235
+            },
+            {
+                "name": "low-mist-morphe",
+                "source": "https://raw.githubusercontent.com/Shahriar-0/low-mist-morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1285,
+                "createdAt": 1798262336411,
+                "updatedAt": 1798262336411
+            },
+            {
+                "name": "Showshin-Patches",
+                "source": "https://raw.githubusercontent.com/Showshin/Showshin-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1286,
+                "createdAt": 1798262336622,
+                "updatedAt": 1798262336622
+            },
+            {
+                "name": "PatchLab",
+                "source": "https://raw.githubusercontent.com/stivencop-lab/PatchLab/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1287,
+                "createdAt": 1798262337218,
+                "updatedAt": 1798262337218
+            },
+            {
+                "name": "android-tv-patches",
+                "source": "https://raw.githubusercontent.com/thekiefs/android-tv-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1288,
+                "createdAt": 1798262338097,
+                "updatedAt": 1798262338097
+            },
+            {
+                "name": "voidpanther-patches",
+                "source": "https://raw.githubusercontent.com/VoidPanther0/voidpanther-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1289,
+                "createdAt": 1798262339547,
+                "updatedAt": 1798262339547
             }
         ]
     }
