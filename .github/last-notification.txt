@@ -1,15 +1,12 @@
-# Repos reported by the last notification (14)
-Duy-D3v/DuyD3v-Patches
-FISHYau/fishyau-morphe-patches
-HTTPS1121/morphe-me-patches
-KNection/k-nection-patches
-NaxonM/morphe-jumpjump-patches
-Sevoni/vk-zen-10
-Skyler-xiao/braveink-patches
-darkfakinaway69/files-by-google-for-byd-destroyer
-ginDoki19/gin-patches
-happymanv-1/samsung-music-custom-patches
-koonplo/dimen
-rahmanjimmy504-code/BitLife-Morphe-Patches
-rahmanjimmy504-code/Vector-Morphe-Patches
-victorshx/pure-patches
+# Repos reported by the last notification (11)
+ItsArhamRiaz/PatchCore-Patches
+Shahriar-0/low-mist-morphe
+Showshin/Showshin-Patches
+VoidPanther0/voidpanther-patches
+caltcoder/snapchat
+markgyoni/beeper-patches
+muhib-karim/Rambler-Bangla
+ryuya0124/antigravity-microg-patches
+shahariarmahfuz/Key
+stivencop-lab/PatchLab
+thekiefs/android-tv-patches
