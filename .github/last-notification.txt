@@ -1,12 +1,9 @@
-# Repos reported by the last notification (11)
-ItsArhamRiaz/PatchCore-Patches
-Shahriar-0/low-mist-morphe
-Showshin/Showshin-Patches
-VoidPanther0/voidpanther-patches
-caltcoder/snapchat
-markgyoni/beeper-patches
-muhib-karim/Rambler-Bangla
-ryuya0124/antigravity-microg-patches
-shahariarmahfuz/Key
-stivencop-lab/PatchLab
-thekiefs/android-tv-patches
+# Repos reported by the last notification (8)
+Adebiisi/morphe-patches
+Capricornus007/x-shim
+Cookiemonster75/morphe-androidtv-patches-cookie
+ElectroUndead/gboard-voice-patches
+mahfujarr/morphe-google-photos
+rahmanjimmy504-code/WorldBox-Morphe-Patches
+taee0/ForgePatches
+wckdg/CarOBDplay
